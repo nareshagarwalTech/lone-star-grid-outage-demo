@@ -1,0 +1,308 @@
+"""Classical ML: LightGBM champion, LogReg challenger, escalation model, no-weather
+fallback, Leave-One-Storm-Out backtest, post-hoc isotonic calibration, TreeSHAP.
+
+Calibration is a standalone ``IsotonicRegression`` fit on validation scores so
+``shap.TreeExplainer`` can run directly on the raw LightGBM booster.
+"""
+from __future__ import annotations
+
+import json
+import pickle
+import time
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+import lightgbm as lgb
+import numpy as np
+import pandas as pd
+import shap
+from sklearn.isotonic import IsotonicRegression
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import average_precision_score, brier_score_loss, roc_auc_score
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+from . import db
+from .features import (ESCALATION_FEATURES, FEATURE_NAMES, FEATURE_VERSION, NO_WEATHER_FEATURES,
+                       explain_text, BY_NAME)
+
+CAPACITY = 96
+THRESHOLDS = [round(x, 2) for x in np.arange(0.05, 0.601, 0.05)]
+BANDS = [(0.45, "Critical"), (0.25, "High"), (0.12, "Medium"), (0.0, "Low")]
+
+
+def band_for(p: float) -> str:
+    for cut, name in BANDS:
+        if p >= cut:
+            return name
+    return "Low"
+
+
+def lgbm_params(seed: int, spw: float) -> dict[str, Any]:
+    return dict(
+        n_estimators=350, learning_rate=0.04, num_leaves=31, min_child_samples=40,
+        subsample=0.8, subsample_freq=1, colsample_bytree=0.8, reg_lambda=1.0,
+        scale_pos_weight=spw, random_state=seed, n_jobs=2, deterministic=True,
+        force_row_wise=True, verbose=-1,
+    )
+
+
+def _fit_lgbm(X: pd.DataFrame, y: np.ndarray, seed: int) -> lgb.LGBMClassifier:
+    pos = max(int(y.sum()), 1)
+    spw = (len(y) - pos) / pos
+    m = lgb.LGBMClassifier(**lgbm_params(seed, spw))
+    m.fit(X, y)
+    return m
+
+
+def _precision_at_k_by_date(df: pd.DataFrame, score_col: str, k: int = CAPACITY) -> float | None:
+    vals = []
+    for _, g in df.groupby("day_idx"):
+        if len(g) < 1000:  # only full-fleet dates (storm windows keep every segment)
+            continue
+        top = g.nlargest(k, score_col)
+        vals.append(top.label.mean())
+    return float(np.mean(vals)) if vals else None
+
+
+def _calibration_bins(p: np.ndarray, y: np.ndarray, w: np.ndarray) -> list[dict]:
+    edges = np.linspace(0, 1, 11)
+    out = []
+    for i in range(10):
+        m = (p >= edges[i]) & (p < edges[i + 1] if i < 9 else p <= 1.0)
+        if m.sum() == 0:
+            out.append({"bin": i, "lo": edges[i], "hi": edges[i + 1], "mean_pred": None, "observed": None, "n": 0})
+            continue
+        out.append({
+            "bin": i, "lo": round(edges[i], 2), "hi": round(edges[i + 1], 2),
+            "mean_pred": float(np.average(p[m], weights=w[m])),
+            "observed": float(np.average(y[m], weights=w[m])), "n": int(m.sum()),
+        })
+    return out
+
+
+def _metrics(p: np.ndarray, y: np.ndarray, w: np.ndarray, frame: pd.DataFrame, thr: float = 0.25) -> dict:
+    flagged = p >= thr
+    tp = (flagged & (y == 1))
+    rec = float((w * tp).sum() / max((w * (y == 1)).sum(), 1e-9))
+    tmp = frame.assign(_s=p)
+    return {
+        "pr_auc": float(average_precision_score(y, p, sample_weight=w)),
+        "roc_auc": float(roc_auc_score(y, p, sample_weight=w)),
+        "precision_at_capacity": _precision_at_k_by_date(tmp, "_s"),
+        "recall_at_threshold": rec,
+        "threshold": thr,
+        "brier_score": float(brier_score_loss(y, p, sample_weight=w)),
+        "base_rate": float(np.average(y, weights=w)),
+        "n_val": int(len(y)),
+    }
+
+
+def _threshold_curve(p: np.ndarray, y: np.ndarray, w: np.ndarray, customers: np.ndarray, n_dates: int) -> list[dict]:
+    pts = []
+    pos_w = (w * (y == 1)).sum()
+    for t in THRESHOLDS:
+        f = p >= t
+        tpw = (w * (f & (y == 1))).sum()
+        fw = (w * f).sum()
+        pts.append({
+            "threshold": t,
+            "precision": float(tpw / fw) if fw > 0 else None,
+            "recall": float(tpw / pos_w) if pos_w > 0 else 0.0,
+            "flagged_per_day": float(fw / max(n_dates, 1)),
+            "customers_protected_per_day": float((w * customers * (f & (y == 1))).sum() / max(n_dates, 1)),
+        })
+    return pts
+
+
+def train(seed: int) -> dict:
+    t0 = time.time()
+    ts = db.query_df("SELECT * FROM gold.gold_training_set ORDER BY day_idx, segment_id")
+    cust = db.query_df("SELECT segment_id, customers FROM silver.silver_segments")
+    ts = ts.merge(cust, on="segment_id", how="left")
+    dates = np.sort(ts.day_idx.unique())
+    cut = dates[int(len(dates) * 0.8)]
+    tr, va = ts[ts.day_idx < cut], ts[ts.day_idx >= cut]
+    Xtr, ytr = tr[FEATURE_NAMES], tr.label.values
+    Xva, yva, wva = va[FEATURE_NAMES], va.label.values, va.sample_weight.values
+
+    champ = _fit_lgbm(Xtr, ytr, seed)
+    raw_va = champ.predict_proba(Xva)[:, 1]
+    iso = IsotonicRegression(out_of_bounds="clip", y_min=0.0, y_max=1.0)
+    iso.fit(raw_va, yva, sample_weight=wva)
+    cal_va = iso.predict(raw_va)
+    champ_metrics = _metrics(cal_va, yva, wva, va)
+    champ_metrics["pr_auc_raw"] = float(average_precision_score(yva, raw_va, sample_weight=wva))
+
+    chall = make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000, class_weight="balanced", C=0.5))
+    chall.fit(Xtr, ytr)
+    raw_c = chall.predict_proba(Xva)[:, 1]
+    iso_c = IsotonicRegression(out_of_bounds="clip", y_min=0.0, y_max=1.0).fit(raw_c, yva, sample_weight=wva)
+    chall_metrics = _metrics(iso_c.predict(raw_c), yva, wva, va)
+
+    # No-weather fallback (excludes forecast_* and soil_saturation)
+    nw = _fit_lgbm(tr[NO_WEATHER_FEATURES], ytr, seed)
+    raw_nw = nw.predict_proba(va[NO_WEATHER_FEATURES])[:, 1]
+    iso_nw = IsotonicRegression(out_of_bounds="clip", y_min=0.0, y_max=1.0).fit(raw_nw, yva, sample_weight=wva)
+    nw_metrics = _metrics(iso_nw.predict(raw_nw), yva, wva, va)
+
+    # Leave-One-Storm-Out backtest
+    loso = []
+    for sid in sorted(s for s in ts.storm_id.dropna().unique()):
+        test = ts[ts.storm_id == sid]
+        train_ = ts[ts.storm_id != sid]
+        train_ = train_[~train_.day_idx.between(test.day_idx.min() - 3, test.day_idx.max() + 3)]
+        m = _fit_lgbm(train_[FEATURE_NAMES], train_.label.values, seed)
+        ps = m.predict_proba(test[FEATURE_NAMES])[:, 1]
+        loso.append({
+            "storm_id": sid, "n": int(len(test)), "positives": int(test.label.sum()),
+            "pr_auc": float(average_precision_score(test.label, ps)),
+            "roc_auc": float(roc_auc_score(test.label, ps)),
+            "precision_at_capacity": _precision_at_k_by_date(test.assign(_s=ps), "_s"),
+            "base_rate": float(test.label.mean()),
+        })
+
+    # Momentary escalation model (event level)
+    esc = db.query_df("SELECT * FROM gold.gold_escalation_set ORDER BY day_idx")
+    ecut = np.quantile(esc.day_idx, 0.8)
+    etr, eva = esc[esc.day_idx < ecut], esc[esc.day_idx >= ecut]
+    esc_m = _fit_lgbm(etr[ESCALATION_FEATURES], etr.label.values, seed)
+    pe = esc_m.predict_proba(eva[ESCALATION_FEATURES])[:, 1]
+    iso_e = IsotonicRegression(out_of_bounds="clip", y_min=0.0, y_max=1.0).fit(pe, eva.label.values)
+    esc_metrics = {
+        "pr_auc": float(average_precision_score(eva.label, pe)),
+        "roc_auc": float(roc_auc_score(eva.label, pe)),
+        "base_rate": float(eva.label.mean()), "n_events": int(len(esc)),
+    }
+
+    n_va_dates = va.day_idx.nunique()
+    curve = _threshold_curve(cal_va, yva, wva, va.customers.values.astype(float), n_va_dates)
+    calib = _calibration_bins(cal_va, yva, wva)
+    gain = champ.booster_.feature_importance(importance_type="gain")
+    importance = sorted(
+        [{"feature": f, "label": BY_NAME[f].label, "gain": float(g)} for f, g in zip(FEATURE_NAMES, gain)],
+        key=lambda r: -r["gain"])
+
+    run_id = f"run-{datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:4]}"
+    adir = db.MODELS_DIR / run_id
+    adir.mkdir(parents=True, exist_ok=True)
+    champ.booster_.save_model(str(adir / "champion.txt"))
+    nw.booster_.save_model(str(adir / "no_weather.txt"))
+    esc_m.booster_.save_model(str(adir / "escalation.txt"))
+    for name, obj in {"iso.pkl": iso, "iso_no_weather.pkl": iso_nw, "iso_escalation.pkl": iso_e,
+                      "challenger.pkl": {"model": chall, "iso": iso_c}}.items():
+        with open(adir / name, "wb") as fh:
+            pickle.dump(obj, fh)
+    secs = round(time.time() - t0, 2)
+    params = lgbm_params(seed, round((len(ytr) - ytr.sum()) / max(ytr.sum(), 1), 3))
+    rec = {
+        "run_id": run_id, "created_at": datetime.now(timezone.utc).replace(tzinfo=None), "seed": seed,
+        "date_start": str(pd.Timestamp(ts.as_of_date.min()).date()),
+        "date_end": str(pd.Timestamp(ts.as_of_date.max()).date()),
+        "feature_version": FEATURE_VERSION, "hyperparams": json.dumps(params),
+        "champion_metrics": json.dumps(champ_metrics), "challenger_metrics": json.dumps(chall_metrics),
+        "escalation_metrics": json.dumps(esc_metrics), "no_weather_metrics": json.dumps(nw_metrics),
+        "loso": json.dumps(loso), "calibration_bins": json.dumps(calib), "threshold_curve": json.dumps(curve),
+        "feature_importance": json.dumps(importance),
+        "artifact_paths": json.dumps({k: str(adir / k) for k in [
+            "champion.txt", "no_weather.txt", "escalation.txt", "iso.pkl", "iso_no_weather.pkl",
+            "iso_escalation.pkl", "challenger.pkl"]}),
+        "train_seconds": secs, "n_rows": int(len(ts)), "is_active": True,
+    }
+    with db.locked() as c:
+        c.execute("UPDATE meta.model_runs SET is_active=false")
+        c.execute(f"INSERT INTO meta.model_runs VALUES ({', '.join(['?'] * len(rec))})", list(rec.values()))
+    db.set_state("active_model_version", run_id)
+    _ARTIFACT_CACHE.clear()
+    return {"run_id": run_id, "train_seconds": secs, "n_rows": int(len(ts)),
+            "champion": champ_metrics, "challenger": chall_metrics, "loso": loso}
+
+
+# --------------------------------------------------------------------------- loading / inference
+_ARTIFACT_CACHE: dict[str, dict[str, Any]] = {}
+
+
+def active_run_id() -> str | None:
+    return db.get_state("active_model_version")
+
+
+def artifacts_present(run_id: str | None = None) -> bool:
+    run_id = run_id or active_run_id()
+    return bool(run_id) and (db.MODELS_DIR / run_id / "champion.txt").exists()
+
+
+def load(run_id: str | None = None) -> dict[str, Any]:
+    run_id = run_id or active_run_id()
+    if not run_id:
+        raise RuntimeError("No trained model available")
+    if run_id in _ARTIFACT_CACHE:
+        return _ARTIFACT_CACHE[run_id]
+    adir = db.MODELS_DIR / run_id
+
+    def pk(n: str) -> Any:
+        with open(adir / n, "rb") as fh:
+            return pickle.load(fh)
+
+    champ = lgb.Booster(model_file=str(adir / "champion.txt"))
+    a = {
+        "run_id": run_id,
+        "champion": champ,
+        "iso": pk("iso.pkl"),
+        "no_weather": lgb.Booster(model_file=str(adir / "no_weather.txt")),
+        "iso_no_weather": pk("iso_no_weather.pkl"),
+        "escalation": lgb.Booster(model_file=str(adir / "escalation.txt")),
+        "iso_escalation": pk("iso_escalation.pkl"),
+        "challenger": pk("challenger.pkl"),
+        "explainer": shap.TreeExplainer(champ),
+    }
+    nwb = a["no_weather"]
+    a["explainer_no_weather"] = shap.TreeExplainer(nwb)
+    _ARTIFACT_CACHE.clear()
+    _ARTIFACT_CACHE[run_id] = a
+    return a
+
+
+def explain_rows(explainer: shap.TreeExplainer, X: pd.DataFrame, top_n: int = 8) -> list[list[dict]]:
+    sv = explainer.shap_values(X)
+    if isinstance(sv, list):  # older shap returns [neg, pos]
+        sv = sv[1]
+    sv = np.asarray(sv)
+    if sv.ndim == 3:
+        sv = sv[:, :, 1]
+    cols = list(X.columns)
+    out = []
+    for r in range(len(X)):
+        order = np.argsort(-np.abs(sv[r]))[:top_n]
+        out.append([
+            {"feature": cols[j], "label": BY_NAME[cols[j]].label, "value": float(X.iat[r, j]),
+             "contribution": float(sv[r, j]), "text": explain_text(cols[j], float(X.iat[r, j]))}
+            for j in order
+        ])
+    return out
+
+
+def run_rows(limit: int = 20) -> list[dict]:
+    rows = db.query_rows(
+        """SELECT run_id, created_at, seed, feature_version, train_seconds, n_rows, is_active,
+                  champion_metrics, challenger_metrics FROM meta.model_runs ORDER BY created_at DESC LIMIT ?""",
+        [limit])
+    for r in rows:
+        r["champion_metrics"] = json.loads(r["champion_metrics"])
+        r["challenger_metrics"] = json.loads(r["challenger_metrics"])
+    return rows
+
+
+def run_detail(run_id: str) -> dict | None:
+    rows = db.query_rows("SELECT * FROM meta.model_runs WHERE run_id=?", [run_id])
+    if not rows:
+        return None
+    r = rows[0]
+    for k in ["hyperparams", "champion_metrics", "challenger_metrics", "escalation_metrics", "no_weather_metrics",
+              "loso", "calibration_bins", "threshold_curve", "feature_importance", "artifact_paths"]:
+        r[k] = json.loads(r[k]) if r.get(k) else None
+    return r
+
+
+__all__ = ["train", "load", "band_for", "explain_rows", "Path"]

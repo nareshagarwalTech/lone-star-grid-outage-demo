@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.pyc
+api/.venv/
+.pytest_cache/
+# Env / secrets
+.env
+.env.*
+!.env.example
+# Runtime data
+data/*
+!data/.gitkeep
+# Node
+web/node_modules/
+web/.next/
+web/out/
+web/next-env.d.ts
+web/*.tsbuildinfo
+.DS_Store
