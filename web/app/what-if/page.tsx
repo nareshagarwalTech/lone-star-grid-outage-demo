@@ -79,7 +79,7 @@ export default function WhatIf() {
             </div>
           </Card>
           <div className="rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-600">
-            <b>Why this matters:</b> planners can test &quot;what if the forecast shifts 10 mph&quot; before committing crews. The model is monotone in gust, rain and lightning, so more weather never lowers risk.
+            Test &quot;what if the forecast shifts 10 mph&quot; before committing crews. Risk is monotone in gust, rain and lightning.
             {r?.degraded_no_weather && <div className="mt-2 font-semibold text-amber-700">Weather feed is killed on /drift, so the no-weather model ignores these sliders. Restore it to see the effect.</div>}
           </div>
         </div>

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, ReferenceLine } from "recharts";
 import { useApp } from "@/components/AppState";
-import { Card, ErrorBox, PageHeader, Skeleton, Term } from "@/components/ui";
+import { Card, ErrorBox, LearnNote, PageHeader, Skeleton, Term } from "@/components/ui";
 import { api, fmtNum, fmtPct } from "@/lib/api";
 import type { TrainingOverview } from "@/lib/types";
 
@@ -253,12 +253,12 @@ export default function Training() {
               </div>
               {s.href && <Link href={s.href} className="mt-3 inline-block text-sm font-semibold text-sky-700 hover:underline">See this in the demo →</Link>}
             </Card>
-            <div className="rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-600">
-              <b>One-line answer for an interviewer:</b> &quot;We predict a 72-hour outage label per segment from {o.features.total} point-in-time features,
+            <LearnNote title="One-line answer for an interviewer">
+              &quot;We predict a 72-hour outage label per segment from {o.features.total} point-in-time features,
               train a monotone-constrained LightGBM against a logistic baseline on a time-based split, calibrate with isotonic regression,
               judge it by PR-AUC, precision at crew capacity and leave-one-storm-out backtests, explain it with TreeSHAP, and retrain on drift
               or new labels from the field.&quot;
-            </div>
+            </LearnNote>
           </div>
         </div>
       )}

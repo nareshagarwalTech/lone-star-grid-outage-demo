@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Button, Card, ErrorBox, Kpi, PageHeader, Skeleton, Term } from "@/components/ui";
+import { Button, Card, ErrorBox, Kpi, LearnNote, PageHeader, Skeleton, Term } from "@/components/ui";
 import { api, fmtPct } from "@/lib/api";
 import type { AgentDesign, EvalHistory, EvalRun, Regression } from "@/lib/types";
 
@@ -365,7 +365,7 @@ export default function AgentEvalsPage() {
       </div>
       {!d ? <Skeleton className="h-64" /> : tab === "built" ? <Built d={d} /> : tab === "evals"
         ? <Suite d={d} run={run} running={running} onRun={onRun} /> : <Loop d={d} history={history} reg={reg} reload={reload} />}
-      <p className="mt-6 text-xs text-slate-500">Interview answer: “Each agent stage has an eval with a threshold: retrieval recall, guardrail block and false-positive rates, validator accuracy, groundedness, and a briefing rubric. Human approvals, edits and rejections are promoted into a regression set, and no prompt, rule or model change ships unless the whole suite still passes.”</p>
+      <LearnNote title="Interview answer" className="mt-6">“Each agent stage has an eval with a threshold: retrieval recall, guardrail block and false-positive rates, validator accuracy, groundedness, and a briefing rubric. Human approvals, edits and rejections are promoted into a regression set, and no prompt, rule or model change ships unless the whole suite still passes.”</LearnNote>
     </div>
   );
 }

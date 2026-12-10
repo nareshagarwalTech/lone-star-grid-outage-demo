@@ -23,6 +23,9 @@ interface AppCtx {
   /** Plain-English view for non-technical audiences (default) vs Technical view. Persisted in localStorage. */
   plain: boolean;
   setPlain: (v: boolean) => void;
+  /** Learning mode shows interview-prep notes, Q&A and detailed tooltips. Demo mode (default) hides them for screen sharing. */
+  learning: boolean;
+  setLearning: (v: boolean) => void;
 }
 
 const Ctx = createContext<AppCtx | null>(null);
@@ -41,6 +44,35 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const setPlain = useCallback((v: boolean) => {
     setPlainState(v);
     try { localStorage.setItem("viewMode", v ? "plain" : "technical"); } catch { /* ignore */ }
+  }, []);
+
+  const [learning, setLearningState] = useState(false);
+  const setLearning = useCallback((v: boolean) => {
+    setLearningState(v);
+    try { localStorage.setItem("appMode", v ? "learning" : "demo"); } catch { /* ignore */ }
+  }, []);
+  useEffect(() => {
+    // ?mode=learning|demo in the URL wins and is remembered; otherwise use the saved choice.
+    const q = new URLSearchParams(window.location.search).get("mode");
+    let saved: string | null = null;
+    try {
+      if (q === "learning" || q === "demo") localStorage.setItem("appMode", q);
+      saved = localStorage.getItem("appMode");
+    } catch { /* ignore */ }
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setLearningState((q ?? saved) === "learning");
+    // Ctrl/Cmd + Shift + L flips the mode without reaching for the header.
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "l") {
+        e.preventDefault();
+        setLearningState((cur) => {
+          try { localStorage.setItem("appMode", cur ? "demo" : "learning"); } catch { /* ignore */ }
+          return !cur;
+        });
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
 
   const refresh = useCallback(async () => {
@@ -71,8 +103,8 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   }, [refresh]);
 
   const value = useMemo(
-    () => ({ health, healthError, version, refresh, bump, toast, toasts, busy, setBusy, plain, setPlain }),
-    [health, healthError, version, refresh, bump, toast, toasts, busy, plain, setPlain],
+    () => ({ health, healthError, version, refresh, bump, toast, toasts, busy, setBusy, plain, setPlain, learning, setLearning }),
+    [health, healthError, version, refresh, bump, toast, toasts, busy, plain, setPlain, learning, setLearning],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
