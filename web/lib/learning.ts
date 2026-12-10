@@ -1,0 +1,240 @@
+// Learning-mode content: interview prep notes, deeper tooltip detail and the Q&A bank.
+// None of this renders in Demo mode (the default), so the app stays clean when screen-sharing.
+
+/** Extra detail shown under a glossary tooltip in Learning mode, keyed by the glossary label. */
+export const TIP_DETAIL: Record<string, string> = {
+  "PR-AUC": "How to say it: 'Outages are about 4% of segment-days, so ROC-AUC flatters any model. PR-AUC starts at the base rate, so the lift over 0.04 is the honest measure of ranking skill.' If it drops, check label quality and drift before touching hyperparameters.",
+  "ROC-AUC": "Threshold-free ranking metric. Fine for comparing models, but quote PR-AUC and Precision@capacity to operations people because they map to truck rolls.",
+  "Precision@96": "This is the business KPI: crews can patrol 12 × 8 = 96 segments a day, so the only ranking that matters is the top 96. Lead with it when a client asks 'is it useful?'.",
+  "Brier": "Brier mixes calibration and sharpness. Show it next to the reliability curve: a low Brier plus a diagonal curve means '30%' can be multiplied by customers to get expected impact.",
+  "Calibration (reliability curve)": "Why isotonic and not CalibratedClassifierCV: isotonic is fit post hoc on a held-out time slice, and SHAP runs on the raw LightGBM booster. Wrapping the booster would break TreeExplainer.",
+  "Leave-One-Storm-Out backtest": "Storms are the rare, high-stakes regime. Holding out a whole storm proves the model generalises to an unseen event, and stops leakage from neighbouring days of the same storm.",
+  "Feature importance (gain)": "Gain is global and biased towards high-cardinality features. Use it for 'what does the model rely on overall', and SHAP for 'why this segment today'.",
+  "Top reasons (TreeSHAP)": "TreeSHAP is exact for tree ensembles and fast (milliseconds per segment). Contributions add up to the log-odds score, so the explanation is faithful, not a surrogate.",
+  "SHAP waterfall": "Start from the fleet average (base value), add each feature's push, end at this segment's score. Great for crew briefings: 'risk is high because the trim is 3 years overdue and gusts hit 60 mph'.",
+  "Threshold": "Pick the threshold from crew capacity and cost of a miss, not 0.5. Walk the interviewer through the ROI slider to show the trade-off is an operations decision.",
+  "Customers protected / day": "Turn model quality into money: customers protected × avoided CMI × value per customer-minute gives an ROI line for the business case.",
+  "PSI": "Rule of thumb: < 0.1 stable, 0.1–0.2 watch, > 0.2 investigate or retrain. Pair with label-delay monitoring, since outage labels arrive days later.",
+  "Score PSI": "Score drift is the earliest warning that inputs changed, even before labels arrive to confirm accuracy dropped.",
+  "Expected customers at risk": "Probability × customers is only valid because the scores are calibrated. That is the bridge from ML output to an operations KPI.",
+  "Hybrid RAG retrieval": "BM25 catches exact SOP codes and feeder IDs; TF-IDF + SVD catches paraphrases. Reciprocal Rank Fusion merges them with no score scaling, and no PyTorch dependency.",
+  "Guardrails": "Two layers: a fast model screens input (prompt injection, unauthorised switching commands) and output (stays inside operational boundaries). Humans approve every write.",
+};
+
+export interface PageNote { title: string; points: string[]; say?: string }
+
+/** Learning notes shown at the top of each screen in Learning mode, keyed by route. */
+export const PAGE_NOTES: Record<string, PageNote> = {
+  "/": {
+    title: "Live Grid Map: what to point out",
+    points: [
+      "Every one of the 1,200 segments gets a calibrated 72-hour outage probability from the trained LightGBM + isotonic calibrator. Nothing on screen is simulated.",
+      "Click the top segment: the drawer shows the probability, the band, and the TreeSHAP reasons. That answers 'why should I trust it?' before anyone asks.",
+      "Expected customers at risk = Σ probability × customers. It is only meaningful because the probabilities are calibrated.",
+    ],
+    say: "This is the daily operating view: which segments are most likely to lose power in the next 72 hours, and why.",
+  },
+  "/data-hub": {
+    title: "Data Hub: the data-engineering story",
+    points: [
+      "Medallion layers: Bronze lands raw feeds, Silver applies quality rules, Gold builds point-in-time features.",
+      "Every seeded defect is caught and quarantined with a reason. Nothing is silently dropped, which is what auditors and regulators ask about.",
+      "Point-in-time joins stop leakage: a feature for day D only uses data available on day D.",
+      "On Databricks this maps to Delta tables + Delta Live Tables expectations + Unity Catalog lineage.",
+    ],
+  },
+  "/model-lab": {
+    title: "Model Lab: proving the model is good",
+    points: [
+      "Champion LightGBM vs a logistic-regression challenger. Always show a simple baseline, so the lift is visible.",
+      "Lead with PR-AUC and Precision@96 (crew capacity), then the calibration curve and Brier, then the leave-one-storm-out backtest.",
+      "The threshold slider turns the model into an operations decision: more flags means more recall but wasted truck rolls.",
+      "If asked 'what if it underperforms?': check data quality and drift first, then labels, then features, and tune hyperparameters last.",
+    ],
+    say: "We judge it on ranking, calibration and unseen storms, and pick the threshold from crew capacity, not from 0.5.",
+  },
+  "/storm": {
+    title: "Storm Operations: forecast-only scoring",
+    points: [
+      "Storm Alpha is scored only from the forecast issued before landfall. A leakage test proves no post-event data is used.",
+      "Patrol plan = 12 crews × 8 segments ranked by probability × customers, so crews go where expected impact is highest.",
+      "This is the moment to tie back to ROI: pre-staging crews cuts restoration time (SAIDI/CAIDI).",
+    ],
+  },
+  "/patrol": {
+    title: "Patrol Feedback: closing the loop",
+    points: [
+      "A crew finding is written to gold_patrol_labels and the segment is rescored live, with a before/after SHAP diff.",
+      "Those labels feed the next retrain: the model gets better from field truth, not just outage tickets.",
+    ],
+  },
+  "/agents": {
+    title: "Agents: AI vs agentic AI",
+    points: [
+      "The ML model predicts. The agents act on the prediction: draft a storm briefing grounded in SOPs, validate it, and stop for human approval.",
+      "LangGraph StateGraph with a real interrupt(): the graph pauses, a human approves or edits, and only the downstream commit node writes to the database.",
+      "Routing: the large model drafts and synthesises; the fast model runs guardrail and triage checks.",
+    ],
+  },
+  "/drift": {
+    title: "Drift & Resilience: running it in production",
+    points: [
+      "PSI and KS per feature plus score PSI tell you when the world no longer matches training.",
+      "Kill the weather feed and the system falls back to a no-weather model and says DEGRADED, instead of failing or guessing.",
+      "Retrain triggers: drift above threshold, a seasonal schedule, or enough new patrol labels.",
+    ],
+  },
+  "/audit": {
+    title: "Audit & Traces: governance",
+    points: ["Append-only log of every state change and agent run, with model, tokens and latency. This is the answer to 'how would a regulator review it?'."],
+  },
+  "/architecture": {
+    title: "Architecture: how to walk it",
+    points: [
+      "Go left to right: source systems (SCADA, ADMS, OMS, AMI, GIS, weather, vegetation, inspections) → lakehouse → features → model → scores → ops apps and agents.",
+      "Mention the enterprise mapping: Databricks or Azure/AWS for the lakehouse, MLflow for registry, a scheduled job for daily scoring, an API for on-demand rescoring.",
+    ],
+  },
+  "/data-feeds": {
+    title: "Data Feeds: connectivity",
+    points: [
+      "SCADA/ADMS stream via historians (OSIsoft PI / AVEVA) or OPC UA; OMS outage tickets via database replication or REST; AMI via the head-end MDM; GIS via nightly extracts.",
+      "Each feed has a latency, a quality rule set, and a fallback if it fails.",
+    ],
+  },
+  "/training": {
+    title: "Training: what to emphasise",
+    points: [
+      "Label = sustained outage within 72 hours per segment-day. Train on all storm days + a weighted 15% sample of quiet days.",
+      "Time-based split, monotone constraints on weather features, isotonic calibration, leave-one-storm-out backtest, TreeSHAP explanations.",
+    ],
+  },
+  "/playground": {
+    title: "Model Playground: the what-if sliders",
+    points: [
+      "Every slider change calls the real model: features → LightGBM raw score → isotonic → probability → SHAP. Nothing is faked.",
+      "Good demo of monotonicity: more gust never lowers risk. Good demo of interactions: canopy matters more when the wind is high.",
+    ],
+  },
+  "/what-if": {
+    title: "What-If Simulator",
+    points: [
+      "Planners can test 'what if the forecast shifts 10 mph' before committing crews.",
+      "The model is monotone in gust, rain and lightning, so more weather never lowers risk, which is a property operators expect.",
+    ],
+  },
+  "/agent-evals": {
+    title: "How the agents are evaluated",
+    points: ["Each agent stage has an eval with a threshold: retrieval recall, guardrail block and false-positive rates, validator accuracy, groundedness, and a briefing rubric."],
+  },
+};
+
+export interface QA { q: string; a: string[]; href?: string; link?: string }
+export interface QASection { title: string; items: QA[] }
+
+/** Interview Q&A bank (Learning mode only). */
+export const QA_BANK: QASection[] = [
+  {
+    title: "What the system is",
+    items: [
+      { q: "What does this system do, in one sentence?", a: [
+        "It predicts, for every feeder segment, the probability of a sustained outage in the next 72 hours, explains why, and turns that into a ranked patrol plan for crews before and during storms.",
+      ], href: "/", link: "Live Grid Map" },
+      { q: "When is it used, and by whom?", a: [
+        "Daily, for blue-sky planning: vegetation trims, inspections and asset replacement priorities (asset management, reliability engineers).",
+        "Before a storm (24–72 hours out): pre-staging crews and mutual aid, scored from the forecast only (storm/emergency operations).",
+        "During and after a storm: patrol ordering by probability × customers, and field findings feed back into the model (distribution operations, crews).",
+      ], href: "/storm", link: "Storm Operations" },
+      { q: "What business KPIs does it move?", a: [
+        "SAIDI and SAIFI (fewer and shorter outages), CMI (customer-minutes interrupted), truck rolls per real problem found, and storm restoration time.",
+        "In the demo, 'customers protected per day' at the chosen threshold is the ROI proxy.",
+      ], href: "/model-lab", link: "Model Lab & ROI" },
+    ],
+  },
+  {
+    title: "Training and data",
+    items: [
+      { q: "How is the model trained, and on what data?", a: [
+        "Unit of prediction: one segment-day. Label: did a sustained outage happen on that segment in the next 72 hours (from OMS outage records).",
+        "Features (point-in-time, no leakage): asset age and condition, inspection findings, vegetation canopy and trim cycle, momentary interruptions from SCADA/AMI, historical outages, LiDAR clearance, line sensors, pole data, and weather forecast (gust, rain, lightning).",
+        "Sampling: every storm day plus a weighted 15% sample of quiet days, then reweighted so probabilities match the true base rate.",
+        "Model: LightGBM with monotone constraints on weather, a logistic-regression challenger, isotonic calibration on a later time slice, TreeSHAP for explanations.",
+      ], href: "/training", link: "How We Train" },
+      { q: "Is the model static or continuously retrained?", a: [
+        "Neither extreme. Scoring runs continuously (daily, and on every new forecast during a storm). Retraining is triggered: on a schedule (e.g. monthly or seasonally), when drift crosses a threshold (PSI > 0.2), or when enough new labels arrive from storms and patrols.",
+        "Every retrain goes through the same gate: beat the champion on PR-AUC and Precision@capacity, keep calibration, pass the leave-one-storm-out backtest, then register and promote. Rollback is one click to the previous version.",
+        "Labels lag (outage tickets close days later), so we never retrain on the fly from today's scores.",
+      ], href: "/drift", link: "Drift & Resilience" },
+      { q: "Why is this more than just downloading XGBoost?", a: [
+        "The algorithm is maybe 10% of the work. The rest is: building a trustworthy label from OMS data, point-in-time feature joins so the model never sees the future, handling 4% class imbalance, calibration so probabilities mean something, storm-aware validation, explainability for operators, drift monitoring, fallbacks when a feed dies, and the human approval loop.",
+        "A model that scores 0.95 ROC-AUC with leakage is worse than useless in a storm. The engineering around the model is what makes it safe to act on.",
+      ] },
+      { q: "What do you tune when the model underperforms?", a: [
+        "In this order: 1) data quality and feed health (a broken feed looks like bad modelling), 2) drift: has the population changed?, 3) labels: are outage causes and timestamps right?, 4) features: add or fix the signal (e.g. vegetation, LiDAR), 5) sampling and class weights, 6) hyperparameters last (num_leaves, learning_rate, min_child_samples, regularisation), then recalibrate.",
+        "Always compare against the logistic baseline. If the baseline is close, the problem is the data, not the model.",
+      ], href: "/model-lab", link: "Model Lab" },
+    ],
+  },
+  {
+    title: "Earning client trust: validation KPIs",
+    items: [
+      { q: "How do you convince a utility client to trust the scores?", a: [
+        "Show four things: it ranks well (PR-AUC, Precision@crew capacity), its probabilities are honest (calibration curve, Brier), it works on storms it has never seen (leave-one-storm-out), and every score has reasons operators recognise (TreeSHAP).",
+        "Then run it in shadow mode for a storm season next to the current process, and compare where crews would have gone.",
+      ] },
+      { q: "AUC: ROC-AUC vs PR-AUC?", a: [
+        "ROC-AUC is the chance a random outage segment ranks above a random quiet one. With 4% positives it looks great for almost any model.",
+        "PR-AUC starts at the base rate (≈0.04 here), so it shows real lift. Lead with PR-AUC and Precision@96.",
+      ] },
+      { q: "What are Brier score and calibration?", a: [
+        "Calibration: when the model says 30%, about 30% of those segments really fail. The reliability curve plots predicted vs observed per bin; the diagonal is perfect.",
+        "Brier is the mean squared error of the probabilities: lower is better. It matters because we multiply probability by customers to get expected impact.",
+      ] },
+      { q: "Feature importance vs SHAP?", a: [
+        "Feature importance (gain) is global: what the model relies on overall. SHAP is local: why this segment is high today, and the contributions add up exactly to the score.",
+        "We run TreeExplainer directly on the LightGBM booster (not on a calibrated wrapper) so explanations are exact and fast.",
+      ] },
+    ],
+  },
+  {
+    title: "Platform and integration",
+    items: [
+      { q: "How does this fit on Databricks?", a: [
+        "Bronze/Silver/Gold Delta tables with Delta Live Tables expectations for the quarantine rules, Unity Catalog for lineage and access, Feature Store for point-in-time features, MLflow for experiment tracking and the model registry, Workflows for daily scoring and retraining, Model Serving for on-demand rescoring, and Lakehouse Monitoring for drift.",
+        "This demo uses DuckDB locally as a stand-in for the same medallion pattern.",
+      ], href: "/architecture", link: "Architecture & Flow" },
+      { q: "What utility systems feed it, and how do you connect?", a: [
+        "SCADA / ADMS (switching, breaker ops, momentaries): via the historian (e.g. OSIsoft PI / AVEVA) or OPC UA / DNP3 gateways, streamed with Kafka or Event Hubs.",
+        "OMS (outage tickets, causes, restoration times): database replication or CDC, or REST APIs. This is the label source.",
+        "AMI / MDM (meter last-gasp, voltage): head-end or MDM exports and events.",
+        "GIS (network connectivity, customers per segment): nightly extracts. Asset management / EAM (age, condition, inspections) and vegetation management systems: batch.",
+        "Weather: vendor forecast APIs (gust, rain, lightning) on every model run. Plus LiDAR surveys and line sensors where available.",
+      ], href: "/data-feeds", link: "Data Feeds" },
+    ],
+  },
+  {
+    title: "AI vs agentic AI",
+    items: [
+      { q: "What is the difference between the AI and the agentic AI here?", a: [
+        "Predictive AI (LightGBM) answers 'where is risk highest?'. It is a scored number with reasons.",
+        "Agentic AI acts on that answer: it retrieves the right storm SOPs (hybrid RAG), drafts a crew briefing and patrol plan, validates it against rules and guardrails, and pauses for a human to approve before anything is written.",
+      ], href: "/agents", link: "LangGraph Agents" },
+      { q: "What are good agentic use cases for a utility?", a: [
+        "Storm briefings and crew packets grounded in SOPs, patrol-finding triage from crew notes, mutual-aid request drafting, regulatory storm reports, customer ETR messaging drafts, and work-order creation with human approval.",
+        "Keep agents out of real-time switching and protection: those stay with ADMS and operators.",
+      ] },
+      { q: "How do you keep agents safe and measurable?", a: [
+        "Human-in-the-loop interrupt before any write, input and output guardrails, structured output with validators, groundedness checks on citations, an eval per stage with thresholds, and full traces of model, tokens and latency.",
+      ], href: "/agent-evals", link: "How Agents Work" },
+    ],
+  },
+  {
+    title: "The what-if playground",
+    items: [
+      { q: "What does the slider playground show?", a: [
+        "You move the inputs for one segment (gust, rain, canopy, trim overdue, condition…) and each change calls the real model: raw LightGBM score → isotonic → probability → SHAP reasons.",
+        "Use it to show monotonicity (more wind never lowers risk), feature interactions, and that explanations move with the inputs.",
+      ], href: "/playground", link: "Model Playground" },
+    ],
+  },
+];

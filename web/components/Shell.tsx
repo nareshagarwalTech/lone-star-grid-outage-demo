@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { api, modeLabel } from "@/lib/api";
 import { useApp } from "./AppState";
+import { PAGE_NOTES } from "@/lib/learning";
 
 export const BANNER = "Synthetic demo data — fictional utility. Not an EY or Eversource system.";
 
@@ -35,9 +36,33 @@ const GUIDE = [
   { href: "/patrol", cue: "Quick Finding on the #1 segment → live LightGBM rescore + SHAP diff, appended to gold_patrol_labels." },
 ];
 
+function SettingsMenu() {
+  const { learning, setLearning } = useApp();
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="relative">
+      <button onClick={() => setOpen((o) => !o)} aria-label="Settings" title="Settings"
+        className="grid h-6 w-6 place-items-center rounded-md text-sm text-slate-500 hover:bg-slate-800 hover:text-slate-200">⚙</button>
+      {open && (
+        <div className="absolute bottom-8 left-0 z-50 w-60 rounded-xl border border-slate-700 bg-slate-900 p-3 text-xs text-slate-300 shadow-xl">
+          <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Settings</div>
+          <div className="mb-1 text-slate-400">Presentation</div>
+          <div className="flex rounded-lg bg-slate-800 p-0.5 font-semibold">
+            {([[false, "Demo"], [true, "Learning"]] as [boolean, string][]).map(([v, l]) => (
+              <button key={l} onClick={() => { setLearning(v); setOpen(false); }}
+                className={`flex-1 rounded-md px-2 py-1 ${learning === v ? "bg-slate-950 text-white shadow-sm" : "text-slate-400 hover:text-slate-200"}`}>{l}</button>
+            ))}
+          </div>
+          <p className="mt-2 leading-snug text-slate-500">Shortcut: Ctrl/⌘ + Shift + L</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Sidebar() {
   const path = usePathname();
-  const { health } = useApp();
+  const { health, learning } = useApp();
   return (
     <aside className="fixed inset-y-0 left-0 z-30 flex w-60 flex-col bg-slate-950 text-slate-300">
       <div className="border-b border-slate-800 px-5 py-4">
@@ -64,7 +89,7 @@ function Sidebar() {
             </Link>
           );
         })}
-        <div className="px-3 pb-1 pt-4 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Explain the system</div>
+        <div className="px-3 pb-1 pt-4 text-[10px] font-semibold uppercase tracking-wider text-slate-500">How it works</div>
         {EXPLAIN.map((n) => {
           const active = path.startsWith(n.href);
           return (
@@ -75,9 +100,20 @@ function Sidebar() {
             </Link>
           );
         })}
+        {learning && (
+          <>
+            <div className="px-3 pb-1 pt-4 text-[10px] font-semibold uppercase tracking-wider text-violet-400">Learning</div>
+            <Link href="/interview-prep"
+              className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${path.startsWith("/interview-prep") ? "bg-slate-800 text-white" : "hover:bg-slate-900 hover:text-white"}`}>
+              <span className={`grid h-5 w-5 place-items-center rounded text-[11px] ${path.startsWith("/interview-prep") ? "bg-violet-400 text-slate-950" : "bg-slate-800 text-violet-300"}`}>?</span>
+              <span className="flex-1">Interview Q&amp;A</span>
+            </Link>
+          </>
+        )}
       </nav>
-      <div className="border-t border-slate-800 px-5 py-3 text-[11px] leading-relaxed text-slate-500">
-        Fictional utility · synthetic data only. LightGBM + Isotonic + TreeSHAP; LangGraph for SOP reasoning.
+      <div className="flex items-start gap-2 border-t border-slate-800 px-5 py-3 text-[11px] leading-relaxed text-slate-500">
+        <span className="flex-1">Fictional utility · synthetic data only. LightGBM + Isotonic + TreeSHAP; LangGraph for SOP reasoning.</span>
+        <SettingsMenu />
       </div>
     </aside>
   );
@@ -144,7 +180,7 @@ function ViewSwitch() {
 }
 
 function TopBar() {
-  const { healthError } = useApp();
+  const { healthError, learning } = useApp();
   return (
     <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-4 border-b border-slate-200 bg-white px-6">
       <div className="flex items-center gap-3">
@@ -152,6 +188,7 @@ function TopBar() {
         {healthError && <span className="text-xs text-rose-600">API unreachable — start the FastAPI backend</span>}
       </div>
       <div className="flex items-center gap-3">
+        {learning && <span className="rounded-full bg-violet-100 px-2.5 py-1 text-xs font-semibold text-violet-800 ring-1 ring-violet-300" title="Interview notes are visible. Switch to Demo in Settings (⚙, bottom-left) or press Ctrl/⌘+Shift+L before sharing your screen.">Learning mode</span>}
         <ViewSwitch />
         <ModeBadge />
         <ResetButton />
@@ -173,6 +210,11 @@ function Footer() {
       <ResetButton compact />
     </footer>
   );
+}
+
+function GuideIfLearning() {
+  const { learning } = useApp();
+  return learning ? <DemoGuideDock /> : null;
 }
 
 function DemoGuideDock() {
@@ -203,6 +245,31 @@ function DemoGuideDock() {
             <button disabled={idx === 0} onClick={() => go(idx - 1)} className="rounded px-2 py-1 text-xs ring-1 ring-slate-300 disabled:opacity-40">Back</button>
             <button disabled={idx === GUIDE.length - 1} onClick={() => go(idx + 1)} className="rounded bg-slate-900 px-2 py-1 text-xs text-white disabled:opacity-40">Next</button>
           </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PageNotes() {
+  const { learning } = useApp();
+  const path = usePathname();
+  const [open, setOpen] = useState(true);
+  const n = PAGE_NOTES[path];
+  if (!learning || !n) return null;
+  return (
+    <div className="mb-4 rounded-xl border border-violet-200 bg-violet-50/70 text-sm text-slate-700">
+      <button onClick={() => setOpen((o) => !o)} className="flex w-full items-center justify-between px-4 py-2 text-left">
+        <span className="text-xs font-bold uppercase tracking-wide text-violet-700">Learning notes · {n.title}</span>
+        <span className="text-xs text-violet-600">{open ? "Hide ▴" : "Show ▾"}</span>
+      </button>
+      {open && (
+        <div className="px-4 pb-3">
+          <ul className="list-disc space-y-1 pl-5 text-[13px] leading-relaxed">
+            {n.points.map((p) => <li key={p}>{p}</li>)}
+          </ul>
+          {n.say && <p className="mt-2 text-[13px] italic text-violet-900">Say it like this: &ldquo;{n.say}&rdquo;</p>}
+          <Link href="/interview-prep" className="mt-2 inline-block text-xs font-semibold text-violet-700 hover:underline">Open the full interview Q&amp;A →</Link>
         </div>
       )}
     </div>
@@ -244,10 +311,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <div className="ml-60 flex min-h-screen flex-col">
         <TopBar />
         <DegradedBanner />
-        <main className="flex-1 px-6 py-5">{children}</main>
+        <main className="flex-1 px-6 py-5"><PageNotes />{children}</main>
         <Footer />
       </div>
-      <DemoGuideDock />
+      <GuideIfLearning />
       <Toasts />
     </div>
   );

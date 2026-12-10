@@ -4,6 +4,7 @@ import type { Band } from "@/lib/types";
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { explain, type Tip } from "@/lib/glossary";
+import { TIP_DETAIL } from "@/lib/learning";
 import { useApp } from "./AppState";
 
 export const BAND_COLORS: Record<Band, { pill: string; hex: string }> = {
@@ -28,14 +29,16 @@ export function RiskPill({ band }: { band: Band }) {
 export function InfoTip({ term, tip, text }: { term?: string; tip?: Tip; text?: string; align?: "center" | "left" | "right" }) {
   const ref = useRef<HTMLSpanElement>(null);
   const [pos, setPos] = useState<{ x: number; y: number; up: boolean } | null>(null);
+  const { learning } = useApp();
   const t = tip ?? (text ? { what: text } : explain(term));
   if (!t) return null;
+  const detail = learning && typeof term === "string" ? TIP_DETAIL[term] : undefined;
+  const W = detail ? 340 : 272;
   const show = () => {
     const r = ref.current?.getBoundingClientRect();
     if (!r) return;
-    const W = 272;
     const x = Math.min(Math.max(8, r.left + r.width / 2 - W / 2), window.innerWidth - W - 8);
-    const up = r.bottom + 140 > window.innerHeight;
+    const up = r.bottom + (detail ? 240 : 140) > window.innerHeight;
     setPos({ x, y: up ? r.top - 6 : r.bottom + 6, up });
   };
   return (
@@ -43,10 +46,11 @@ export function InfoTip({ term, tip, text }: { term?: string; tip?: Tip; text?: 
       className="ml-1 inline-flex h-3.5 w-3.5 shrink-0 cursor-help items-center justify-center rounded-full bg-slate-200 align-middle text-[9px] font-bold normal-case leading-none tracking-normal text-slate-600 hover:bg-sky-600 hover:text-white focus:bg-sky-600 focus:text-white focus:outline-none">
       i
       {pos && typeof document !== "undefined" && createPortal(
-        <span role="tooltip" style={{ left: pos.x, top: pos.y, width: 272, transform: pos.up ? "translateY(-100%)" : undefined }}
+        <span role="tooltip" style={{ left: pos.x, top: pos.y, width: W, transform: pos.up ? "translateY(-100%)" : undefined }}
           className="pointer-events-none fixed z-[1000] rounded-lg bg-slate-900 px-3 py-2 text-left text-xs font-normal normal-case leading-snug tracking-normal text-slate-100 shadow-xl">
           {t.what}
-          {t.why && <span className="mt-1 block text-sky-300">Why it matters: {t.why}</span>}
+          {learning && t.why && <span className="mt-1 block text-sky-300">Why it matters: {t.why}</span>}
+          {detail && <span className="mt-1.5 block border-t border-slate-700 pt-1.5 text-violet-300">Learning: {detail}</span>}
         </span>, document.body)}
     </span>
   );
@@ -133,8 +137,9 @@ const PLAIN_INTRO: Record<string, string> = {
 export function PageHeader({ step, title, subtitle, right }: {
   step?: string; title: string; subtitle?: string; right?: React.ReactNode;
 }) {
-  const { plain } = useApp();
+  const { plain, learning } = useApp();
   if (plain && PLAIN_INTRO[title]) subtitle = PLAIN_INTRO[title];
+  if (!learning && step?.startsWith("Explain · ")) step = "How it works · " + step.slice(10);
   return (
     <div className="mb-4 flex items-end justify-between gap-4">
       <div>
@@ -175,6 +180,24 @@ export function ShapBars({ items, max }: { items: { label: string; text: string;
         );
       })}
       <ShapCaption />
+    </div>
+  );
+}
+
+/** Renders children only in Learning mode. */
+export function LearnOnly({ children }: { children: React.ReactNode }) {
+  const { learning } = useApp();
+  return learning ? <>{children}</> : null;
+}
+
+/** Violet interview-prep note, visible only in Learning mode. */
+export function LearnNote({ title = "Learning note", children, className = "" }: { title?: string; children: React.ReactNode; className?: string }) {
+  const { learning } = useApp();
+  if (!learning) return null;
+  return (
+    <div className={`rounded-xl border border-violet-200 bg-violet-50/70 p-3 text-xs leading-relaxed text-slate-700 ${className}`}>
+      <div className="mb-0.5 text-[11px] font-bold uppercase tracking-wide text-violet-700">{title}</div>
+      {children}
     </div>
   );
 }
