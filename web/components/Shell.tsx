@@ -15,9 +15,11 @@ const NAV = [
   { href: "/model-lab", label: "Model Lab & ROI" },
   { href: "/storm", label: "Storm Operations" },
   { href: "/patrol", label: "Patrol Feedback" },
-  { href: "/agents", label: "LangGraph Agents" },
-  { href: "/drift", label: "Drift & Resilience" },
-  { href: "/audit", label: "Audit & Traces" },
+];
+const OPS = [
+  { href: "/agents", label: "LangGraph Agents", icon: "✦" },
+  { href: "/drift", label: "Drift & Resilience", icon: "≈" },
+  { href: "/audit", label: "Audit & Traces", icon: "☰" },
 ];
 const EXPLAIN = [
   { href: "/architecture", label: "Architecture & Flow", icon: "◇" },
@@ -83,13 +85,24 @@ function Sidebar() {
         </div>
         <div className="mt-2 text-[10px] uppercase tracking-wider text-slate-500">Grid Operations Control Center</div>
       </div>
-      <nav className="flex-1 space-y-0.5 px-3 py-4">
+      <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-4">
         {NAV.map((n, i) => {
           const active = n.href === "/" ? path === "/" : path.startsWith(n.href);
           return (
             <Link key={n.href} href={n.href}
               className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${active ? "bg-slate-800 text-white" : "hover:bg-slate-900 hover:text-white"}`}>
               <span className={`grid h-5 w-5 place-items-center rounded text-[11px] font-semibold tabular-nums ${active ? "bg-sky-500 text-white" : "bg-slate-800 text-slate-400"}`}>{i + 1}</span>
+              <span className="flex-1">{n.label}</span>
+            </Link>
+          );
+        })}
+        <div className="px-3 pb-1 pt-4 text-[10px] font-semibold uppercase tracking-wider text-slate-500">AI Agents &amp; Ops</div>
+        {OPS.map((n) => {
+          const active = path.startsWith(n.href);
+          return (
+            <Link key={n.href} href={n.href}
+              className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${active ? "bg-slate-800 text-white" : "hover:bg-slate-900 hover:text-white"}`}>
+              <span className={`grid h-5 w-5 place-items-center rounded text-[11px] ${active ? "bg-emerald-400 text-slate-950" : "bg-slate-800 text-slate-400"}`}>{n.icon}</span>
               <span className="flex-1">{n.label}</span>
               {n.href === "/agents" && (health?.pending_approvals ?? 0) > 0 && (
                 <span className="rounded-full bg-amber-400 px-1.5 text-[11px] font-bold text-slate-950">{health?.pending_approvals}</span>
