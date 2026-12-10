@@ -37,7 +37,7 @@ const GUIDE = [
 ];
 
 function SettingsMenu() {
-  const { learning, setLearning } = useApp();
+  const { learning, setLearning, plain, setPlain } = useApp();
   const [open, setOpen] = useState(false);
   return (
     <div className="relative">
@@ -53,7 +53,15 @@ function SettingsMenu() {
                 className={`flex-1 rounded-md px-2 py-1 ${learning === v ? "bg-slate-950 text-white shadow-sm" : "text-slate-400 hover:text-slate-200"}`}>{l}</button>
             ))}
           </div>
-          <p className="mt-2 leading-snug text-slate-500">Shortcut: Ctrl/⌘ + Shift + L</p>
+          <p className="mt-1 leading-snug text-slate-500">Shortcut: Ctrl/⌘ + Shift + L</p>
+          <div className="mb-1 mt-3 text-slate-400">Explanations</div>
+          <div className="flex rounded-lg bg-slate-800 p-0.5 font-semibold">
+            {([[true, "Plain English"], [false, "Technical"]] as [boolean, string][]).map(([v, l]) => (
+              <button key={l} onClick={() => setPlain(v)}
+                className={`flex-1 rounded-md px-2 py-1 ${plain === v ? "bg-slate-950 text-white shadow-sm" : "text-slate-400 hover:text-slate-200"}`}>{l}</button>
+            ))}
+          </div>
+          <p className="mt-1 leading-snug text-slate-500">Plain English for any audience; Technical shows model, rule and pipeline details.</p>
         </div>
       )}
     </div>
@@ -108,6 +116,11 @@ function Sidebar() {
               <span className={`grid h-5 w-5 place-items-center rounded text-[11px] ${path.startsWith("/interview-prep") ? "bg-violet-400 text-slate-950" : "bg-slate-800 text-violet-300"}`}>?</span>
               <span className="flex-1">Interview Q&amp;A</span>
             </Link>
+            <Link href="/model-deep-dive"
+              className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${path.startsWith("/model-deep-dive") ? "bg-slate-800 text-white" : "hover:bg-slate-900 hover:text-white"}`}>
+              <span className={`grid h-5 w-5 place-items-center rounded text-[11px] ${path.startsWith("/model-deep-dive") ? "bg-violet-400 text-slate-950" : "bg-slate-800 text-violet-300"}`}>∑</span>
+              <span className="flex-1">Model Deep-Dive</span>
+            </Link>
           </>
         )}
       </nav>
@@ -124,10 +137,10 @@ function ResetButton({ compact = false }: { compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const go = async () => {
     setOpen(false);
-    setBusy("Resetting demo: regenerating data, rebuilding hub, retraining, rescoring…");
+    setBusy("Resetting demo to the normal-day baseline…");
     try {
       await api.seedReset();
-      toast("Demo reset — data regenerated, model retrained, normal day scored");
+      toast("Demo reset: normal day, baseline model, failure toggles off");
       bump();
     } catch (e) {
       toast(`Reset failed: ${e instanceof Error ? e.message : e}`, "error");
@@ -144,7 +157,7 @@ function ResetButton({ compact = false }: { compact?: boolean }) {
       {open && (
         <div className={`absolute right-0 z-50 w-72 rounded-xl border border-slate-200 bg-white p-3 text-sm shadow-lg ${compact ? "bottom-8" : "top-10"}`}>
           <div className="font-semibold text-slate-900">Reset the demo?</div>
-          <p className="mt-1 text-xs text-slate-500">Regenerates synthetic data with the active SEED, rebuilds the hub, retrains the models, and clears patrol findings (~20s).</p>
+          <p className="mt-1 text-xs text-slate-500">Restores the normal-day baseline in about a second: baseline model and scores, failure toggles off, patrol findings and approvals cleared. Nothing is retrained.</p>
           <div className="mt-3 flex justify-end gap-2">
             <button className="rounded-md px-2 py-1 text-xs text-slate-600 hover:bg-slate-100" onClick={() => setOpen(false)}>Cancel</button>
             <button className="rounded-md bg-rose-600 px-2 py-1 text-xs font-medium text-white hover:bg-rose-500" onClick={go}>Reset now</button>
@@ -168,17 +181,6 @@ function ModeBadge() {
   );
 }
 
-function ViewSwitch() {
-  const { plain, setPlain } = useApp();
-  return (
-    <div className="flex rounded-lg bg-slate-100 p-0.5 text-xs font-semibold" title="Plain English explains what is happening for any audience; Technical shows model, rule and pipeline details.">
-      {([[true, "Plain English"], [false, "Technical"]] as [boolean, string][]).map(([v, l]) => (
-        <button key={l} onClick={() => setPlain(v)} className={`rounded-md px-2.5 py-1 ${plain === v ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}>{l}</button>
-      ))}
-    </div>
-  );
-}
-
 function TopBar() {
   const { healthError, learning } = useApp();
   return (
@@ -189,7 +191,6 @@ function TopBar() {
       </div>
       <div className="flex items-center gap-3">
         {learning && <span className="rounded-full bg-violet-100 px-2.5 py-1 text-xs font-semibold text-violet-800 ring-1 ring-violet-300" title="Interview notes are visible. Switch to Demo in Settings (⚙, bottom-left) or press Ctrl/⌘+Shift+L before sharing your screen.">Learning mode</span>}
-        <ViewSwitch />
         <ModeBadge />
         <ResetButton />
       </div>

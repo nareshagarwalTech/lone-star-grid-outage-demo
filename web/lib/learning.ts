@@ -237,4 +237,47 @@ export const QA_BANK: QASection[] = [
       ], href: "/playground", link: "Model Playground" },
     ],
   },
+  {
+    title: "Expert deep-dive: the model",
+    items: [
+      { q: "Why does PR-AUC matter more than ROC-AUC at a 4% base rate?", a: [
+        "ROC's false-positive rate divides by all negatives (about 51,000 weighted rows), so hundreds of false alarms barely move it. Precision divides by what you flagged, which is what crews feel.",
+        "Proof on screen: champion and challenger have the same ROC-AUC (0.932) but PR-AUC 0.651 vs 0.563. A random model's PR-AUC equals the base rate, so 0.651 is about 16x lift.",
+      ], href: "/model-lab", link: "Model Lab & ROI" },
+      { q: "Isn't a 0.93 ROC-AUC just 'storms cause outages'?", a: [
+        "Partly, and I measured it: forecast gust alone scores ROC-AUC 0.89. Pooling storm and quiet days makes ranking look easy.",
+        "The fair number is within-day: average ROC-AUC per validation date is 0.80. On H3 storm days PR-AUC is 0.81 (29% base rate); on quiet days 0.04 (0.8% base rate, about 5x lift).",
+      ] },
+      { q: "Precision@96 is 92%. Too good?", a: [
+        "It is a storm-day number: it is only computed on dates with the full fleet, which in validation are the 5 H3 storm dates, where about 350 of 1,200 segments fail. The challenger also gets 92%, so the metric is saturated.",
+      ] },
+      { q: "How is the split leakage-safe?", a: [
+        "Chronological 80/20 by date (cut 2026-07-30): storms H1 and H2 train, H3 is unseen in validation. Random K-fold would leak through overlapping 72h windows and slow features.",
+        "Leave-One-Storm-Out drops a 3-day buffer each side of the held-out storm. PR-AUC: H1 0.85, H2 0.63 (rain storm, weakest), H3 0.82.",
+        "Scoring raises LeakageError if any observed-weather column reaches the model; it only ever sees the 72h forecast issued that morning.",
+      ], href: "/training", link: "How We Train" },
+      { q: "Why scale_pos_weight and then calibrate?", a: [
+        "The weight (about 9) makes the trees spend splits on the rare class; it also inflates scores (mean raw 0.23 vs true 0.04). The isotonic calibrator restores real probabilities: Brier 0.093 raw to 0.021 calibrated.",
+        "Honest note: sample weights are used for metrics and calibration but not in the LightGBM fit; the calibrator absorbs that bias.",
+      ] },
+      { q: "You fit the calibrator on the validation set. Leakage?", a: [
+        "Not for ranking: the smoothed isotonic map is strictly increasing, so PR-AUC is identical raw vs calibrated (0.6508).",
+        "For Brier and the reliability curve, yes, it is in-sample. Fitting on half the dates and testing on the other half shows about 12% optimism. Fix: a three-way time split or cross-fitted calibration.",
+      ] },
+      { q: "Why isotonic and not CalibratedClassifierCV?", a: [
+        "Wrapping the booster would stop TreeSHAP from explaining it directly. Keeping booster and calibrator separate means SHAP is exact on the booster and the calibrator is its own inspectable step. SmoothIsotonic interpolates between plateau midpoints so a field finding always moves the probability.",
+      ] },
+      { q: "What are the SHAP caveats?", a: [
+        "Values are in raw log-odds and the base value is inflated by scale_pos_weight, so show them as drivers, not probability points. Correlated features (momentaries 7d/30d/90d, trim, canopy and LiDAR) split credit. SHAP explains the model, not causality.",
+      ], href: "/playground", link: "Model Playground" },
+      { q: "When do you retrain?", a: [
+        "On a schedule (monthly or quarterly), after every major storm, or when realised precision@96 or Brier on 72h-late labels drops. Refit only the calibrator if ranking holds but calibration drifts.",
+        "Red PSI on weather in storm mode is expected covariate shift, not a reason to retrain; PSI cannot see concept drift.",
+      ], href: "/drift", link: "Drift & Resilience" },
+      { q: "What is the biggest weakness?", a: [
+        "It is synthetic: the model recovers relationships the generator wrote, so the metrics prove the method, not real-world accuracy.",
+        "Only one storm in validation and two in training; a rain-dominated storm (H2) drops Precision@96 to 70%. And patrols that fix problems turn true risks into 0 labels, a feedback loop to handle with intervention flags.",
+      ] },
+    ],
+  },
 ];

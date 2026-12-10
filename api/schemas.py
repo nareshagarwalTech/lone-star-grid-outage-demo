@@ -28,6 +28,7 @@ class HealthResponse(BaseModel):
 
 class SeedResetRequest(BaseModel):
     seed: int | None = Field(default=None, ge=0, le=2**31 - 1)
+    full: bool = False  # True = regenerate data + retrain (slow); default restores the baseline snapshot
 
 
 class StormRequest(BaseModel):

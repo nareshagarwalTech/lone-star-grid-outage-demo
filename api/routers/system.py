@@ -64,4 +64,6 @@ def _compute_health() -> HealthResponse:
 
 @router.post("/seed/reset")
 def seed_reset(req: SeedResetRequest | None = None) -> dict:
-    return pipeline.seed_reset(req.seed if req else None)
+    if req and (req.full or req.seed is not None):
+        return pipeline.seed_reset(req.seed)
+    return pipeline.quick_reset()
