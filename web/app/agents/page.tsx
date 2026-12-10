@@ -245,11 +245,11 @@ export default function Agents() {
 
   return (
     <div>
-      <PageHeader step="Step 5 · Governed agents" title={plain ? "AI Assistants (with a human in charge)" : "LangGraph Agents"}
+      <PageHeader step="AI Agents & Ops · Governed agents" title={plain ? "AI Assistants (with a human in charge)" : "LangGraph Agents"}
         subtitle={plain
           ? "Two AI assistants do paperwork for the control room: one drafts the storm briefing, one cleans up bad outage records. They follow company procedures, check their own work, and a person approves before anything takes effect."
           : "LangGraph StateGraphs with SQLite checkpoints, Hybrid RAG over SOPs, tiered Claude routing, guardrails, automated evals, and a native interrupt() so a human approves every action."}
-        right={<span className="text-xs text-slate-500">{plain ? "Switch to Technical view (top bar) for graph and rule details" : "Plain English view available in the top bar"}</span>} />
+        right={<span className="text-xs text-slate-500">{plain ? "Technical view (Settings) shows graph and rule details" : "Plain English view available in Settings"}</span>} />
       {err && <ErrorBox error={err} />}
       {status && !status.configured && (
         <div className="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">

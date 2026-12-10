@@ -96,7 +96,7 @@ export default function Drift() {
 
   return (
     <div>
-      <PageHeader step="Step 5b · MLOps" title="Drift & Resilience"
+      <PageHeader step="AI Agents & Ops · MLOps" title="Drift & Resilience"
         subtitle="Feature PSI and KS tests against the training baseline, score-distribution shift, the real Champion vs. Challenger comparison, and failure-mode drills." />
       {err && <ErrorBox error={err} />}
       {!d ? <Skeleton className="h-96" /> : (
