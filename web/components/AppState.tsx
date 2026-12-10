@@ -20,6 +20,9 @@ interface AppCtx {
   toasts: Toast[];
   busy: string | null;
   setBusy: (b: string | null) => void;
+  /** Plain-English view for non-technical audiences (default) vs Technical view. Persisted in localStorage. */
+  plain: boolean;
+  setPlain: (v: boolean) => void;
 }
 
 const Ctx = createContext<AppCtx | null>(null);
@@ -30,6 +33,15 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [version, setVersion] = useState(0);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
+  const [plain, setPlainState] = useState(true);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (localStorage.getItem("viewMode") === "technical") setPlainState(false);
+  }, []);
+  const setPlain = useCallback((v: boolean) => {
+    setPlainState(v);
+    try { localStorage.setItem("viewMode", v ? "plain" : "technical"); } catch { /* ignore */ }
+  }, []);
 
   const refresh = useCallback(async () => {
     try {
@@ -59,8 +71,8 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   }, [refresh]);
 
   const value = useMemo(
-    () => ({ health, healthError, version, refresh, bump, toast, toasts, busy, setBusy }),
-    [health, healthError, version, refresh, bump, toast, toasts, busy],
+    () => ({ health, healthError, version, refresh, bump, toast, toasts, busy, setBusy, plain, setPlain }),
+    [health, healthError, version, refresh, bump, toast, toasts, busy, plain, setPlain],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

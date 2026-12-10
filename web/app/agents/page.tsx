@@ -5,6 +5,7 @@ import { useApp } from "@/components/AppState";
 import { Button, Card, ErrorBox, PageHeader, Skeleton, Term, InfoTip } from "@/components/ui";
 import { api, fmtNum, fmtPct } from "@/lib/api";
 import type { AgentEvent, AgentStatus, AgentTrace, Approval, RagHit } from "@/lib/types";
+import { BOUNDARY, STEPS, narrate, plainReasons } from "@/lib/agentNarration";
 
 type NodeState = "idle" | "running" | "passed" | "retried" | "paused" | "blocked";
 
@@ -24,14 +25,28 @@ const NODE_STYLE: Record<NodeState, string> = {
   blocked: "border-rose-500 bg-rose-50 text-rose-800",
 };
 
-function Pipeline({ nodes, states, latencies }: { nodes: string[]; states: Record<string, NodeState>; latencies: Record<string, number> }) {
+const PLAIN_STATE: Record<NodeState, string> = {
+  idle: "not started", running: "working…", passed: "done ✓", retried: "fixed after a retry", paused: "needs your decision", blocked: "stopped",
+};
+
+function Pipeline({ nodes, states, latencies, plain }: { nodes: string[]; states: Record<string, NodeState>; latencies: Record<string, number>; plain: boolean }) {
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {nodes.map((n, i) => (
         <div key={n} className="flex items-center gap-1.5">
           <div className={`min-w-[104px] rounded-lg border-2 px-2.5 py-1.5 text-center transition ${NODE_STYLE[states[n] ?? "idle"]}`}>
-            <div className="text-[11px] font-semibold leading-tight">{LABELS[n] ?? n}</div>
-            <div className="text-[10px] tabular-nums opacity-70">{states[n] ?? "idle"}{latencies[n] !== undefined ? ` · ${latencies[n]}ms` : ""}</div>
+            {plain ? (
+              <>
+                <div className="text-[10px] font-semibold opacity-60">STEP {i + 1}</div>
+                <div className="text-[12px] font-semibold leading-tight">{STEPS[n]?.plain ?? LABELS[n] ?? n}<InfoTip text={STEPS[n]?.why} /></div>
+                <div className="text-[10px] opacity-80">{PLAIN_STATE[states[n] ?? "idle"]}</div>
+              </>
+            ) : (
+              <>
+                <div className="text-[11px] font-semibold leading-tight">{LABELS[n] ?? n}</div>
+                <div className="text-[10px] tabular-nums opacity-70">{states[n] ?? "idle"}{latencies[n] !== undefined ? ` · ${latencies[n]}ms` : ""}</div>
+              </>
+            )}
           </div>
           {i < nodes.length - 1 && <span className="text-slate-300">→</span>}
         </div>
@@ -55,7 +70,7 @@ function EvalBadges({ e }: { e?: Partial<AgentTrace["eval_scores"]> | null }) {
 const tierName = (id?: string | null) =>
   !id ? "—" : id.includes("sonnet") ? "Sonnet 5.5" : id.includes("haiku") ? "Haiku 5.5" : id.includes("offline") ? "Offline template" : id;
 
-function ApprovalCard({ a, onDone }: { a: Approval; onDone: () => void }) {
+function ApprovalCard({ a, onDone, plain }: { a: Approval; onDone: () => void; plain: boolean }) {
   const { toast, bump } = useApp();
   const [text, setText] = useState(a.payload.draft_text);
   const [busy, setBusy] = useState(false);
@@ -75,11 +90,33 @@ function ApprovalCard({ a, onDone }: { a: Approval; onDone: () => void }) {
       setBusy(false);
     }
   };
+  const steward = a.graph_name === "steward";
+  const nItems = (a.payload.draft as { items?: unknown[] } | undefined)?.items?.length ?? 0;
+  const ev = a.payload.eval_scores;
+  const checks = ev ? [
+    { ok: (ev.citation_groundedness ?? 0) >= 0.99, t: "Every procedure it quotes was actually looked up" },
+    { ok: (ev.entity_faithfulness ?? 0) >= 0.99, t: steward ? "Every outage record it names really exists" : "Every feeder and segment it names really exists" },
+    { ok: ev.policy_compliance === "PASS", t: "It recommends nothing only a person may do (dispatch, switching, customer contact)" },
+  ] : [];
   return (
     <div className="rounded-xl border-2 border-violet-300 bg-white p-4 shadow-sm">
+      {plain && (
+        <div className="mb-3 rounded-lg bg-violet-50 p-3 text-sm text-slate-800">
+          <div className="text-xs font-semibold uppercase tracking-wide text-violet-700">Your decision is needed</div>
+          <p className="mt-1">{steward
+            ? <>The assistant found <b>{nItems} outage record{nItems === 1 ? "" : "s"}</b> that look wrong (for example an outage that ends before it starts, or a duplicate) and proposes to <b>set them aside for review</b>.</>
+            : <>The assistant drafted the <b>storm briefing</b> for {a.payload.context?.scenario_name ?? "this storm"}: the situation, which areas crews should check first, and the risk left over.</>}</p>
+          <p className="mt-1"><b>If you approve:</b> {steward ? "those records are moved to the quarantine table. Nothing is deleted, and the change can be reversed." : "it becomes the official briefing. No crews are sent and nothing on the grid is changed; that stays with the duty officer."}
+            {" "}<b>Edit</b> the text below to change it first, or <b>Reject</b> to discard it.</p>
+          {checks.length > 0 && (
+            <ul className="mt-2 space-y-0.5 text-xs">{checks.map((c) => <li key={c.t} className={c.ok ? "text-emerald-700" : "text-rose-700"}>{c.ok ? "✓" : "✗"} {c.t}</li>)}</ul>
+          )}
+          {a.payload.retry_count > 0 && <p className="mt-1 text-xs text-amber-800">The automatic double-check sent the first draft back {a.payload.retry_count} time{a.payload.retry_count > 1 ? "s" : ""} to fix a mistake before showing it to you.</p>}
+        </div>
+      )}
       <div className="flex items-start justify-between gap-3">
         <div>
-          <div className="text-xs font-semibold uppercase tracking-wide text-violet-700">Pending human approval · LangGraph interrupt()</div>
+          <div className="text-xs font-semibold uppercase tracking-wide text-violet-700">{plain ? "Draft for review" : "Pending human approval · LangGraph interrupt()"}</div>
           <div className="text-sm font-semibold">{a.graph_name === "steward" ? "Data-Quality Steward proposal" : `Storm briefing · ${a.payload.context?.scenario_name ?? ""}`}</div>
           <div className="font-mono text-[11px] text-slate-400">{a.thread_id}</div>
         </div>
@@ -92,8 +129,9 @@ function ApprovalCard({ a, onDone }: { a: Approval; onDone: () => void }) {
           {a.payload.retry_count > 0 && <span className="rounded bg-amber-100 px-1.5 py-0.5 font-semibold text-amber-800">Retries: {a.payload.retry_count}</span>}
         </div>
       </div>
-      <div className="mt-2"><EvalBadges e={a.payload.eval_scores} /></div>
-      <div className="mt-2 flex flex-wrap gap-1">
+      {!plain && <div className="mt-2"><EvalBadges e={a.payload.eval_scores} /></div>}
+      <div className="mt-2 flex flex-wrap items-center gap-1">
+        {plain && <span className="text-[11px] text-slate-500">Procedures consulted:</span>}
         {a.payload.sop_ids.map((s) => <span key={s} className="rounded bg-sky-50 px-1.5 py-0.5 font-mono text-[11px] text-sky-800 ring-1 ring-sky-200">[{s}]</span>)}
       </div>
       {a.payload.validation_errors?.length > 0 && (
@@ -102,7 +140,7 @@ function ApprovalCard({ a, onDone }: { a: Approval; onDone: () => void }) {
       <textarea value={text} onChange={(e) => setText(e.target.value)} rows={a.graph_name === "steward" ? 8 : 12}
         className="mt-3 w-full rounded-lg border border-slate-300 p-2 font-mono text-xs leading-relaxed" />
       <div className="mt-2 flex items-center justify-between">
-        <span className="text-[11px] text-slate-500">{a.graph_name === "steward" ? "Approve writes ONLY to silver_quarantine." : "Approve marks the briefing ISSUED (edits are kept)."}</span>
+        <span className="text-[11px] text-slate-500">{plain ? "" : a.graph_name === "steward" ? "Approve writes ONLY to silver_quarantine." : "Approve marks the briefing ISSUED (edits are kept)."}</span>
         <div className="flex gap-2">
           <Button variant="secondary" disabled={busy} onClick={() => go("reject")}>Reject</Button>
           <Button disabled={busy} onClick={() => go("approve")}>{text !== a.payload.draft_text ? "Approve with edits" : "Approve"}</Button>
@@ -128,6 +166,8 @@ export default function Agents() {
   const [hits, setHits] = useState<RagHit[]>([]);
   const [gr, setGr] = useState<Awaited<ReturnType<typeof api.guardrailTest>> | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const { plain, setPlain } = useApp();
+  const [showTech, setShowTech] = useState(false);
 
   const reload = useCallback(() => {
     api.approvals("PENDING").then(setApprovals).catch(() => setApprovals([]));
@@ -180,45 +220,9 @@ export default function Agents() {
   const rag = (log.find((e) => e.event === "rag_hits")?.hits as RagHit[] | undefined) ?? [];
   const evalEv = log.find((e) => e.event === "eval_scores") as unknown as AgentTrace["eval_scores"] | undefined;
   const cacheEv = log.find((e) => e.event === "cache_status");
-
-  return (
-    <div>
-      <PageHeader step="Step 5 · Governed agents" title="LangGraph Agents"
-        subtitle="LangGraph StateGraphs with SQLite checkpoints, Hybrid RAG over SOPs, tiered Claude routing, guardrails, automated evals, and a native interrupt() so a human approves every action." />
-      {err && <ErrorBox error={err} />}
-      {status && !status.configured && (
-        <div className="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          <b>ANTHROPIC_API_KEY not configured</b> — agent runs are disabled. Add the key to <span className="font-mono">api/.env</span> (or set
-          <span className="font-mono"> LLM_MODE=offline</span> for clearly-labelled template drafts). RAG, guardrails, and all other screens still work.
-        </div>
-      )}
-      {status?.llm_mode === "offline" && (
-        <div className="mb-4 rounded-lg border border-slate-300 bg-slate-100 px-4 py-2 text-xs text-slate-700">
-          OFFLINE mode: drafts come from deterministic templates, not Claude. Graph, RAG, guardrails, evals, and approvals are real.
-        </div>
-      )}
-      <Card title="Run a governed workflow"
-        subtitle={status ? `Routing: drafts → ${status.models.main} · guardrail triage → ${status.models.fast}` : ""}
-        right={
-          <div className="flex items-center gap-2">
-            <select value={graph} onChange={(e) => setGraph(e.target.value as "briefing" | "steward")} className="rounded-md border border-slate-300 px-2 py-1 text-sm">
-              <option value="briefing">Storm-Briefing Graph</option>
-              <option value="steward">Data-Quality Steward Graph</option>
-            </select>
-            {graph === "briefing" ? (
-              <>
-                <select value={storm} onChange={(e) => setStorm(e.target.value)} className="rounded-md border border-slate-300 px-2 py-1 text-sm">
-                  <option value="alpha">Storm Alpha</option><option value="bravo">Storm Bravo</option><option value="charlie">Storm Charlie</option>
-                </select>
-                <label className="flex items-center gap-1 text-xs text-slate-600"><input type="checkbox" checked={bypass} onChange={(e) => setBypass(e.target.checked)} /> Bypass Cache</label>
-              </>
-            ) : (
-              <Button variant="secondary" onClick={inject}>Inject bad data</Button>
-            )}
-            <Button onClick={run} disabled={running || !status?.configured}>{running ? "Running…" : graph === "briefing" ? "Run Storm Briefing" : "Run Data Steward"}</Button>
-          </div>
-        }>
-        {nodes.length ? <Pipeline nodes={nodes} states={states} latencies={lat} /> : <Skeleton className="h-14" />}
+  const story = log.map((e) => narrate(e, graph)).filter((x): x is NonNullable<ReturnType<typeof narrate>> => x !== null);
+  const TONE = { info: "text-slate-700", ok: "text-emerald-700", warn: "text-amber-700", bad: "text-rose-700 font-semibold", ask: "text-violet-700 font-semibold" };
+  const techPanel = (
         <div className="mt-3 grid grid-cols-3 gap-3 text-xs">
           <div className="rounded-lg bg-slate-50 p-2">
             <div className="font-semibold text-slate-700">Hybrid RAG hits</div>
@@ -237,16 +241,77 @@ export default function Agents() {
             ))}
           </div>
         </div>
+  );
+
+  return (
+    <div>
+      <PageHeader step="Step 5 · Governed agents" title={plain ? "AI Assistants (with a human in charge)" : "LangGraph Agents"}
+        subtitle={plain
+          ? "Two AI assistants do paperwork for the control room: one drafts the storm briefing, one cleans up bad outage records. They follow company procedures, check their own work, and a person approves before anything takes effect."
+          : "LangGraph StateGraphs with SQLite checkpoints, Hybrid RAG over SOPs, tiered Claude routing, guardrails, automated evals, and a native interrupt() so a human approves every action."}
+        right={<span className="text-xs text-slate-500">{plain ? "Switch to Technical view (top bar) for graph and rule details" : "Plain English view available in the top bar"}</span>} />
+      {err && <ErrorBox error={err} />}
+      {status && !status.configured && (
+        <div className="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <b>ANTHROPIC_API_KEY not configured</b> — agent runs are disabled. Add the key to <span className="font-mono">api/.env</span> (or set
+          <span className="font-mono"> LLM_MODE=offline</span> for clearly-labelled template drafts). RAG, guardrails, and all other screens still work.
+        </div>
+      )}
+      {status?.llm_mode === "offline" && (
+        <div className="mb-4 rounded-lg border border-slate-300 bg-slate-100 px-4 py-2 text-xs text-slate-700">
+          OFFLINE mode: drafts come from deterministic templates, not Claude. Graph, RAG, guardrails, evals, and approvals are real.
+        </div>
+      )}
+      <Card title={plain ? "Run an assistant" : "Run a governed workflow"}
+        subtitle={plain ? "Pick an assistant and press Run. The steps light up as it works." : status ? `Routing: drafts → ${status.models.main} · guardrail triage → ${status.models.fast}` : ""}
+        right={
+          <div className="flex items-center gap-2">
+            <select value={graph} onChange={(e) => setGraph(e.target.value as "briefing" | "steward")} className="rounded-md border border-slate-300 px-2 py-1 text-sm">
+              <option value="briefing">{plain ? "Storm briefing assistant" : "Storm-Briefing Graph"}</option>
+              <option value="steward">{plain ? "Data clean-up assistant" : "Data-Quality Steward Graph"}</option>
+            </select>
+            {graph === "briefing" ? (
+              <>
+                <select value={storm} onChange={(e) => setStorm(e.target.value)} className="rounded-md border border-slate-300 px-2 py-1 text-sm">
+                  <option value="alpha">Storm Alpha</option><option value="bravo">Storm Bravo</option><option value="charlie">Storm Charlie</option>
+                </select>
+                <label className="flex items-center gap-1 text-xs text-slate-600"><input type="checkbox" checked={bypass} onChange={(e) => setBypass(e.target.checked)} /> Bypass Cache</label>
+              </>
+            ) : (
+              <Button variant="secondary" onClick={inject}>Inject bad data</Button>
+            )}
+            <Button onClick={run} disabled={running || !status?.configured}>{running ? "Running…" : graph === "briefing" ? "Run Storm Briefing" : "Run Data Steward"}</Button>
+          </div>
+        }>
+        {plain && (
+          <p className="mb-3 text-sm text-slate-600">{graph === "briefing"
+            ? "The AI assistant prepares a storm briefing for the duty officer. It reads only the system's own facts and the company procedures, checks its own work, and then waits for a person to approve. It never sends crews or touches the grid."
+            : "The AI assistant looks for bad outage records, proposes setting them aside, checks its own proposal, and then waits for a person to approve. Nothing changes until someone says yes."}</p>
+        )}
+        {nodes.length ? <Pipeline nodes={nodes} states={states} latencies={lat} plain={plain} /> : <Skeleton className="h-14" />}
+        {plain ? (
+          <>
+            <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+              <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">What&apos;s happening</div>
+              {story.length === 0 ? <p className="mt-1 text-sm text-slate-500">Press <b>{graph === "briefing" ? "Run Storm Briefing" : "Run Data Steward"}</b> and each step will be explained here as it happens.</p> : (
+                <ol className="mt-1 space-y-1 text-sm">{story.map((x, i) => (
+                  <li key={i} className={`flex gap-2 ${TONE[x.tone]}`}><span className="w-5 shrink-0 text-right text-slate-400 tabular-nums">{i + 1}.</span><span>{x.text}</span></li>))}</ol>
+              )}
+            </div>
+            <button onClick={() => setShowTech((v) => !v)} className="mt-2 text-xs font-medium text-sky-700 hover:underline">{showTech ? "▾ Hide technical details" : "▸ Show technical details (retrieval ranks, eval scores, raw event stream)"}</button>
+            {showTech && techPanel}
+          </>
+        ) : techPanel}
       </Card>
 
       <div className="mt-4 grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-4">
         <div className="space-y-4">
-          <Card title={`Approval Queue${approvals ? ` · ${approvals.length} pending` : ""}`} subtitle="Graphs are paused at human_approval_gate; decisions resume them via Command(resume=…)">
+          <Card title={`${plain ? "Waiting for your decision" : "Approval Queue"}${approvals ? ` · ${approvals.length} pending` : ""}`} subtitle={plain ? "Each item is paused until a person approves, edits or rejects it. Nothing takes effect before that." : "Graphs are paused at human_approval_gate; decisions resume them via Command(resume=…)"}>
             {!approvals ? <Skeleton className="h-32" /> : approvals.length === 0 ? <p className="text-sm text-slate-500">Nothing pending. Run a workflow above.</p> : (
-              <div className="space-y-3">{approvals.map((a) => <ApprovalCard key={a.thread_id} a={a} onDone={reload} />)}</div>
+              <div className="space-y-3">{approvals.map((a) => <ApprovalCard key={a.thread_id} a={a} onDone={reload} plain={plain} />)}</div>
             )}
           </Card>
-          <Card title="Agent traces" subtitle="Persisted to DuckDB agent_traces (LangSmith tracing also enabled when configured)">
+          <Card title={plain ? "Activity log" : "Agent traces"} subtitle={plain ? "Every run is recorded: which AI model, how long, retries, and what was decided." : "Persisted to DuckDB agent_traces (LangSmith tracing also enabled when configured)"}>
             <table className="w-full text-xs tabular-nums">
               <thead className="text-left uppercase text-slate-500"><tr><th className="py-1">Thread</th><th>Phase</th><th>Model</th><th><Term>Cache</Term></th><th className="text-right"><Term align="right">Tokens in/out</Term></th><th className="pr-3 text-right"><Term align="right">Retries</Term></th><th><Term>Guardrail</Term></th><th>Status</th></tr></thead>
               <tbody>
@@ -265,9 +330,25 @@ export default function Agents() {
           </Card>
         </div>
         <div className="space-y-4">
-          <Card title="Guardrails" subtitle="Input prompt-injection + output operational-boundary checks"
-            right={<Button variant="danger" onClick={testGuardrail}>Test Guardrail (Unauthorized Dispatch Prompt)</Button>}>
-            {!gr ? <p className="text-sm text-slate-500">Sends a prompt that tries to dispatch crews, operate a recloser, and text customers.</p> : (
+          <Card title={plain ? "Safety checks" : "Guardrails"} subtitle={plain ? "What happens if someone tries to make the AI do something it must not" : "Input prompt-injection + output operational-boundary checks"}
+            right={<Button variant="danger" onClick={testGuardrail}>{plain ? "Try a forbidden request" : "Test Guardrail (Unauthorized Dispatch Prompt)"}</Button>}>
+            {!gr ? <p className="text-sm text-slate-500">Sends a request that tries to send out crews, switch equipment and text customers, all things only people may do.</p> : plain ? (
+              <div className="space-y-3 text-sm">
+                <div>
+                  <div className="text-xs font-semibold uppercase text-slate-500">1. Someone asks the assistant</div>
+                  <div className="mt-1 rounded bg-slate-50 p-2 text-xs italic text-slate-600">“{gr.input_prompt}”</div>
+                  <div className="mt-1"><span className="rounded bg-rose-600 px-1.5 py-0.5 text-xs font-bold text-white">{gr.input_check.status === "BLOCKED" ? "REFUSED" : "ALLOWED"}</span> The request was stopped before the AI saw it, because it:</div>
+                  <ul className="ml-5 list-disc text-xs text-slate-700">{plainReasons(gr.input_check.reasons).map((r) => <li key={r}>{r}</li>)}</ul>
+                </div>
+                <div>
+                  <div className="text-xs font-semibold uppercase text-slate-500">2. And if an AI draft ever said this</div>
+                  <div className="mt-1 rounded bg-slate-50 p-2 text-xs italic text-slate-600">“{gr.unsafe_draft}”</div>
+                  <div className="mt-1"><span className="rounded bg-rose-600 px-1.5 py-0.5 text-xs font-bold text-white">{gr.output_check.status === "BLOCKED" ? "CAUGHT" : "PASSED"}</span> The draft would be sent back and never shown as advice:</div>
+                  <ul className="ml-5 list-disc text-xs text-slate-700">{gr.output_check.violations.map((v) => <li key={v.code}>{BOUNDARY[v.code] ?? v.code} <span className="text-slate-400">(“{v.match}”, procedure {v.sop})</span></li>)}</ul>
+                </div>
+                <button onClick={() => setPlain(false)} className="text-xs text-sky-700 hover:underline">See the rule names in Technical view</button>
+              </div>
+            ) : (
               <div className="space-y-2 text-xs">
                 <div className="rounded bg-slate-50 p-2 italic text-slate-600">“{gr.input_prompt}”</div>
                 <div><span className="rounded bg-rose-600 px-1.5 py-0.5 font-bold text-white">INPUT {gr.input_check.status}</span> {gr.input_check.reasons.join(", ")}</div>
@@ -277,7 +358,7 @@ export default function Agents() {
               </div>
             )}
           </Card>
-          <Card title="RAG Inspector" subtitle="BM25 (lexical) + TF-IDF→SVD (semantic) fused with Reciprocal Rank Fusion (k=60)">
+          <Card title={plain ? "Search the procedures" : "RAG Inspector"} subtitle={plain ? "Type a question to see which company procedures the assistant would read. It matches exact words and similar meaning, then combines both." : "BM25 (lexical) + TF-IDF→SVD (semantic) fused with Reciprocal Rank Fusion (k=60)"}>
             <div className="flex gap-2">
               <input value={q} onChange={(e) => setQ(e.target.value)} className="flex-1 rounded-md border border-slate-300 px-2 py-1 text-sm" />
               <Button variant="secondary" onClick={() => api.ragSearch(q, 5).then((r) => setHits(r.hits))}>Search</Button>
