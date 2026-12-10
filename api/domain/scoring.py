@@ -236,3 +236,39 @@ def patrol_plan_csv(plan: dict) -> str:
     pd.DataFrame(rows, columns=["rank", "crew_id", "segment_id", "feeder_id", "substation_id", "zone", "customers",
                                 "calibrated_prob", "band", "expected_customer_impact", "top_reasons"]).to_csv(buf, index=False)
     return buf.getvalue()
+
+
+def get_scores_for(segment_id: str, mode: str) -> dict | None:
+    df = db.query_df("SELECT * FROM gold.gold_scores WHERE mode=? AND segment_id=?", [mode, segment_id])
+    if df.empty:
+        return None
+    d = _row_dict(df.iloc[0])
+    geo_ = db.query_rows("SELECT * FROM gold.gold_segment_geo WHERE segment_id=?", [segment_id])
+    feats = db.query_rows("SELECT * FROM gold.gold_segment_features WHERE segment_id=?", [segment_id])
+    d["geo"] = geo_[0] if geo_ else None
+    d["features"] = feats[0] if feats else None
+    if mode != "normal":
+        n = db.query_rows("SELECT calibrated_prob, band FROM gold.gold_scores WHERE mode='normal' AND segment_id=?",
+                          [segment_id])
+        d["normal"] = n[0] if n else None
+    d["labels"] = db.query_rows(
+        "SELECT * FROM gold.gold_patrol_labels WHERE segment_id=? ORDER BY created_at DESC", [segment_id])
+    return d
+
+
+def geo() -> dict:
+    segs = db.query_df("SELECT segment_id, feeder_id, substation_id, zone, seq_on_feeder, geometry, customers "
+                       "FROM gold.gold_segment_geo ORDER BY feeder_id, seq_on_feeder")
+    from .topology import substations_frame
+
+    feeders = []
+    for fid, g in segs.groupby("feeder_id", sort=True):
+        pts = [json.loads(x) for x in g.geometry]
+        line = [pts[0][0]] + [p[1] for p in pts]
+        feeders.append({"feeder_id": fid, "substation_id": g.substation_id.iat[0], "zone": g.zone.iat[0], "line": line})
+    return {
+        "substations": json.loads(substations_frame().to_json(orient="records")),
+        "feeders": feeders,
+        "segments": [{"segment_id": r.segment_id, "feeder_id": r.feeder_id, "zone": r.zone,
+                      "customers": int(r.customers), "line": json.loads(r.geometry)} for r in segs.itertuples()],
+    }

@@ -370,6 +370,9 @@ def build_gold(seed: int) -> dict[str, int]:
     snap["customers"] = h.seg.customers.values
     snap["connectivity_ok"] = True
     db.replace_table("gold.gold_segment_features", snap)
+    db.replace_table("gold.gold_segment_geo", h.seg[["segment_id", "feeder_id", "substation_id", "zone", "path",
+                                                       "seq_on_feeder", "lat", "lon", "geometry", "customers",
+                                                       "asset_type", "conductor_type", "install_year"]].copy())
     with db.locked() as c:
         c.execute("""CREATE OR REPLACE TABLE gold.gold_forecast_scenarios AS
             SELECT scenario_id, any_value(scenario_name) AS scenario_name, zone,

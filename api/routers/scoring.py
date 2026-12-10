@@ -1,0 +1,65 @@
+from __future__ import annotations
+
+from fastapi import APIRouter, HTTPException, Query
+from fastapi.responses import PlainTextResponse
+
+from domain import audit, db, scoring
+from schemas import StormRequest
+
+router = APIRouter(prefix="/api", tags=["scoring"])
+
+
+@router.post("/scoring/run")
+def run_normal() -> dict:
+    res = scoring.score("normal")
+    audit.write("SCORING_RUN", f"Normal-day scoring: {res['flagged']} flagged", res)
+    return res
+
+
+@router.post("/scoring/storm")
+def run_storm(req: StormRequest) -> dict:
+    res = scoring.storm(req.storm_id, req.crews, req.segments_per_crew)
+    audit.write("STORM_SCORING", f"Storm {req.storm_id}: {res['flagged']} flagged, {res['patrol_plan']['assigned']} assigned",
+                {k: res[k] for k in ["storm_id", "bands", "flagged", "customers_at_risk", "model_version"]}
+                | {"assigned": res["patrol_plan"]["assigned"], "unpatrolled": res["patrol_plan"]["unpatrolled_flagged"]})
+    return res
+
+
+@router.post("/scoring/mode")
+def set_mode(mode: str = Query(...)) -> dict:
+    if mode != "normal" and not db.scalar("SELECT COUNT(*) FROM gold.gold_scores WHERE mode=?", [mode]):
+        raise HTTPException(400, "mode has not been scored")
+    db.set_state("mode", mode)
+    return {"mode": mode}
+
+
+@router.get("/scores")
+def scores(mode: str | None = None, limit: int | None = Query(None, ge=1, le=1200)) -> dict:
+    mode = mode or db.get_state("mode", "normal") or "normal"
+    return {"mode": mode, "summary": scoring.summary(mode), "scores": scoring.get_scores(mode, limit)}
+
+
+@router.get("/segments/{segment_id}")
+def segment(segment_id: str) -> dict:
+    mode = db.get_state("mode", "normal") or "normal"
+    d = scoring.get_scores_for(segment_id, mode)
+    if not d:
+        raise HTTPException(404, "segment not found")
+    return d
+
+
+@router.get("/geo/feeders")
+def feeders() -> dict:
+    return scoring.geo()
+
+
+@router.get("/patrol/plan")
+def patrol_plan(crews: int = Query(12, ge=1, le=60), segments_per_crew: int = Query(8, ge=1, le=30),
+                format: str = Query("json", pattern="^(json|csv)$")):
+    plan = scoring.patrol_plan(crews, segments_per_crew)
+    if format == "csv":
+        audit.write("PATROL_PLAN_EXPORT", f"Patrol plan CSV exported ({plan['assigned']} segments)",
+                    {"mode": plan["mode"], "assigned": plan["assigned"]})
+        return PlainTextResponse(scoring.patrol_plan_csv(plan), media_type="text/csv",
+                                 headers={"Content-Disposition": "attachment; filename=patrol_plan.csv"})
+    return plan

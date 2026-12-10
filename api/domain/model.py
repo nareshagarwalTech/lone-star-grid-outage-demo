@@ -40,8 +40,22 @@ def band_for(p: float) -> str:
     return "Low"
 
 
-def lgbm_params(seed: int, spw: float) -> dict[str, Any]:
-    return dict(
+# Domain-informed monotone constraints keep field feedback directionally sane
+# (e.g. worse condition can never lower risk) and make SHAP stories auditable.
+MONOTONE_UP = {
+    "momentaries_7d", "momentaries_30d", "momentaries_90d", "outages_12m", "asset_age_years", "condition_score",
+    "canopy_density", "years_since_trim", "trim_overdue_years", "days_since_clean_patrol",
+    "forecast_max_wind_gust", "forecast_rainfall_mm", "forecast_lightning_density", "ami_last_gasp_30d",
+}
+
+
+def monotone(cols: list[str]) -> list[int]:
+    return [1 if c in MONOTONE_UP else 0 for c in cols]
+
+
+def lgbm_params(seed: int, spw: float, cols: list[str] | None = None) -> dict[str, Any]:
+    extra = {"monotone_constraints": monotone(cols), "monotone_constraints_method": "advanced"} if cols else {}
+    return extra | dict(
         n_estimators=350, learning_rate=0.04, num_leaves=31, min_child_samples=40,
         subsample=0.8, subsample_freq=1, colsample_bytree=0.8, reg_lambda=1.0,
         scale_pos_weight=spw, random_state=seed, n_jobs=2, deterministic=True,
@@ -52,7 +66,7 @@ def lgbm_params(seed: int, spw: float) -> dict[str, Any]:
 def _fit_lgbm(X: pd.DataFrame, y: np.ndarray, seed: int) -> lgb.LGBMClassifier:
     pos = max(int(y.sum()), 1)
     spw = (len(y) - pos) / pos
-    m = lgb.LGBMClassifier(**lgbm_params(seed, spw))
+    m = lgb.LGBMClassifier(**lgbm_params(seed, spw, list(X.columns)))
     m.fit(X, y)
     return m
 
@@ -196,7 +210,7 @@ def train(seed: int) -> dict:
         with open(adir / name, "wb") as fh:
             pickle.dump(obj, fh)
     secs = round(time.time() - t0, 2)
-    params = lgbm_params(seed, round((len(ytr) - ytr.sum()) / max(ytr.sum(), 1), 3))
+    params = lgbm_params(seed, round((len(ytr) - ytr.sum()) / max(ytr.sum(), 1), 3), FEATURE_NAMES)
     rec = {
         "run_id": run_id, "created_at": datetime.now(timezone.utc).replace(tzinfo=None), "seed": seed,
         "date_start": str(pd.Timestamp(ts.as_of_date.min()).date()),
