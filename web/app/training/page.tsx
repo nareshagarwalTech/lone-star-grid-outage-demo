@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, ReferenceLine } from "recharts";
 import { useApp } from "@/components/AppState";
-import { Card, ErrorBox, PageHeader, Skeleton } from "@/components/ui";
+import { Card, ErrorBox, PageHeader, Skeleton, Term } from "@/components/ui";
 import { api, fmtNum, fmtPct } from "@/lib/api";
 import type { TrainingOverview } from "@/lib/types";
 
@@ -12,7 +12,7 @@ type O = TrainingOverview;
 interface Step { id: string; title: string; short: string; body: (o: O) => React.ReactNode; enterprise: string; href?: string }
 
 const Fact = ({ k, v }: { k: string; v: React.ReactNode }) => (
-  <div className="rounded-lg border border-slate-200 bg-white px-3 py-2"><div className="text-[11px] uppercase text-slate-500">{k}</div><div className="text-lg font-bold tabular-nums">{v}</div></div>
+  <div className="rounded-lg border border-slate-200 bg-white px-3 py-2"><div className="text-[11px] uppercase text-slate-500"><Term>{k}</Term></div><div className="text-lg font-bold tabular-nums">{v}</div></div>
 );
 
 const STEPS: Step[] = [
@@ -132,7 +132,7 @@ const STEPS: Step[] = [
           <b> precision at patrol capacity</b> (of the 96 segments crews can visit, how many really fail) and <b>Leave-One-Storm-Out</b>:
           retrain without a storm, then predict it.</p>
         <table className="mt-3 w-full text-xs tabular-nums">
-          <thead className="text-left uppercase text-slate-500"><tr><th>Model</th><th className="text-right">PR-AUC</th><th className="text-right">ROC-AUC</th><th className="text-right">Prec @ capacity</th><th className="text-right">Brier</th></tr></thead>
+          <thead className="text-left uppercase text-slate-500"><tr><th>Model</th><th className="text-right"><Term align="right">PR-AUC</Term></th><th className="text-right"><Term align="right">ROC-AUC</Term></th><th className="text-right"><Term align="right">Prec @ capacity</Term></th><th className="text-right"><Term align="right">Brier</Term></th></tr></thead>
           <tbody>
             {([["Champion · LightGBM", o.champion], ["Challenger · LogReg", o.challenger], ["Fallback · no weather", o.no_weather]] as const).map(([n, m]) => (
               <tr key={n} className="border-t border-slate-100"><td className="py-1">{n}</td><td className="text-right font-semibold">{m.pr_auc.toFixed(3)}</td><td className="text-right">{m.roc_auc.toFixed(3)}</td><td className="text-right">{fmtPct(m.precision_at_capacity, 1)}</td><td className="text-right">{m.brier_score.toFixed(4)}</td></tr>
@@ -141,7 +141,7 @@ const STEPS: Step[] = [
         </table>
         <div className="mt-3 text-xs font-semibold text-slate-600">Leave-One-Storm-Out backtest</div>
         <table className="mt-1 w-full text-xs tabular-nums">
-          <thead className="text-left uppercase text-slate-500"><tr><th>Held-out storm</th><th className="text-right">Rows</th><th className="text-right">Outages</th><th className="text-right">PR-AUC</th><th className="text-right">Prec @ capacity</th></tr></thead>
+          <thead className="text-left uppercase text-slate-500"><tr><th>Held-out storm</th><th className="text-right">Rows</th><th className="text-right">Outages</th><th className="text-right"><Term align="right">PR-AUC</Term></th><th className="text-right"><Term align="right">Prec @ capacity</Term></th></tr></thead>
           <tbody>
             {o.loso.map((l) => (
               <tr key={l.storm_id} className="border-t border-slate-100"><td className="py-1">{l.storm_id}</td><td className="text-right">{fmtNum(l.n)}</td><td className="text-right">{l.positives}</td><td className="text-right font-semibold">{l.pr_auc.toFixed(3)}</td><td className="text-right">{fmtPct(l.precision_at_capacity, 1)}</td></tr>

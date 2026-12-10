@@ -1,5 +1,6 @@
 "use client";
 
+import { Term } from "@/components/ui";
 import { fmtNum, fmtPct } from "@/lib/api";
 import type { ScoreRow } from "@/lib/types";
 import { RiskPill } from "./ui";
@@ -11,8 +12,8 @@ export function RiskTable({ rows, onSelect, selected }: { rows: ScoreRow[]; onSe
         <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
           <tr>
             <th className="px-3 py-2">#</th><th className="px-3 py-2">Segment</th><th className="px-3 py-2">Feeder</th>
-            <th className="px-3 py-2 text-right">Prob</th><th className="px-3 py-2">Band</th>
-            <th className="px-3 py-2 text-right">Customers</th><th className="px-3 py-2">Top reason</th>
+            <th className="px-3 py-2 text-right"><Term align="right">Prob</Term></th><th className="px-3 py-2"><Term>Band</Term></th>
+            <th className="px-3 py-2 text-right"><Term align="right">Customers</Term></th><th className="px-3 py-2"><Term>Top reason</Term></th>
           </tr>
         </thead>
         <tbody>

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useApp } from "@/components/AppState";
-import { Button, Card, ErrorBox, PageHeader, Skeleton } from "@/components/ui";
+import { Button, Card, ErrorBox, PageHeader, Skeleton, Term } from "@/components/ui";
 import { api, fmtNum } from "@/lib/api";
 import type { HubTables } from "@/lib/types";
 
@@ -112,7 +112,7 @@ export default function DataHub() {
             <Card title="Silver rule metrics" subtitle="Pass / quarantine counts per rule">
               <table className="w-full text-sm">
                 <thead className="text-left text-xs uppercase text-slate-500">
-                  <tr><th className="py-1">Rule</th><th>Source</th><th className="text-right">Passed</th><th className="text-right">Quarantined</th></tr>
+                  <tr><th className="py-1">Rule</th><th>Source</th><th className="text-right">Passed</th><th className="text-right"><Term align="right">Quarantined</Term></th></tr>
                 </thead>
                 <tbody className="tabular-nums">
                   {t.rule_metrics.map((r) => (

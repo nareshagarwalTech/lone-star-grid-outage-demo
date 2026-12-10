@@ -1,5 +1,6 @@
 "use client";
 
+import { Term } from "@/components/ui";
 import { fmtNum, fmtPct } from "@/lib/api";
 import type { PatrolPlan } from "@/lib/types";
 import { RiskPill } from "./ui";
@@ -10,7 +11,7 @@ export function PatrolPlanTable({ plan, onSelect, maxRows }: { plan: PatrolPlan;
     <div className="max-h-[460px] overflow-auto rounded-lg border border-slate-200">
       <table className="w-full text-sm">
         <thead className="sticky top-0 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
-          <tr><th className="px-2 py-2">Rank</th><th>Crew</th><th>Segment</th><th>Feeder</th><th>Zone</th><th className="text-right">Prob</th><th>Band</th><th className="text-right">Cust.</th><th className="px-2 text-right">Prob×Cust</th></tr>
+          <tr><th className="px-2 py-2">Rank</th><th>Crew</th><th>Segment</th><th>Feeder</th><th>Zone</th><th className="text-right"><Term align="right">Prob</Term></th><th><Term>Band</Term></th><th className="text-right"><Term align="right">Cust.</Term></th><th className="px-2 text-right"><Term align="right">Prob×Cust</Term></th></tr>
         </thead>
         <tbody className="tabular-nums">
           {rows.map((s) => (

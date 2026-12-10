@@ -6,7 +6,7 @@ import { useApp } from "@/components/AppState";
 import { MapPanel } from "@/components/MapPanel";
 import { PatrolPlanTable } from "@/components/PatrolPlanTable";
 import { SegmentDrawer } from "@/components/SegmentDrawer";
-import { Button, Card, ErrorBox, Kpi, PageHeader, Skeleton } from "@/components/ui";
+import { Button, Card, ErrorBox, Kpi, PageHeader, Skeleton, Term } from "@/components/ui";
 import { api, fmtNum } from "@/lib/api";
 import type { ScoreRow, ScoreSummary, StormResponse } from "@/lib/types";
 
@@ -128,7 +128,7 @@ export default function Storm() {
               </Card>
               <Card title="Forecast feed by zone (72h)" subtitle="The only weather inputs the model sees">
                 <table className="w-full text-xs tabular-nums">
-                  <thead className="text-left uppercase text-slate-500"><tr><th>Zone</th><th className="text-right">Max gust</th><th className="text-right">Rain</th><th className="text-right">Lightning</th></tr></thead>
+                  <thead className="text-left uppercase text-slate-500"><tr><th>Zone</th><th className="text-right"><Term align="right">Max gust</Term></th><th className="text-right"><Term align="right">Rain</Term></th><th className="text-right"><Term align="right">Lightning</Term></th></tr></thead>
                   <tbody>
                     {res.forecast_by_zone.map((z) => (
                       <tr key={z.zone} className="border-t border-slate-100">

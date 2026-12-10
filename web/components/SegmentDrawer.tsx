@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { api, fmtNum, fmtPct } from "@/lib/api";
 import type { SegmentDetail } from "@/lib/types";
 import { useApp } from "./AppState";
-import { RiskPill, ShapBars, Skeleton } from "./ui";
+import { RiskPill, ShapBars, Skeleton, Term } from "./ui";
 
 export function SegmentDrawer({ segmentId, onClose }: { segmentId: string | null; onClose: () => void }) {
   const [d, setD] = useState<SegmentDetail | null>(null);
@@ -40,7 +40,7 @@ export function SegmentDrawer({ segmentId, onClose }: { segmentId: string | null
             <div className="text-xs text-slate-500">{String(d.geo?.path ?? `${d.substation_id} > ${d.feeder_id} > ${d.segment_id}`)} · {d.zone}</div>
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-lg bg-slate-50 p-3">
-                <div className="text-xs text-slate-500">Calibrated 72h outage probability</div>
+                <div className="text-xs text-slate-500"><Term>Calibrated 72h outage probability</Term></div>
                 <div className="mt-1 flex items-center gap-2">
                   <span className="text-3xl font-semibold tabular-nums">{fmtPct(d.calibrated_prob)}</span>
                   <RiskPill band={d.band} />
@@ -50,7 +50,7 @@ export function SegmentDrawer({ segmentId, onClose }: { segmentId: string | null
                 )}
               </div>
               <div className="rounded-lg bg-slate-50 p-3">
-                <div className="text-xs text-slate-500">Momentary → sustained escalation (24h)</div>
+                <div className="text-xs text-slate-500"><Term>Momentary → sustained escalation (24h)</Term></div>
                 <div className="mt-1 text-3xl font-semibold tabular-nums">{fmtPct(d.escalation_prob)}</div>
                 <div className="mt-1 text-xs text-slate-500">If a momentary occurs now (escalation model)</div>
               </div>
@@ -62,7 +62,7 @@ export function SegmentDrawer({ segmentId, onClose }: { segmentId: string | null
               </ol>
             </div>
             <div>
-              <div className="mb-2 text-sm font-semibold">SHAP waterfall</div>
+              <div className="mb-2 text-sm font-semibold"><Term>SHAP waterfall</Term></div>
               <ShapBars items={d.shap} />
             </div>
             <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
@@ -81,7 +81,7 @@ export function SegmentDrawer({ segmentId, onClose }: { segmentId: string | null
                 ["Model", d.model_version],
               ].map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-2 border-b border-slate-100 py-1">
-                  <span className="text-slate-500">{k}</span><span className="truncate font-medium tabular-nums">{v}</span>
+                  <span className="text-slate-500"><Term>{k}</Term></span><span className="truncate font-medium tabular-nums">{v}</span>
                 </div>
               ))}
             </div>
