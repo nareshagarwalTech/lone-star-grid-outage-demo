@@ -4,7 +4,7 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from domain import catalog, db, model, scoring, training_info
+from domain import catalog, db, model, playground, scoring, training_info
 
 router = APIRouter(prefix="/api", tags=["insights"])
 
@@ -91,3 +91,25 @@ def training_overview() -> dict:
     if not model.active_run_id():
         raise HTTPException(409, "No trained model yet. Use Reset Demo.")
     return training_info.overview()
+
+
+class PlaygroundRequest(BaseModel):
+    segment_id: str | None = None
+    overrides: dict[str, float] = Field(default_factory=dict)
+
+
+@router.get("/playground/segments")
+def playground_segments() -> list[dict]:
+    _seeded()
+    return playground.segments()
+
+
+@router.post("/playground/run")
+def playground_run(req: PlaygroundRequest) -> dict:
+    _seeded()
+    try:
+        return playground.run(req.segment_id, req.overrides)
+    except KeyError:
+        raise HTTPException(404, "Unknown segment")
+    except ValueError as e:
+        raise HTTPException(422, str(e))

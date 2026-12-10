@@ -1,6 +1,6 @@
 // Typed client. Always relative /api/* paths: next.config.ts proxies them server-side.
 import type {
-  AgentDesign, EvalRun, EvalHistory, Regression,
+  AgentDesign, EvalRun, EvalHistory, Regression, PgResult, PgSegment,
   AgentEvent, AgentStatus, ArchLive, DriftReport, FeedCatalog, FeedSample, TrainingOverview, WhatIfResult, AgentTrace, Approval, RagHit,
   AuditEntry, FindingResult, GeoResponse, Health, HubTables, ModelRun, PatrolLabel, PatrolPlan,
   ScoresResponse, SegmentDetail, StormResponse,
@@ -57,6 +57,8 @@ export const api = {
     ...s, columns: s?.columns ?? [], rows: s?.rows ?? [], quarantined_examples: s?.quarantined_examples ?? [],
   })),
   trainingOverview: () => request<TrainingOverview>("/api/training/overview"),
+  playgroundSegments: () => request<PgSegment[]>("/api/playground/segments"),
+  playgroundRun: (segment_id: string | null, overrides: Record<string, number>) => post<PgResult>("/api/playground/run", { segment_id, overrides }),
   agentDesign: () => request<AgentDesign>("/api/agent-evals/design"),
   runAgentEvals: () => post<EvalRun>("/api/agent-evals/run"),
   agentEvalRuns: () => request<EvalHistory[]>("/api/agent-evals/runs"),

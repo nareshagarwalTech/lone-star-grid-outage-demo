@@ -385,3 +385,25 @@ export interface Regression {
   cases: RegressionCase[];
   promotable: { thread_id: string; graph_name: string; status: string; decision: string; promoted: boolean }[];
 }
+
+// ---- Model Playground
+export interface PgPair<T = number> { base: T; value: T }
+export interface PgInput { name: string; min: number; max: number; step: number; plain: string; unit: string; group: string; help: string; base: number; value: number }
+export interface PgRank { rank: number | null; in_plan: boolean; flagged_total: number; fleet_customers: number }
+export interface PgStage {
+  key: "inputs" | "quality" | "features" | "model" | "calibration" | "band" | "shap" | "patrol"; ms: number;
+  changed?: string[];
+  checks?: { check: string; ok: boolean; detail: string }[];
+  features?: { name: string; label: string; group: string; base: number; value: number }[];
+  derived?: { trim_overdue_years: number; trim_cycle_years: number };
+  model?: string; trees?: number; logit?: PgPair; raw_prob?: PgPair;
+  prob?: PgPair; curve?: { raw: number; cal: number }[];
+  band?: PgPair<Band>; flagged?: PgPair<boolean>; expected_customers?: PgPair; threshold?: number;
+  base_value?: number; rows?: { feature: string; label: string; base: number; value: number; text: string }[]; other?: PgPair;
+  capacity?: number; base?: PgRank; value?: PgRank;
+}
+export interface PgResult {
+  segment: { segment_id: string; feeder_id: string; zone: string; customers: number; mode: string };
+  inputs: PgInput[]; stages: PgStage[]; total_ms: number; model_version: string; degraded_no_weather: boolean;
+}
+export interface PgSegment { segment_id: string; feeder_id: string; zone: string; customers: number; calibrated_prob: number; band: Band }

@@ -49,3 +49,28 @@ def test_training_overview(client):
     assert d["date_start"] < d["cut_date"] <= d["date_end"]
     assert r["features"]["total"] == 26 and r["champion"]["pr_auc"] > r["challenger"]["pr_auc"]
     assert len(r["loso"]) == 3 and r["importance"]
+
+
+def test_playground_traces_real_model_and_persists_nothing(client):
+    from domain import db
+
+    before = db.scalar("SELECT SUM(calibrated_prob) FROM gold.gold_scores")
+    segs = client.get("/api/playground/segments").json()
+    seg = segs[0]["segment_id"]
+    base = client.post("/api/playground/run", json={"segment_id": seg}).json()
+    st = {s["key"]: s for s in base["stages"]}
+    assert [s["key"] for s in base["stages"]] == ["inputs", "quality", "features", "model", "calibration", "band", "shap", "patrol"]
+    # SHAP contributions + expected value add up to the LightGBM logit (TreeSHAP is exact)
+    sh = st["shap"]
+    total = sh["base_value"] + sum(r["value"] for r in sh["rows"]) + sh["other"]["value"]
+    assert abs(total - st["model"]["logit"]["value"]) < 1e-6
+    assert abs(st["calibration"]["prob"]["value"] - segs[0]["calibrated_prob"]) < 1e-3
+    calm = client.post("/api/playground/run", json={"segment_id": seg, "overrides": {
+        "forecast_max_wind_gust": 10, "forecast_rainfall_mm": 0, "forecast_lightning_density": 0,
+        "lidar_min_clearance_ft": 25, "years_since_trim": 0}}).json()
+    cs = {s["key"]: s for s in calm["stages"]}
+    assert cs["calibration"]["prob"]["value"] < st["calibration"]["prob"]["value"]
+    assert set(cs["inputs"]["changed"]) >= {"forecast_max_wind_gust", "years_since_trim"}
+    assert client.post("/api/playground/run", json={"overrides": {"customers": 1}}).status_code == 422
+    assert client.post("/api/playground/run", json={"segment_id": "SEG-9999"}).status_code == 404
+    assert db.scalar("SELECT SUM(calibrated_prob) FROM gold.gold_scores") == before
