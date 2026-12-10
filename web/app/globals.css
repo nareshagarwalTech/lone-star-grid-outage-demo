@@ -13,3 +13,12 @@ body {
   font-family: inherit;
   background: #e2e8f0;
 }
+
+/* Indeterminate progress bar used by <ProgressBar /> and the global busy bar. */
+@keyframes lsg-indeterminate {
+  0% { left: -35%; }
+  100% { left: 100%; }
+}
+.lsg-indeterminate {
+  animation: lsg-indeterminate 1.2s ease-in-out infinite;
+}

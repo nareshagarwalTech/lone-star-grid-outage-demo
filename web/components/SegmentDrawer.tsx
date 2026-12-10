@@ -34,7 +34,7 @@ export function SegmentDrawer({ segmentId, onClose }: { segmentId: string | null
       </div>
       <div className="h-[calc(100%-64px)] overflow-y-auto px-5 py-4">
         {err && <div className="text-sm text-rose-600">{err}</div>}
-        {!d && !err && <div className="space-y-3"><Skeleton className="h-20" /><Skeleton className="h-48" /></div>}
+        {!d && !err && <div className="space-y-3"><Skeleton className="h-20" spinner={false} /><Skeleton className="h-48" label="Explaining this segment (TreeSHAP)…" /></div>}
         {d && (
           <div className="space-y-5">
             <div className="text-xs text-slate-500">{String(d.geo?.path ?? `${d.substation_id} > ${d.feeder_id} > ${d.segment_id}`)} · {d.zone}</div>

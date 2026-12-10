@@ -57,7 +57,7 @@ function Toggle({ title, desc, on, onLabel, offLabel, busy, onClick }: {
           {on ? "FAILED" : "HEALTHY"}
         </span>
       </div>
-      <Button className="mt-3" variant={on ? "secondary" : "danger"} disabled={busy} onClick={onClick}>
+      <Button className="mt-3" variant={on ? "secondary" : "danger"} loading={busy} onClick={onClick}>
         {busy ? "Rescoring…" : on ? offLabel : onLabel}
       </Button>
     </div>
@@ -99,7 +99,7 @@ export default function Drift() {
       <PageHeader step="AI Agents & Ops · MLOps" title="Drift & Resilience"
         subtitle="Feature PSI and KS tests against the training baseline, score-distribution shift, the real Champion vs. Challenger comparison, and failure-mode drills." />
       {err && <ErrorBox error={err} />}
-      {!d ? <Skeleton className="h-96" /> : (
+      {!d ? <Skeleton className="h-96" label="Computing drift report…" /> : (
         <>
           <div className="mb-4 grid grid-cols-4 gap-3">
             <Kpi label="Scoring population" value={d.mode === "normal" ? "Normal day" : d.mode.replace("storm:", "Storm ").replace(/ (\w)/, (m) => m.toUpperCase())} hint={`${d.current.rows.toLocaleString()} segments vs ${d.baseline.rows.toLocaleString()} training rows`} />

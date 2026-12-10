@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Card, ErrorBox, Kpi, PageHeader, RiskPill, Skeleton, Term } from "@/components/ui";
+import { Card, ErrorBox, Kpi, PageHeader, Refreshing, RiskPill, Skeleton, Spinner, Term } from "@/components/ui";
 import { api, fmtNum, fmtPct } from "@/lib/api";
 import type { WhatIfResult } from "@/lib/types";
 
@@ -56,7 +56,8 @@ export default function WhatIf() {
       {err && <ErrorBox error={err} />}
       <div className="grid grid-cols-[320px_minmax(0,1fr)] gap-4">
         <div className="space-y-4">
-          <Card title="Forecast inputs" subtitle="72h max gust, total rain, peak lightning">
+          <Card title="Forecast inputs" subtitle="72h max gust, total rain, peak lightning"
+            right={loading ? <span className="flex items-center gap-1.5 text-xs font-medium text-sky-700"><Spinner className="h-3 w-3" /> Scoring…</span> : r ? <span className="text-xs text-emerald-700">✓ Up to date</span> : undefined}>
             <div className="space-y-4">
               <label className="block text-xs font-semibold text-slate-600">Apply to zone
                 <select value={zone} onChange={(e) => setZone(e.target.value)} className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1 text-sm font-normal">
@@ -83,8 +84,9 @@ export default function WhatIf() {
             {r?.degraded_no_weather && <div className="mt-2 font-semibold text-amber-700">Weather feed is killed on /drift, so the no-weather model ignores these sliders. Restore it to see the effect.</div>}
           </div>
         </div>
-        <div className={`space-y-4 transition-opacity ${loading ? "opacity-70" : ""}`}>
-          {!r ? <Skeleton className="h-96" /> : (
+        <Refreshing active={loading && !!r} label="Re-scoring 1,200 segments with the real model…">
+        <div className="space-y-4">
+          {!r ? <Skeleton className="h-96" label="Scoring 1,200 segments with the what-if forecast…" /> : (
             <>
               <div className="grid grid-cols-4 gap-3">
                 <Kpi label="Segments flagged (≥25%)" value={fmtNum(r.flagged)} hint={`normal day: ${r.baseline_flagged}`} tone={r.flagged > r.patrol.capacity ? "rose" : "sky"} />
@@ -130,6 +132,7 @@ export default function WhatIf() {
             </>
           )}
         </div>
+        </Refreshing>
       </div>
     </div>
   );

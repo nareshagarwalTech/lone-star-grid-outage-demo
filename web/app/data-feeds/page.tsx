@@ -42,7 +42,7 @@ function SampleData({ f }: { f: Feed }) {
       <div>
         <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">2 · As it lands in Bronze here <span className="normal-case text-slate-400">(5 real rows from {f.bronze})</span></div>
         {err && <ErrorBox error={err} />}
-        {!s ? <Skeleton className="mt-1 h-32" /> : (
+        {!s ? <Skeleton className="mt-1 h-32" label="Loading sample rows…" /> : (
           <div className="mt-1 overflow-x-auto rounded-lg border border-slate-200">
             <table className="w-full text-[11px] tabular-nums">
               <thead className="bg-slate-50 text-left text-slate-500"><tr>{s.columns.map((c) => <th key={c} className="whitespace-nowrap px-2 py-1 font-mono font-semibold">{c}</th>)}</tr></thead>
@@ -166,7 +166,7 @@ export default function DataFeeds() {
       <PageHeader step="Explain · Inputs" title="Data Feeds"
         subtitle="Every input the model uses: what it is here, which features it drives, live row and quarantine counts, and how a real utility would source, ingest and govern it." />
       {err && <ErrorBox error={err} />}
-      {!d || !cur || !totals ? <Skeleton className="h-96" /> : (
+      {!d || !cur || !totals ? <Skeleton className="h-96" label="Loading data feed catalog…" /> : (
         <>
           <div className="mb-4 grid grid-cols-4 gap-3">
             <Kpi label="Input feeds" value={String(d.feeds.length)} hint="3 new: LiDAR, line sensors, poles" />

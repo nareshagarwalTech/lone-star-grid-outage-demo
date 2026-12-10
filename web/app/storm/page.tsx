@@ -6,7 +6,7 @@ import { useApp } from "@/components/AppState";
 import { MapPanel } from "@/components/MapPanel";
 import { PatrolPlanTable } from "@/components/PatrolPlanTable";
 import { SegmentDrawer } from "@/components/SegmentDrawer";
-import { Button, Card, ErrorBox, Kpi, PageHeader, Skeleton, Term } from "@/components/ui";
+import { Button, Card, ErrorBox, Kpi, PageHeader, Refreshing, Skeleton, Term } from "@/components/ui";
 import { api, fmtNum } from "@/lib/api";
 import type { ScoreRow, ScoreSummary, StormResponse } from "@/lib/types";
 
@@ -26,6 +26,8 @@ export default function Storm() {
   const [normal, setNormal] = useState<ScoreSummary | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [sel, setSel] = useState<string | null>(null);
+  const [scoring, setScoring] = useState(false);
+  const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
     api.scores("normal", 1).then((d) => setNormal(d.summary)).catch(() => undefined);
@@ -40,6 +42,7 @@ export default function Storm() {
   }, [health?.mode, res]);
 
   const run = async () => {
+    setScoring(true);
     setBusy(`Scoring ${storm} with forecast-only features…`);
     try {
       const r = await api.scoreStorm(storm, crews, spc);
@@ -53,14 +56,22 @@ export default function Storm() {
       setErr(String(e));
     } finally {
       setBusy(null);
+      setScoring(false);
     }
   };
   const backToNormal = async () => {
-    await api.setMode("normal");
-    setRes(null);
-    setScores([]);
-    toast("Returned to Normal Day scoring", "info");
-    bump();
+    setLeaving(true);
+    try {
+      await api.setMode("normal");
+      setRes(null);
+      setScores([]);
+      toast("Returned to Normal Day scoring", "info");
+      bump();
+    } catch (e) {
+      toast(String(e instanceof Error ? e.message : e), "error");
+    } finally {
+      setLeaving(false);
+    }
   };
 
   const bandData = res && normal ? (["Low", "Medium", "High", "Critical"] as const).map((b) => ({
@@ -72,7 +83,7 @@ export default function Storm() {
     <div>
       <PageHeader step="Step 3 · Storm Mode" title="Storm Operations"
         subtitle="Forecast-only scoring: only forecast_* columns from the scenario feed reach the model — observed weather is excluded and enforced by automated leakage tests."
-        right={health?.mode.startsWith("storm:") ? <Button variant="secondary" onClick={backToNormal}>Back to Normal Day</Button> : undefined} />
+        right={health?.mode.startsWith("storm:") ? <Button variant="secondary" loading={leaving} onClick={backToNormal}>Back to Normal Day</Button> : undefined} />
       {err && <ErrorBox error={err} />}
       <div className="grid grid-cols-[minmax(0,1fr)_320px] gap-4">
         <div className="grid grid-cols-3 gap-3">
@@ -95,12 +106,13 @@ export default function Storm() {
             </label>
           </div>
           <div className="mt-2 text-xs text-slate-500">Capacity: <b className="tabular-nums">{crews * spc}</b> segments</div>
-          <Button className="mt-3 w-full" variant="danger" onClick={run}>Trigger {SCEN.find((x) => x.id === storm)?.name}</Button>
+          <Button className="mt-3 w-full" variant="danger" loading={scoring} onClick={run}>{scoring ? "Scoring forecast…" : <>Trigger {SCEN.find((x) => x.id === storm)?.name}</>}</Button>
         </Card>
       </div>
 
+      {scoring && !res && <Skeleton className="mt-4 h-64" label="Scoring 1,200 segments with forecast-only features…" />}
       {res && plan && (
-        <>
+        <Refreshing active={scoring} label="Re-scoring storm…">
           <div className="mt-4 grid grid-cols-5 gap-3">
             <Kpi label="Flagged High / Critical" value={fmtNum(res.flagged)} tone="rose" hint={`vs ${fmtNum(normal?.flagged)} on a normal day`} />
             <Kpi label="Assigned to crews" value={`${fmtNum(plan.assigned)} / ${fmtNum(plan.capacity)}`} hint={`${plan.crews} crews × ${plan.segments_per_crew}`} />
@@ -155,12 +167,12 @@ export default function Storm() {
             </div>
             <PatrolPlanTable plan={plan} onSelect={setSel} />
           </Card>
-        </>
+        </Refreshing>
       )}
       {!res && health?.mode.startsWith("storm:") && scores.length > 0 && (
         <div className="mt-4"><MapPanel scores={scores} selected={sel} onSelect={setSel} height={460} /></div>
       )}
-      {!res && !health && <Skeleton className="mt-4 h-64" />}
+      {!res && !health && <Skeleton className="mt-4 h-64" label="Connecting to the scoring service…" />}
       <SegmentDrawer segmentId={sel} onClose={() => setSel(null)} />
     </div>
   );

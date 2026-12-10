@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from "recharts";
 import { useApp } from "@/components/AppState";
-import { Button, Card, ErrorBox, Kpi, PageHeader, Skeleton, Term } from "@/components/ui";
+import { Button, Card, ErrorBox, Kpi, PageHeader, ProgressBar, Skeleton, Spinner, Term, fmtElapsed } from "@/components/ui";
 import { api, fmtNum, fmtPct, type TrainJob } from "@/lib/api";
 import type { Metrics, ModelRun } from "@/lib/types";
 
@@ -38,6 +38,7 @@ export default function ModelLab() {
   const [run, setRun] = useState<ModelRun | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [thrIdx, setThrIdx] = useState(4);
+  const [job, setJob] = useState<TrainJob | null>(null);
   useEffect(() => {
     api.run("active").then(setRun).catch((e) => setErr(String(e)));
   }, [version]);
@@ -50,7 +51,9 @@ export default function ModelLab() {
     polling.current = true;
     try {
       let j = job;
+      setJob(j);
       while (j.status === "running") {
+        setJob(j);
         const mins = Math.floor((j.elapsed_seconds ?? 0) / 60);
         const secs = Math.round((j.elapsed_seconds ?? 0) % 60);
         setBusy(`Retraining (${j.progress ?? 0}%, ${mins}:${String(secs).padStart(2, "0")}) · ${j.step ?? "starting"}…`);
@@ -66,6 +69,7 @@ export default function ModelLab() {
     } finally {
       polling.current = false;
       setBusy(null);
+      setJob(null);
     }
   }, [setBusy, toast, bump]);
 
@@ -75,17 +79,20 @@ export default function ModelLab() {
   }, [follow]);
 
   const retrain = async () => {
+    setJob({ status: "running", step: "starting", progress: 0, elapsed_seconds: 0 });
     setBusy("Starting retrain…");
     try {
       await follow(await api.train());
     } catch (e) {
       toast(String(e), "error");
       setBusy(null);
+      setJob(null);
     }
   };
+  const training = job?.status === "running";
 
   if (err) return <ErrorBox error={err} />;
-  if (!run) return <Skeleton className="h-96" />;
+  if (!run) return <Skeleton className="h-96" label="Loading model metrics…" />;
   const curve = run.threshold_curve;
   const pt = curve[Math.min(thrIdx, curve.length - 1)];
   const calib = run.calibration_bins.filter((b) => b.mean_pred !== null).map((b) => ({ pred: b.mean_pred, obs: b.observed, n: b.n }));
@@ -94,7 +101,17 @@ export default function ModelLab() {
     <div>
       <PageHeader step="Step 2 · ML proof" title="Model Lab & ROI"
         subtitle={`Run ${run.run_id} · ${fmtNum(run.n_rows)} gold training rows (${run.date_start.slice(0, 10)} → ${run.date_end.slice(0, 10)}) · trained in ${run.train_seconds}s · ${run.feature_version}`}
-        right={<Button onClick={retrain}>Retrain models</Button>} />
+        right={<Button onClick={retrain} loading={training}>{training ? `Retraining… ${job?.progress ?? 0}%` : "Retrain models"}</Button>} />
+      {training && (
+        <div className="mb-4 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3" role="status">
+          <div className="flex items-center justify-between gap-3 text-sm text-sky-900">
+            <span className="flex items-center gap-2 font-medium"><Spinner className="h-4 w-4 text-sky-600" /> Retraining LightGBM + isotonic calibrator · {job?.step ?? "starting"}…</span>
+            <span className="tabular-nums text-xs text-sky-700">{job?.progress ?? 0}% · {fmtElapsed(Math.round(job?.elapsed_seconds ?? 0))} elapsed</span>
+          </div>
+          <ProgressBar className="mt-2" value={job?.progress ?? 0} />
+          <p className="mt-1.5 text-xs text-sky-800/80">Runs in the background on the API. The current model keeps serving until the new one is ready; metrics below refresh automatically.</p>
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-4">
         <ModelCard champion name="LightGBM — Segment 72h Risk" kind="LGBMClassifier · scale_pos_weight · monotone constraints · Isotonic calibration" m={run.champion_metrics} />
         <ModelCard name="Logistic Regression baseline" kind="StandardScaler + LogisticRegression · same split & features" m={run.challenger_metrics} />

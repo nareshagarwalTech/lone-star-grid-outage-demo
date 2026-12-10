@@ -1,7 +1,7 @@
 "use client";
 
 import type { Band } from "@/lib/types";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { explain, type Tip } from "@/lib/glossary";
 import { TIP_DETAIL } from "@/lib/learning";
@@ -101,13 +101,86 @@ export function Kpi({ label, value, hint, tone = "slate", tip }: {
   );
 }
 
-export function Skeleton({ className = "h-24" }: { className?: string }) {
-  return <div className={`animate-pulse rounded-lg bg-slate-200/70 ${className}`} />;
+/** Circular spinner. Inherits text colour; size in Tailwind units (h/w). */
+export function Spinner({ className = "h-4 w-4", label }: { className?: string; label?: string }) {
+  return (
+    <span role="status" aria-label={label ?? "Loading"} className={`inline-block shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent opacity-80 ${className}`} />
+  );
 }
 
-export function Button({ children, onClick, variant = "primary", disabled, className = "", type = "button" }: {
+/** Seconds since `active` became true (0 when inactive). Used for long-running actions. */
+export function useElapsed(active: boolean) {
+  const [s, setS] = useState(0);
+  useEffect(() => {
+    if (!active) return;
+    const t0 = Date.now();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setS(0);
+    const t = setInterval(() => setS(Math.floor((Date.now() - t0) / 1000)), 1000);
+    return () => clearInterval(t);
+  }, [active]);
+  return active ? s : 0;
+}
+
+export const fmtElapsed = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+
+/** Loading placeholder: pulsing block with a centred spinner and optional label.
+ *  If loading drags on (free-tier API waking from sleep) a reassuring hint appears. */
+export function Skeleton({ className = "h-24", label, spinner = true }: { className?: string; label?: string; spinner?: boolean }) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!label) return;
+    const t = setTimeout(() => setSlow(true), 7000);
+    return () => clearTimeout(t);
+  }, [label]);
+  return (
+    <div aria-busy="true" className={`relative overflow-hidden rounded-lg bg-slate-200/60 ${className}`}>
+      <div className="absolute inset-0 animate-pulse bg-slate-200/60" />
+      {spinner && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-4 text-center text-slate-500">
+          <Spinner className={label ? "h-6 w-6" : "h-4 w-4"} label={label} />
+          {label && <div className="text-sm font-medium text-slate-600">{label}</div>}
+          {label && slow && <div className="max-w-sm text-xs text-slate-500">Still working. The demo server sleeps when idle and can take up to a minute to wake.</div>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Wraps content that is being refreshed in place: dims it and floats a status pill on top. */
+export function Refreshing({ active, label = "Updating…", children, className = "", blockInput = true }: {
+  active: boolean; label?: string; children: React.ReactNode; className?: string;
+  /** false keeps the content interactive (e.g. live sliders inside the refreshed area). */
+  blockInput?: boolean;
+}) {
+  return (
+    <div className={`relative ${className}`} aria-busy={active}>
+      <div className={`transition-opacity duration-200 ${active ? (blockInput ? "pointer-events-none opacity-60" : "opacity-90") : ""}`}>{children}</div>
+      {active && (
+        <div className="pointer-events-none absolute inset-x-0 top-3 z-10 flex justify-center">
+          <span className="flex items-center gap-2 rounded-full bg-slate-900/90 px-3 py-1.5 text-xs font-medium text-white shadow-lg">
+            <Spinner className="h-3.5 w-3.5" /> {label}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Thin indeterminate progress bar (top of a card or the page). */
+export function ProgressBar({ value, className = "" }: { value?: number; className?: string }) {
+  return (
+    <div className={`relative h-1.5 w-full overflow-hidden rounded-full bg-slate-200 ${className}`}>
+      {value === undefined
+        ? <div className="lsg-indeterminate absolute inset-y-0 w-1/3 rounded-full bg-sky-500" />
+        : <div className="h-full rounded-full bg-sky-500 transition-[width] duration-500" style={{ width: `${Math.max(2, Math.min(100, value))}%` }} />}
+    </div>
+  );
+}
+
+export function Button({ children, onClick, variant = "primary", disabled, loading = false, className = "", type = "button" }: {
   children: React.ReactNode; onClick?: () => void; variant?: "primary" | "secondary" | "danger" | "ghost";
-  disabled?: boolean; className?: string; type?: "button" | "submit";
+  disabled?: boolean; loading?: boolean; className?: string; type?: "button" | "submit";
 }) {
   const v: Record<string, string> = {
     primary: "bg-slate-900 text-white hover:bg-slate-800",
@@ -116,8 +189,9 @@ export function Button({ children, onClick, variant = "primary", disabled, class
     ghost: "text-slate-600 hover:bg-slate-100",
   };
   return (
-    <button type={type} onClick={onClick} disabled={disabled}
-      className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${v[variant]} ${className}`}>
+    <button type={type} onClick={onClick} disabled={disabled || loading} aria-busy={loading}
+      className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition disabled:cursor-not-allowed ${loading ? "disabled:opacity-80" : "disabled:opacity-50"} ${v[variant]} ${className}`}>
+      {loading && <Spinner className="h-3.5 w-3.5" />}
       {children}
     </button>
   );

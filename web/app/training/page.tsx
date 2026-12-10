@@ -222,7 +222,7 @@ export default function Training() {
       <PageHeader step="Explain · The model" title="How We Train the Model"
         subtitle="Ten steps from raw outage records to a calibrated, explainable risk score, with live numbers from the model that is running right now." />
       {err && <ErrorBox error={err} />}
-      {!o ? <Skeleton className="h-96" /> : (
+      {!o ? <Skeleton className="h-96" label="Loading training pipeline…" /> : (
         <div className="grid grid-cols-[300px_minmax(0,1fr)] gap-4">
           <Card title="Training pipeline" subtitle={`Active model ${o.run_id}`}>
             <ol className="space-y-1">

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useApp } from "@/components/AppState";
-import { Button, Card, ErrorBox, PageHeader, Skeleton, Term } from "@/components/ui";
+import { Button, Card, ErrorBox, PageHeader, Refreshing, Skeleton, Term } from "@/components/ui";
 import { api, fmtNum } from "@/lib/api";
 import type { HubTables } from "@/lib/types";
 
@@ -39,7 +39,9 @@ export default function DataHub() {
     api.hubSample(pick.tier, pick.table, 25).then(setSample).catch(() => setSample({ columns: [], rows: [] }));
   }, [pick, version]);
 
+  const [rebuilding, setRebuilding] = useState(false);
   const rebuild = async () => {
+    setRebuilding(true);
     setBusy("Rebuilding Bronze → Silver → Gold…");
     try {
       const r = (await api.hubRebuild()) as { seconds: number };
@@ -49,6 +51,7 @@ export default function DataHub() {
       toast(String(e), "error");
     } finally {
       setBusy(null);
+      setRebuilding(false);
     }
   };
 
@@ -60,9 +63,10 @@ export default function DataHub() {
     <div>
       <PageHeader step="Step 2 · Governed data" title="Reliability Data Hub"
         subtitle="DuckDB medallion hub. Every seeded data defect is caught in Silver with a reason code — nothing is silently dropped."
-        right={<Button onClick={rebuild}>Rebuild hub (idempotent)</Button>} />
+        right={<Button onClick={rebuild} loading={rebuilding}>{rebuilding ? "Rebuilding hub…" : "Rebuild hub (idempotent)"}</Button>} />
       {err && <ErrorBox error={err} />}
-      {!t ? <Skeleton className="h-64" /> : (
+      {!t ? <Skeleton className="h-64" label="Loading Bronze / Silver / Gold tables…" /> : (
+        <Refreshing active={rebuilding} label="Rebuilding Bronze → Silver → Gold…">
         <div className="space-y-4">
           <div className="grid grid-cols-3 gap-4">
             {(["bronze", "silver", "gold"] as const).map((tier) => (
@@ -133,7 +137,7 @@ export default function DataHub() {
             </Card>
           </div>
           <Card title={<span>Sample rows · <span className="font-mono">{pick.tier}.{pick.table}</span></span>} subtitle="Click any table above to inspect it">
-            {!sample ? <Skeleton className="h-40" /> : sample.rows.length === 0 ? <div className="text-sm text-slate-500">No rows.</div> : (
+            {!sample ? <Skeleton className="h-40" label="Loading sample rows…" /> : sample.rows.length === 0 ? <div className="text-sm text-slate-500">No rows.</div> : (
               <div className="max-h-80 overflow-auto">
                 <table className="w-full text-xs">
                   <thead className="sticky top-0 bg-slate-50 text-left">
@@ -155,6 +159,7 @@ export default function DataHub() {
             )}
           </Card>
         </div>
+        </Refreshing>
       )}
     </div>
   );

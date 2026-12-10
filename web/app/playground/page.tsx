@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CartesianGrid, Line, LineChart, ReferenceDot, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { useApp } from "@/components/AppState";
-import { BAND_COLORS, Button, Card, ErrorBox, InfoTip, PageHeader, RiskPill, Skeleton } from "@/components/ui";
+import { BAND_COLORS, Button, Card, ErrorBox, InfoTip, PageHeader, Refreshing, RiskPill, Skeleton, Spinner } from "@/components/ui";
 import { api, fmtNum, fmtPct } from "@/lib/api";
 import type { PgInput, PgResult, PgSegment, PgStage } from "@/lib/types";
 
@@ -113,6 +113,7 @@ export default function Playground() {
 
       <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
         <span className="text-xs font-semibold uppercase text-slate-500">Power line</span>
+        {segs.length === 0 && <span className="flex items-center gap-1.5 text-xs text-slate-500"><Spinner className="h-3 w-3" /> Loading power lines…</span>}
         <select value={seg ?? ""} onChange={(e) => { setSeg(e.target.value); setOv({}); setPreset(null); void runNow(e.target.value, {}); }}
           className="rounded-md border border-slate-300 px-2 py-1 text-sm">
           {segs.map((s, i) => <option key={s.segment_id} value={s.segment_id}>#{i + 1} {s.segment_id} · {s.feeder_id} · {s.zone} · {fmtPct(s.calibrated_prob, 0)}</option>)}
@@ -125,12 +126,13 @@ export default function Playground() {
         <span className="ml-auto flex items-center gap-2">
           <label className="flex items-center gap-1 text-xs text-slate-600"><input type="checkbox" checked={live} onChange={(e) => setLive(e.target.checked)} /> Live</label>
           <Button variant="secondary" onClick={() => { setOv({}); setPreset(null); void runNow(seg, {}); }}>↺ Reset sliders</Button>
-          <Button onClick={() => runNow(seg, ov)} disabled={busy}>{busy ? "Running…" : "▶ Run model"}</Button>
+          <Button onClick={() => runNow(seg, ov)} loading={busy}>{busy ? "Running model…" : "▶ Run model"}</Button>
         </span>
       </div>
       {preset && <p className="-mt-2 mb-3 text-xs text-sky-800">{PRESETS.find((p) => p.name === preset)?.plainWhy}</p>}
 
-      {!res ? <Skeleton className="h-96" /> : (
+      {!res ? <Skeleton className="h-96" label="Running the model on a power line…" /> : (
+        <Refreshing active={busy} blockInput={false} label={plain ? "Running the model…" : "Scoring: features → LightGBM → isotonic → TreeSHAP…"}>
         <div className="grid grid-cols-[340px_minmax(0,1fr)] gap-4">
           {/* sliders */}
           <Card title={plain ? "Change the conditions" : "Input overrides"} subtitle={plain ? "The grey tick is today's real value." : "Tick = baseline value from Gold."}>
@@ -186,6 +188,7 @@ export default function Playground() {
             </div>
           </div>
         </div>
+        </Refreshing>
       )}
     </div>
   );
