@@ -16,6 +16,13 @@ An end-to-end AI/ML capability demo for a fictional distribution utility:
 - **P1 (M7–M8):** LangGraph agents with Hybrid RAG, guardrails, evals and human-in-the-loop `interrupt()`,
   drift monitoring, failure-mode toggles, deploy.
 
+- **Explain the system (P2):** interactive **Architecture & Business Flow** (same design on This demo / Azure / AWS /
+  Databricks, with a "play a storm through it" walkthrough and live counts), **Data Feeds** catalog (13 feeds → 26
+  features, live row/quarantine counts, how a real utility sources, ingests and governs each), and a **What-If Storm
+  Simulator** that re-scores all segments with the real model for any forecast (nothing persisted).
+- **Feature set fv2.0:** three new synthetic feeds, LiDAR vegetation clearance, line-sensor anomalies (55% of feeders),
+  and pole inspections, each with seeded defects that land in quarantine. Champion PR-AUC 0.53 → 0.65.
+
 ```
 web/  Next.js (App Router) + Tailwind + react-leaflet + recharts   → proxies /api/* to FastAPI
 api/  FastAPI + DuckDB + LightGBM + scikit-learn + SHAP (+ LangGraph in P1)
@@ -67,8 +74,10 @@ cd web && npm run build           # must pass cleanly (Leaflet is loaded with ne
 |---|---|
 | Steward graph: retry on invalid proposal, `interrupt()` pause, resume after restart (SQLite checkpoint), reject writes nothing | `tests/test_agents_p1.py` |
 | Briefing graph: cache hit on rerun, input-injection block, output-boundary block, citation/entity evals | `tests/test_agents_p1.py` |
-| Drift report (22 features PSI/KS, score shift, retrain flag trips on a storm) | `tests/test_drift_failure_p1.py` |
+| Drift report (26 features PSI/KS, score shift, retrain flag trips on a storm) | `tests/test_drift_failure_p1.py` |
 | Weather-feed kill → no-weather model + `degraded_no_weather`; GIS corruption → 40 `UNSCORED`, excluded from patrol, restore rescores | `tests/test_drift_failure_p1.py` |
+| New feeds never silently drop (Bronze = Silver + quarantine for LiDAR, sensors, poles) | `tests/test_hub.py` |
+| Feed catalog covers every model feature; what-if is monotone in gust, zone-scoped and not persisted | `tests/test_insights.py` |
 | Cold start: empty `DATA_DIR` auto-seeds + trains in the FastAPI lifespan before serving | `tests/test_drift_failure_p1.py::test_cold_start_auto_bootstrap` |
 
 ### LLM modes (P1 agents)

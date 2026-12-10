@@ -293,3 +293,28 @@ export interface DriftReport {
   champion: Metrics; challenger: Metrics;
   weather_degraded: boolean; gis_corrupted: boolean; detached_segments: number;
 }
+
+export interface FeedEnterprise { source: string; ingestion: string; latency: string; quality: string; failure: string; governance: string }
+export interface Feed {
+  id: string; name: string; category: string; bronze: string; demo: string; fields: string[]; features: string[];
+  role: string; enterprise: FeedEnterprise; bronze_rows: number; quarantined: number;
+  quarantine_reasons: { reason_code: string; n: number }[];
+  feature_details: { name: string; label: string; pit_rule: string; group: string }[];
+}
+export interface FeedCatalog {
+  feeds: Feed[]; extensions: { name: string; adds: string; capability: string }[];
+  feature_coverage: { covered: number; total: number };
+}
+export interface ArchLive {
+  feeds: number; bronze_rows: number; silver_rows: number; quarantined: number; gold_features: number;
+  training_rows: number; model_version: string | null; pr_auc: number | null; mode: string; scored: number;
+  flagged: number; patrol_labels: number; sops: number; approvals_pending: number; agent_traces: number;
+  audit_entries: number; weather_degraded: boolean; gis_corrupted: boolean;
+}
+export interface WhatIfResult {
+  zone: string; forecast: { gust: number; rain_mm: number; lightning: number }; model_version: string;
+  degraded_no_weather: boolean; flagged: number; baseline_flagged: number; bands: Record<string, number>;
+  customers_at_risk: number; patrol: { capacity: number; assigned: number; unpatrolled: number };
+  zones: { zone: string; segments: number; flagged: number; mean_prob: number; base_mean: number; customers_at_risk: number }[];
+  top: { segment_id: string; feeder_id: string; zone: string; customers: number; prob: number; base_prob: number; band: Band; reasons: string[] }[];
+}

@@ -20,7 +20,8 @@ def test_psi_basics():
 
 def test_drift_report_normal_and_storm(client):
     r = client.get("/api/drift").json()
-    assert len(r["features"]) == 22
+    from domain.features import FEATURE_NAMES
+    assert len(r["features"]) == len(FEATURE_NAMES) == 26
     assert {"psi", "ks_stat", "status"} <= set(r["features"][0])
     assert r["champion"] and r["challenger"]
     assert len(r["score_shift"]["histogram"]) == 8

@@ -82,11 +82,13 @@ MONOTONE_UP = {
     "momentaries_7d", "momentaries_30d", "momentaries_90d", "outages_12m", "asset_age_years", "condition_score",
     "canopy_density", "years_since_trim", "trim_overdue_years", "days_since_clean_patrol",
     "forecast_max_wind_gust", "forecast_rainfall_mm", "forecast_lightning_density", "ami_last_gasp_30d",
+    "sensor_anomalies_30d",
 }
+MONOTONE_DOWN = {"lidar_min_clearance_ft", "pole_min_strength_pct"}
 
 
 def monotone(cols: list[str]) -> list[int]:
-    return [1 if c in MONOTONE_UP else 0 for c in cols]
+    return [1 if c in MONOTONE_UP else -1 if c in MONOTONE_DOWN else 0 for c in cols]
 
 
 def lgbm_params(seed: int, spw: float, cols: list[str] | None = None) -> dict[str, Any]:

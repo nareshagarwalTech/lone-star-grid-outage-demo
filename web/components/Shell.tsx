@@ -18,6 +18,11 @@ const NAV = [
   { href: "/drift", label: "Drift & Resilience" },
   { href: "/audit", label: "Audit & Traces" },
 ];
+const EXPLAIN = [
+  { href: "/architecture", label: "Architecture & Flow", icon: "◇" },
+  { href: "/data-feeds", label: "Data Feeds", icon: "≋" },
+  { href: "/what-if", label: "What-If Simulator", icon: "⚡" },
+];
 
 const GUIDE = [
   { href: "/", cue: "Normal day: 1,200 segments scored by the trained LightGBM. Click the top segment → calibrated probability + SHAP." },
@@ -53,6 +58,17 @@ function Sidebar() {
               {n.href === "/agents" && (health?.pending_approvals ?? 0) > 0 && (
                 <span className="rounded-full bg-amber-400 px-1.5 text-[11px] font-bold text-slate-950">{health?.pending_approvals}</span>
               )}
+            </Link>
+          );
+        })}
+        <div className="px-3 pb-1 pt-4 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Explain the system</div>
+        {EXPLAIN.map((n) => {
+          const active = path.startsWith(n.href);
+          return (
+            <Link key={n.href} href={n.href}
+              className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${active ? "bg-slate-800 text-white" : "hover:bg-slate-900 hover:text-white"}`}>
+              <span className={`grid h-5 w-5 place-items-center rounded text-[11px] ${active ? "bg-amber-400 text-slate-950" : "bg-slate-800 text-slate-400"}`}>{n.icon}</span>
+              <span className="flex-1">{n.label}</span>
             </Link>
           );
         })}
