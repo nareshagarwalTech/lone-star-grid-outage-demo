@@ -19,7 +19,11 @@ An end-to-end AI/ML capability demo for a fictional distribution utility:
 - **Explain the system (P2):** interactive **Architecture & Business Flow** (same design on This demo / Azure / AWS /
   Databricks, with a "play a storm through it" walkthrough and live counts), **Data Feeds** catalog (13 feeds → 26
   features, live row/quarantine counts, how a real utility sources, ingests and governs each), and a **What-If Storm
-  Simulator** that re-scores all segments with the real model for any forecast (nothing persisted).
+  Simulator** that re-scores all segments with the real model for any forecast (nothing persisted). Each feed shows its
+  purpose, the value it adds, a sample record as it arrives on the wire plus real Bronze rows and a quarantined example,
+  and ingestion tools for this demo vs Azure / AWS / Databricks. **How We Train** walks the 10 training steps with live
+  numbers from the active model (label, PIT features, sampling, time split, champion vs challenger, calibration,
+  evaluation + LOSO, SHAP, registry, monitoring) and the enterprise MLOps equivalent of each.
 - **Feature set fv2.0:** three new synthetic feeds, LiDAR vegetation clearance, line-sensor anomalies (55% of feeders),
   and pole inspections, each with seeded defects that land in quarantine. Champion PR-AUC 0.53 → 0.65.
 

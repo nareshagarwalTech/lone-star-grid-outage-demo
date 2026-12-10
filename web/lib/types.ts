@@ -300,6 +300,26 @@ export interface Feed {
   role: string; enterprise: FeedEnterprise; bronze_rows: number; quarantined: number;
   quarantine_reasons: { reason_code: string; n: number }[];
   feature_details: { name: string; label: string; pit_rule: string; group: string }[];
+  purpose: string; value: string; wire_format: string; wire_example: string;
+  tools: { demo: string; azure: string; aws: string; databricks: string; connectors: string };
+}
+export interface FeedSample {
+  feed_id: string; bronze_table: string; columns: string[];
+  rows: Record<string, string | number | boolean | null>[];
+  quarantined_examples: { reason_code: string; raw_payload: string }[];
+}
+export interface TrainingOverview {
+  run_id: string; feature_version: string; train_seconds: number | null;
+  data: { rows: number; positives: number; base_rate: number; population_rate: number; storm_rows: number; quiet_sample_rate: number;
+    date_start: string; date_end: string; cut_date: string; train_rows: number; train_positives: number;
+    val_rows: number; val_positives: number };
+  features: { total: number; groups: Record<string, string[]>; forecast_only: string[]; monotone_up: string[]; monotone_down: string[] };
+  hyperparams: Record<string, unknown> | null;
+  champion: Metrics; challenger: Metrics; no_weather: Metrics;
+  escalation: { pr_auc: number; roc_auc: number; base_rate: number; n_events: number };
+  loso: { storm_id: string; n: number; positives: number; pr_auc: number; roc_auc: number; precision_at_capacity: number | null; base_rate: number }[];
+  calibration: { bin: number; lo: number; hi: number; mean_pred: number | null; observed: number | null; n: number }[];
+  importance: { feature: string; label: string; gain: number }[];
 }
 export interface FeedCatalog {
   feeds: Feed[]; extensions: { name: string; adds: string; capability: string }[];

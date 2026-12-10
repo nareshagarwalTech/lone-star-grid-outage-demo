@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from domain import db
 from domain.features import FEATURES
+from domain.feed_details import DETAILS
 
 _F = {f.name: f for f in FEATURES}
 
@@ -240,7 +241,7 @@ def feeds() -> dict:
     out = []
     for f in FEEDS:
         quarantine = q.get(f["bronze"], []) + (q.get("silver_outages", []) if f["id"] == "oms" else [])
-        out.append(f | {
+        out.append(f | DETAILS.get(f["id"], {}) | {
             "bronze_rows": _count(f["bronze"]),
             "quarantined": sum(x["n"] for x in quarantine),
             "quarantine_reasons": quarantine,
@@ -250,3 +251,31 @@ def feeds() -> dict:
     covered = {n for f in FEEDS for n in f["features"]}
     return {"feeds": out, "extensions": EXTENSION_FEEDS,
             "feature_coverage": {"covered": len(covered), "total": len(FEATURES)}}
+
+
+_SKIP_COLS = {"geometry", "path", "ingested_at"}
+_SAMPLE_SQL = {
+    "scada": "SELECT * FROM (SELECT * FROM bronze.bronze_scada_events WHERE event_type='MOMENTARY') USING SAMPLE reservoir(5 ROWS) REPEATABLE (7)",
+    "oms": "SELECT * FROM bronze.bronze_oms_outages USING SAMPLE reservoir(5 ROWS) REPEATABLE (7)",
+    "gis": "SELECT segment_id, feeder_id, substation_id, zone, seq_on_feeder, lat, lon, customers FROM bronze.bronze_assets USING SAMPLE reservoir(5 ROWS) REPEATABLE (7)",
+    "weather_obs": "SELECT * FROM (SELECT * EXCLUDE (fcst_72h_max_gust_mph, fcst_72h_rain_mm, fcst_72h_lightning_density) FROM bronze.bronze_weather WHERE storm_id IS NOT NULL) USING SAMPLE reservoir(5 ROWS) REPEATABLE (7)",
+    "forecast": "SELECT * FROM bronze.bronze_forecast_scenarios WHERE scenario_id='alpha' AND zone='Sugar Land South' AND hour BETWEEN 22 AND 30 ORDER BY hour LIMIT 5",
+    "storms": "SELECT * FROM bronze.bronze_storm_catalog",
+}
+
+
+def sample(feed_id: str, n: int = 5) -> dict:
+    feed = next((f for f in FEEDS if f["id"] == feed_id), None)
+    if feed is None:
+        raise KeyError(feed_id)
+    sql = _SAMPLE_SQL.get(feed_id) or f"SELECT * FROM bronze.{feed['bronze']} USING SAMPLE reservoir({n} ROWS) REPEATABLE (7)"
+    df = db.query_df(sql)
+    df = df[[c for c in df.columns if c not in _SKIP_COLS]]
+    rows = df.astype(object).where(df.notna(), None)
+    rows = [{k: (str(v) if not isinstance(v, (int, float, bool, type(None))) else v) for k, v in r.items()}
+            for r in rows.to_dict(orient="records")]
+    bad = db.query_rows(
+        "SELECT reason_code, raw_payload FROM silver.silver_quarantine WHERE source_table=? LIMIT 2",
+        [feed["bronze"]]) if db.table_exists("silver", "silver_quarantine") else []
+    return {"feed_id": feed_id, "bronze_table": feed["bronze"], "columns": list(df.columns), "rows": rows,
+            "quarantined_examples": bad}

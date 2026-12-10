@@ -27,3 +27,25 @@ def test_whatif_is_monotone_in_gust_and_not_persisted(client):
 def test_architecture_live(client):
     r = client.get("/api/architecture/live").json()
     assert r["feeds"] == 13 and r["bronze_rows"] > r["silver_rows"] > 0 and r["quarantined"] > 0
+
+
+def test_feed_samples_and_details(client):
+    r = client.get("/api/catalog/feeds").json()
+    for f in r["feeds"]:
+        assert f["purpose"] and f["value"] and f["wire_example"]
+        assert set(f["tools"]) >= {"demo", "azure", "aws", "databricks", "connectors"}
+        s = client.get(f"/api/catalog/feeds/{f['id']}/sample").json()
+        assert s["rows"], f["id"]
+        assert "geometry" not in s["columns"]
+    oms = client.get("/api/catalog/feeds/oms/sample").json()
+    assert oms["quarantined_examples"]
+    assert client.get("/api/catalog/feeds/nope/sample").status_code == 404
+
+
+def test_training_overview(client):
+    r = client.get("/api/training/overview").json()
+    d = r["data"]
+    assert d["train_rows"] + d["val_rows"] == d["rows"]
+    assert d["date_start"] < d["cut_date"] <= d["date_end"]
+    assert r["features"]["total"] == 26 and r["champion"]["pr_auc"] > r["challenger"]["pr_auc"]
+    assert len(r["loso"]) == 3 and r["importance"]

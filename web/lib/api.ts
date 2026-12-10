@@ -1,6 +1,6 @@
 // Typed client. Always relative /api/* paths: next.config.ts proxies them server-side.
 import type {
-  AgentEvent, AgentStatus, ArchLive, DriftReport, FeedCatalog, WhatIfResult, AgentTrace, Approval, RagHit,
+  AgentEvent, AgentStatus, ArchLive, DriftReport, FeedCatalog, FeedSample, TrainingOverview, WhatIfResult, AgentTrace, Approval, RagHit,
   AuditEntry, FindingResult, GeoResponse, Health, HubTables, ModelRun, PatrolLabel, PatrolPlan,
   ScoresResponse, SegmentDetail, StormResponse,
 } from "./types";
@@ -35,6 +35,8 @@ const post = <T>(path: string, body?: unknown) =>
 
 export const api = {
   feeds: () => request<FeedCatalog>("/api/catalog/feeds"),
+  feedSample: (id: string) => request<FeedSample>(`/api/catalog/feeds/${id}/sample`),
+  trainingOverview: () => request<TrainingOverview>("/api/training/overview"),
   archLive: () => request<ArchLive>("/api/architecture/live"),
   whatIf: (body: { zone: string; gust: number; rain_mm: number; lightning: number; crews?: number; segments_per_crew?: number }) =>
     post<WhatIfResult>("/api/whatif", body),
