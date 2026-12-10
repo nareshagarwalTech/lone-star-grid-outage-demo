@@ -4,7 +4,7 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from domain import catalog, db, model, scoring
+from domain import catalog, db, model, scoring, training_info
 
 router = APIRouter(prefix="/api", tags=["insights"])
 
@@ -27,6 +27,15 @@ def _seeded() -> None:
 def feeds() -> dict:
     _seeded()
     return catalog.feeds()
+
+
+@router.get("/catalog/feeds/{feed_id}/sample")
+def feed_sample(feed_id: str) -> dict:
+    _seeded()
+    try:
+        return catalog.sample(feed_id)
+    except KeyError as e:
+        raise HTTPException(404, f"Unknown feed '{feed_id}'") from e
 
 
 @router.post("/whatif")
@@ -74,3 +83,11 @@ def architecture_live() -> dict:
         "weather_degraded": db.get_state("weather_degraded", "false") == "true",
         "gis_corrupted": db.get_state("gis_corrupted", "false") == "true",
     }
+
+
+@router.get("/training/overview")
+def training_overview() -> dict:
+    _seeded()
+    if not model.active_run_id():
+        raise HTTPException(409, "No trained model yet. Use Reset Demo.")
+    return training_info.overview()
