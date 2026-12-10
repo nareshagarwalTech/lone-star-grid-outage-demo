@@ -88,10 +88,10 @@ function ResetButton({ compact = false }: { compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const go = async () => {
     setOpen(false);
-    setBusy("Resetting demo: regenerating data, rebuilding hub, retraining, rescoring…");
+    setBusy("Resetting demo to the normal-day baseline…");
     try {
       await api.seedReset();
-      toast("Demo reset — data regenerated, model retrained, normal day scored");
+      toast("Demo reset: normal day, baseline model, failure toggles off");
       bump();
     } catch (e) {
       toast(`Reset failed: ${e instanceof Error ? e.message : e}`, "error");
@@ -108,7 +108,7 @@ function ResetButton({ compact = false }: { compact?: boolean }) {
       {open && (
         <div className={`absolute right-0 z-50 w-72 rounded-xl border border-slate-200 bg-white p-3 text-sm shadow-lg ${compact ? "bottom-8" : "top-10"}`}>
           <div className="font-semibold text-slate-900">Reset the demo?</div>
-          <p className="mt-1 text-xs text-slate-500">Regenerates synthetic data with the active SEED, rebuilds the hub, retrains the models, and clears patrol findings (~20s).</p>
+          <p className="mt-1 text-xs text-slate-500">Restores the normal-day baseline in about a second: baseline model and scores, failure toggles off, patrol findings and approvals cleared. Nothing is retrained.</p>
           <div className="mt-3 flex justify-end gap-2">
             <button className="rounded-md px-2 py-1 text-xs text-slate-600 hover:bg-slate-100" onClick={() => setOpen(false)}>Cancel</button>
             <button className="rounded-md bg-rose-600 px-2 py-1 text-xs font-medium text-white hover:bg-rose-500" onClick={go}>Reset now</button>

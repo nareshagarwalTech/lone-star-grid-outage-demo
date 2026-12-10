@@ -5,7 +5,9 @@ services:
     runtime: python
     rootDir: api
     plan: starter
-    buildCommand: pip install -r requirements.txt
+    # Bootstrap (seed -> hub -> train -> score) on the build machine so the small runtime
+    # instance starts instantly instead of timing out Render's port scan.
+    buildCommand: pip install -r requirements.txt && python -c "from domain import pipeline; r = pipeline.bootstrap_if_needed(); print('BUILD_BOOTSTRAP', r and r.get('seconds'))"
     startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /api/health
     envVars:
