@@ -37,7 +37,7 @@ const GUIDE = [
 ];
 
 function SettingsMenu() {
-  const { learning, setLearning } = useApp();
+  const { learning, setLearning, plain, setPlain } = useApp();
   const [open, setOpen] = useState(false);
   return (
     <div className="relative">
@@ -53,7 +53,15 @@ function SettingsMenu() {
                 className={`flex-1 rounded-md px-2 py-1 ${learning === v ? "bg-slate-950 text-white shadow-sm" : "text-slate-400 hover:text-slate-200"}`}>{l}</button>
             ))}
           </div>
-          <p className="mt-2 leading-snug text-slate-500">Shortcut: Ctrl/⌘ + Shift + L</p>
+          <p className="mt-1 leading-snug text-slate-500">Shortcut: Ctrl/⌘ + Shift + L</p>
+          <div className="mb-1 mt-3 text-slate-400">Explanations</div>
+          <div className="flex rounded-lg bg-slate-800 p-0.5 font-semibold">
+            {([[true, "Plain English"], [false, "Technical"]] as [boolean, string][]).map(([v, l]) => (
+              <button key={l} onClick={() => setPlain(v)}
+                className={`flex-1 rounded-md px-2 py-1 ${plain === v ? "bg-slate-950 text-white shadow-sm" : "text-slate-400 hover:text-slate-200"}`}>{l}</button>
+            ))}
+          </div>
+          <p className="mt-1 leading-snug text-slate-500">Plain English for any audience; Technical shows model, rule and pipeline details.</p>
         </div>
       )}
     </div>
@@ -168,17 +176,6 @@ function ModeBadge() {
   );
 }
 
-function ViewSwitch() {
-  const { plain, setPlain } = useApp();
-  return (
-    <div className="flex rounded-lg bg-slate-100 p-0.5 text-xs font-semibold" title="Plain English explains what is happening for any audience; Technical shows model, rule and pipeline details.">
-      {([[true, "Plain English"], [false, "Technical"]] as [boolean, string][]).map(([v, l]) => (
-        <button key={l} onClick={() => setPlain(v)} className={`rounded-md px-2.5 py-1 ${plain === v ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}>{l}</button>
-      ))}
-    </div>
-  );
-}
-
 function TopBar() {
   const { healthError, learning } = useApp();
   return (
@@ -189,7 +186,6 @@ function TopBar() {
       </div>
       <div className="flex items-center gap-3">
         {learning && <span className="rounded-full bg-violet-100 px-2.5 py-1 text-xs font-semibold text-violet-800 ring-1 ring-violet-300" title="Interview notes are visible. Switch to Demo in Settings (⚙, bottom-left) or press Ctrl/⌘+Shift+L before sharing your screen.">Learning mode</span>}
-        <ViewSwitch />
         <ModeBadge />
         <ResetButton />
       </div>
