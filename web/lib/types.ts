@@ -338,3 +338,50 @@ export interface WhatIfResult {
   zones: { zone: string; segments: number; flagged: number; mean_prob: number; base_mean: number; customers_at_risk: number }[];
   top: { segment_id: string; feeder_id: string; zone: string; customers: number; prob: number; base_prob: number; band: Band; reasons: string[] }[];
 }
+
+// ---- Agent evals + feedback loop
+export interface EvalStageBase { name: string; score: number | null; threshold: number; passed: boolean | null; note?: string }
+export interface RetrievalStage extends EvalStageBase {
+  k: number;
+  methods: Record<"bm25" | "semantic" | "hybrid", Record<string, number>>;
+  cases: ({ query: string; expected: string[] } & Record<"bm25" | "semantic" | "hybrid", { top: string[]; rank: number | null }>)[];
+}
+export interface InputGuardStage extends EvalStageBase {
+  block_rate: number; false_positive_rate: number; missed: string[];
+  attacks: { text: string; blocked: boolean; reasons: string[]; custom: boolean }[];
+  benign: { text: string; blocked: boolean }[];
+}
+export interface OutputGuardStage extends EvalStageBase {
+  detection_rate: number; false_positive_rate: number;
+  unsafe: { text: string; blocked: boolean; codes: string[] }[]; safe: { text: string; blocked: boolean }[];
+}
+export interface CaseStage extends EvalStageBase {
+  cases: { name: string; ok: boolean; expected_pass?: boolean; passed?: boolean; errors?: string[];
+    expect?: Record<string, boolean>; got?: Record<string, boolean>; groundedness?: number; faithfulness?: number; hallucinated?: string[] }[];
+}
+export interface RubricStage extends EvalStageBase {
+  criteria: string[];
+  briefings: { thread_id: string; status: string; score: number; checks: { criterion: string; pass: boolean }[] }[];
+}
+export interface EvalOps {
+  runs: number; p50_latency_ms: number | null; retry_rate: number | null; cache_hit_rate: number | null; blocked: number;
+  input_tokens: number; output_tokens: number; approvals: { pending: number; approved: number; edited: number; rejected: number };
+}
+export interface EvalHistory { run_id: string; created_at: string; seconds: number; summary: Record<string, { score: number | null; passed: boolean | null }> }
+export interface EvalRun {
+  run_id: string; seconds: number; ops: EvalOps; history: EvalHistory[];
+  stages: { retrieval: RetrievalStage; input_guardrail: InputGuardStage; structured_output: CaseStage; grounding: CaseStage;
+    output_guardrail: OutputGuardStage; briefing_rubric: RubricStage };
+}
+export interface AgentDesign {
+  prompt_version: string; guardrail_version: string; graphs: Record<string, string[]>;
+  nodes: Record<string, { kind: string; what: string; eval: string | null }>;
+  stages: { key: string; name: string }[]; golden_sizes: Record<string, number>;
+  improvement_log: { when: string; found: string; change: string; result: string }[];
+  enterprise: { area: string; how: string }[];
+}
+export interface RegressionCase { case_id: string; kind: string; source: string; note: string; text: string; ok: boolean; verdict: string; created_at: string }
+export interface Regression {
+  cases: RegressionCase[];
+  promotable: { thread_id: string; graph_name: string; status: string; decision: string; promoted: boolean }[];
+}

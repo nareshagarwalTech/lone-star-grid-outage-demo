@@ -23,6 +23,7 @@ const EXPLAIN = [
   { href: "/data-feeds", label: "Data Feeds", icon: "≋" },
   { href: "/training", label: "How We Train", icon: "◎" },
   { href: "/what-if", label: "What-If Simulator", icon: "⚡" },
+  { href: "/agent-evals", label: "How Agents Work", icon: "✦" },
 ];
 
 const GUIDE = [
