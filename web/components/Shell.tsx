@@ -108,6 +108,11 @@ function Sidebar() {
               <span className={`grid h-5 w-5 place-items-center rounded text-[11px] ${path.startsWith("/interview-prep") ? "bg-violet-400 text-slate-950" : "bg-slate-800 text-violet-300"}`}>?</span>
               <span className="flex-1">Interview Q&amp;A</span>
             </Link>
+            <Link href="/model-deep-dive"
+              className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${path.startsWith("/model-deep-dive") ? "bg-slate-800 text-white" : "hover:bg-slate-900 hover:text-white"}`}>
+              <span className={`grid h-5 w-5 place-items-center rounded text-[11px] ${path.startsWith("/model-deep-dive") ? "bg-violet-400 text-slate-950" : "bg-slate-800 text-violet-300"}`}>∑</span>
+              <span className="flex-1">Model Deep-Dive</span>
+            </Link>
           </>
         )}
       </nav>
