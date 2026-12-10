@@ -4,6 +4,7 @@ import type { Band } from "@/lib/types";
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { explain, type Tip } from "@/lib/glossary";
+import { useApp } from "./AppState";
 
 export const BAND_COLORS: Record<Band, { pill: string; hex: string }> = {
   Low: { pill: "bg-emerald-50 text-emerald-700 ring-emerald-200", hex: "#10b981" },
@@ -49,6 +50,11 @@ export function InfoTip({ term, tip, text }: { term?: string; tip?: Tip; text?: 
         </span>, document.body)}
     </span>
   );
+}
+
+function ShapCaption() {
+  const { plain } = useApp();
+  return <div className="pt-1 text-[11px] text-slate-400">{plain ? "Red bars push the risk up, blue bars push it down. Longer bar = bigger effect." : "TreeSHAP log-odds contributions · rose pushes risk up, blue pushes risk down"}</div>;
 }
 
 /** Label text followed by a glossary tooltip when one exists. */
@@ -113,9 +119,22 @@ export function Button({ children, onClick, variant = "primary", disabled, class
   );
 }
 
+// Plain-English page intros used when the app is in Plain English view.
+const PLAIN_INTRO: Record<string, string> = {
+  "Live Grid Map": "Every section of power line gets a score: the chance it loses power in the next 72 hours. Red means likely. Click any line to see why.",
+  "Reliability Data Hub": "Raw data from grid systems is cleaned in stages. Anything that looks wrong is set aside with a reason, never silently thrown away.",
+  "Model Lab & ROI": "How good the prediction model is, and how many customers it helps protect per day depending on how many lines we choose to flag.",
+  "Storm Operations": "Before a storm arrives, the model uses only the forecast (never hindsight) to rank which lines crews should check first.",
+  "Drift & Resilience": "Watches whether today's conditions look different from what the model learned, and shows the system keeps working when a data feed fails.",
+  "Append-only audit log": "A permanent record of everything that happened in the system and who did it. Nothing here can be edited or deleted.",
+  "What-If Storm Simulator": "Move the sliders to imagine a storm and see instantly which areas would be at risk. Nothing is saved.",
+}
+
 export function PageHeader({ step, title, subtitle, right }: {
   step?: string; title: string; subtitle?: string; right?: React.ReactNode;
 }) {
+  const { plain } = useApp();
+  if (plain && PLAIN_INTRO[title]) subtitle = PLAIN_INTRO[title];
   return (
     <div className="mb-4 flex items-end justify-between gap-4">
       <div>
@@ -155,7 +174,7 @@ export function ShapBars({ items, max }: { items: { label: string; text: string;
           </div>
         );
       })}
-      <div className="pt-1 text-[11px] text-slate-400">TreeSHAP log-odds contributions · rose pushes risk up, blue pushes risk down</div>
+      <ShapCaption />
     </div>
   );
 }
