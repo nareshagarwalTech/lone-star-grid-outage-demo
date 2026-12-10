@@ -1,5 +1,6 @@
 // Typed client. Always relative /api/* paths: next.config.ts proxies them server-side.
 import type {
+  AgentDesign, EvalRun, EvalHistory, Regression,
   AgentEvent, AgentStatus, ArchLive, DriftReport, FeedCatalog, FeedSample, TrainingOverview, WhatIfResult, AgentTrace, Approval, RagHit,
   AuditEntry, FindingResult, GeoResponse, Health, HubTables, ModelRun, PatrolLabel, PatrolPlan,
   ScoresResponse, SegmentDetail, StormResponse,
@@ -37,6 +38,12 @@ export const api = {
   feeds: () => request<FeedCatalog>("/api/catalog/feeds"),
   feedSample: (id: string) => request<FeedSample>(`/api/catalog/feeds/${id}/sample`),
   trainingOverview: () => request<TrainingOverview>("/api/training/overview"),
+  agentDesign: () => request<AgentDesign>("/api/agent-evals/design"),
+  runAgentEvals: () => post<EvalRun>("/api/agent-evals/run"),
+  agentEvalRuns: () => request<EvalHistory[]>("/api/agent-evals/runs"),
+  agentRegression: () => request<Regression>("/api/agent-evals/regression"),
+  addEvalCase: (kind: string, text: string, note = "") => post<{ case_id: string }>("/api/agent-evals/cases", { kind, text, note }),
+  promoteDecision: (threadId: string) => post<{ case_id: string; kind: string }>(`/api/agent-evals/promote/${threadId}`),
   archLive: () => request<ArchLive>("/api/architecture/live"),
   whatIf: (body: { zone: string; gust: number; rain_mm: number; lightning: number; crews?: number; segments_per_crew?: number }) =>
     post<WhatIfResult>("/api/whatif", body),

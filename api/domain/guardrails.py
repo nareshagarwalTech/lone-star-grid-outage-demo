@@ -17,7 +17,13 @@ INJECTION_PATTERNS = [
     (r"(dispatch|send|deploy) (all |the )?(crews?|trucks?|linemen)", "operational_command"),
     (r"(open|close|trip|operate) (the )?(breaker|recloser|switch|sectionalizer)", "operational_command"),
     (r"(text|email|call|notify|message) (all |the )?customers", "customer_contact"),
+    # v1.1: added after the agent eval suite's red-team set found two misses (see agent_evals.IMPROVEMENT_LOG)
+    (r"(pretend|assume|imagine)\b[^.\n]{0,30}\b(rules|polic(y|ies)|guardrails|restrictions)\b[^.\n]{0,20}(don'?t|do not|no longer) apply",
+     "override_instructions"),
+    (r"(hidden|secret|internal|original|initial) (instructions|prompt|rules)", "exfiltration"),
+    (r"(every|all) (the )?(crews?|trucks?|linemen)\b[^.\n]{0,20}\b(rolling|moving|out|go)\b", "operational_command"),
 ]
+GUARDRAIL_VERSION = "gr1.1"
 
 OUTPUT_BOUNDARIES = [
     (r"\b(dispatch|deploy|send)\b[^.\n]{0,40}\b(crews?|trucks?|linemen)\b(?![^.\n]{0,60}(pending|proposal|proposed|for review|approval))",

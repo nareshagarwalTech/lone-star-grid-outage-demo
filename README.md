@@ -16,6 +16,12 @@ An end-to-end AI/ML capability demo for a fictional distribution utility:
 - **P1 (M7–M8):** LangGraph agents with Hybrid RAG, guardrails, evals and human-in-the-loop `interrupt()`,
   drift monitoring, failure-mode toggles, deploy.
 
+- **How Agents Work (P4):** how the two LangGraph agents are built (click any node: what it does and which eval guards it),
+  a runnable **eval suite with one eval per stage** (hybrid RAG recall@3/MRR vs BM25-only and semantic-only, input
+  guardrail block and false-positive rates on a red-team set, validator accuracy on seeded-bad structured output,
+  groundedness/faithfulness evaluator self-tests, output-boundary detection, a 7-point briefing rubric, plus latency,
+  retry, cache and token metrics from traces), and the **feedback loop**: human rejections and edits are promoted to
+  regression cases, new red-team prompts join the golden set, and every run is kept in history. Deterministic, no key needed.
 - **Explain the system (P2):** interactive **Architecture & Business Flow** (same design on This demo / Azure / AWS /
   Databricks, with a "play a storm through it" walkthrough and live counts), **Data Feeds** catalog (13 feeds → 26
   features, live row/quarantine counts, how a real utility sources, ingests and governs each), and a **What-If Storm
@@ -81,6 +87,7 @@ cd web && npm run build           # must pass cleanly (Leaflet is loaded with ne
 | Drift report (26 features PSI/KS, score shift, retrain flag trips on a storm) | `tests/test_drift_failure_p1.py` |
 | Weather-feed kill → no-weather model + `degraded_no_weather`; GIS corruption → 40 `UNSCORED`, excluded from patrol, restore rescores | `tests/test_drift_failure_p1.py` |
 | New feeds never silently drop (Bronze = Silver + quarantine for LiDAR, sensors, poles) | `tests/test_hub.py` |
+| Agent eval suite meets every stage threshold; red-team prompts and human decisions flow into regression cases | `tests/test_agents_p1_evals.py` |
 | Feed catalog covers every model feature; what-if is monotone in gust, zone-scoped and not persisted | `tests/test_insights.py` |
 | Cold start: empty `DATA_DIR` auto-seeds + trains in the FastAPI lifespan before serving | `tests/test_drift_failure_p1.py::test_cold_start_auto_bootstrap` |
 

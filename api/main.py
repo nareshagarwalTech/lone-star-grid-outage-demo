@@ -44,8 +44,9 @@ async def value_error_handler(_: Request, exc: ValueError):
 for r in (system, hub, model, scoring, patrol, audit):
     app.include_router(r.router)
 
-from routers import agents, drift, insights  # noqa: E402
+from routers import agent_evals, agents, drift, insights  # noqa: E402
 
 app.include_router(agents.router)
 app.include_router(drift.router)
 app.include_router(insights.router)
+app.include_router(agent_evals.router)
