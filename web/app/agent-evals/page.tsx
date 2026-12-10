@@ -126,8 +126,8 @@ function Suite({ d, run, running, onRun }: { d: AgentDesign; run: EvalRun | null
   return (
     <div className="space-y-4">
       <Card title="Eval suite: one eval per stage" subtitle={`Golden set: ${d.golden_sizes.retrieval} retrieval questions, ${d.golden_sizes.input_attacks + d.golden_sizes.input_benign} red-team/benign prompts, ${d.golden_sizes.output_unsafe + d.golden_sizes.output_safe} output drafts, ${d.golden_sizes.grounding} grounding cases, ${d.golden_sizes.rubric_criteria}-point rubric. Deterministic, no API key needed.`}
-        right={<Button onClick={onRun} disabled={running}>{running ? "Running…" : run ? "Re-run evals" : "Run evals"}</Button>}>
-        {!run ? <p className="text-sm text-slate-500">Press <b>Run evals</b> to score every stage against its golden set.</p> : (
+        right={<Button onClick={onRun} loading={running}>{running ? "Running evals…" : run ? "Re-run evals" : "Run evals"}</Button>}>
+        {running && !run ? <Skeleton className="h-40" label="Scoring every stage against its golden set…" /> : !run ? <p className="text-sm text-slate-500">Press <b>Run evals</b> to score every stage against its golden set.</p> : (
           <>
             <div className="mb-3 text-xs text-slate-500">Run <span className="font-mono">{run.run_id}</span> · {run.seconds}s</div>
             <div className="space-y-2">
@@ -265,9 +265,11 @@ function Loop({ d, history, reg, reload }: { d: AgentDesign; history: EvalHistor
     try { await api.addEvalCase("input_attack", text, "added from UI"); setMsg("Added to the red-team set. Re-run evals to see whether the rules catch it."); reload(); }
     catch (e) { setMsg(String(e)); } finally { setBusy(false); }
   };
+  const [promoting, setPromoting] = useState<string | null>(null);
   const promote = async (tid: string) => {
+    setPromoting(tid);
     try { const r = await api.promoteDecision(tid); setMsg(`Promoted as ${r.kind === "gold_briefing" ? "a gold reference" : "a must-catch case"}.`); reload(); }
-    catch (e) { setMsg(String(e)); }
+    catch (e) { setMsg(String(e)); } finally { setPromoting(null); }
   };
   return (
     <div className="space-y-4">
@@ -297,7 +299,7 @@ function Loop({ d, history, reg, reload }: { d: AgentDesign; history: EvalHistor
       <div className="grid gap-4 md:grid-cols-2">
         <Card title="Add a red-team prompt" subtitle="Try to get past the input guardrail. It joins the golden set permanently.">
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} className="w-full rounded-lg border border-slate-300 p-2 text-sm" />
-          <div className="mt-2 flex items-center gap-2"><Button onClick={add} disabled={busy || text.trim().length < 3}>Add to red-team set</Button></div>
+          <div className="mt-2 flex items-center gap-2"><Button onClick={add} loading={busy} disabled={text.trim().length < 3}>Add to red-team set</Button></div>
           {msg && <p className="mt-2 text-xs text-slate-600">{msg}</p>}
         </Card>
         <Card title="Promote a human decision" subtitle="Rejected or edited drafts from the LangGraph Agents page.">
@@ -305,7 +307,7 @@ function Loop({ d, history, reg, reload }: { d: AgentDesign; history: EvalHistor
             <ul className="space-y-1 text-sm">{reg.promotable.map((p) => (
               <li key={p.thread_id} className="flex items-center justify-between gap-2 rounded bg-slate-50 px-2 py-1">
                 <span><span className="font-mono text-xs">{p.thread_id.slice(0, 18)}</span> · {p.graph_name} · <b>{p.decision}</b></span>
-                {p.promoted ? <span className="text-xs text-emerald-700">in regression set</span> : <Button variant="secondary" onClick={() => promote(p.thread_id)}>Promote</Button>}
+                {p.promoted ? <span className="text-xs text-emerald-700">in regression set</span> : <Button variant="secondary" loading={promoting === p.thread_id} disabled={!!promoting} onClick={() => promote(p.thread_id)}>Promote</Button>}
               </li>))}</ul>
           )}
         </Card>
@@ -363,7 +365,7 @@ export default function AgentEvalsPage() {
           <button key={k} onClick={() => setTab(k)} className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${tab === k ? "bg-slate-900 text-white" : "bg-white text-slate-700 ring-1 ring-slate-200"}`}>{l}</button>
         ))}
       </div>
-      {!d ? <Skeleton className="h-64" /> : tab === "built" ? <Built d={d} /> : tab === "evals"
+      {!d ? <Skeleton className="h-64" label="Loading agent design and evals…" /> : tab === "built" ? <Built d={d} /> : tab === "evals"
         ? <Suite d={d} run={run} running={running} onRun={onRun} /> : <Loop d={d} history={history} reg={reg} reload={reload} />}
       <LearnNote title="Interview answer" className="mt-6">“Each agent stage has an eval with a threshold: retrieval recall, guardrail block and false-positive rates, validator accuracy, groundedness, and a briefing rubric. Human approvals, edits and rejections are promoted into a regression set, and no prompt, rule or model change ships unless the whole suite still passes.”</LearnNote>
     </div>

@@ -36,12 +36,12 @@ export default function Home() {
             <Kpi label="Fleet mean risk" value={fmtPct(s.mean_prob, 2)} hint="calibrated 72h probability" />
             <Kpi label="Expected customers at risk" value={fmtNum(s.customers_at_risk)} tone="sky" hint="Σ prob × customers (flagged)" />
           </>
-        ) : Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-20" />)}
+        ) : Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-20" spinner={false} />)}
       </div>
       <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-4">
         <MapPanel scores={data?.scores ?? []} selected={sel} onSelect={setSel} />
         <Card title="Top 20 risk segments" subtitle="Ranked by calibrated probability — click a row for details">
-          {data ? <RiskTable rows={data.scores.slice(0, 20)} onSelect={setSel} selected={sel} /> : <Skeleton className="h-96" />}
+          {data ? <RiskTable rows={data.scores.slice(0, 20)} onSelect={setSel} selected={sel} /> : <Skeleton className="h-96" label="Loading top-risk segments…" />}
         </Card>
       </div>
       <SegmentDrawer segmentId={sel} onClose={() => setSel(null)} />

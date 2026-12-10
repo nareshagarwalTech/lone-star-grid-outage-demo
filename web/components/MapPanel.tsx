@@ -10,7 +10,7 @@ import type { SegScore } from "./FeederMap";
 // Leaflet touches `window` on import, so it is loaded client-only.
 const FeederMap = dynamic(() => import("./FeederMap"), {
   ssr: false,
-  loading: () => <Skeleton className="h-[560px]" />,
+  loading: () => <Skeleton className="h-[560px]" label="Loading map…" />,
 });
 
 let geoCache: GeoResponse | null = null;
@@ -51,7 +51,7 @@ export function MapPanel({ scores, selected, onSelect, height = 560 }: {
         <FeederMap geo={geo} scores={byId} selected={selected} onSelect={onSelect} filter={filter}
           hoveredFeeder={hovered} onHoverFeeder={setHovered} height={height} />
       ) : (
-        <Skeleton className="h-[560px]" />
+        <Skeleton className="h-[560px]" label="Loading feeder map and risk scores…" />
       )}
     </div>
   );

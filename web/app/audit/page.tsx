@@ -31,7 +31,7 @@ export default function Audit() {
         <select value={kind} onChange={(e) => setKind(e.target.value)} className="rounded-md border border-slate-300 px-2 py-1 text-xs">
           {kinds.map((k) => <option key={k} value={k}>{k || "All kinds"}</option>)}
         </select>}>
-        {!rows ? <Skeleton className="h-64" /> : (
+        {!rows ? <Skeleton className="h-64" label="Loading audit log…" /> : (
           <table className="w-full text-sm">
             <thead className="text-left text-xs uppercase text-slate-500">
               <tr><th className="py-1">#</th><th>Time (UTC)</th><th>Kind</th><th>Actor</th><th>Summary</th><th></th></tr>

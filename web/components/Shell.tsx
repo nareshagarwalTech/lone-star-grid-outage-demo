@@ -6,6 +6,7 @@ import { useState } from "react";
 import { api, modeLabel } from "@/lib/api";
 import { useApp } from "./AppState";
 import { PAGE_NOTES } from "@/lib/learning";
+import { Spinner } from "./ui";
 
 export const BANNER = "Synthetic demo data — fictional utility. Not an EY or Eversource system.";
 
@@ -135,8 +136,10 @@ function Sidebar() {
 function ResetButton({ compact = false }: { compact?: boolean }) {
   const { bump, toast, setBusy, busy } = useApp();
   const [open, setOpen] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const go = async () => {
     setOpen(false);
+    setResetting(true);
     setBusy("Resetting demo to the normal-day baseline…");
     try {
       await api.seedReset();
@@ -146,13 +149,15 @@ function ResetButton({ compact = false }: { compact?: boolean }) {
       toast(`Reset failed: ${e instanceof Error ? e.message : e}`, "error");
     } finally {
       setBusy(null);
+      setResetting(false);
     }
   };
   return (
     <div className="relative">
       <button onClick={() => setOpen((o) => !o)} disabled={!!busy}
-        className={`rounded-lg font-medium ring-1 ring-slate-300 hover:bg-slate-50 disabled:opacity-50 ${compact ? "px-2 py-0.5 text-xs" : "px-3 py-1.5 text-sm"}`}>
-        Reset Demo
+        className={`inline-flex items-center gap-1.5 rounded-lg font-medium ring-1 ring-slate-300 hover:bg-slate-50 disabled:opacity-50 ${compact ? "px-2 py-0.5 text-xs" : "px-3 py-1.5 text-sm"}`}>
+        {resetting && <Spinner className={compact ? "h-3 w-3" : "h-3.5 w-3.5"} />}
+        {resetting ? "Resetting…" : "Reset Demo"}
       </button>
       {open && (
         <div className={`absolute right-0 z-50 w-72 rounded-xl border border-slate-200 bg-white p-3 text-sm shadow-lg ${compact ? "bottom-8" : "top-10"}`}>
@@ -182,12 +187,19 @@ function ModeBadge() {
 }
 
 function TopBar() {
-  const { healthError, learning } = useApp();
+  const { healthError, learning, busy, health } = useApp();
+  const working = !!busy || !!healthError || !health;
   return (
     <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-4 border-b border-slate-200 bg-white px-6">
+      {working && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 overflow-hidden" aria-hidden>
+          <div className="lsg-indeterminate absolute inset-y-0 w-1/3 bg-sky-500" />
+        </div>
+      )}
       <div className="flex items-center gap-3">
         <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-medium text-amber-900 ring-1 ring-amber-300">{BANNER}</span>
-        {healthError && <span className="text-xs text-amber-600">API waking up — data will load in a moment…</span>}
+        {healthError && <span className="flex items-center gap-1.5 text-xs text-amber-700"><Spinner className="h-3 w-3" /> Connecting to the demo server. Data will load in a moment…</span>}
+        {!health && !healthError && <span className="flex items-center gap-1.5 text-xs text-slate-500"><Spinner className="h-3 w-3" /> Connecting…</span>}
       </div>
       <div className="flex items-center gap-3">
         {learning && <span className="rounded-full bg-violet-100 px-2.5 py-1 text-xs font-semibold text-violet-800 ring-1 ring-violet-300" title="Interview notes are visible. Switch to Demo in Settings (⚙, bottom-left) or press Ctrl/⌘+Shift+L before sharing your screen.">Learning mode</span>}
@@ -283,7 +295,7 @@ function Toasts() {
     <div className="fixed left-1/2 top-16 z-50 flex -translate-x-1/2 flex-col items-center gap-2">
       {busy && (
         <div className="flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm text-white shadow-lg">
-          <span className="h-3 w-3 animate-spin rounded-full border-2 border-white border-t-transparent" /> {busy}
+          <Spinner className="h-3.5 w-3.5" /> {busy}
         </div>
       )}
       {toasts.map((t) => (

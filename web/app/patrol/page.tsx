@@ -41,7 +41,7 @@ export default function Patrol() {
   const [err, setErr] = useState<string | null>(null);
   const [form, setForm] = useState({ segment_id: "", finding_type: "VEGETATION_ENCROACHMENT", severity: 4, notes: "", crew_id: "Crew-01" });
   const [result, setResult] = useState<FindingResult | null>(null);
-  const [submitting, setSubmitting] = useState(false);
+  const [submitting, setSubmitting] = useState<string | null>(null);
 
   useEffect(() => {
     const qs = new URLSearchParams(window.location.search).get("segment");
@@ -59,7 +59,7 @@ export default function Patrol() {
   const submit = async (override?: Partial<typeof form>) => {
     const body = { ...form, ...override };
     if (!body.segment_id) return;
-    setSubmitting(true);
+    setSubmitting(override?.finding_type && override.notes?.startsWith("Quick") ? override.finding_type : "form");
     try {
       const r = await api.submitFinding(body);
       setResult(r);
@@ -69,7 +69,7 @@ export default function Patrol() {
     } catch (e) {
       toast(String(e), "error");
     } finally {
-      setSubmitting(false);
+      setSubmitting(null);
     }
   };
   // Quick finding acts on the selected segment (from the URL, the plan table or the form), else the #1 patrol segment.
@@ -94,10 +94,10 @@ export default function Patrol() {
                   <span className="tabular-nums">{fmtPct(top.calibrated_prob)} <RiskPill band={top.band} /></span>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  <Button disabled={submitting} onClick={() => submit({ segment_id: top.segment_id, crew_id: top.crew_id, finding_type: "NO_ISSUE_FOUND", severity: 1, notes: "Quick Finding: clean patrol" })}>
+                  <Button disabled={!!submitting} loading={submitting === "NO_ISSUE_FOUND"} onClick={() => submit({ segment_id: top.segment_id, crew_id: top.crew_id, finding_type: "NO_ISSUE_FOUND", severity: 1, notes: "Quick Finding: clean patrol" })}>
                     {plain ? "Crew found no problem" : "Quick Finding: No issue"}
                   </Button>
-                  <Button variant="secondary" disabled={submitting} onClick={() => submit({ segment_id: top.segment_id, crew_id: top.crew_id, finding_type: "VEGETATION_ENCROACHMENT", severity: 4, notes: "Quick Finding: limbs in primary" })}>
+                  <Button variant="secondary" disabled={!!submitting} loading={submitting === "VEGETATION_ENCROACHMENT"} onClick={() => submit({ segment_id: top.segment_id, crew_id: top.crew_id, finding_type: "VEGETATION_ENCROACHMENT", severity: 4, notes: "Quick Finding: limbs in primary" })}>
                     {plain ? "Crew found trees too close" : "Quick Finding: Vegetation"}
                   </Button>
                 </div>
@@ -125,12 +125,14 @@ export default function Patrol() {
               <label className="block text-xs text-slate-500">Notes
                 <textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} rows={2} className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1" />
               </label>
-              <Button className="w-full" disabled={submitting || !form.segment_id} onClick={() => submit()}>{plain ? "Save finding and update risk" : "Submit finding & rescore"}</Button>
+              <Button className="w-full" disabled={!!submitting || !form.segment_id} loading={submitting === "form"} onClick={() => submit()}>{submitting === "form" ? (plain ? "Saving and updating risk…" : "Rescoring…") : plain ? "Save finding and update risk" : "Submit finding & rescore"}</Button>
             </div>
           </Card>
         </div>
         <div className="space-y-4">
-          {result ? (
+          {submitting ? (
+            <Skeleton className="h-64" label={plain ? "Saving the finding and recalculating risk…" : "Appending label, rebuilding features and rescoring (TreeSHAP)…"} />
+          ) : result ? (
             <Card title={plain ? `Result for ${result.segment_id}: ${FINDING[result.finding_type]?.label ?? result.finding_type}` : `Live rescore · ${result.segment_id} · ${result.finding_type}`}
               subtitle={plain ? "The finding is saved and will be used the next time the model is trained." : `Label ${result.label_id} appended to gold_patrol_labels`}>
               {(() => { const x = explainChange(result); return (
@@ -165,7 +167,7 @@ export default function Patrol() {
             <Card title="Live rescore"><p className="text-sm text-slate-500">{plain ? "Report a finding to see how the segment's risk changes and why." : "Submit a finding to see the before/after calibrated score and SHAP diff."}</p></Card>
           )}
           <Card title="Current patrol plan" subtitle={plan ? `${plan.assigned} of ${plan.flagged_total} flagged segments assigned · ${modeLabel(plan.mode)}` : ""}>
-            {plan ? <PatrolPlanTable plan={plan} onSelect={(id) => setForm((f) => ({ ...f, segment_id: id }))} maxRows={30} /> : <Skeleton className="h-40" />}
+            {plan ? <PatrolPlanTable plan={plan} onSelect={(id) => setForm((f) => ({ ...f, segment_id: id }))} maxRows={30} /> : <Skeleton className="h-40" label="Building patrol plan…" />}
           </Card>
           <Card title={plain ? "Findings reported so far" : "Patrol labels (gold_patrol_labels)"} tip="What crews actually found on patrol. These become new training labels, so the model learns from the field.">
             {labels.length === 0 ? <p className="text-sm text-slate-500">No findings logged yet.</p> : (

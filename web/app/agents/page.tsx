@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useApp } from "@/components/AppState";
-import { Button, Card, ErrorBox, PageHeader, Skeleton, Term, InfoTip } from "@/components/ui";
+import { Button, Card, ErrorBox, PageHeader, ProgressBar, Skeleton, Spinner, Term, InfoTip, fmtElapsed, useElapsed } from "@/components/ui";
 import { api, fmtNum, fmtPct } from "@/lib/api";
 import type { AgentEvent, AgentStatus, AgentTrace, Approval, RagHit } from "@/lib/types";
 import { BOUNDARY, STEPS, narrate, plainReasons } from "@/lib/agentNarration";
@@ -73,11 +73,11 @@ const tierName = (id?: string | null) =>
 function ApprovalCard({ a, onDone, plain }: { a: Approval; onDone: () => void; plain: boolean }) {
   const { toast, bump } = useApp();
   const [text, setText] = useState(a.payload.draft_text);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"approve" | "reject" | null>(null);
   const main = a.payload.model_calls?.filter((c) => c.tier === "main").slice(-1)[0];
   const fast = a.payload.model_calls?.find((c) => c.tier === "fast");
   const go = async (d: "approve" | "reject") => {
-    setBusy(true);
+    setBusy(d);
     try {
       const edited = text !== a.payload.draft_text;
       const r = await api.decide(a.thread_id, d === "approve" && edited ? "edit" : d, edited ? text : undefined);
@@ -87,7 +87,7 @@ function ApprovalCard({ a, onDone, plain }: { a: Approval; onDone: () => void; p
     } catch (e) {
       toast(String(e), "error");
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
   const steward = a.graph_name === "steward";
@@ -142,8 +142,8 @@ function ApprovalCard({ a, onDone, plain }: { a: Approval; onDone: () => void; p
       <div className="mt-2 flex items-center justify-between">
         <span className="text-[11px] text-slate-500">{plain ? "" : a.graph_name === "steward" ? "Approve writes ONLY to silver_quarantine." : "Approve marks the briefing ISSUED (edits are kept)."}</span>
         <div className="flex gap-2">
-          <Button variant="secondary" disabled={busy} onClick={() => go("reject")}>Reject</Button>
-          <Button disabled={busy} onClick={() => go("approve")}>{text !== a.payload.draft_text ? "Approve with edits" : "Approve"}</Button>
+          <Button variant="secondary" disabled={!!busy} loading={busy === "reject"} onClick={() => go("reject")}>Reject</Button>
+          <Button disabled={!!busy} loading={busy === "approve"} onClick={() => go("approve")}>{text !== a.payload.draft_text ? "Approve with edits" : "Approve"}</Button>
         </div>
       </div>
     </div>
@@ -168,6 +168,8 @@ export default function Agents() {
   const [err, setErr] = useState<string | null>(null);
   const { plain, setPlain } = useApp();
   const [showTech, setShowTech] = useState(false);
+  const [action, setAction] = useState<"inject" | "guardrail" | "rag" | null>(null);
+  const elapsed = useElapsed(running);
 
   const reload = useCallback(() => {
     api.approvals("PENDING").then(setApprovals).catch(() => setApprovals([]));
@@ -212,10 +214,23 @@ export default function Agents() {
     }
   };
   const inject = async () => {
-    const r = await api.injectBadData();
-    toast(`Injected ${r.injected} semantically anomalous OMS rows into Silver`, "info");
+    setAction("inject");
+    try {
+      const r = await api.injectBadData();
+      toast(`Injected ${r.injected} semantically anomalous OMS rows into Silver`, "info");
+    } catch (e) { toast(String(e instanceof Error ? e.message : e), "error"); } finally { setAction(null); }
   };
-  const testGuardrail = async () => setGr(await api.guardrailTest());
+  const testGuardrail = async () => {
+    setAction("guardrail");
+    try { setGr(await api.guardrailTest()); }
+    catch (e) { toast(String(e instanceof Error ? e.message : e), "error"); } finally { setAction(null); }
+  };
+  const searchRag = async () => {
+    setAction("rag");
+    try { setHits((await api.ragSearch(q, 5)).hits); }
+    catch (e) { toast(String(e instanceof Error ? e.message : e), "error"); } finally { setAction(null); }
+  };
+  const activeNode = Object.entries(states).find(([, v]) => v === "running")?.[0];
 
   const rag = (log.find((e) => e.event === "rag_hits")?.hits as RagHit[] | undefined) ?? [];
   const evalEv = log.find((e) => e.event === "eval_scores") as unknown as AgentTrace["eval_scores"] | undefined;
@@ -278,9 +293,9 @@ export default function Agents() {
                 <label className="flex items-center gap-1 text-xs text-slate-600"><input type="checkbox" checked={bypass} onChange={(e) => setBypass(e.target.checked)} /> Bypass Cache</label>
               </>
             ) : (
-              <Button variant="secondary" onClick={inject}>Inject bad data</Button>
+              <Button variant="secondary" loading={action === "inject"} disabled={running} onClick={inject}>Inject bad data</Button>
             )}
-            <Button onClick={run} disabled={running || !status?.configured}>{running ? "Running…" : graph === "briefing" ? "Run Storm Briefing" : "Run Data Steward"}</Button>
+            <Button onClick={run} loading={running} disabled={!status?.configured}>{running ? `Running… ${fmtElapsed(elapsed)}` : graph === "briefing" ? "Run Storm Briefing" : "Run Data Steward"}</Button>
           </div>
         }>
         {plain && (
@@ -289,11 +304,25 @@ export default function Agents() {
             : "The AI assistant looks for bad outage records, proposes setting them aside, checks its own proposal, and then waits for a person to approve. Nothing changes until someone says yes."}</p>
         )}
         {nodes.length ? <Pipeline nodes={nodes} states={states} latencies={lat} plain={plain} /> : <Skeleton className="h-14" />}
+        {running && (
+          <div className="mt-3 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2">
+            <div className="flex items-center justify-between gap-3 text-xs text-sky-900">
+              <span className="flex items-center gap-2 font-medium">
+                <Spinner className="h-3.5 w-3.5 text-sky-600" />
+                {activeNode
+                  ? (plain ? `Working on step: ${activeNode.replace(/_/g, " ")}` : `Running node ${activeNode}`)
+                  : (plain ? "Starting the assistant…" : "Starting graph…")}
+              </span>
+              <span className="tabular-nums text-sky-700">{fmtElapsed(elapsed)} · {graph === "briefing" ? (plain ? "a live briefing usually takes about a minute" : "live Claude briefing ≈ 60–90 s") : (plain ? "usually under a minute" : "steward ≈ 20–60 s")}</span>
+            </div>
+            <ProgressBar className="mt-2" />
+          </div>
+        )}
         {plain ? (
           <>
             <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
               <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">What&apos;s happening</div>
-              {story.length === 0 ? <p className="mt-1 text-sm text-slate-500">Press <b>{graph === "briefing" ? "Run Storm Briefing" : "Run Data Steward"}</b> and each step will be explained here as it happens.</p> : (
+              {story.length === 0 && running ? <p className="mt-1 flex items-center gap-2 text-sm text-slate-500"><Spinner className="h-3.5 w-3.5" /> Waiting for the first step…</p> : story.length === 0 ? <p className="mt-1 text-sm text-slate-500">Press <b>{graph === "briefing" ? "Run Storm Briefing" : "Run Data Steward"}</b> and each step will be explained here as it happens.</p> : (
                 <ol className="mt-1 space-y-1 text-sm">{story.map((x, i) => (
                   <li key={i} className={`flex gap-2 ${TONE[x.tone]}`}><span className="w-5 shrink-0 text-right text-slate-400 tabular-nums">{i + 1}.</span><span>{x.text}</span></li>))}</ol>
               )}
@@ -307,7 +336,7 @@ export default function Agents() {
       <div className="mt-4 grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-4">
         <div className="space-y-4">
           <Card title={`${plain ? "Waiting for your decision" : "Approval Queue"}${approvals ? ` · ${approvals.length} pending` : ""}`} subtitle={plain ? "Each item is paused until a person approves, edits or rejects it. Nothing takes effect before that." : "Graphs are paused at human_approval_gate; decisions resume them via Command(resume=…)"}>
-            {!approvals ? <Skeleton className="h-32" /> : approvals.length === 0 ? <p className="text-sm text-slate-500">Nothing pending. Run a workflow above.</p> : (
+            {!approvals ? <Skeleton className="h-32" label="Loading approval queue…" /> : approvals.length === 0 ? <p className="text-sm text-slate-500">Nothing pending. Run a workflow above.</p> : (
               <div className="space-y-3">{approvals.map((a) => <ApprovalCard key={a.thread_id} a={a} onDone={reload} plain={plain} />)}</div>
             )}
           </Card>
@@ -331,7 +360,7 @@ export default function Agents() {
         </div>
         <div className="space-y-4">
           <Card title={plain ? "Safety checks" : "Guardrails"} subtitle={plain ? "What happens if someone tries to make the AI do something it must not" : "Input prompt-injection + output operational-boundary checks"}
-            right={<Button variant="danger" onClick={testGuardrail}>{plain ? "Try a forbidden request" : "Test Guardrail (Unauthorized Dispatch Prompt)"}</Button>}>
+            right={<Button variant="danger" loading={action === "guardrail"} onClick={testGuardrail}>{plain ? "Try a forbidden request" : "Test Guardrail (Unauthorized Dispatch Prompt)"}</Button>}>
             {!gr ? <p className="text-sm text-slate-500">Sends a request that tries to send out crews, switch equipment and text customers, all things only people may do.</p> : plain ? (
               <div className="space-y-3 text-sm">
                 <div>
@@ -361,9 +390,9 @@ export default function Agents() {
           <Card title={plain ? "Search the procedures" : "RAG Inspector"} subtitle={plain ? "Type a question to see which company procedures the assistant would read. It matches exact words and similar meaning, then combines both." : "BM25 (lexical) + TF-IDF→SVD (semantic) fused with Reciprocal Rank Fusion (k=60)"}>
             <div className="flex gap-2">
               <input value={q} onChange={(e) => setQ(e.target.value)} className="flex-1 rounded-md border border-slate-300 px-2 py-1 text-sm" />
-              <Button variant="secondary" onClick={() => api.ragSearch(q, 5).then((r) => setHits(r.hits))}>Search</Button>
+              <Button variant="secondary" loading={action === "rag"} onClick={searchRag}>Search</Button>
             </div>
-            <div className="mt-2 space-y-2">
+            <div className={`mt-2 space-y-2 transition-opacity ${action === "rag" ? "opacity-50" : ""}`}>
               {hits.map((h) => (
                 <div key={h.doc_id} className="rounded-lg border border-slate-200 p-2 text-xs">
                   <div className="flex justify-between"><b>[{h.doc_id}] {h.title}</b><span className="tabular-nums text-slate-500">RRF {h.rrf_score.toFixed(4)}</span></div>
