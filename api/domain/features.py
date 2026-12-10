@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Callable
 
-FEATURE_VERSION = "fv1.0"
+FEATURE_VERSION = "fv2.0"
 
 
 @dataclass(frozen=True)
@@ -53,6 +53,12 @@ FEATURES: list[Feature] = [
             lambda v: f"{_n(v)} AMI last-gasp alerts in 30 days"),
     Feature("ami_coverage_ratio", "AMI coverage ratio", "mean AMI coverage in [t-30d, t)", "asset",
             lambda v: f"AMI coverage {v * 100:.0f}%"),
+    Feature("line_sensor_installed", "Line sensor installed", "sensor registry install date < t", "asset",
+            lambda v: "Line sensor monitoring this segment" if v >= 0.5 else "No line sensor on this segment"),
+    Feature("sensor_anomalies_30d", "Line-sensor anomalies (30d)", "partial-discharge / fault-current events in [t-30d, t)", "asset",
+            lambda v: f"{_n(v)} line-sensor anomal{'y' if _n(v) == 1 else 'ies'} in 30 days"),
+    Feature("pole_min_strength_pct", "Weakest pole strength %", "latest pole inspection < t (100 if none/underground)", "asset",
+            lambda v: f"Weakest pole at {v:.0f}% remaining strength" + (" (below 67% reject line)" if v < 67 else "")),
     # Vegetation & patrol
     Feature("canopy_density", "Canopy density", "latest vegetation survey < t", "vegetation",
             lambda v: f"Canopy density {v * 100:.0f}%"),
@@ -60,6 +66,8 @@ FEATURES: list[Feature] = [
             lambda v: f"Last trimmed {v:.1f} yrs ago"),
     Feature("trim_overdue_years", "Trim overdue (yrs)", "max(0, years_since_trim - cycle)", "vegetation",
             lambda v: "Vegetation trim on schedule" if v <= 0.05 else f"Vegetation trim {v:.1f} yrs overdue"),
+    Feature("lidar_min_clearance_ft", "LiDAR min clearance (ft)", "latest LiDAR flight < t (25 if underground)", "vegetation",
+            lambda v: f"LiDAR: closest vegetation {v:.1f} ft from conductor"),
     Feature("days_since_clean_patrol", "Days since clean patrol", "t - last clean patrol < t (cap 730)", "vegetation",
             lambda v: f"Clean patrol {_n(v)} days ago"),
     # Forecast weather & seasonality

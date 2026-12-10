@@ -18,11 +18,13 @@ from .generators import AS_OF_DATE, N_DAYS, START_DATE, ZONE_NAMES
 BRONZE_TABLES = [
     "bronze_scada_events", "bronze_ami_daily", "bronze_oms_outages", "bronze_assets",
     "bronze_weather", "bronze_vegetation", "bronze_patrol_history", "bronze_forecast_scenarios",
-    "bronze_storm_catalog",
+    "bronze_storm_catalog", "bronze_lidar_survey", "bronze_line_sensors", "bronze_line_sensor_events",
+    "bronze_pole_inspections",
 ]
 SILVER_TABLES = [
     "silver_segments", "silver_events", "silver_outages", "silver_weather_daily", "silver_ami_daily",
-    "silver_trims", "silver_patrols", "silver_quarantine", "silver_rule_metrics",
+    "silver_trims", "silver_patrols", "silver_lidar", "silver_line_sensors", "silver_sensor_events",
+    "silver_pole_inspections", "silver_quarantine", "silver_rule_metrics",
 ]
 GOLD_TABLES = ["gold_segment_features", "gold_training_set", "gold_scores", "gold_patrol_labels"]
 
@@ -150,6 +152,32 @@ def build_silver() -> dict[str, dict[str, int]]:
     db.replace_table("silver.silver_weather_daily", w)
     metric("weather_conformed", "bronze_weather", len(w), 0)
 
+    # LiDAR surveys (range check: clearance must be >= 0)
+    li = db.query_df("SELECT * FROM bronze.bronze_lidar_survey")
+    li["k"] = li.segment_id + "|" + li.survey_date.astype(str)
+    bad = (li.min_clearance_ft < 0) | ~li.segment_id.isin(known)
+    q_parts.append(_quarantine(li[bad], "bronze_lidar_survey", "k", "OUT_OF_RANGE_METRIC", now))
+    metric("lidar_range_check", "bronze_lidar_survey", int((~bad).sum()), int(bad.sum()))
+    db.replace_table("silver.silver_lidar", li[~bad].drop(columns=["k", "ingested_at"]))
+
+    # Line sensors: registry + events (dedupe on event id, unknown segment)
+    ls = db.query_df("SELECT * FROM bronze.bronze_line_sensors")
+    db.replace_table("silver.silver_line_sensors", ls[ls.segment_id.isin(known)].drop(columns=["ingested_at"]))
+    se = db.query_df("SELECT * FROM bronze.bronze_line_sensor_events")
+    dup = se.duplicated(subset=["sensor_event_id"], keep="first")
+    q_parts.append(_quarantine(se[dup], "bronze_line_sensor_events", "sensor_event_id", "DUPLICATE_NATURAL_KEY", now))
+    metric("sensor_event_dedupe", "bronze_line_sensor_events", int((~dup).sum()), int(dup.sum()))
+    se = se[~dup & se.segment_id.isin(known) & (se.event_ts < as_of)]
+    db.replace_table("silver.silver_sensor_events", se.drop(columns=["ingested_at"]))
+
+    # Pole inspections (range check: strength 0-100 %)
+    po = db.query_df("SELECT * FROM bronze.bronze_pole_inspections")
+    po["k"] = po.segment_id + "|" + po.inspection_date.astype(str)
+    bad = ~po.min_remaining_strength_pct.between(0, 100) | ~po.segment_id.isin(known)
+    q_parts.append(_quarantine(po[bad], "bronze_pole_inspections", "k", "OUT_OF_RANGE_METRIC", now))
+    metric("pole_range_check", "bronze_pole_inspections", int((~bad).sum()), int(bad.sum()))
+    db.replace_table("silver.silver_pole_inspections", po[~bad].drop(columns=["k", "ingested_at"]))
+
     q = pd.concat([p for p in q_parts if len(p)], ignore_index=True)
     db.replace_table("silver.silver_quarantine", q)
     db.replace_table("silver.silver_rule_metrics", pd.DataFrame(metrics))
@@ -215,6 +243,17 @@ class HistoryMatrices:
         self.trim_days = self._event_days(trims, "trim_date")
         self.patrol_days = self._event_days(pats, "patrol_date")
 
+        sev = db.query_df("SELECT segment_id, event_ts FROM silver.silver_sensor_events")
+        self.cs_sensor = cs(daycount(sev, "event_ts"))
+        ls = db.query_df("SELECT segment_id, install_date FROM silver.silver_line_sensors")
+        inst = dict(zip(ls.segment_id, (pd.to_datetime(ls.install_date) - start).dt.days))
+        self.sensor_install = np.array([inst.get(s, 10_000) for s in self.ids])
+        self.lidar = self._valued_events(db.query_df("SELECT segment_id, survey_date, min_clearance_ft FROM silver.silver_lidar"),
+                                         "survey_date", "min_clearance_ft")
+        self.poles = self._valued_events(
+            db.query_df("SELECT segment_id, inspection_date, min_remaining_strength_pct FROM silver.silver_pole_inspections"),
+            "inspection_date", "min_remaining_strength_pct")
+
         self.feeder = seg.feeder_id.values
         self.zone_idx = seg.zone.map({z: i for i, z in enumerate(ZONE_NAMES)}).values
 
@@ -235,6 +274,21 @@ class HistoryMatrices:
         df = df.assign(d=(pd.to_datetime(df[col]) - start).dt.days)
         g = df.groupby("segment_id")["d"].apply(lambda s: np.sort(s.values))
         return [g.get(s, np.array([-3650])) for s in self.ids]
+
+    def _valued_events(self, df: pd.DataFrame, col: str, val: str) -> list[tuple[np.ndarray, np.ndarray]]:
+        start = pd.Timestamp(START_DATE)
+        df = df.assign(d=(pd.to_datetime(df[col]) - start).dt.days).sort_values(["segment_id", "d"])
+        g = {k: (v.d.values, v[val].values.astype(float)) for k, v in df.groupby("segment_id")}
+        return [g.get(s, (np.array([], dtype=int), np.array([]))) for s in self.ids]
+
+    @staticmethod
+    def _value_before(items: list[tuple[np.ndarray, np.ndarray]], t: int, default: float) -> np.ndarray:
+        out = np.full(len(items), default, dtype=float)
+        for i, (days, vals) in enumerate(items):
+            k = np.searchsorted(days, t, side="left") - 1
+            if k >= 0:
+                out[i] = vals[k]
+        return out
 
     @staticmethod
     def _last_before(days_list: list[np.ndarray], t: int) -> np.ndarray:
@@ -270,11 +324,15 @@ class HistoryMatrices:
         f["ami_last_gasp_30d"] = self.cs_gasp[:, t] - self.cs_gasp[:, lo(30)]
         cn = self.cs_cov_n[:, t] - self.cs_cov_n[:, lo(30)]
         f["ami_coverage_ratio"] = np.where(cn > 0, (self.cs_cov[:, t] - self.cs_cov[:, lo(30)]) / np.maximum(cn, 1), 0.9)
+        f["line_sensor_installed"] = (self.sensor_install < t).astype(float)
+        f["sensor_anomalies_30d"] = self.cs_sensor[:, t] - self.cs_sensor[:, lo(30)]
+        f["pole_min_strength_pct"] = self._value_before(self.poles, t, 100.0)
         f["canopy_density"] = s.canopy_density.values
         lt = self._last_before(self.trim_days, t)
         yst = (t - lt) / 365.0
         f["years_since_trim"] = yst
         f["trim_overdue_years"] = np.clip(yst - s.trim_cycle_years.values, 0, None)
+        f["lidar_min_clearance_ft"] = self._value_before(self.lidar, t, 25.0)
         lp = self._last_before(self.patrol_days, t)
         f["days_since_clean_patrol"] = np.minimum(t - lp, 730)
         prev = max(t - 1, 0)

@@ -43,7 +43,7 @@ SCENARIO_FACTORS = {
     "bravo": [0.90, 0.85, 0.80, 1.00, 0.90, 0.80, 1.00, 1.00],
     "charlie": [1.00, 1.00, 0.95, 0.55, 0.75, 1.00, 0.55, 0.50],
 }
-ALPHA_INTENSITY = 0.93
+ALPHA_INTENSITY = 0.88
 
 RAW_CAUSE_VARIANTS = {
     "VEGETATION": ["VEGETATION", "Veg", "TREE CONTACT", "tree"],
@@ -204,6 +204,18 @@ def generate(seed: int = 42) -> tuple[dict[str, pd.DataFrame], dict[str, int]]:
             if 0 <= d < N_DAYS:
                 patrol_mask[i, d] = True
 
+    # ---- New feeds (fv2): separate RNG stream keeps the legacy draws identical ----
+    rng2 = np.random.default_rng(seed + 7919)
+    oh_mask = is_overhead == 1
+    base_clear = np.clip(rng2.normal(14.5, 3.0, n) - 6.0 * canopy, 4.0, 22.0)
+    clear_growth = rng2.uniform(1.0, 2.6, n) * (0.5 + canopy)  # ft of regrowth per year since trim
+    pole_strength_now = np.clip(rng2.normal(101 - 1.15 * age, 9.0), 35, 100)  # % remaining at AS_OF
+    weak_pole = np.where(oh_mask, np.clip((72 - pole_strength_now) / 25.0, 0, 1.3), 0.0)
+    feeders = np.array(sorted(topo.feeder_id.unique()))
+    sensor_feeders = set(rng2.choice(feeders, size=int(round(0.55 * len(feeders))), replace=False))
+    has_sensor = topo.feeder_id.isin(sensor_feeders).values
+    sensor_install_day = np.where(has_sensor, rng2.integers(-400, 120, n), 10_000)  # some go live inside the window
+
     W = _weather(rng)
     gust = W["gust"][:, zone_idx].T  # (n, days)
     rain = W["rain"][:, zone_idx].T
@@ -219,6 +231,8 @@ def generate(seed: int = 42) -> tuple[dict[str, pd.DataFrame], dict[str, int]]:
     trim_last = last_trim0.astype(float)
     oh = is_overhead.astype(float)
     prev_mom = np.zeros(n)
+    incipient = np.zeros(n)
+    sensor_counts = np.zeros((n, N_DAYS), dtype=np.int16)
     for d in range(N_DAYS):
         pm = patrol_mask[:, d]
         days_since_patrol = np.where(pm, 0, days_since_patrol + 1)
@@ -232,17 +246,26 @@ def generate(seed: int = 42) -> tuple[dict[str, pd.DataFrame], dict[str, int]]:
         yrs_trim = (d - trim_last) / 365.0
         overdue = np.clip(yrs_trim - trim_cycle, 0, None)
         g_ex = np.clip(gust[:, d] - 32, 0, None)
+        # Incipient defects (seen only by line sensors), LiDAR clearance, weak poles
+        start_inc = rng2.random(n) < 0.0007 * np.exp(0.2 * (condition - 3))
+        incipient = np.where(start_inc, 1.0, incipient * 0.975)
+        incipient = np.where(pm, 0, incipient)
+        live_sensor = sensor_install_day <= d
+        sensor_counts[:, d] = rng2.poisson(live_sensor * (0.008 + 0.9 * incipient))
+        clr = np.clip(base_clear - clear_growth * yrs_trim, 0, None)
+        encroach = oh * np.clip(1 - clr / 8.0, 0, 1)
 
         lam = np.exp(-3.7 + 0.9 * canopy * oh + 0.22 * (condition - 3) + 0.5 * frailty + 0.9 * s_pos
                      + 0.04 * g_ex + 0.12 * ltg[:, d] * oh)
         m = rng.poisson(lam)
         mom_counts[:, d] = m
 
-        weather_o = (oh * (0.105 * g_ex) * (0.55 + canopy) + (1 - oh) * 0.04 * g_ex
+        weather_o = (oh * (0.092 * g_ex) * (0.55 + canopy) + (1 - oh) * 0.04 * g_ex
                      + 0.020 * rain[:, d] * soil[:, d] + 0.16 * ltg[:, d] * oh)
-        logit = (-7.75 + 0.022 * age + 0.30 * (condition - 3) + 0.95 * canopy * oh + 0.32 * overdue * oh
+        logit = (-8.15 + 0.022 * age + 0.30 * (condition - 3) + 0.80 * canopy * oh + 0.32 * overdue * oh
                  + 0.55 * frailty + 0.75 * s_pos + 0.7 * (prev_mom > 0)
-                 - 0.45 * (days_since_patrol < 60) + weather_o)
+                 - 0.45 * (days_since_patrol < 60) + weather_o
+                 + 2.2 * incipient + encroach * (0.5 + 0.06 * g_ex) + weak_pole * (0.35 + 0.05 * g_ex))
         outage[:, d] = rng.random(n) < _sigmoid(logit)
         prev_mom = m
 
@@ -421,14 +444,90 @@ def generate(seed: int = 42) -> tuple[dict[str, pd.DataFrame], dict[str, int]]:
         for s in HISTORICAL_STORMS
     ])
 
+    # ---- Bronze: LiDAR surveys (overhead segments, annual flights) -------
+    def yrs_since_trim_at(dd: int) -> np.ndarray:
+        lt = np.where(last_trim0 <= dd, last_trim0, last_trim0 - trim_cycle * 365)
+        lt = np.where(trims_in_window & (next_trim <= dd), next_trim, lt)
+        return (dd - lt) / 365.0
+
+    lidar_parts = []
+    for k_f, sd in enumerate([-300, 40, 405, 700]):
+        clr_s = np.clip(base_clear - clear_growth * yrs_since_trim_at(sd) + rng2.normal(0, 0.6, n), 0, None)
+        lidar_parts.append(pd.DataFrame({
+            "flight_id": f"LIDAR-{2024 + k_f}", "segment_id": seg_ids[oh_mask],
+            "survey_date": pd.Timestamp(START_DATE) + pd.Timedelta(days=sd),
+            "min_clearance_ft": clr_s[oh_mask].round(2),
+            "spans_encroaching": rng2.poisson(np.clip(8 - clr_s[oh_mask], 0, None) * 0.8),
+        }))
+    lidar = pd.concat(lidar_parts, ignore_index=True)
+    bad_l = lidar.sample(6, random_state=int(rng2.integers(1e9))).copy()
+    bad_l["min_clearance_ft"] = -rng2.uniform(1, 9, 6).round(2)
+    lidar = pd.concat([lidar, bad_l], ignore_index=True)
+    lidar["ingested_at"] = lidar["survey_date"] + pd.Timedelta(days=21)
+    lidar["source_system"] = "LIDAR_VENDOR"
+
+    # ---- Bronze: line-sensor registry + events -------------------------
+    sensors = pd.DataFrame({
+        "sensor_id": [f"LS-{k:05d}" for k in range(int(has_sensor.sum()))],
+        "segment_id": seg_ids[has_sensor],
+        "install_date": pd.Timestamp(START_DATE) + pd.to_timedelta(sensor_install_day[has_sensor], unit="D"),
+    })
+    sensors["ingested_at"] = now_ingest
+    sensors["source_system"] = "SENSOR_PLATFORM"
+    sid_of = dict(zip(sensors.segment_id, sensors.sensor_id))
+    s_i, s_d = np.nonzero(sensor_counts)
+    reps_s = sensor_counts[s_i, s_d]
+    s_i, s_d = np.repeat(s_i, reps_s), np.repeat(s_d, reps_s)
+    sev = pd.DataFrame({
+        "segment_id": seg_ids[s_i],
+        "event_ts": pd.Timestamp(START_DATE) + pd.to_timedelta(s_d, unit="D")
+        + pd.to_timedelta(rng2.uniform(0, 24, len(s_i)), unit="h"),
+        "event_type": rng2.choice(["PARTIAL_DISCHARGE", "FAULT_CURRENT_SPIKE", "INCIPIENT_ARC"], len(s_i), p=[0.5, 0.3, 0.2]),
+        "magnitude": rng2.lognormal(0.5, 0.6, len(s_i)).round(3),
+    }).sort_values("event_ts", kind="stable").reset_index(drop=True)
+    sev.insert(0, "sensor_event_id", [f"LSE-{k:07d}" for k in range(len(sev))])
+    sev.insert(1, "sensor_id", sev.segment_id.map(sid_of))
+    sev = pd.concat([sev, sev.sample(7, random_state=int(rng2.integers(1e9)))], ignore_index=True)
+    sev["ingested_at"] = sev["event_ts"] + pd.Timedelta(minutes=2)
+    sev["source_system"] = "SENSOR_PLATFORM"
+
+    # ---- Bronze: pole inspections (overhead only) -----------------------
+    def strength_at(dd: int) -> np.ndarray:
+        return np.clip(pole_strength_now + 1.15 * (N_DAYS - dd) / 365.0, 35, 100)
+
+    p_rows = []
+    prior = -rng2.integers(30, 3000, n)
+    inwin = rng2.random(n) < 0.40
+    win_day = rng2.integers(0, N_DAYS, n)
+    for dd_arr, mask in ((prior, oh_mask), (win_day, oh_mask & inwin)):
+        idx = np.nonzero(mask)[0]
+        meas = np.clip(np.array([strength_at(int(dd_arr[i]))[i] for i in idx]) + rng2.normal(0, 3, len(idx)), 20, 100)
+        n_poles = rng2.integers(8, 26, len(idx))
+        p_rows.append(pd.DataFrame({
+            "segment_id": seg_ids[idx],
+            "inspection_date": pd.Timestamp(START_DATE) + pd.to_timedelta(dd_arr[idx], unit="D"),
+            "poles_inspected": n_poles,
+            "poles_rejected": rng2.binomial(n_poles, np.clip((70 - meas) / 60, 0.0, 0.6)),
+            "min_remaining_strength_pct": meas.round(1),
+        }))
+    poles = pd.concat(p_rows, ignore_index=True)
+    bad_p = poles.sample(4, random_state=int(rng2.integers(1e9))).copy()
+    bad_p["min_remaining_strength_pct"] = rng2.uniform(130, 180, 4).round(1)
+    poles = pd.concat([poles, bad_p], ignore_index=True)
+    poles["ingested_at"] = poles["inspection_date"] + pd.Timedelta(days=14)
+    poles["source_system"] = "POLE_INSPECTION"
+
     manifest = {
         "oms_duplicates": 25, "oms_unknown_segment": 15, "oms_negative_duration": 10,
         "oms_future_timestamp": 10, "oms_late_arrivals": 20, "scada_unknown_segment": 8,
-        "ami_out_of_range": 12, "oms_unknown_cause": int(sum(c == "UNKNOWN" for c in causes)),
+        "ami_out_of_range": 12, "lidar_out_of_range": 6, "sensor_duplicates": 7, "pole_out_of_range": 4,
+        "oms_unknown_cause": int(sum(c == "UNKNOWN" for c in causes)),
     }
     bronze = {
         "bronze_assets": assets, "bronze_vegetation": veg, "bronze_patrol_history": patrols,
         "bronze_scada_events": scada, "bronze_oms_outages": oms, "bronze_ami_daily": ami,
         "bronze_weather": weather, "bronze_forecast_scenarios": scen, "bronze_storm_catalog": storms,
+        "bronze_lidar_survey": lidar, "bronze_line_sensors": sensors, "bronze_line_sensor_events": sev,
+        "bronze_pole_inspections": poles,
     }
     return bronze, manifest
