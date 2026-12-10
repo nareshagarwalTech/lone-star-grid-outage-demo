@@ -1,0 +1,71 @@
+"""Claude access via langchain-anthropic with tiered model routing.
+
+- CLAUDE_MODEL (default claude-sonnet-5-5): structured drafting/synthesis.
+- CLAUDE_FAST_MODEL (default claude-haiku-5-5): fast guardrail/triage checks.
+
+No temperature/top_p/top_k are ever passed (Sonnet 5.5 rejects them). Thinking
+is left at the model default (adaptive). Structured outputs use the API's
+native JSON-schema output (method="json_schema"), not forced tool_choice,
+which current models reject.
+
+LLM_MODE=offline swaps in deterministic template drafters (clearly labelled)
+so the demo flow still runs with no network; tests install an override.
+"""
+from __future__ import annotations
+
+import os
+import time
+from typing import Any, Callable
+
+from pydantic import BaseModel
+
+StructuredFn = Callable[[type[BaseModel], str, str, str], tuple[BaseModel, dict[str, Any]]]
+_override: StructuredFn | None = None
+
+
+def model_id(tier: str) -> str:
+    if tier == "fast":
+        return os.environ.get("CLAUDE_FAST_MODEL", "claude-haiku-5-5")
+    return os.environ.get("CLAUDE_MODEL", "claude-sonnet-5-5")
+
+
+def mode() -> str:
+    if _override is not None:
+        return "mock"
+    if os.environ.get("LLM_MODE", "").lower() == "offline":
+        return "offline"
+    return "live" if os.environ.get("ANTHROPIC_API_KEY") else "unconfigured"
+
+
+def available() -> bool:
+    return mode() in {"live", "mock", "offline"}
+
+
+def set_override(fn: StructuredFn | None) -> None:
+    global _override
+    _override = fn
+
+
+def structured(schema: type[BaseModel], system: str, user: str, tier: str = "main") -> tuple[BaseModel, dict[str, Any]]:
+    """Return (parsed object, usage info) for a structured call on the given tier."""
+    t0 = time.time()
+    if _override is not None:
+        obj, info = _override(schema, system, user, tier)
+        return obj, {"model_id": f"mock:{model_id(tier)}", "input_tokens": 0, "output_tokens": 0,
+                     "latency_ms": int((time.time() - t0) * 1000), **info}
+    if mode() != "live":
+        raise RuntimeError("ANTHROPIC_API_KEY not configured")
+    from langchain_anthropic import ChatAnthropic
+
+    chat = ChatAnthropic(model=model_id(tier), max_tokens=8000 if tier == "main" else 1024,
+                         timeout=120, max_retries=2)
+    runnable = chat.with_structured_output(schema, method="json_schema", include_raw=True)
+    res = runnable.invoke([("system", system), ("human", user)])
+    raw = res.get("raw")
+    if res.get("parsing_error") or res.get("parsed") is None:
+        raise ValueError(f"structured output parse failed: {res.get('parsing_error')}")
+    usage = getattr(raw, "usage_metadata", None) or {}
+    return res["parsed"], {
+        "model_id": model_id(tier), "input_tokens": int(usage.get("input_tokens", 0)),
+        "output_tokens": int(usage.get("output_tokens", 0)), "latency_ms": int((time.time() - t0) * 1000),
+    }

@@ -193,3 +193,103 @@ export interface AuditEntry {
   summary: string;
   payload: Record<string, unknown>;
 }
+
+export interface RagHit {
+  doc_id: string;
+  title: string;
+  snippet: string;
+  text?: string;
+  bm25_rank: number;
+  semantic_rank: number;
+  rrf_score: number;
+}
+
+export interface EvalScores {
+  citation_groundedness: number;
+  entity_faithfulness: number;
+  hallucinated_entities: string[];
+  policy_compliance: "PASS" | "FAIL";
+  policy_violations: { code: string; sop: string; match: string }[];
+}
+
+export interface ModelCall {
+  node: string;
+  tier: string;
+  model_id: string;
+  input_tokens: number;
+  output_tokens: number;
+  latency_ms: number;
+  cache_hit?: boolean;
+  saved_tokens?: number;
+  saved_latency_ms?: number;
+}
+
+export interface Approval {
+  thread_id: string;
+  graph_name: "steward" | "briefing";
+  created_at: string;
+  status: string;
+  decision: string | null;
+  edited_text: string | null;
+  payload: {
+    draft: Record<string, unknown>;
+    draft_text: string;
+    eval_scores: EvalScores;
+    sop_ids: string[];
+    cache_hit: boolean;
+    validation_errors: string[];
+    model_calls: ModelCall[];
+    retry_count: number;
+    rag_hits: RagHit[];
+    context: { storm_id: string; scenario_name: string; flagged: number; unpatrolled_flagged: number } | null;
+    anomalies: Record<string, unknown>[] | null;
+  };
+}
+
+export interface AgentTrace {
+  trace_id: string;
+  thread_id: string;
+  graph_name: string;
+  phase: string;
+  created_at: string;
+  model_tier: string;
+  model_id: string | null;
+  prompt_version: string;
+  cache_hit: boolean;
+  node_latencies_ms: Record<string, number>;
+  input_tokens: number;
+  output_tokens: number;
+  retry_count: number;
+  guardrail_status: string;
+  eval_scores: Partial<EvalScores>;
+  status: string;
+}
+
+export interface AgentStatus {
+  llm_mode: "live" | "offline" | "mock" | "unconfigured";
+  configured: boolean;
+  message: string | null;
+  models: { main: string; fast: string };
+  nodes: Record<string, string[]>;
+}
+
+export type AgentEvent = { event: string; [k: string]: unknown };
+
+export interface DriftFeature {
+  feature: string; label: string; group: string; psi: number; ks_stat: number; ks_pvalue: number;
+  baseline_mean: number; current_mean: number; status: "green" | "amber" | "red";
+}
+export interface DriftReport {
+  mode: string;
+  baseline: { rows: number; effective_rows: number; source: string };
+  current: { rows: number; source: string };
+  thresholds: { amber: number; red: number };
+  features: DriftFeature[];
+  score_shift: { psi: number; status: string; baseline_mean: number; current_mean: number;
+    histogram: { bin: string; baseline: number; current: number }[] };
+  retraining_recommended: boolean;
+  retraining_drivers: string[];
+  model_version: string;
+  champion: Metrics; challenger: Metrics;
+  weather_degraded: boolean; gis_corrupted: boolean; detached_segments: number;
+}

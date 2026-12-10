@@ -63,6 +63,22 @@ cd web && npm run build           # must pass cleanly (Leaflet is loaded with ne
 | Append-only audit covers every pipeline action | `tests/test_audit.py` |
 | Training set 45k–75k rows, training < 25s | `tests/test_determinism.py::test_training_budget` |
 
+| P1 check | Where it's enforced |
+|---|---|
+| Steward graph: retry on invalid proposal, `interrupt()` pause, resume after restart (SQLite checkpoint), reject writes nothing | `tests/test_agents_p1.py` |
+| Briefing graph: cache hit on rerun, input-injection block, output-boundary block, citation/entity evals | `tests/test_agents_p1.py` |
+| Drift report (22 features PSI/KS, score shift, retrain flag trips on a storm) | `tests/test_drift_failure_p1.py` |
+| Weather-feed kill → no-weather model + `degraded_no_weather`; GIS corruption → 40 `UNSCORED`, excluded from patrol, restore rescores | `tests/test_drift_failure_p1.py` |
+| Cold start: empty `DATA_DIR` auto-seeds + trains in the FastAPI lifespan before serving | `tests/test_drift_failure_p1.py::test_cold_start_auto_bootstrap` |
+
+### LLM modes (P1 agents)
+
+| `LLM_MODE` / key | Behaviour |
+|---|---|
+| `ANTHROPIC_API_KEY` set (default) | Live Claude: drafts on `CLAUDE_MODEL` (claude-sonnet-5-5), guardrail triage on `CLAUDE_FAST_MODEL` (claude-haiku-5-5). Structured output via `with_structured_output(method="json_schema")`; no sampling params are passed. |
+| `LLM_MODE=offline` | Deterministic template drafts, clearly labelled "OFFLINE TEMPLATE". Graph, RAG, guardrails, evals, approvals and audit are still real. Good fallback if the network fails mid-interview. |
+| no key, no `LLM_MODE` | `/agents` shows "ANTHROPIC_API_KEY not configured". Everything else works. |
+
 ## Deploy
 
 **Backend → Render** (Blueprint in `render.yaml`): New → Blueprint → pick this repo. Set `ANTHROPIC_API_KEY`
@@ -106,8 +122,13 @@ Full lock: `api/requirements.txt`, `web/package-lock.json`. No PyTorch or `sente
 4. **2:45–3:30 · Patrol Feedback (`/patrol`)** — **Quick Finding: No issue** on the #1 segment → live rescore
    (e.g. 92% → 63%), SHAP diff shows "Clean patrol 0 days ago" pulling risk down; label appended to
    `gold_patrol_labels`. Try **Quick Finding: Vegetation** to show risk going up.
-5. **3:30–5:00 · Agents (`/agents`) → Audit (`/audit`)** — (P1) Storm briefing with live LangGraph nodes, SOP
-   citations, evals, human approval. Close on the append-only audit trail.
+5. **3:30–5:00 · Agents (`/agents`) → Drift (`/drift`) → Audit (`/audit`)** — Run **Storm Briefing**: nodes light
+   up live over SSE, Hybrid RAG hits (BM25 + LSA, RRF), evals (groundedness / entity faithfulness / policy), then the
+   graph pauses at `interrupt()`; approve (or edit) in the queue. Click **Test Guardrail** to show the unauthorized
+   dispatch prompt blocked on input *and* output. Optionally **Inject bad data → Run Data Steward** → approve → 7
+   rows quarantined. On `/drift`, show feature PSI/KS + "Retraining Recommended" during the storm, Champion vs
+   Challenger, then **Kill Weather Feed** (amber DEGRADED banner everywhere, no-weather model) and **Corrupt GIS**
+   (40 segments UNSCORED, never guessed). Restore both. Close on the append-only audit trail.
 
 The **5-Min Demo Guide** dock (bottom-right) walks these steps with presenter cues. **Reset Demo** (top bar or
 footer) regenerates everything from the active SEED in ~20s.
@@ -119,6 +140,9 @@ footer) regenerates everything from the active SEED in ~20s.
 - "The LightGBM champion, LogisticRegression challenger, LOSO backtest, isotonic calibration, and TreeSHAP
   explanations are real; the data is synthetic, so metrics prove pipeline soundness rather than field accuracy."
 - "Storm scoring uses forecast weather only; observed weather is excluded and enforced by automated leakage tests."
+- "During a storm the drift monitor flags the forecast features by design; the flag goes to a human, it doesn't
+  auto-retrain. Without the weather feed the fallback model can't see the storm. That's the honest answer, and why
+  the banner is loud."
 - "Agents propose quarantine actions and draft briefings with cited SOPs; humans approve everything via LangGraph
   `interrupt()`, and nothing dispatches crews or touches operations."
 
