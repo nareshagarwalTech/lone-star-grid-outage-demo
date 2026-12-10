@@ -12,12 +12,30 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(path, {
-    ...init,
-    headers: { "Content-Type": "application/json", ...(init?.headers || {}) },
-    cache: "no-store",
-  });
+// The free-tier API sleeps when idle and Render briefly answers 502/503/504 while it
+// wakes or restarts. Read-only GETs wait it out (about a minute) instead of failing.
+const RETRY_STATUS = new Set([502, 503, 504]);
+const RETRY_DELAYS_MS = [1000, 2000, 3000, 5000, 8000, 10000, 15000, 15000];
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function request<T>(path: string, init?: RequestInit, retry = true): Promise<T> {
+  const isGet = !init?.method || init.method.toUpperCase() === "GET";
+  const attempts = isGet && retry ? RETRY_DELAYS_MS.length + 1 : 1;
+  let res: Response | null = null;
+  for (let i = 0; i < attempts; i++) {
+    try {
+      res = await fetch(path, {
+        ...init,
+        headers: { "Content-Type": "application/json", ...(init?.headers || {}) },
+        cache: "no-store",
+      });
+      if (!RETRY_STATUS.has(res.status) || i === attempts - 1) break;
+    } catch (e) {
+      if (i === attempts - 1) throw e;
+    }
+    await sleep(RETRY_DELAYS_MS[i]);
+  }
+  if (!res) throw new ApiError(503, "API unreachable");
   if (!res.ok) {
     let msg = `${res.status} ${res.statusText}`;
     try {
@@ -71,7 +89,7 @@ export const api = {
   drift: () => request<DriftReport>("/api/drift"),
   weatherFeed: (degraded: boolean) => post<Record<string, unknown>>("/api/failure/weather-feed", { degraded }),
   gisConnectivity: (corrupted: boolean) => post<Record<string, unknown>>("/api/failure/gis-connectivity", { corrupted }),
-  health: () => request<Health>("/api/health"),
+  health: () => request<Health>("/api/health", undefined, false),
   seedReset: (seed?: number) => post<Record<string, unknown>>("/api/seed/reset", seed === undefined ? {} : { seed }),
   hubRebuild: () => post<Record<string, unknown>>("/api/hub/rebuild"),
   hubTables: () => request<HubTables>("/api/hub/tables"),

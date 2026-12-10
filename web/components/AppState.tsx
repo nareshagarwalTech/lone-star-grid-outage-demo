@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import type { Health } from "@/lib/types";
 
@@ -75,11 +75,16 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  const wasDown = useRef(false);
   const refresh = useCallback(async () => {
     try {
       setHealth(await api.health());
       setHealthError(null);
+      // API just came back (cold start / restart): make every page refetch its data.
+      if (wasDown.current) setVersion((v) => v + 1);
+      wasDown.current = false;
     } catch (e) {
+      wasDown.current = true;
       setHealthError(e instanceof Error ? e.message : String(e));
     }
   }, []);
@@ -87,7 +92,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void refresh();
-    const t = setInterval(refresh, 8000);
+    const t = setInterval(refresh, 5000);
     return () => clearInterval(t);
   }, [refresh]);
 
