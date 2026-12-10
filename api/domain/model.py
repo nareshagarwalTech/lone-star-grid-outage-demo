@@ -7,6 +7,7 @@ Calibration is a standalone ``IsotonicRegression`` fit on validation scores so
 from __future__ import annotations
 
 import json
+import os
 import pickle
 import time
 import uuid
@@ -25,6 +26,10 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 from . import db
+
+# One LightGBM thread by default. On the free Render plan (0.1 shared CPU) two OpenMP threads
+# spin-wait against each other and a retrain that takes ~20 s on one core ran for 10+ minutes.
+LGBM_THREADS = int(os.environ.get("LGBM_THREADS", "1"))
 from .features import (ESCALATION_FEATURES, FEATURE_NAMES, FEATURE_VERSION, NO_WEATHER_FEATURES,
                        explain_text, BY_NAME)
 
@@ -96,7 +101,7 @@ def lgbm_params(seed: int, spw: float, cols: list[str] | None = None) -> dict[st
     return extra | dict(
         n_estimators=350, learning_rate=0.04, num_leaves=31, min_child_samples=40,
         subsample=0.8, subsample_freq=1, colsample_bytree=0.8, reg_lambda=1.0,
-        scale_pos_weight=spw, random_state=seed, n_jobs=2, deterministic=True,
+        scale_pos_weight=spw, random_state=seed, n_jobs=LGBM_THREADS, deterministic=True,
         force_row_wise=True, verbose=-1,
     )
 

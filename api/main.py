@@ -9,6 +9,9 @@ from contextlib import asynccontextmanager
 from dotenv import load_dotenv
 
 load_dotenv()
+# OpenMP threads sleep instead of busy-spinning while idle: on a fractional-CPU host the
+# spinning burns the whole CPU quota and starves training and requests.
+os.environ.setdefault("OMP_WAIT_POLICY", "PASSIVE")
 warnings.filterwarnings("ignore", category=UserWarning, module="shap")
 warnings.filterwarnings("ignore", category=FutureWarning)
 
