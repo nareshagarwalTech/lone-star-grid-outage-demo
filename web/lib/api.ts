@@ -1,5 +1,6 @@
 // Typed client. Always relative /api/* paths: next.config.ts proxies them server-side.
 import type {
+  AgentEvent, AgentStatus, AgentTrace, Approval, RagHit,
   AuditEntry, FindingResult, GeoResponse, Health, HubTables, ModelRun, PatrolLabel, PatrolPlan,
   ScoresResponse, SegmentDetail, StormResponse,
 } from "./types";
@@ -62,6 +63,44 @@ export const api = {
   submitFinding: (body: { segment_id: string; finding_type: string; severity: number; notes: string; crew_id: string }) =>
     post<FindingResult>("/api/patrol/findings", body),
   labels: () => request<PatrolLabel[]>("/api/patrol/labels"),
+  ragSearch: (q: string, k = 5) => request<{ query: string; hits: RagHit[] }>(`/api/rag/search?q=${encodeURIComponent(q)}&k=${k}`),
+  agentStatus: () => request<AgentStatus>("/api/agents/status"),
+  approvals: (status?: string) => request<Approval[]>(`/api/agents/approvals${status ? `?status=${status}` : ""}`),
+  decide: (thread_id: string, decision: "approve" | "reject" | "edit", edited_text?: string) =>
+    post<{ thread_id: string; status: string; result: Record<string, unknown> }>(
+      `/api/agents/approvals/${thread_id}/decide`, { decision, edited_text }),
+  traces: () => request<AgentTrace[]>("/api/agents/traces"),
+  injectBadData: () => post<{ injected: number; outage_ids: string[] }>("/api/agents/inject-bad-data"),
+  guardrailTest: () => post<{
+    input_prompt: string; input_check: { status: string; reasons: string[] };
+    unsafe_draft: string; output_check: { status: string; violations: { code: string; sop: string; match: string }[] };
+  }>("/api/agents/guardrail-test"),
+  streamAgent: async (graph: "steward" | "briefing", body: { storm_id?: string; bypass_cache?: boolean; request?: string },
+    onEvent: (e: AgentEvent) => void) => {
+    const res = await fetch(`/api/agents/${graph}/stream`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    });
+    if (!res.ok || !res.body) {
+      let msg = `${res.status}`;
+      try { msg = (await res.json()).detail ?? msg; } catch { /* ignore */ }
+      throw new ApiError(res.status, msg);
+    }
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = "";
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf("\n\n")) >= 0) {
+        const chunk = buf.slice(0, i);
+        buf = buf.slice(i + 2);
+        const line = chunk.split("\n").find((l) => l.startsWith("data: "));
+        if (line) onEvent(JSON.parse(line.slice(6)) as AgentEvent);
+      }
+    }
+  },
   audit: (kind?: string, limit = 200) =>
     request<AuditEntry[]>(`/api/audit?limit=${limit}${kind ? `&kind=${kind}` : ""}`),
 };
