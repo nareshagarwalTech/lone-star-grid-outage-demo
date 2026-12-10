@@ -12,7 +12,7 @@ import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 import lightgbm as lgb
 import numpy as np
@@ -169,8 +169,10 @@ def _threshold_curve(p: np.ndarray, y: np.ndarray, w: np.ndarray, customers: np.
     return pts
 
 
-def train(seed: int) -> dict:
+def train(seed: int, progress: Callable[[str, int], None] | None = None) -> dict:
+    step = progress or (lambda _msg, _pct: None)
     t0 = time.time()
+    step("Loading Gold training set", 3)
     ts = db.query_df("SELECT * FROM gold.gold_training_set ORDER BY day_idx, segment_id")
     cust = db.query_df("SELECT segment_id, customers FROM silver.silver_segments")
     ts = ts.merge(cust, on="segment_id", how="left")
@@ -180,6 +182,7 @@ def train(seed: int) -> dict:
     Xtr, ytr = tr[FEATURE_NAMES], tr.label.values
     Xva, yva, wva = va[FEATURE_NAMES], va.label.values, va.sample_weight.values
 
+    step("Training champion LightGBM + isotonic calibration", 8)
     champ = _fit_lgbm(Xtr, ytr, seed)
     raw_va = champ.predict_proba(Xva)[:, 1]
     iso = calibrate(raw_va, yva, wva)
@@ -187,6 +190,7 @@ def train(seed: int) -> dict:
     champ_metrics = _metrics(cal_va, yva, wva, va)
     champ_metrics["pr_auc_raw"] = float(average_precision_score(yva, raw_va, sample_weight=wva))
 
+    step("Training challenger (logistic regression)", 25)
     chall = make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000, class_weight="balanced", C=0.5))
     chall.fit(Xtr, ytr)
     raw_c = chall.predict_proba(Xva)[:, 1]
@@ -194,6 +198,7 @@ def train(seed: int) -> dict:
     chall_metrics = _metrics(iso_c.predict(raw_c), yva, wva, va)
 
     # No-weather fallback (excludes forecast_* and soil_saturation)
+    step("Training no-weather fallback model", 32)
     nw = _fit_lgbm(tr[NO_WEATHER_FEATURES], ytr, seed)
     raw_nw = nw.predict_proba(va[NO_WEATHER_FEATURES])[:, 1]
     iso_nw = calibrate(raw_nw, yva, wva)
@@ -201,7 +206,9 @@ def train(seed: int) -> dict:
 
     # Leave-One-Storm-Out backtest
     loso = []
-    for sid in sorted(s for s in ts.storm_id.dropna().unique()):
+    storms = sorted(s for s in ts.storm_id.dropna().unique())
+    for i, sid in enumerate(storms):
+        step(f"Leave-One-Storm-Out backtest: holding out {sid} ({i + 1}/{len(storms)})", 45 + 30 * i // max(len(storms), 1))
         test = ts[ts.storm_id == sid]
         train_ = ts[ts.storm_id != sid]
         train_ = train_[~train_.day_idx.between(test.day_idx.min() - 3, test.day_idx.max() + 3)]
@@ -216,6 +223,7 @@ def train(seed: int) -> dict:
         })
 
     # Momentary escalation model (event level)
+    step("Training momentary-escalation model", 76)
     esc = db.query_df("SELECT * FROM gold.gold_escalation_set ORDER BY day_idx")
     ecut = np.quantile(esc.day_idx, 0.8)
     etr, eva = esc[esc.day_idx < ecut], esc[esc.day_idx >= ecut]
@@ -236,6 +244,7 @@ def train(seed: int) -> dict:
         [{"feature": f, "label": BY_NAME[f].label, "gain": float(g)} for f, g in zip(FEATURE_NAMES, gain)],
         key=lambda r: -r["gain"])
 
+    step("Saving artifacts to the model registry", 82)
     run_id = f"run-{datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:4]}"
     adir = db.MODELS_DIR / run_id
     adir.mkdir(parents=True, exist_ok=True)

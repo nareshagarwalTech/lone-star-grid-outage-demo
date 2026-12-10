@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from "recharts";
 import { useApp } from "@/components/AppState";
 import { Button, Card, ErrorBox, Kpi, PageHeader, Skeleton, Term } from "@/components/ui";
-import { api, fmtNum, fmtPct } from "@/lib/api";
+import { api, fmtNum, fmtPct, type TrainJob } from "@/lib/api";
 import type { Metrics, ModelRun } from "@/lib/types";
 
 function ModelCard({ name, kind, m, champion }: { name: string; kind: string; m: Metrics; champion?: boolean }) {
@@ -42,15 +42,44 @@ export default function ModelLab() {
     api.run("active").then(setRun).catch((e) => setErr(String(e)));
   }, [version]);
 
-  const retrain = async () => {
-    setBusy("Training champion, challenger, escalation, no-weather + LOSO backtest…");
+  const polling = useRef(false);
+  const follow = useCallback(async (job: TrainJob) => {
+    // Retrain runs as a background job on the API (minutes on the free-tier server);
+    // poll its progress instead of holding one long request open.
+    if (polling.current) return;
+    polling.current = true;
     try {
-      const r = (await api.train()) as { run_id: string; train_seconds: number };
-      toast(`Trained ${r.run_id} in ${r.train_seconds}s and rescored`);
-      bump();
+      let j = job;
+      while (j.status === "running") {
+        const mins = Math.floor((j.elapsed_seconds ?? 0) / 60);
+        const secs = Math.round((j.elapsed_seconds ?? 0) % 60);
+        setBusy(`Retraining (${j.progress ?? 0}%, ${mins}:${String(secs).padStart(2, "0")}) · ${j.step ?? "starting"}…`);
+        await new Promise((r) => setTimeout(r, 3000));
+        try { j = await api.trainStatus(); } catch { /* API busy or waking: keep polling */ }
+      }
+      if (j.status === "done" && j.result) {
+        toast(`Trained ${j.result.run_id} in ${j.result.train_seconds}s and rescored all segments`);
+        bump();
+      } else if (j.status === "error") {
+        toast(`Retrain failed: ${j.error}`, "error");
+      }
+    } finally {
+      polling.current = false;
+      setBusy(null);
+    }
+  }, [setBusy, toast, bump]);
+
+  // If a retrain is already running (page reload, another tab), pick its progress back up.
+  useEffect(() => {
+    api.trainStatus().then((j) => { if (j.status === "running") void follow(j); }).catch(() => {});
+  }, [follow]);
+
+  const retrain = async () => {
+    setBusy("Starting retrain…");
+    try {
+      await follow(await api.train());
     } catch (e) {
       toast(String(e), "error");
-    } finally {
       setBusy(null);
     }
   };
