@@ -1,0 +1,107 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { api, fmtNum, fmtPct } from "@/lib/api";
+import type { SegmentDetail } from "@/lib/types";
+import { useApp } from "./AppState";
+import { RiskPill, ShapBars, Skeleton } from "./ui";
+
+export function SegmentDrawer({ segmentId, onClose }: { segmentId: string | null; onClose: () => void }) {
+  const [d, setD] = useState<SegmentDetail | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const { version } = useApp();
+  useEffect(() => {
+    if (!segmentId) return;
+    let live = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setD(null);
+    api.segment(segmentId).then((x) => live && setD(x)).catch((e) => live && setErr(String(e)));
+    return () => { live = false; };
+  }, [segmentId, version]);
+
+  const open = !!segmentId;
+  const f = d?.features ?? {};
+  const num = (k: string) => (typeof f[k] === "number" ? (f[k] as number) : null);
+  return (
+    <div className={`fixed inset-y-0 right-0 z-[1000] w-[440px] transform border-l border-slate-200 bg-white shadow-2xl transition-transform duration-300 ${open ? "translate-x-0" : "translate-x-full"}`}>
+      <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
+        <div>
+          <div className="text-xs uppercase tracking-wide text-slate-500">Segment detail</div>
+          <div className="text-lg font-semibold">{segmentId}</div>
+        </div>
+        <button onClick={onClose} className="rounded-md px-2 py-1 text-slate-500 hover:bg-slate-100">✕</button>
+      </div>
+      <div className="h-[calc(100%-64px)] overflow-y-auto px-5 py-4">
+        {err && <div className="text-sm text-rose-600">{err}</div>}
+        {!d && !err && <div className="space-y-3"><Skeleton className="h-20" /><Skeleton className="h-48" /></div>}
+        {d && (
+          <div className="space-y-5">
+            <div className="text-xs text-slate-500">{String(d.geo?.path ?? `${d.substation_id} > ${d.feeder_id} > ${d.segment_id}`)} · {d.zone}</div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-lg bg-slate-50 p-3">
+                <div className="text-xs text-slate-500">Calibrated 72h outage probability</div>
+                <div className="mt-1 flex items-center gap-2">
+                  <span className="text-3xl font-semibold tabular-nums">{fmtPct(d.calibrated_prob)}</span>
+                  <RiskPill band={d.band} />
+                </div>
+                {d.normal && (
+                  <div className="mt-1 text-xs text-slate-500">Normal day {fmtPct(d.normal.calibrated_prob)} ({d.normal.band})</div>
+                )}
+              </div>
+              <div className="rounded-lg bg-slate-50 p-3">
+                <div className="text-xs text-slate-500">Momentary → sustained escalation (24h)</div>
+                <div className="mt-1 text-3xl font-semibold tabular-nums">{fmtPct(d.escalation_prob)}</div>
+                <div className="mt-1 text-xs text-slate-500">If a momentary occurs now (escalation model)</div>
+              </div>
+            </div>
+            <div>
+              <div className="mb-2 text-sm font-semibold">Top reasons</div>
+              <ol className="list-decimal space-y-1 pl-5 text-sm text-slate-700">
+                {d.top_reasons.map((r) => <li key={r}>{r}</li>)}
+              </ol>
+            </div>
+            <div>
+              <div className="mb-2 text-sm font-semibold">SHAP waterfall</div>
+              <ShapBars items={d.shap} />
+            </div>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
+              {[
+                ["Customers", fmtNum(d.customers)],
+                ["Expected customer impact", fmtNum(d.expected_customer_impact, 1)],
+                ["Asset age", `${fmtNum(num("asset_age_years"), 0)} yrs`],
+                ["Condition (5=worst)", fmtNum(num("condition_score"))],
+                ["Overhead", num("is_overhead") ? "Yes" : "No"],
+                ["Canopy density", fmtPct(num("canopy_density"), 0)],
+                ["Trim overdue", `${fmtNum(num("trim_overdue_years"), 1)} yrs`],
+                ["Days since clean patrol", fmtNum(num("days_since_clean_patrol"))],
+                ["Momentaries (30d)", fmtNum(num("momentaries_30d"))],
+                ["AMI coverage", fmtPct(num("ami_coverage_ratio"), 0)],
+                ["Forecast gust", `${fmtNum(num("forecast_max_wind_gust"))} mph`],
+                ["Model", d.model_version],
+              ].map(([k, v]) => (
+                <div key={k} className="flex justify-between gap-2 border-b border-slate-100 py-1">
+                  <span className="text-slate-500">{k}</span><span className="truncate font-medium tabular-nums">{v}</span>
+                </div>
+              ))}
+            </div>
+            {d.labels.length > 0 && (
+              <div>
+                <div className="mb-1 text-sm font-semibold">Patrol findings</div>
+                {d.labels.map((l) => (
+                  <div key={l.label_id} className="text-xs text-slate-600">
+                    {l.finding_type} (sev {l.severity}) · {fmtPct(l.before_score)} → {fmtPct(l.after_score)}
+                  </div>
+                ))}
+              </div>
+            )}
+            <Link href={`/patrol?segment=${d.segment_id}`}
+              className="block w-full rounded-lg bg-slate-900 px-4 py-2 text-center text-sm font-medium text-white hover:bg-slate-800">
+              Log Patrol on This Segment
+            </Link>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

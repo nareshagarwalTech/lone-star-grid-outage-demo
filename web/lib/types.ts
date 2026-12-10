@@ -1,0 +1,195 @@
+export type Band = "Low" | "Medium" | "High" | "Critical" | "UNSCORED";
+
+export interface Health {
+  status: string;
+  seeded: boolean;
+  model_ready: boolean;
+  active_seed: number | null;
+  active_model_version: string | null;
+  mode: string;
+  weather_degraded: boolean;
+  gis_corrupted: boolean;
+  pending_approvals: number;
+  llm_configured: boolean;
+  utility: string;
+  banner: string;
+}
+
+export interface ShapItem {
+  feature: string;
+  label: string;
+  value: number;
+  contribution: number;
+  text: string;
+}
+
+export interface ScoreRow {
+  run_id: string;
+  mode: string;
+  segment_id: string;
+  feeder_id: string;
+  substation_id: string;
+  zone: string;
+  customers: number;
+  raw_score: number | null;
+  calibrated_prob: number | null;
+  band: Band;
+  top_reasons: string[];
+  shap: ShapItem[];
+  model_version: string;
+  escalation_prob: number | null;
+  expected_customer_impact: number | null;
+  degraded_no_weather: boolean;
+  unscored_reason: string | null;
+}
+
+export interface ScoreSummary {
+  mode: string;
+  scored: number;
+  bands: Record<Band, number>;
+  flagged: number;
+  customers_at_risk: number;
+  mean_prob: number;
+  model_version: string;
+  degraded_no_weather: boolean;
+}
+
+export interface ScoresResponse {
+  mode: string;
+  summary: ScoreSummary;
+  scores: ScoreRow[];
+}
+
+export interface SegmentDetail extends ScoreRow {
+  geo: Record<string, string | number> | null;
+  features: Record<string, number | string | boolean> | null;
+  normal?: { calibrated_prob: number; band: Band } | null;
+  labels: PatrolLabel[];
+}
+
+export interface GeoResponse {
+  substations: { substation_id: string; zone: string; lat: number; lon: number }[];
+  feeders: { feeder_id: string; substation_id: string; zone: string; line: [number, number][] }[];
+  segments: { segment_id: string; feeder_id: string; zone: string; customers: number; line: [number, number][] }[];
+}
+
+export interface PlanSegment {
+  rank: number;
+  crew_id: string;
+  segment_id: string;
+  feeder_id: string;
+  substation_id: string;
+  zone: string;
+  customers: number;
+  calibrated_prob: number;
+  band: Band;
+  expected_customer_impact: number;
+  top_reasons: string[];
+}
+
+export interface PatrolPlan {
+  mode: string;
+  crews: number;
+  segments_per_crew: number;
+  capacity: number;
+  flagged_total: number;
+  assigned: number;
+  unpatrolled_flagged: number;
+  unpatrolled_expected_customers: number;
+  assigned_expected_customers: number;
+  segments: PlanSegment[];
+  crew_summary: { crew_id: string; segments: number; feeders: string[]; zones: string[]; expected_customers: number }[];
+}
+
+export interface StormResponse extends ScoreSummary {
+  run_id: string;
+  storm_id: string;
+  scenario_name: string;
+  forecast_by_zone: { zone: string; forecast_max_wind_gust: number; forecast_rainfall_mm: number; forecast_lightning_density: number }[];
+  band_changed: number;
+  mean_delta_prob: number;
+  top_deltas: { segment_id: string; storm_prob: number; normal_prob: number; delta_prob: number; normal_band: Band; storm_band: Band }[];
+  patrol_plan: PatrolPlan;
+}
+
+export interface PatrolLabel {
+  label_id: string;
+  created_at: string;
+  segment_id: string;
+  finding_type: string;
+  severity: number;
+  notes: string;
+  crew_id: string;
+  mode: string;
+  before_score: number;
+  after_score: number;
+  before_band: Band;
+  after_band: Band;
+}
+
+export interface FindingResult {
+  label_id: string;
+  segment_id: string;
+  finding_type: string;
+  mode: string;
+  feature_updates: Record<string, { before: number; after: number }>;
+  before_score: number;
+  after_score: number;
+  before_band: Band;
+  after_band: Band;
+  before_reasons: string[];
+  after_reasons: string[];
+  before_shap: ShapItem[];
+  after_shap: ShapItem[];
+}
+
+export interface Metrics {
+  pr_auc: number;
+  roc_auc: number;
+  precision_at_capacity: number | null;
+  recall_at_threshold: number;
+  threshold: number;
+  brier_score: number;
+  base_rate: number;
+  n_val: number;
+}
+
+export interface ModelRun {
+  run_id: string;
+  created_at: string;
+  seed: number;
+  date_start: string;
+  date_end: string;
+  feature_version: string;
+  hyperparams: Record<string, unknown>;
+  champion_metrics: Metrics;
+  challenger_metrics: Metrics;
+  escalation_metrics: { pr_auc: number; roc_auc: number; base_rate: number; n_events: number };
+  no_weather_metrics: Metrics;
+  loso: { storm_id: string; n: number; positives: number; pr_auc: number; roc_auc: number; precision_at_capacity: number | null; base_rate: number }[];
+  calibration_bins: { bin: number; lo: number; hi: number; mean_pred: number | null; observed: number | null; n: number }[];
+  threshold_curve: { threshold: number; precision: number | null; recall: number; flagged_per_day: number; customers_protected_per_day: number }[];
+  feature_importance: { feature: string; label: string; gain: number }[];
+  train_seconds: number;
+  n_rows: number;
+  features: { name: string; label: string; pit_rule: string; group: string }[];
+}
+
+export interface HubTables {
+  tables: { tier: string; table: string; rows: number }[];
+  rule_metrics: { rule: string; source_table: string; passed: number; quarantined: number }[];
+  quarantine: { source_table: string; reason_code: string; n: number }[];
+  seed_manifest: { defect: string; injected: number }[];
+  late_arrivals: number;
+  unknown_cause: number;
+  cause_mix: { cause_code: string; n: number }[];
+}
+
+export interface AuditEntry {
+  audit_id: number;
+  ts: string;
+  kind: string;
+  actor: string;
+  summary: string;
+  payload: Record<string, unknown>;
+}

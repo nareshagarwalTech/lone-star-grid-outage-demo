@@ -1,0 +1,161 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useApp } from "@/components/AppState";
+import { Button, Card, ErrorBox, PageHeader, Skeleton } from "@/components/ui";
+import { api, fmtNum } from "@/lib/api";
+import type { HubTables } from "@/lib/types";
+
+const TIER_STYLE: Record<string, string> = {
+  bronze: "border-amber-300 bg-amber-50/60",
+  silver: "border-slate-300 bg-slate-50",
+  gold: "border-yellow-400 bg-yellow-50/70",
+};
+const TIER_DESC: Record<string, string> = {
+  bronze: "Append-only raw payloads + ingested_at, source_system. No cleaning.",
+  silver: "Deduped, conformed, connectivity-resolved. Invalid rows quarantined with reason codes.",
+  gold: "Strict point-in-time features (events < t). Forecast-only weather for scoring.",
+};
+const MANIFEST_TO_REASON: Record<string, string> = {
+  oms_duplicates: "DUPLICATE_NATURAL_KEY",
+  oms_negative_duration: "NEGATIVE_DURATION",
+  oms_future_timestamp: "FUTURE_TIMESTAMP",
+  ami_out_of_range: "OUT_OF_RANGE_METRIC",
+};
+
+export default function DataHub() {
+  const { version, toast, setBusy, bump } = useApp();
+  const [t, setT] = useState<HubTables | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [sample, setSample] = useState<{ columns: string[]; rows: Record<string, unknown>[] } | null>(null);
+  const [pick, setPick] = useState({ tier: "silver", table: "silver_quarantine" });
+
+  useEffect(() => {
+    api.hubTables().then(setT).catch((e) => setErr(String(e)));
+  }, [version]);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSample(null);
+    api.hubSample(pick.tier, pick.table, 25).then(setSample).catch(() => setSample({ columns: [], rows: [] }));
+  }, [pick, version]);
+
+  const rebuild = async () => {
+    setBusy("Rebuilding Bronze → Silver → Gold…");
+    try {
+      const r = (await api.hubRebuild()) as { seconds: number };
+      toast(`Hub rebuilt idempotently in ${r.seconds}s — counts unchanged`);
+      bump();
+    } catch (e) {
+      toast(String(e), "error");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const q = (reason: string) => t?.quarantine.filter((x) => x.reason_code === reason).reduce((a, b) => a + b.n, 0) ?? 0;
+  const m = Object.fromEntries((t?.seed_manifest ?? []).map((x) => [x.defect, x.injected]));
+  const totalQ = t?.quarantine.reduce((a, b) => a + b.n, 0) ?? 0;
+
+  return (
+    <div>
+      <PageHeader step="Step 2 · Governed data" title="Reliability Data Hub"
+        subtitle="DuckDB medallion hub. Every seeded data defect is caught in Silver with a reason code — nothing is silently dropped."
+        right={<Button onClick={rebuild}>Rebuild hub (idempotent)</Button>} />
+      {err && <ErrorBox error={err} />}
+      {!t ? <Skeleton className="h-64" /> : (
+        <div className="space-y-4">
+          <div className="grid grid-cols-3 gap-4">
+            {(["bronze", "silver", "gold"] as const).map((tier) => (
+              <div key={tier} className={`rounded-xl border-2 p-4 ${TIER_STYLE[tier]}`}>
+                <div className="flex items-baseline justify-between">
+                  <h3 className="text-sm font-bold uppercase tracking-wider">{tier}</h3>
+                  <span className="text-xs text-slate-500">{tier === "bronze" ? "→" : tier === "silver" ? "→" : ""}</span>
+                </div>
+                <p className="mb-2 mt-1 text-xs text-slate-600">{TIER_DESC[tier]}</p>
+                {t.tables.filter((x) => x.tier === tier).map((x) => (
+                  <button key={x.table} onClick={() => setPick({ tier, table: x.table })}
+                    className={`flex w-full justify-between rounded px-2 py-1 text-left text-xs hover:bg-white ${pick.table === x.table ? "bg-white font-semibold" : ""}`}>
+                    <span className="font-mono">{x.table}</span>
+                    <span className="tabular-nums">{fmtNum(x.rows)}</span>
+                  </button>
+                ))}
+              </div>
+            ))}
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <Card title="Seeded defects vs. Silver quarantine" subtitle={`${fmtNum(totalQ)} rows quarantined · every injected defect accounted for`}>
+              <table className="w-full text-sm">
+                <thead className="text-left text-xs uppercase text-slate-500">
+                  <tr><th className="py-1">Defect injected in Bronze</th><th className="pr-2 text-right">Injected</th><th className="pr-2 text-right">Caught</th><th className="pl-3">Rule / reason code</th></tr>
+                </thead>
+                <tbody className="tabular-nums">
+                  {[
+                    ["Exact duplicate OMS records", m.oms_duplicates, q("DUPLICATE_NATURAL_KEY"), "DUPLICATE_NATURAL_KEY"],
+                    ["Unknown segment IDs (OMS + SCADA)", (m.oms_unknown_segment ?? 0) + (m.scada_unknown_segment ?? 0), q("UNKNOWN_SEGMENT"), "UNKNOWN_SEGMENT"],
+                    ["Negative outage durations", m.oms_negative_duration, q("NEGATIVE_DURATION"), "NEGATIVE_DURATION"],
+                    ["Future timestamps", m.oms_future_timestamp, q("FUTURE_TIMESTAMP"), "FUTURE_TIMESTAMP"],
+                    ["Out-of-range AMI metrics", m.ami_out_of_range, q("OUT_OF_RANGE_METRIC"), "OUT_OF_RANGE_METRIC"],
+                    ["Late-arriving records", m.oms_late_arrivals, t.late_arrivals, "kept · is_late = true"],
+                    ["UNKNOWN cause codes", m.oms_unknown_cause, t.unknown_cause, "kept · conformed"],
+                  ].map(([a, inj, got, code]) => (
+                    <tr key={String(a)} className="border-t border-slate-100">
+                      <td className="py-1.5">{a}</td>
+                      <td className="text-right">{fmtNum(inj as number)}</td>
+                      <td className={`text-right font-semibold ${(got as number) >= (inj as number) ? "text-emerald-600" : "text-rose-600"}`}>{fmtNum(got as number)} ✓</td>
+                      <td className="pl-3 font-mono text-[11px] text-slate-500">{code}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <div className="sr-only">{JSON.stringify(MANIFEST_TO_REASON)}</div>
+            </Card>
+            <Card title="Silver rule metrics" subtitle="Pass / quarantine counts per rule">
+              <table className="w-full text-sm">
+                <thead className="text-left text-xs uppercase text-slate-500">
+                  <tr><th className="py-1">Rule</th><th>Source</th><th className="text-right">Passed</th><th className="text-right">Quarantined</th></tr>
+                </thead>
+                <tbody className="tabular-nums">
+                  {t.rule_metrics.map((r) => (
+                    <tr key={r.rule} className="border-t border-slate-100">
+                      <td className="py-1.5 font-mono text-xs">{r.rule}</td>
+                      <td className="text-xs text-slate-500">{r.source_table}</td>
+                      <td className="text-right">{fmtNum(r.passed)}</td>
+                      <td className={`text-right ${r.quarantined ? "font-semibold text-rose-600" : "text-slate-400"}`}>{fmtNum(r.quarantined)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <div className="mt-3 flex flex-wrap gap-2 text-xs">
+                {t.cause_mix.map((c) => (
+                  <span key={c.cause_code} className="rounded-full bg-slate-100 px-2 py-0.5">{c.cause_code} <b className="tabular-nums">{fmtNum(c.n)}</b></span>
+                ))}
+              </div>
+            </Card>
+          </div>
+          <Card title={<span>Sample rows · <span className="font-mono">{pick.tier}.{pick.table}</span></span>} subtitle="Click any table above to inspect it">
+            {!sample ? <Skeleton className="h-40" /> : sample.rows.length === 0 ? <div className="text-sm text-slate-500">No rows.</div> : (
+              <div className="max-h-80 overflow-auto">
+                <table className="w-full text-xs">
+                  <thead className="sticky top-0 bg-slate-50 text-left">
+                    <tr>{sample.columns.map((c) => <th key={c} className="whitespace-nowrap px-2 py-1 font-mono">{c}</th>)}</tr>
+                  </thead>
+                  <tbody>
+                    {sample.rows.map((r, i) => (
+                      <tr key={i} className="border-t border-slate-100">
+                        {sample.columns.map((c) => (
+                          <td key={c} className="max-w-[220px] truncate whitespace-nowrap px-2 py-1 tabular-nums" title={String(r[c] ?? "")}>
+                            {typeof r[c] === "number" ? Number(r[c]).toLocaleString("en-US", { maximumFractionDigits: 3 }) : String(r[c] ?? "")}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+}

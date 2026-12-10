@@ -33,6 +33,42 @@ THRESHOLDS = [round(x, 2) for x in np.arange(0.05, 0.601, 0.05)]
 BANDS = [(0.45, "Critical"), (0.25, "High"), (0.12, "Medium"), (0.0, "Low")]
 
 
+class SmoothIsotonic:
+    """Post-hoc isotonic calibrator with plateaus collapsed to their midpoints.
+
+    The ``IsotonicRegression`` fit is unchanged; prediction interpolates linearly
+    between plateau midpoints so the mapping stays monotone but is strictly
+    increasing, so a field finding never gets "stuck" on a flat calibration step.
+    """
+
+    def __init__(self, iso: IsotonicRegression):
+        self.iso = iso
+        xs, ys = np.asarray(iso.X_thresholds_, float), np.asarray(iso.y_thresholds_, float)
+        px, py = [], []
+        i = 0
+        while i < len(ys):
+            j = i
+            while j + 1 < len(ys) and ys[j + 1] == ys[i]:
+                j += 1
+            px.append((xs[i] + xs[j]) / 2)
+            py.append(ys[i])
+            i = j + 1
+        if px[0] > xs[0]:
+            px.insert(0, xs[0]); py.insert(0, ys[0])
+        if px[-1] < xs[-1]:
+            px.append(xs[-1]); py.append(ys[-1])
+        self.x_, self.y_ = np.array(px), np.array(py)
+
+    def predict(self, raw: np.ndarray) -> np.ndarray:
+        return np.interp(np.asarray(raw, float), self.x_, self.y_)
+
+
+def calibrate(raw: np.ndarray, y: np.ndarray, w: np.ndarray | None = None) -> SmoothIsotonic:
+    iso = IsotonicRegression(out_of_bounds="clip", y_min=0.0, y_max=1.0)
+    iso.fit(raw, y, sample_weight=w)
+    return SmoothIsotonic(iso)
+
+
 def band_for(p: float) -> str:
     for cut, name in BANDS:
         if p >= cut:
@@ -144,8 +180,7 @@ def train(seed: int) -> dict:
 
     champ = _fit_lgbm(Xtr, ytr, seed)
     raw_va = champ.predict_proba(Xva)[:, 1]
-    iso = IsotonicRegression(out_of_bounds="clip", y_min=0.0, y_max=1.0)
-    iso.fit(raw_va, yva, sample_weight=wva)
+    iso = calibrate(raw_va, yva, wva)
     cal_va = iso.predict(raw_va)
     champ_metrics = _metrics(cal_va, yva, wva, va)
     champ_metrics["pr_auc_raw"] = float(average_precision_score(yva, raw_va, sample_weight=wva))
@@ -153,13 +188,13 @@ def train(seed: int) -> dict:
     chall = make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000, class_weight="balanced", C=0.5))
     chall.fit(Xtr, ytr)
     raw_c = chall.predict_proba(Xva)[:, 1]
-    iso_c = IsotonicRegression(out_of_bounds="clip", y_min=0.0, y_max=1.0).fit(raw_c, yva, sample_weight=wva)
+    iso_c = calibrate(raw_c, yva, wva)
     chall_metrics = _metrics(iso_c.predict(raw_c), yva, wva, va)
 
     # No-weather fallback (excludes forecast_* and soil_saturation)
     nw = _fit_lgbm(tr[NO_WEATHER_FEATURES], ytr, seed)
     raw_nw = nw.predict_proba(va[NO_WEATHER_FEATURES])[:, 1]
-    iso_nw = IsotonicRegression(out_of_bounds="clip", y_min=0.0, y_max=1.0).fit(raw_nw, yva, sample_weight=wva)
+    iso_nw = calibrate(raw_nw, yva, wva)
     nw_metrics = _metrics(iso_nw.predict(raw_nw), yva, wva, va)
 
     # Leave-One-Storm-Out backtest
@@ -184,7 +219,7 @@ def train(seed: int) -> dict:
     etr, eva = esc[esc.day_idx < ecut], esc[esc.day_idx >= ecut]
     esc_m = _fit_lgbm(etr[ESCALATION_FEATURES], etr.label.values, seed)
     pe = esc_m.predict_proba(eva[ESCALATION_FEATURES])[:, 1]
-    iso_e = IsotonicRegression(out_of_bounds="clip", y_min=0.0, y_max=1.0).fit(pe, eva.label.values)
+    iso_e = calibrate(pe, eva.label.values)
     esc_metrics = {
         "pr_auc": float(average_precision_score(eva.label, pe)),
         "roc_auc": float(roc_auc_score(eva.label, pe)),

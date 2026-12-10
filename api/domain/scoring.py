@@ -245,6 +245,13 @@ def get_scores_for(segment_id: str, mode: str) -> dict | None:
     d = _row_dict(df.iloc[0])
     geo_ = db.query_rows("SELECT * FROM gold.gold_segment_geo WHERE segment_id=?", [segment_id])
     feats = db.query_rows("SELECT * FROM gold.gold_segment_features WHERE segment_id=?", [segment_id])
+    if feats:
+        sid = "normal" if mode == "normal" else mode.split(":", 1)[1]
+        fc = scenario_forecast(sid)
+        fc = fc[fc.zone == feats[0]["zone"]]
+        if len(fc):
+            for c in FORECAST_COLUMNS:
+                feats[0][c] = float(fc[c].iat[0])
     d["geo"] = geo_[0] if geo_ else None
     d["features"] = feats[0] if feats else None
     if mode != "normal":

@@ -1,0 +1,176 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Scatter, ComposedChart, Tooltip, XAxis, YAxis } from "recharts";
+import { useApp } from "@/components/AppState";
+import { Button, Card, ErrorBox, Kpi, PageHeader, Skeleton } from "@/components/ui";
+import { api, fmtNum, fmtPct } from "@/lib/api";
+import type { Metrics, ModelRun } from "@/lib/types";
+
+function ModelCard({ name, kind, m, champion }: { name: string; kind: string; m: Metrics; champion?: boolean }) {
+  return (
+    <div className={`rounded-xl border-2 p-4 ${champion ? "border-sky-400 bg-sky-50/50" : "border-slate-200 bg-white"}`}>
+      <div className="flex items-center justify-between">
+        <div>
+          <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">{champion ? "Champion" : "Challenger"}</div>
+          <div className="text-base font-semibold">{name}</div>
+          <div className="text-xs text-slate-500">{kind}</div>
+        </div>
+        {champion && <span className="rounded-full bg-sky-600 px-2 py-0.5 text-xs font-semibold text-white">Active</span>}
+      </div>
+      <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+        {[
+          ["PR-AUC", m.pr_auc.toFixed(3)], ["ROC-AUC", m.roc_auc.toFixed(3)], ["Precision@96", fmtPct(m.precision_at_capacity, 0)],
+          ["Recall@0.25", fmtPct(m.recall_at_threshold, 0)], ["Brier", m.brier_score.toFixed(4)], ["Base rate", fmtPct(m.base_rate, 1)],
+        ].map(([k, v]) => (
+          <div key={k} className="rounded-lg bg-white/80 p-2 ring-1 ring-slate-100">
+            <div className="text-[11px] text-slate-500">{k}</div>
+            <div className="text-lg font-semibold tabular-nums">{v}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default function ModelLab() {
+  const { version, toast, setBusy, bump } = useApp();
+  const [run, setRun] = useState<ModelRun | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [thrIdx, setThrIdx] = useState(4);
+  useEffect(() => {
+    api.run("active").then(setRun).catch((e) => setErr(String(e)));
+  }, [version]);
+
+  const retrain = async () => {
+    setBusy("Training champion, challenger, escalation, no-weather + LOSO backtest…");
+    try {
+      const r = (await api.train()) as { run_id: string; train_seconds: number };
+      toast(`Trained ${r.run_id} in ${r.train_seconds}s and rescored`);
+      bump();
+    } catch (e) {
+      toast(String(e), "error");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  if (err) return <ErrorBox error={err} />;
+  if (!run) return <Skeleton className="h-96" />;
+  const curve = run.threshold_curve;
+  const pt = curve[Math.min(thrIdx, curve.length - 1)];
+  const calib = run.calibration_bins.filter((b) => b.mean_pred !== null).map((b) => ({ pred: b.mean_pred, obs: b.observed, n: b.n }));
+  const imp = run.feature_importance.slice(0, 12).map((f) => ({ ...f, gain: Math.round(f.gain) }));
+  return (
+    <div>
+      <PageHeader step="Step 2 · ML proof" title="Model Lab & ROI"
+        subtitle={`Run ${run.run_id} · ${fmtNum(run.n_rows)} gold training rows (${run.date_start.slice(0, 10)} → ${run.date_end.slice(0, 10)}) · trained in ${run.train_seconds}s · ${run.feature_version}`}
+        right={<Button onClick={retrain}>Retrain models</Button>} />
+      <div className="grid grid-cols-2 gap-4">
+        <ModelCard champion name="LightGBM — Segment 72h Risk" kind="LGBMClassifier · scale_pos_weight · monotone constraints · Isotonic calibration" m={run.champion_metrics} />
+        <ModelCard name="Logistic Regression baseline" kind="StandardScaler + LogisticRegression · same split & features" m={run.challenger_metrics} />
+      </div>
+
+      <div className="mt-4 grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-4">
+        <Card title="Decision threshold ROI" subtitle="Validation window (chronological 20% hold-out, population-weighted)">
+          <div className="flex items-center gap-4">
+            <input type="range" min={0} max={curve.length - 1} value={thrIdx} onChange={(e) => setThrIdx(Number(e.target.value))} className="flex-1 accent-sky-600" />
+            <div className="w-28 rounded-lg bg-slate-900 px-3 py-1.5 text-center text-white">
+              <div className="text-[10px] uppercase tracking-wide text-slate-400">Threshold</div>
+              <div className="text-xl font-semibold tabular-nums">{pt.threshold.toFixed(2)}</div>
+            </div>
+          </div>
+          <div className="mt-3 grid grid-cols-4 gap-3">
+            <Kpi label="Precision" value={fmtPct(pt.precision, 0)} />
+            <Kpi label="Recall" value={fmtPct(pt.recall, 0)} />
+            <Kpi label="Flagged segs / day" value={fmtNum(pt.flagged_per_day, 1)} tone="amber" />
+            <Kpi label="Customers protected / day" value={fmtNum(pt.customers_protected_per_day, 0)} tone="emerald" />
+          </div>
+          <div className="mt-3 h-44">
+            <ResponsiveContainer>
+              <LineChart data={curve.map((c) => ({ ...c, precision: c.precision ?? undefined }))}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                <XAxis dataKey="threshold" tick={{ fontSize: 11 }} />
+                <YAxis domain={[0, 1]} tick={{ fontSize: 11 }} tickFormatter={(v) => `${Math.round(v * 100)}%`} />
+                <Tooltip formatter={(v) => (typeof v === "number" ? `${(v * 100).toFixed(1)}%` : String(v))} />
+                <Legend wrapperStyle={{ fontSize: 12 }} />
+                <Line type="monotone" dataKey="precision" stroke="#0ea5e9" strokeWidth={2} dot={false} />
+                <Line type="monotone" dataKey="recall" stroke="#e11d48" strokeWidth={2} dot={false} />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+        <Card title="Calibration (reliability curve)" subtitle="Isotonic fit on validation scores — predicted vs. observed 72h outage rate">
+          <div className="h-72">
+            <ResponsiveContainer>
+              <ComposedChart data={calib}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                <XAxis dataKey="pred" type="number" domain={[0, 1]} tick={{ fontSize: 11 }} tickFormatter={(v) => `${Math.round(v * 100)}%`} name="Predicted" />
+                <YAxis dataKey="obs" type="number" domain={[0, 1]} tick={{ fontSize: 11 }} tickFormatter={(v) => `${Math.round(v * 100)}%`} name="Observed" />
+                <Tooltip formatter={(v) => (typeof v === "number" ? `${(v * 100).toFixed(1)}%` : String(v))} />
+                <Line data={[{ pred: 0, obs: 0 }, { pred: 1, obs: 1 }]} dataKey="obs" stroke="#94a3b8" strokeDasharray="4 4" dot={false} />
+                <Scatter dataKey="obs" fill="#0ea5e9" />
+              </ComposedChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+      </div>
+
+      <div className="mt-4 grid grid-cols-3 gap-4">
+        <Card title="Leave-One-Storm-Out backtest" subtitle="Each historical storm held out; model trained on the rest">
+          <table className="w-full text-sm tabular-nums">
+            <thead className="text-left text-xs uppercase text-slate-500"><tr><th className="py-1">Storm</th><th className="text-right">PR-AUC</th><th className="text-right">ROC</th><th className="text-right">P@96</th><th className="text-right">Base</th></tr></thead>
+            <tbody>
+              {run.loso.map((l) => (
+                <tr key={l.storm_id} className="border-t border-slate-100">
+                  <td className="py-1.5 font-medium">{l.storm_id}</td>
+                  <td className="text-right">{l.pr_auc.toFixed(3)}</td>
+                  <td className="text-right">{l.roc_auc.toFixed(3)}</td>
+                  <td className="text-right">{fmtPct(l.precision_at_capacity, 0)}</td>
+                  <td className="text-right text-slate-500">{fmtPct(l.base_rate, 0)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mt-2 text-xs text-slate-500">H1 squall line · H2 tropical rain · H3 Gulf tropical system</p>
+        </Card>
+        <Card title="Secondary & fallback models">
+          <div className="space-y-3 text-sm">
+            <div>
+              <div className="font-semibold">Momentary escalation (event-level LightGBM)</div>
+              <div className="text-xs text-slate-500">P(momentary → sustained outage within 24h) · {fmtNum(run.escalation_metrics.n_events)} events</div>
+              <div className="mt-1 flex gap-4 tabular-nums"><span>PR-AUC <b>{run.escalation_metrics.pr_auc.toFixed(3)}</b></span><span>ROC <b>{run.escalation_metrics.roc_auc.toFixed(3)}</b></span><span>Base <b>{fmtPct(run.escalation_metrics.base_rate)}</b></span></div>
+            </div>
+            <div className="border-t border-slate-100 pt-3">
+              <div className="font-semibold">No-weather fallback (segment_risk_no_weather)</div>
+              <div className="text-xs text-slate-500">Excludes forecast_* and soil_saturation — used if the weather feed fails</div>
+              <div className="mt-1 flex gap-4 tabular-nums"><span>PR-AUC <b>{run.no_weather_metrics.pr_auc.toFixed(3)}</b></span><span>ROC <b>{run.no_weather_metrics.roc_auc.toFixed(3)}</b></span></div>
+            </div>
+          </div>
+        </Card>
+        <Card title="Feature importance (gain)" subtitle="Champion LightGBM">
+          <div className="h-64">
+            <ResponsiveContainer>
+              <BarChart data={imp} layout="vertical" margin={{ left: 10 }}>
+                <XAxis type="number" hide />
+                <YAxis type="category" dataKey="label" width={150} tick={{ fontSize: 10 }} />
+                <Tooltip />
+                <Bar dataKey="gain" fill="#0ea5e9" radius={[0, 3, 3, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+      </div>
+      <Card className="mt-4" title="Feature registry (single source of truth)" subtitle="Every feature with its point-in-time rule — features for date t only use events strictly before t">
+        <div className="grid grid-cols-2 gap-x-6 text-xs">
+          {run.features.map((f) => (
+            <div key={f.name} className="flex justify-between gap-2 border-b border-slate-100 py-1">
+              <span><span className="font-mono">{f.name}</span> <span className="text-slate-400">· {f.group}</span></span>
+              <span className="text-right text-slate-500">{f.pit_rule}</span>
+            </div>
+          ))}
+        </div>
+      </Card>
+    </div>
+  );
+}

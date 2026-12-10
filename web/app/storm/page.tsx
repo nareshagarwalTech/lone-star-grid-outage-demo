@@ -1,0 +1,167 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { useApp } from "@/components/AppState";
+import { MapPanel } from "@/components/MapPanel";
+import { PatrolPlanTable } from "@/components/PatrolPlanTable";
+import { SegmentDrawer } from "@/components/SegmentDrawer";
+import { Button, Card, ErrorBox, Kpi, PageHeader, Skeleton } from "@/components/ui";
+import { api, fmtNum } from "@/lib/api";
+import type { ScoreRow, ScoreSummary, StormResponse } from "@/lib/types";
+
+const SCEN = [
+  { id: "alpha", name: "Storm Alpha", desc: "Gulf squall line — damaging gusts + heavy lightning, coastal zones hit hardest" },
+  { id: "bravo", name: "Storm Bravo", desc: "Slow tropical rain — 200mm+ rainfall, saturated soils, moderate wind" },
+  { id: "charlie", name: "Storm Charlie", desc: "Dry cold front — high wind, little rain, northern zones exposed" },
+];
+
+export default function Storm() {
+  const { toast, setBusy, bump, health, version } = useApp();
+  const [storm, setStorm] = useState("alpha");
+  const [crews, setCrews] = useState(12);
+  const [spc, setSpc] = useState(8);
+  const [res, setRes] = useState<StormResponse | null>(null);
+  const [scores, setScores] = useState<ScoreRow[]>([]);
+  const [normal, setNormal] = useState<ScoreSummary | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [sel, setSel] = useState<string | null>(null);
+
+  useEffect(() => {
+    api.scores("normal", 1).then((d) => setNormal(d.summary)).catch(() => undefined);
+  }, [version]);
+  useEffect(() => {
+    if (health?.mode.startsWith("storm:") && !res) {
+      const sid = health.mode.slice(6);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setStorm(sid);
+      api.scores(health.mode).then((d) => setScores(d.scores)).catch(() => undefined);
+    }
+  }, [health?.mode, res]);
+
+  const run = async () => {
+    setBusy(`Scoring ${storm} with forecast-only features…`);
+    try {
+      const r = await api.scoreStorm(storm, crews, spc);
+      setRes(r);
+      const s = await api.scores(`storm:${storm}`);
+      setScores(s.scores);
+      setErr(null);
+      toast(`${SCEN.find((x) => x.id === storm)?.name}: ${r.flagged} segments flagged High/Critical`);
+      bump();
+    } catch (e) {
+      setErr(String(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+  const backToNormal = async () => {
+    await api.setMode("normal");
+    setRes(null);
+    setScores([]);
+    toast("Returned to Normal Day scoring", "info");
+    bump();
+  };
+
+  const bandData = res && normal ? (["Low", "Medium", "High", "Critical"] as const).map((b) => ({
+    band: b, "Normal day": normal.bands[b], [res.scenario_name.split(" —")[0]]: res.bands[b],
+  })) : [];
+  const plan = res?.patrol_plan;
+
+  return (
+    <div>
+      <PageHeader step="Step 3 · Storm Mode" title="Storm Operations"
+        subtitle="Forecast-only scoring: only forecast_* columns from the scenario feed reach the model — observed weather is excluded and enforced by automated leakage tests."
+        right={health?.mode.startsWith("storm:") ? <Button variant="secondary" onClick={backToNormal}>Back to Normal Day</Button> : undefined} />
+      {err && <ErrorBox error={err} />}
+      <div className="grid grid-cols-[minmax(0,1fr)_320px] gap-4">
+        <div className="grid grid-cols-3 gap-3">
+          {SCEN.map((s) => (
+            <button key={s.id} onClick={() => setStorm(s.id)}
+              className={`rounded-xl border-2 p-4 text-left transition ${storm === s.id ? "border-rose-500 bg-rose-50" : "border-slate-200 bg-white hover:border-slate-300"}`}>
+              <div className="text-sm font-semibold">{s.name}</div>
+              <div className="mt-1 text-xs text-slate-600">{s.desc}</div>
+              <div className="mt-2 text-[11px] uppercase tracking-wide text-slate-400">72h forecast scenario</div>
+            </button>
+          ))}
+        </div>
+        <Card title="Crew capacity">
+          <div className="grid grid-cols-2 gap-2 text-sm">
+            <label className="text-xs text-slate-500">Crews
+              <input type="number" min={1} max={60} value={crews} onChange={(e) => setCrews(Number(e.target.value))} className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1 tabular-nums" />
+            </label>
+            <label className="text-xs text-slate-500">Segments / crew
+              <input type="number" min={1} max={30} value={spc} onChange={(e) => setSpc(Number(e.target.value))} className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1 tabular-nums" />
+            </label>
+          </div>
+          <div className="mt-2 text-xs text-slate-500">Capacity: <b className="tabular-nums">{crews * spc}</b> segments</div>
+          <Button className="mt-3 w-full" variant="danger" onClick={run}>Trigger {SCEN.find((x) => x.id === storm)?.name}</Button>
+        </Card>
+      </div>
+
+      {res && plan && (
+        <>
+          <div className="mt-4 grid grid-cols-5 gap-3">
+            <Kpi label="Flagged High / Critical" value={fmtNum(res.flagged)} tone="rose" hint={`vs ${fmtNum(normal?.flagged)} on a normal day`} />
+            <Kpi label="Assigned to crews" value={`${fmtNum(plan.assigned)} / ${fmtNum(plan.capacity)}`} hint={`${plan.crews} crews × ${plan.segments_per_crew}`} />
+            <Kpi label="Unpatrolled flagged" value={fmtNum(plan.unpatrolled_flagged)} tone="amber" hint="beyond crew capacity" />
+            <Kpi label="Expected cust. covered" value={fmtNum(plan.assigned_expected_customers)} tone="emerald" hint="Σ prob × customers" />
+            <Kpi label="Expected cust. unpatrolled" value={fmtNum(plan.unpatrolled_expected_customers)} tone="rose" hint="residual risk surfaced" />
+          </div>
+          <div className="mt-4 grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-4">
+            <MapPanel scores={scores} selected={sel} onSelect={setSel} height={460} />
+            <div className="space-y-4">
+              <Card title="Band shift vs. normal day" subtitle={`${fmtNum(res.band_changed)} segments changed band · mean Δ ${(res.mean_delta_prob * 100).toFixed(1)} pts`}>
+                <div className="h-44">
+                  <ResponsiveContainer>
+                    <BarChart data={bandData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                      <XAxis dataKey="band" tick={{ fontSize: 11 }} />
+                      <YAxis tick={{ fontSize: 11 }} />
+                      <Tooltip />
+                      <Legend wrapperStyle={{ fontSize: 11 }} />
+                      <Bar dataKey="Normal day" fill="#94a3b8" />
+                      <Bar dataKey={res.scenario_name.split(" —")[0]} fill="#e11d48" />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </Card>
+              <Card title="Forecast feed by zone (72h)" subtitle="The only weather inputs the model sees">
+                <table className="w-full text-xs tabular-nums">
+                  <thead className="text-left uppercase text-slate-500"><tr><th>Zone</th><th className="text-right">Max gust</th><th className="text-right">Rain</th><th className="text-right">Lightning</th></tr></thead>
+                  <tbody>
+                    {res.forecast_by_zone.map((z) => (
+                      <tr key={z.zone} className="border-t border-slate-100">
+                        <td className="py-1">{z.zone}</td>
+                        <td className="text-right">{z.forecast_max_wind_gust.toFixed(0)} mph</td>
+                        <td className="text-right">{z.forecast_rainfall_mm.toFixed(0)} mm</td>
+                        <td className="text-right">{z.forecast_lightning_density.toFixed(1)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </Card>
+            </div>
+          </div>
+          <Card className="mt-4" title={`Capacity-bounded patrol plan · ${plan.assigned} segments`}
+            subtitle="Ranked by expected customer impact = calibrated prob × customers, grouped by zone/feeder into crews"
+            right={<a href={api.patrolCsvUrl(crews, spc)} className="rounded-lg px-3 py-1.5 text-sm font-medium ring-1 ring-slate-300 hover:bg-slate-50">Export CSV</a>}>
+            <div className="mb-3 flex flex-wrap gap-2">
+              {plan.crew_summary.map((c) => (
+                <div key={c.crew_id} className="rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs ring-1 ring-slate-200">
+                  <b>{c.crew_id}</b> · {c.segments} segs · {c.feeders.join(", ")} · <span className="tabular-nums">{fmtNum(c.expected_customers)}</span> exp. cust.
+                </div>
+              ))}
+            </div>
+            <PatrolPlanTable plan={plan} onSelect={setSel} />
+          </Card>
+        </>
+      )}
+      {!res && health?.mode.startsWith("storm:") && scores.length > 0 && (
+        <div className="mt-4"><MapPanel scores={scores} selected={sel} onSelect={setSel} height={460} /></div>
+      )}
+      {!res && !health && <Skeleton className="mt-4 h-64" />}
+      <SegmentDrawer segmentId={sel} onClose={() => setSel(null)} />
+    </div>
+  );
+}

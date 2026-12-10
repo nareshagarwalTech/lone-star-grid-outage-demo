@@ -1,0 +1,133 @@
+# Lone Star Grid — Demo Utility · Outage-Risk Capability Demo
+
+> **Synthetic demo data — fictional utility. Not an EY or Eversource system.**
+
+An end-to-end AI/ML capability demo for a fictional distribution utility:
+
+- **Classical ML for tabular risk:** LightGBM champion (monotone constraints, `scale_pos_weight`), post-hoc
+  `IsotonicRegression` calibration, `shap.TreeExplainer` on the raw booster, LogisticRegression challenger,
+  Leave-One-Storm-Out backtest, event-level momentary-escalation model, and a no-weather fallback model.
+- **Governed data hub:** DuckDB Bronze → Silver (quarantine with reason codes, never silent drops) → Gold
+  (strict point-in-time features).
+- **Storm Mode:** forecast-only scoring (observed weather is blocked by a leakage guard + tests), capacity-bounded
+  crew patrol ranking by `calibrated_prob × customers`, CSV export.
+- **Patrol feedback loop:** findings (including `NO_ISSUE_FOUND` negatives) become Gold labels, update real model
+  features, and trigger an immediate rescore with a SHAP diff.
+- **P1 (M7–M8):** LangGraph agents with Hybrid RAG, guardrails, evals and human-in-the-loop `interrupt()`,
+  drift monitoring, failure-mode toggles, deploy.
+
+```
+web/  Next.js (App Router) + Tailwind + react-leaflet + recharts   → proxies /api/* to FastAPI
+api/  FastAPI + DuckDB + LightGBM + scikit-learn + SHAP (+ LangGraph in P1)
+data/ runtime DuckDB, model artifacts, checkpoints (git-ignored)
+```
+
+## Quick start (local)
+
+Prereqs: Python 3.12, Node 20+ (tested on Node 22).
+
+```bash
+# 1) Backend
+cd api
+python3.12 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp ../.env.example .env          # put ANTHROPIC_API_KEY here (only needed for P1 agents)
+uvicorn main:app --port 8000     # first start auto-bootstraps: seed → hub → train → score (~20s)
+
+# 2) Front end (new terminal)
+cd web
+npm ci
+npm run dev                      # http://localhost:3000
+```
+
+The browser only calls relative `/api/*` paths; `web/next.config.ts` rewrites them server-side to
+`API_BASE_URL` (default `http://127.0.0.1:8000`). No keys ever reach `web/`.
+
+**Where your Anthropic key goes:** `api/.env` locally, and the backend host's environment variables when deployed
+(Render → service → Environment). Never in `web/`, never committed.
+
+## Verification
+
+```bash
+cd api && python -m pytest -q     # P0 suite: determinism, quarantine, leakage, capacity cap, patrol feedback, audit
+cd web && npm run build           # must pass cleanly (Leaflet is loaded with next/dynamic ssr:false)
+```
+
+| P0 acceptance check | Where it's enforced |
+|---|---|
+| Same SEED → identical row counts + identical top-20 | `tests/test_determinism.py` |
+| Every seeded Bronze defect lands in `silver_quarantine` with a reason code; Bronze = Silver + quarantine | `tests/test_hub.py` |
+| Features for day *t* use only events `< t`; observed weather never reaches a scoring frame | `tests/test_leakage.py` |
+| Storm Alpha flags ~350–450 segments; patrol list ≤ crews × segments_per_crew (96) | `tests/test_storm_and_capacity.py` |
+| Positive and `NO_ISSUE_FOUND` findings move calibrated score + SHAP | `tests/test_patrol_feedback.py` |
+| Append-only audit covers every pipeline action | `tests/test_audit.py` |
+| Training set 45k–75k rows, training < 25s | `tests/test_determinism.py::test_training_budget` |
+
+## Deploy
+
+**Backend → Render** (Blueprint in `render.yaml`): New → Blueprint → pick this repo. Set `ANTHROPIC_API_KEY`
+(and optionally `LANGSMITH_API_KEY`) as secret env vars, and `CORS_ORIGINS` to your Vercel URL. The service
+auto-bootstraps on every cold start, so an ephemeral disk is fine. Free/Starter instances have 512 MB RAM; the
+bootstrap peaks near that, so use a 1 GB+ plan if you see OOM restarts. Free instances sleep when idle —
+open the site a few minutes before presenting.
+
+**Front end → Vercel:** import the repo, set **Root Directory = `web`**, and add env var
+`API_BASE_URL=https://<your-render-service>.onrender.com`. Deploy.
+
+## Pinned versions (resolved)
+
+| Front end | Version | Back end | Version |
+|---|---|---|---|
+| next | 16.5.1 | python | 3.12.3 |
+| react / react-dom | 19.3.1 | fastapi | 0.166.0 |
+| typescript | 5.9.3 | uvicorn | 0.56.0 |
+| tailwindcss | 4.3.3 | pydantic | 2.14.4 |
+| leaflet | 1.9.4 | duckdb | 2.0.1 |
+| react-leaflet | 5.0.0 | pandas / numpy | 3.1.2 / 2.5.5 |
+| recharts | 3.11.3 | lightgbm | 4.7.0 |
+| | | scikit-learn | 1.10.0 |
+| | | shap | 0.54.1 |
+| | | rank-bm25 | 0.2.2 |
+| | | langchain-core / langchain-anthropic | 1.9.3 / 1.9.0 |
+| | | langgraph / langgraph-checkpoint-sqlite | 1.3.0 / 3.1.3 |
+
+Full lock: `api/requirements.txt`, `web/package-lock.json`. No PyTorch or `sentence-transformers`.
+
+## 5-minute demo script
+
+1. **0:00–0:50 · Live Grid Map (`/`)** — 1,200 segments on 40 feeders scored by the trained LightGBM. Click the
+   #1 segment: calibrated 72h probability, SHAP waterfall (rose = pushes risk up, blue = down), escalation risk.
+2. **0:50–1:45 · Data Hub (`/data-hub`) → Model Lab (`/model-lab`)** — every seeded defect caught in Silver with a
+   reason code; Gold PIT features. Champion vs challenger, PR-AUC, Precision@96, LOSO backtest, calibration curve,
+   drag the threshold slider.
+3. **1:45–2:45 · Storm Operations (`/storm`)** — trigger **Storm Alpha** (forecast-only). ~375 segments flag
+   High/Critical; 12 crews × 8 = 96 assigned by `prob × customers`, grouped by feeder; unpatrolled risk surfaced.
+   Export CSV.
+4. **2:45–3:30 · Patrol Feedback (`/patrol`)** — **Quick Finding: No issue** on the #1 segment → live rescore
+   (e.g. 92% → 63%), SHAP diff shows "Clean patrol 0 days ago" pulling risk down; label appended to
+   `gold_patrol_labels`. Try **Quick Finding: Vegetation** to show risk going up.
+5. **3:30–5:00 · Agents (`/agents`) → Audit (`/audit`)** — (P1) Storm briefing with live LangGraph nodes, SOP
+   citations, evals, human approval. Close on the append-only audit trail.
+
+The **5-Min Demo Guide** dock (bottom-right) walks these steps with presenter cues. **Reset Demo** (top bar or
+footer) regenerates everything from the active SEED in ~20s.
+
+### Honesty lines
+
+- "This is my own synthetic-data demo built to prove the architecture and feedback loop end to end — not EY's or
+  Eversource's system, and none of their data or internals are in it."
+- "The LightGBM champion, LogisticRegression challenger, LOSO backtest, isotonic calibration, and TreeSHAP
+  explanations are real; the data is synthetic, so metrics prove pipeline soundness rather than field accuracy."
+- "Storm scoring uses forecast weather only; observed weather is excluded and enforced by automated leakage tests."
+- "Agents propose quarantine actions and draft briefings with cited SOPs; humans approve everything via LangGraph
+  `interrupt()`, and nothing dispatches crews or touches operations."
+
+### Design notes worth mentioning if asked
+
+- **Calibration:** `IsotonicRegression` is fit on the chronological validation window with inverse-sampling weights
+  (quiet days are 15%-sampled in Gold), so probabilities reflect the real population. Plateaus are interpolated
+  between their midpoints so the mapping stays monotone without flat steps.
+- **Monotone constraints** on domain-obvious features (condition, canopy, trim overdue, momentaries, forecast
+  weather, days since clean patrol) keep explanations and field-feedback directionally sane.
+- **Point-in-time:** Gold features for date *t* come from cumulative sums over the half-open window `[t-w, t)`;
+  labels look forward `[t, t+3d)`. `test_features_are_point_in_time` mutates the future and asserts features don't move.
