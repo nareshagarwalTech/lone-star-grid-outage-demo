@@ -34,9 +34,28 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 const post = <T>(path: string, body?: unknown) =>
   request<T>(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) });
 
+const NO_TOOLS = { demo: "—", azure: "—", aws: "—", databricks: "—", connectors: "—" };
+function normaliseCatalog(c: FeedCatalog): FeedCatalog {
+  return {
+    ...c,
+    extensions: c?.extensions ?? [],
+    feature_coverage: c?.feature_coverage ?? { covered: 0, total: 0 },
+    feeds: (c?.feeds ?? []).map((f) => ({
+      ...f,
+      fields: f.fields ?? [], features: f.features ?? [], feature_details: f.feature_details ?? [],
+      quarantine_reasons: f.quarantine_reasons ?? [], tools: { ...NO_TOOLS, ...(f.tools ?? {}) },
+      enterprise: f.enterprise ?? { source: "", ingestion: "", latency: "", quality: "", failure: "", governance: "" },
+      purpose: f.purpose ?? "", value: f.value ?? "", wire_format: f.wire_format ?? "", wire_example: f.wire_example ?? "",
+    })),
+  };
+}
+
 export const api = {
-  feeds: () => request<FeedCatalog>("/api/catalog/feeds"),
-  feedSample: (id: string) => request<FeedSample>(`/api/catalog/feeds/${id}/sample`),
+  // Normalised so a newer UI never crashes against an older API that lacks fields (Render deploys lag Vercel).
+  feeds: () => request<FeedCatalog>("/api/catalog/feeds").then(normaliseCatalog),
+  feedSample: (id: string) => request<FeedSample>(`/api/catalog/feeds/${id}/sample`).then((s) => ({
+    ...s, columns: s?.columns ?? [], rows: s?.rows ?? [], quarantined_examples: s?.quarantined_examples ?? [],
+  })),
   trainingOverview: () => request<TrainingOverview>("/api/training/overview"),
   agentDesign: () => request<AgentDesign>("/api/agent-evals/design"),
   runAgentEvals: () => post<EvalRun>("/api/agent-evals/run"),
