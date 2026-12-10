@@ -18,6 +18,15 @@ const RETRY_STATUS = new Set([502, 503, 504]);
 const RETRY_DELAYS_MS = [1000, 2000, 3000, 5000, 8000, 10000, 15000, 15000];
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+export type TrainJob = {
+  status: "idle" | "running" | "done" | "error";
+  step?: string;
+  progress?: number;
+  elapsed_seconds?: number;
+  error?: string | null;
+  result?: { run_id: string; train_seconds: number } | null;
+};
+
 async function request<T>(path: string, init?: RequestInit, retry = true): Promise<T> {
   const isGet = !init?.method || init.method.toUpperCase() === "GET";
   const attempts = isGet && retry ? RETRY_DELAYS_MS.length + 1 : 1;
@@ -96,7 +105,8 @@ export const api = {
   hubSample: (tier: string, table: string, limit = 25) =>
     request<{ columns: string[]; rows: Record<string, unknown>[] }>(
       `/api/hub/sample?tier=${tier}&table=${table}&limit=${limit}`),
-  train: () => post<Record<string, unknown>>("/api/model/train"),
+  train: () => post<TrainJob>("/api/model/train"),
+  trainStatus: () => request<TrainJob>("/api/model/train/status"),
   runs: () => request<{ run_id: string; created_at: string; is_active: boolean; train_seconds: number }[]>("/api/model/runs"),
   run: (id = "active") => request<ModelRun>(`/api/model/runs/${id}`),
   scoreNormal: () => post<Record<string, unknown>>("/api/scoring/run"),
