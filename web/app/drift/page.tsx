@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useApp } from "@/components/AppState";
-import { Button, Card, ErrorBox, Kpi, PageHeader, Skeleton } from "@/components/ui";
+import { Button, Card, ErrorBox, Kpi, PageHeader, Skeleton, Term } from "@/components/ui";
 import { api, fmtPct } from "@/lib/api";
 import type { DriftReport, Metrics } from "@/lib/types";
 
@@ -32,7 +32,7 @@ function ChampChall({ champ, chall }: { champ: Metrics; chall: Metrics }) {
           const champWins = a !== null && b !== null && (higher ? a >= b : a <= b);
           return (
             <tr key={k} className="border-t border-slate-100">
-              <td className="py-1.5">{label}</td>
+              <td className="py-1.5"><Term>{label}</Term></td>
               <td className={`text-right ${champWins ? "font-semibold text-emerald-700" : ""}`}>{f(a)}</td>
               <td className={`text-right ${!champWins ? "font-semibold text-emerald-700" : ""}`}>{f(b)}</td>
             </tr>
@@ -128,7 +128,7 @@ export default function Drift() {
               <div className="max-h-[460px] overflow-auto">
                 <table className="w-full text-xs tabular-nums">
                   <thead className="sticky top-0 bg-white text-left uppercase text-slate-500">
-                    <tr><th className="py-1">Feature</th><th>Group</th><th className="text-right">Baseline μ</th><th className="text-right">Current μ</th><th className="text-right">PSI</th><th className="text-right">KS</th><th className="pl-3">Status</th></tr>
+                    <tr><th className="py-1">Feature</th><th>Group</th><th className="text-right"><Term align="right">Baseline μ</Term></th><th className="text-right"><Term align="right">Current μ</Term></th><th className="text-right"><Term align="right">PSI</Term></th><th className="text-right"><Term align="right">KS</Term></th><th className="pl-3">Status</th></tr>
                   </thead>
                   <tbody>
                     {d.features.map((f) => (

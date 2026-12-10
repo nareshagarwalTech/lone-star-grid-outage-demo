@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Card, ErrorBox, Kpi, PageHeader, RiskPill, Skeleton } from "@/components/ui";
+import { Card, ErrorBox, Kpi, PageHeader, RiskPill, Skeleton, Term } from "@/components/ui";
 import { api, fmtNum, fmtPct } from "@/lib/api";
 import type { WhatIfResult } from "@/lib/types";
 
@@ -110,7 +110,7 @@ export default function WhatIf() {
               <Card title="Top segments to patrol" subtitle="Ranked by probability × customers, with the model's own reasons">
                 {r.top.length === 0 ? <p className="text-sm text-slate-500">No segment crosses the 25% flag threshold under this forecast.</p> : (
                   <table className="w-full text-xs tabular-nums">
-                    <thead className="text-left uppercase text-slate-500"><tr><th className="py-1">Segment</th><th>Zone</th><th className="text-right">Normal</th><th className="text-right">What-if</th><th className="pl-2">Band</th><th className="text-right">Cust.</th><th className="pl-3">Top reasons (TreeSHAP)</th></tr></thead>
+                    <thead className="text-left uppercase text-slate-500"><tr><th className="py-1">Segment</th><th>Zone</th><th className="text-right">Normal</th><th className="text-right">What-if</th><th className="pl-2"><Term>Band</Term></th><th className="text-right"><Term align="right">Cust.</Term></th><th className="pl-3"><Term>Top reasons (TreeSHAP)</Term></th></tr></thead>
                     <tbody>
                       {r.top.map((s) => (
                         <tr key={s.segment_id} className="border-t border-slate-100 align-top">

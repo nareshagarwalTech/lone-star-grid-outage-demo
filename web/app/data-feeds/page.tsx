@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useApp } from "@/components/AppState";
-import { Card, ErrorBox, Kpi, PageHeader, Skeleton } from "@/components/ui";
+import { Card, ErrorBox, Kpi, PageHeader, Skeleton, Term } from "@/components/ui";
 import { api, fmtNum } from "@/lib/api";
 import type { Feed, FeedCatalog, FeedSample } from "@/lib/types";
 
@@ -198,7 +198,7 @@ export default function DataFeeds() {
           <Card className="mt-4" title="Feed → feature → model map" subtitle="Which feed feeds which model feature">
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
-                <thead className="text-left uppercase text-slate-500"><tr><th className="py-1">Feed</th><th>Latency (enterprise)</th><th>Features</th></tr></thead>
+                <thead className="text-left uppercase text-slate-500"><tr><th className="py-1">Feed</th><th><Term>Latency (enterprise)</Term></th><th>Features</th></tr></thead>
                 <tbody>
                   {d.feeds.map((f) => (
                     <tr key={f.id} className="cursor-pointer border-t border-slate-100 hover:bg-slate-50" onClick={() => setSel(f.id)}>

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Button, Card, ErrorBox, Kpi, PageHeader, Skeleton } from "@/components/ui";
+import { Button, Card, ErrorBox, Kpi, PageHeader, Skeleton, Term } from "@/components/ui";
 import { api, fmtPct } from "@/lib/api";
 import type { AgentDesign, EvalHistory, EvalRun, Regression } from "@/lib/types";
 
@@ -137,7 +137,7 @@ function Suite({ d, run, running, onRun }: { d: AgentDesign; run: EvalRun | null
                   <div key={s.key} className="rounded-lg border border-slate-200">
                     <button onClick={() => setOpen(open === s.key ? "" : s.key)} className="flex w-full items-center gap-3 px-3 py-2 text-left">
                       <span className="w-6 text-slate-400">{open === s.key ? "▾" : "▸"}</span>
-                      <span className="flex-1 text-sm font-semibold">{s.name}</span>
+                      <span className="flex-1 text-sm font-semibold"><Term>{s.name}</Term></span>
                       <span className="text-xs text-slate-500">threshold {pct(r.threshold)}</span>
                       <span className="w-14 text-right font-semibold tabular-nums">{pct(r.score)}</span>
                       <Pass ok={r.passed} />
@@ -177,7 +177,7 @@ function StageDetail({ k, run }: { k: string; run: EvalRun }) {
     const r = s.retrieval;
     return (
       <>{head}
-        <table className="mb-3 w-full text-xs"><thead><tr className="text-left text-slate-500"><th>Method</th><th>Recall@3</th><th>Precision@3</th><th>MRR</th></tr></thead>
+        <table className="mb-3 w-full text-xs"><thead><tr className="text-left text-slate-500"><th>Method</th><th><Term>Recall@3</Term></th><th><Term>Precision@3</Term></th><th><Term>MRR</Term></th></tr></thead>
           <tbody>{(["bm25", "semantic", "hybrid"] as const).map((m) => (
             <tr key={m} className={m === "hybrid" ? "font-semibold" : ""}><td>{m === "bm25" ? "BM25 only" : m === "semantic" ? "Semantic only (SVD)" : "Hybrid (RRF)"}</td>
               <td>{r.methods[m]["recall@3"]}</td><td>{r.methods[m]["precision@3"]}</td><td>{r.methods[m].mrr}</td></tr>))}</tbody></table>

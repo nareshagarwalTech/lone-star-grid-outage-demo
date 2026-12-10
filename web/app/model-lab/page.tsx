@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Scatter, ComposedChart, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from "recharts";
 import { useApp } from "@/components/AppState";
-import { Button, Card, ErrorBox, Kpi, PageHeader, Skeleton } from "@/components/ui";
+import { Button, Card, ErrorBox, Kpi, PageHeader, Skeleton, Term } from "@/components/ui";
 import { api, fmtNum, fmtPct } from "@/lib/api";
 import type { Metrics, ModelRun } from "@/lib/types";
 
@@ -24,7 +24,7 @@ function ModelCard({ name, kind, m, champion }: { name: string; kind: string; m:
           ["Recall@0.25", fmtPct(m.recall_at_threshold, 0)], ["Brier", m.brier_score.toFixed(4)], ["Base rate", fmtPct(m.base_rate, 1)],
         ].map(([k, v]) => (
           <div key={k} className="rounded-lg bg-white/80 p-2 ring-1 ring-slate-100">
-            <div className="text-[11px] text-slate-500">{k}</div>
+            <div className="text-[11px] text-slate-500"><Term>{k}</Term></div>
             <div className="text-lg font-semibold tabular-nums">{v}</div>
           </div>
         ))}
@@ -76,7 +76,7 @@ export default function ModelLab() {
           <div className="flex items-center gap-4">
             <input type="range" min={0} max={curve.length - 1} value={thrIdx} onChange={(e) => setThrIdx(Number(e.target.value))} className="flex-1 accent-sky-600" />
             <div className="w-28 rounded-lg bg-slate-900 px-3 py-1.5 text-center text-white">
-              <div className="text-[10px] uppercase tracking-wide text-slate-400">Threshold</div>
+              <div className="text-[10px] uppercase tracking-wide text-slate-400"><Term>Threshold</Term></div>
               <div className="text-xl font-semibold tabular-nums">{pt.threshold.toFixed(2)}</div>
             </div>
           </div>
@@ -103,14 +103,25 @@ export default function ModelLab() {
         <Card title="Calibration (reliability curve)" subtitle="Isotonic fit on validation scores — predicted vs. observed 72h outage rate">
           <div className="h-72">
             <ResponsiveContainer>
-              <ComposedChart data={calib}>
+              <ScatterChart margin={{ top: 8, right: 12, bottom: 4, left: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                 <XAxis dataKey="pred" type="number" domain={[0, 1]} tick={{ fontSize: 11 }} tickFormatter={(v) => `${Math.round(v * 100)}%`} name="Predicted" />
                 <YAxis dataKey="obs" type="number" domain={[0, 1]} tick={{ fontSize: 11 }} tickFormatter={(v) => `${Math.round(v * 100)}%`} name="Observed" />
-                <Tooltip formatter={(v) => (typeof v === "number" ? `${(v * 100).toFixed(1)}%` : String(v))} />
-                <Line data={[{ pred: 0, obs: 0 }, { pred: 1, obs: 1 }]} dataKey="obs" stroke="#94a3b8" strokeDasharray="4 4" dot={false} />
-                <Scatter dataKey="obs" fill="#0ea5e9" />
-              </ComposedChart>
+                <ReferenceLine segment={[{ x: 0, y: 0 }, { x: 1, y: 1 }]} stroke="#94a3b8" strokeDasharray="4 4" ifOverflow="extendDomain" />
+                <Tooltip cursor={{ strokeDasharray: "3 3" }} content={({ active, payload }) => {
+                  const d = active && payload?.[0]?.payload as { pred: number; obs: number; n: number } | undefined;
+                  if (!d) return null;
+                  return (
+                    <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs shadow">
+                      <div className="font-semibold">Calibration bin · {d.n.toLocaleString()} segment-days</div>
+                      <div>Predicted (mean in bin): <b>{(d.pred * 100).toFixed(1)}%</b></div>
+                      <div>Observed outage rate: <b>{(d.obs * 100).toFixed(1)}%</b></div>
+                      <div className="mt-0.5 text-slate-500">Closer to the dashed line = better calibrated</div>
+                    </div>
+                  );
+                }} />
+                <Scatter data={calib} fill="#0ea5e9" isAnimationActive={false} />
+              </ScatterChart>
             </ResponsiveContainer>
           </div>
         </Card>
@@ -119,7 +130,7 @@ export default function ModelLab() {
       <div className="mt-4 grid grid-cols-3 gap-4">
         <Card title="Leave-One-Storm-Out backtest" subtitle="Each historical storm held out; model trained on the rest">
           <table className="w-full text-sm tabular-nums">
-            <thead className="text-left text-xs uppercase text-slate-500"><tr><th className="py-1">Storm</th><th className="text-right">PR-AUC</th><th className="text-right">ROC</th><th className="text-right">P@96</th><th className="text-right">Base</th></tr></thead>
+            <thead className="text-left text-xs uppercase text-slate-500"><tr><th className="py-1">Storm</th><th className="text-right"><Term align="right">PR-AUC</Term></th><th className="text-right"><Term align="right">ROC</Term></th><th className="text-right"><Term align="right">P@96</Term></th><th className="text-right"><Term align="right">Base</Term></th></tr></thead>
             <tbody>
               {run.loso.map((l) => (
                 <tr key={l.storm_id} className="border-t border-slate-100">

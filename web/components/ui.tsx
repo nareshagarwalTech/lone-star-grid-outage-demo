@@ -1,6 +1,9 @@
 "use client";
 
 import type { Band } from "@/lib/types";
+import { useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { explain, type Tip } from "@/lib/glossary";
 
 export const BAND_COLORS: Record<Band, { pill: string; hex: string }> = {
   Low: { pill: "bg-emerald-50 text-emerald-700 ring-emerald-200", hex: "#10b981" },
@@ -19,15 +22,50 @@ export function RiskPill({ band }: { band: Band }) {
   );
 }
 
-export function Card({ title, subtitle, right, children, className = "" }: {
-  title?: React.ReactNode; subtitle?: React.ReactNode; right?: React.ReactNode; children: React.ReactNode; className?: string;
+/** Small ⓘ icon with a hover/focus popover. Pass a glossary term, a Tip, or plain text.
+ *  The popover is portalled with fixed positioning so scrollable tables and cards never clip it. */
+export function InfoTip({ term, tip, text }: { term?: string; tip?: Tip; text?: string; align?: "center" | "left" | "right" }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [pos, setPos] = useState<{ x: number; y: number; up: boolean } | null>(null);
+  const t = tip ?? (text ? { what: text } : explain(term));
+  if (!t) return null;
+  const show = () => {
+    const r = ref.current?.getBoundingClientRect();
+    if (!r) return;
+    const W = 272;
+    const x = Math.min(Math.max(8, r.left + r.width / 2 - W / 2), window.innerWidth - W - 8);
+    const up = r.bottom + 140 > window.innerHeight;
+    setPos({ x, y: up ? r.top - 6 : r.bottom + 6, up });
+  };
+  return (
+    <span ref={ref} tabIndex={0} aria-label={t.what} onMouseEnter={show} onMouseLeave={() => setPos(null)} onFocus={show} onBlur={() => setPos(null)}
+      className="ml-1 inline-flex h-3.5 w-3.5 shrink-0 cursor-help items-center justify-center rounded-full bg-slate-200 align-middle text-[9px] font-bold normal-case leading-none tracking-normal text-slate-600 hover:bg-sky-600 hover:text-white focus:bg-sky-600 focus:text-white focus:outline-none">
+      i
+      {pos && typeof document !== "undefined" && createPortal(
+        <span role="tooltip" style={{ left: pos.x, top: pos.y, width: 272, transform: pos.up ? "translateY(-100%)" : undefined }}
+          className="pointer-events-none fixed z-[1000] rounded-lg bg-slate-900 px-3 py-2 text-left text-xs font-normal normal-case leading-snug tracking-normal text-slate-100 shadow-xl">
+          {t.what}
+          {t.why && <span className="mt-1 block text-sky-300">Why it matters: {t.why}</span>}
+        </span>, document.body)}
+    </span>
+  );
+}
+
+/** Label text followed by a glossary tooltip when one exists. */
+export function Term({ children, k, align }: { children: React.ReactNode; k?: string; align?: "center" | "left" | "right" }) {
+  const key = k ?? (typeof children === "string" ? children : undefined);
+  return <>{children}<InfoTip term={key} align={align} /></>;
+}
+
+export function Card({ title, subtitle, right, children, className = "", tip }: {
+  title?: React.ReactNode; subtitle?: React.ReactNode; right?: React.ReactNode; children: React.ReactNode; className?: string; tip?: string;
 }) {
   return (
     <section className={`rounded-xl border border-slate-200 bg-white shadow-sm ${className}`}>
       {(title || right) && (
         <header className="flex items-start justify-between gap-3 border-b border-slate-100 px-4 py-3">
           <div>
-            {title && <h2 className="text-sm font-semibold text-slate-900">{title}</h2>}
+            {title && <h2 className="text-sm font-semibold text-slate-900">{title}<InfoTip term={typeof title === "string" ? title : undefined} text={tip} align="left" /></h2>}
             {subtitle && <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>}
           </div>
           {right}
@@ -38,15 +76,15 @@ export function Card({ title, subtitle, right, children, className = "" }: {
   );
 }
 
-export function Kpi({ label, value, hint, tone = "slate" }: {
-  label: string; value: React.ReactNode; hint?: React.ReactNode; tone?: "slate" | "rose" | "amber" | "emerald" | "sky";
+export function Kpi({ label, value, hint, tone = "slate", tip }: {
+  label: string; value: React.ReactNode; hint?: React.ReactNode; tone?: "slate" | "rose" | "amber" | "emerald" | "sky"; tip?: string;
 }) {
   const tones: Record<string, string> = {
     slate: "text-slate-900", rose: "text-rose-600", amber: "text-amber-600", emerald: "text-emerald-600", sky: "text-sky-600",
   };
   return (
     <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
-      <div className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</div>
+      <div className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}<InfoTip term={label} text={tip} align="left" /></div>
       <div className={`mt-1 text-2xl font-semibold tabular-nums ${tones[tone]}`}>{value}</div>
       {hint && <div className="mt-0.5 text-xs text-slate-500">{hint}</div>}
     </div>

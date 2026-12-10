@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useApp } from "@/components/AppState";
 import { PatrolPlanTable } from "@/components/PatrolPlanTable";
-import { Button, Card, ErrorBox, PageHeader, RiskPill, ShapBars, Skeleton } from "@/components/ui";
+import { Button, Card, ErrorBox, PageHeader, RiskPill, ShapBars, Skeleton, Term } from "@/components/ui";
 import { api, fmtPct, modeLabel } from "@/lib/api";
 import type { FindingResult, PatrolLabel, PatrolPlan } from "@/lib/types";
 
@@ -124,8 +124,8 @@ export default function Patrol() {
                 ))}
               </div>
               <div className="mt-4 grid grid-cols-2 gap-6">
-                <div><div className="mb-2 text-sm font-semibold">SHAP before</div><ShapBars items={result.before_shap.slice(0, 6)} max={maxAbs} /></div>
-                <div><div className="mb-2 text-sm font-semibold">SHAP after</div><ShapBars items={result.after_shap.slice(0, 6)} max={maxAbs} /></div>
+                <div><div className="mb-2 text-sm font-semibold"><Term>SHAP before</Term></div><ShapBars items={result.before_shap.slice(0, 6)} max={maxAbs} /></div>
+                <div><div className="mb-2 text-sm font-semibold"><Term>SHAP after</Term></div><ShapBars items={result.after_shap.slice(0, 6)} max={maxAbs} /></div>
               </div>
             </Card>
           ) : (
