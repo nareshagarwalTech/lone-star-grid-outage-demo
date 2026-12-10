@@ -1,12 +1,185 @@
 "use client";
 
-import { Card, PageHeader } from "@/components/ui";
+import { useEffect, useState } from "react";
+import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { useApp } from "@/components/AppState";
+import { Button, Card, ErrorBox, Kpi, PageHeader, Skeleton } from "@/components/ui";
+import { api, fmtPct } from "@/lib/api";
+import type { DriftReport, Metrics } from "@/lib/types";
 
-export default function Page() {
+const STATUS: Record<string, string> = {
+  green: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+  amber: "bg-amber-50 text-amber-800 ring-amber-200",
+  red: "bg-rose-50 text-rose-700 ring-rose-200",
+};
+
+function ChampChall({ champ, chall }: { champ: Metrics; chall: Metrics }) {
+  const rows: [string, keyof Metrics, (v: number | null) => string, boolean][] = [
+    ["PR-AUC (validation)", "pr_auc", (v) => (v ?? 0).toFixed(3), true],
+    ["ROC-AUC", "roc_auc", (v) => (v ?? 0).toFixed(3), true],
+    ["Precision @ patrol capacity", "precision_at_capacity", (v) => fmtPct(v, 1), true],
+    ["Recall @ threshold", "recall_at_threshold", (v) => fmtPct(v, 1), true],
+    ["Brier score (lower is better)", "brier_score", (v) => (v ?? 0).toFixed(4), false],
+  ];
+  return (
+    <table className="w-full text-sm tabular-nums">
+      <thead className="text-left text-xs uppercase text-slate-500">
+        <tr><th className="py-1">Metric</th><th className="text-right">Champion · LightGBM</th><th className="text-right">Challenger · LogReg</th></tr>
+      </thead>
+      <tbody>
+        {rows.map(([label, k, f, higher]) => {
+          const a = champ[k] as number | null, b = chall[k] as number | null;
+          const champWins = a !== null && b !== null && (higher ? a >= b : a <= b);
+          return (
+            <tr key={k} className="border-t border-slate-100">
+              <td className="py-1.5">{label}</td>
+              <td className={`text-right ${champWins ? "font-semibold text-emerald-700" : ""}`}>{f(a)}</td>
+              <td className={`text-right ${!champWins ? "font-semibold text-emerald-700" : ""}`}>{f(b)}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
+function Toggle({ title, desc, on, onLabel, offLabel, busy, onClick }: {
+  title: string; desc: string; on: boolean; onLabel: string; offLabel: string; busy: boolean; onClick: () => void;
+}) {
+  return (
+    <div className={`rounded-xl border-2 p-4 ${on ? "border-amber-400 bg-amber-50" : "border-slate-200 bg-white"}`}>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <div className="text-sm font-semibold">{title}</div>
+          <div className="mt-0.5 text-xs text-slate-600">{desc}</div>
+        </div>
+        <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${on ? "bg-amber-500 text-white" : "bg-emerald-100 text-emerald-800"}`}>
+          {on ? "FAILED" : "HEALTHY"}
+        </span>
+      </div>
+      <Button className="mt-3" variant={on ? "secondary" : "danger"} disabled={busy} onClick={onClick}>
+        {busy ? "Rescoring…" : on ? offLabel : onLabel}
+      </Button>
+    </div>
+  );
+}
+
+export default function Drift() {
+  const { version, bump, toast, refresh } = useApp();
+  const [d, setD] = useState<DriftReport | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  useEffect(() => {
+    api.drift().then((r) => { setD(r); setErr(null); }).catch((e) => setErr(String(e instanceof Error ? e.message : e)));
+  }, [version]);
+
+  const toggle = async (kind: "weather" | "gis") => {
+    if (!d) return;
+    setBusy(kind);
+    try {
+      if (kind === "weather") {
+        await api.weatherFeed(!d.weather_degraded);
+        toast(d.weather_degraded ? "Weather feed restored · champion model rescored" : "Weather feed killed · no-weather fallback model active", d.weather_degraded ? "success" : "info");
+      } else {
+        await api.gisConnectivity(!d.gis_corrupted);
+        toast(d.gis_corrupted ? "GIS connectivity restored · all segments rescored" : "GIS corrupted · 40 segments UNSCORED and excluded from patrol", d.gis_corrupted ? "success" : "info");
+      }
+      await refresh();
+      bump();
+    } catch (e) {
+      toast(String(e instanceof Error ? e.message : e), "error");
+    } finally {
+      setBusy(null);
+    }
+  };
+
   return (
     <div>
-      <PageHeader step="P1" title="Drift" subtitle="This P1 capability is built after the P0 acceptance gate." />
-      <Card><p className="text-sm text-slate-600">Coming in the P1 milestone.</p></Card>
+      <PageHeader step="Step 5b · MLOps" title="Drift & Resilience"
+        subtitle="Feature PSI and KS tests against the training baseline, score-distribution shift, the real Champion vs. Challenger comparison, and failure-mode drills." />
+      {err && <ErrorBox error={err} />}
+      {!d ? <Skeleton className="h-96" /> : (
+        <>
+          <div className="mb-4 grid grid-cols-4 gap-3">
+            <Kpi label="Scoring population" value={d.mode === "normal" ? "Normal day" : d.mode.replace("storm:", "Storm ").replace(/ (\w)/, (m) => m.toUpperCase())} hint={`${d.current.rows.toLocaleString()} segments vs ${d.baseline.rows.toLocaleString()} training rows`} />
+            <Kpi label="Features drifting (PSI > 0.2)" value={String(d.retraining_drivers.length)} hint={`of ${d.features.length} model features`} />
+            <Kpi label="Score PSI" value={d.score_shift.psi.toFixed(3)} hint={`mean ${fmtPct(d.score_shift.baseline_mean, 1)} → ${fmtPct(d.score_shift.current_mean, 1)}`} />
+            <div className={`rounded-xl border-2 p-4 ${d.retraining_recommended ? "border-rose-400 bg-rose-50" : "border-emerald-300 bg-emerald-50"}`}>
+              <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Retraining monitor</div>
+              <div className={`mt-1 text-lg font-bold ${d.retraining_recommended ? "text-rose-700" : "text-emerald-700"}`}>
+                {d.retraining_recommended ? "Retraining Recommended" : "Stable"}
+              </div>
+              <div className="text-xs text-slate-600">
+                {d.retraining_recommended ? `Drivers: ${d.retraining_drivers.slice(0, 3).join(", ")}${d.retraining_drivers.length > 3 ? "…" : ""}` : "All features PSI ≤ 0.2"}
+              </div>
+            </div>
+          </div>
+
+          {d.mode !== "normal" && d.retraining_drivers.some((f) => f.startsWith("forecast_")) && (
+            <div className="mb-4 rounded-lg border border-sky-200 bg-sky-50 px-4 py-2 text-xs text-sky-900">
+              Storm scoring shifts <b>forecast</b> features by design. A reviewer should confirm whether the drift is an expected event or a
+              real population change before retraining. The monitor flags it, and a person decides.
+            </div>
+          )}
+
+          <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-4">
+            <Card title="Feature drift vs training baseline" subtitle={`PSI: green ≤ ${d.thresholds.amber} · amber ≤ ${d.thresholds.red} · red > ${d.thresholds.red}. KS on a ${"6,000"}-row weighted baseline sample.`}>
+              <div className="max-h-[460px] overflow-auto">
+                <table className="w-full text-xs tabular-nums">
+                  <thead className="sticky top-0 bg-white text-left uppercase text-slate-500">
+                    <tr><th className="py-1">Feature</th><th>Group</th><th className="text-right">Baseline μ</th><th className="text-right">Current μ</th><th className="text-right">PSI</th><th className="text-right">KS</th><th className="pl-3">Status</th></tr>
+                  </thead>
+                  <tbody>
+                    {d.features.map((f) => (
+                      <tr key={f.feature} className="border-t border-slate-100">
+                        <td className="py-1 font-medium" title={f.feature}>{f.label}</td>
+                        <td className="text-slate-500">{f.group}</td>
+                        <td className="text-right">{f.baseline_mean}</td>
+                        <td className="text-right">{f.current_mean}</td>
+                        <td className="text-right font-semibold">{f.psi.toFixed(3)}</td>
+                        <td className="text-right">{f.ks_stat.toFixed(3)}</td>
+                        <td className="pl-3"><span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ring-1 ${STATUS[f.status]}`}>{f.status}</span></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+            <div className="space-y-4">
+              <Card title="Score distribution shift" subtitle="Champion calibrated probability: training baseline vs current scores (share of segments)">
+                <div className="h-56">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={d.score_shift.histogram}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                      <XAxis dataKey="bin" tick={{ fontSize: 10 }} />
+                      <YAxis tickFormatter={(v) => `${Math.round(v * 100)}%`} tick={{ fontSize: 10 }} />
+                      <Tooltip formatter={(v) => `${(Number(v) * 100).toFixed(1)}%`} />
+                      <Legend wrapperStyle={{ fontSize: 11 }} />
+                      <Bar dataKey="baseline" name="Training baseline" fill="#94a3b8" isAnimationActive={false} />
+                      <Bar dataKey="current" name="Current" fill="#0ea5e9" isAnimationActive={false} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </Card>
+              <Card title="Champion vs Challenger" subtitle={`Same split and features · model ${d.model_version}`}>
+                <ChampChall champ={d.champion} chall={d.challenger} />
+              </Card>
+            </div>
+          </div>
+
+          <Card className="mt-4" title="Failure-mode drills" subtitle="Each toggle rescores every active mode and writes an audit entry. The system degrades safely and never guesses.">
+            <div className="grid grid-cols-2 gap-4">
+              <Toggle title="Kill weather feed" on={d.weather_degraded} busy={busy === "weather"}
+                desc="Scoring switches to segment_risk_no_weather (no forecast or soil features). Scores are tagged degraded_no_weather and a DEGRADED banner shows on every screen."
+                onLabel="Kill Weather Feed" offLabel="Restore Weather Feed" onClick={() => toggle("weather")} />
+              <Toggle title="Corrupt GIS connectivity" on={d.gis_corrupted} busy={busy === "gis"}
+                desc={`Detaches 40 seeded segments from their feeders. They become "UNSCORED — Connectivity Unknown" and are left out of patrol ranking.${d.gis_corrupted ? ` ${d.detached_segments} detached now.` : ""}`}
+                onLabel="Corrupt GIS Connectivity" offLabel="Restore GIS & Rescore" onClick={() => toggle("gis")} />
+            </div>
+          </Card>
+        </>
+      )}
     </div>
   );
 }

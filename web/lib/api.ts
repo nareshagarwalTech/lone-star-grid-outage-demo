@@ -1,6 +1,6 @@
 // Typed client. Always relative /api/* paths: next.config.ts proxies them server-side.
 import type {
-  AgentEvent, AgentStatus, AgentTrace, Approval, RagHit,
+  AgentEvent, AgentStatus, DriftReport, AgentTrace, Approval, RagHit,
   AuditEntry, FindingResult, GeoResponse, Health, HubTables, ModelRun, PatrolLabel, PatrolPlan,
   ScoresResponse, SegmentDetail, StormResponse,
 } from "./types";
@@ -34,6 +34,9 @@ const post = <T>(path: string, body?: unknown) =>
   request<T>(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) });
 
 export const api = {
+  drift: () => request<DriftReport>("/api/drift"),
+  weatherFeed: (degraded: boolean) => post<Record<string, unknown>>("/api/failure/weather-feed", { degraded }),
+  gisConnectivity: (corrupted: boolean) => post<Record<string, unknown>>("/api/failure/gis-connectivity", { corrupted }),
   health: () => request<Health>("/api/health"),
   seedReset: (seed?: number) => post<Record<string, unknown>>("/api/seed/reset", seed === undefined ? {} : { seed }),
   hubRebuild: () => post<Record<string, unknown>>("/api/hub/rebuild"),

@@ -274,3 +274,22 @@ export interface AgentStatus {
 }
 
 export type AgentEvent = { event: string; [k: string]: unknown };
+
+export interface DriftFeature {
+  feature: string; label: string; group: string; psi: number; ks_stat: number; ks_pvalue: number;
+  baseline_mean: number; current_mean: number; status: "green" | "amber" | "red";
+}
+export interface DriftReport {
+  mode: string;
+  baseline: { rows: number; effective_rows: number; source: string };
+  current: { rows: number; source: string };
+  thresholds: { amber: number; red: number };
+  features: DriftFeature[];
+  score_shift: { psi: number; status: string; baseline_mean: number; current_mean: number;
+    histogram: { bin: string; baseline: number; current: number }[] };
+  retraining_recommended: boolean;
+  retraining_drivers: string[];
+  model_version: string;
+  champion: Metrics; challenger: Metrics;
+  weather_degraded: boolean; gis_corrupted: boolean; detached_segments: number;
+}
