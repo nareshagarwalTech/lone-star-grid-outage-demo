@@ -279,3 +279,40 @@ def geo() -> dict:
         "segments": [{"segment_id": r.segment_id, "feeder_id": r.feeder_id, "zone": r.zone,
                       "customers": int(r.customers), "line": json.loads(r.geometry)} for r in segs.itertuples()],
     }
+
+
+def what_if(zone: str, gust: float, rain_mm: float, lightning: float, crews: int = 12, segments_per_crew: int = 8) -> dict:
+    """Score a hypothetical 72h forecast with the real champion model. Nothing is persisted."""
+    frame = build_scoring_frame("normal")
+    zones = sorted(frame.zone.unique())
+    if zone != "ALL" and zone not in zones:
+        raise ValueError(f"Unknown zone '{zone}'")
+    hit = frame.zone.eq(zone).values if zone != "ALL" else np.ones(len(frame), dtype=bool)
+    base = _score_frame(frame, "normal", "whatif-base")
+    hyp = frame.copy()
+    hyp.loc[hit, "forecast_max_wind_gust"] = float(gust)
+    hyp.loc[hit, "forecast_rainfall_mm"] = float(rain_mm)
+    hyp.loc[hit, "forecast_lightning_density"] = float(lightning)
+    out = _score_frame(hyp, "normal", "whatif")
+    out["base_prob"] = base.calibrated_prob.values
+    scored = out[out.unscored_reason.isna()]
+    flagged = scored[scored.calibrated_prob >= FLAG_THRESHOLD]
+    capacity = crews * segments_per_crew
+    by_zone = (scored.assign(flag=scored.calibrated_prob >= FLAG_THRESHOLD)
+               .groupby("zone").agg(segments=("segment_id", "count"), flagged=("flag", "sum"),
+                                    mean_prob=("calibrated_prob", "mean"), base_mean=("base_prob", "mean"),
+                                    customers_at_risk=("expected_customer_impact", "sum")).reset_index())
+    top = flagged.sort_values("expected_customer_impact", ascending=False).head(12)
+    return {
+        "zone": zone, "forecast": {"gust": gust, "rain_mm": rain_mm, "lightning": lightning},
+        "model_version": out.model_version.iat[0], "degraded_no_weather": bool(out.degraded_no_weather.iat[0]),
+        "flagged": int(len(flagged)), "baseline_flagged": int((base.calibrated_prob >= FLAG_THRESHOLD).sum()),
+        "bands": {b: int((scored.band == b).sum()) for b in ["Low", "Medium", "High", "Critical"]},
+        "customers_at_risk": float(flagged.expected_customer_impact.sum()),
+        "patrol": {"capacity": capacity, "assigned": int(min(len(flagged), capacity)),
+                   "unpatrolled": int(max(len(flagged) - capacity, 0))},
+        "zones": json.loads(by_zone.round(4).to_json(orient="records")),
+        "top": [{"segment_id": r.segment_id, "feeder_id": r.feeder_id, "zone": r.zone, "customers": int(r.customers),
+                 "prob": float(r.calibrated_prob), "base_prob": float(r.base_prob), "band": r.band,
+                 "reasons": json.loads(r.top_reasons)} for r in top.itertuples()],
+    }
