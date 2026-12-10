@@ -187,7 +187,7 @@ function TopBar() {
     <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-4 border-b border-slate-200 bg-white px-6">
       <div className="flex items-center gap-3">
         <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-medium text-amber-900 ring-1 ring-amber-300">{BANNER}</span>
-        {healthError && <span className="text-xs text-rose-600">API unreachable — start the FastAPI backend</span>}
+        {healthError && <span className="text-xs text-amber-600">API waking up — data will load in a moment…</span>}
       </div>
       <div className="flex items-center gap-3">
         {learning && <span className="rounded-full bg-violet-100 px-2.5 py-1 text-xs font-semibold text-violet-800 ring-1 ring-violet-300" title="Interview notes are visible. Switch to Demo in Settings (⚙, bottom-left) or press Ctrl/⌘+Shift+L before sharing your screen.">Learning mode</span>}

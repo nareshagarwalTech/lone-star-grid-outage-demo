@@ -19,8 +19,34 @@ def pending_approvals() -> int:
     return 0
 
 
+@router.get("/live")
+async def live() -> dict:
+    """Liveness probe for the host (Render healthCheckPath). Runs on the event loop and never
+    touches DuckDB, so a slow query can't make the platform think the server is dead and
+    restart it (which caused ~45 s of 502s on the free plan)."""
+    return {"status": "ok"}
+
+
+_health_cache: dict = {"value": None}
+
+
 @router.get("/health", response_model=HealthResponse)
 def health() -> HealthResponse:
+    # Don't queue behind a long read/write: if the hub is busy, serve the last snapshot.
+    cached = _health_cache["value"]
+    if not db.WRITE_LOCK.acquire(timeout=1.5):
+        if cached is not None:
+            return cached
+        db.WRITE_LOCK.acquire()
+    try:
+        value = _compute_health()
+    finally:
+        db.WRITE_LOCK.release()
+    _health_cache["value"] = value
+    return value
+
+
+def _compute_health() -> HealthResponse:
     seeded = db.table_exists("gold", "gold_segment_features")
     return HealthResponse(
         status="ok",

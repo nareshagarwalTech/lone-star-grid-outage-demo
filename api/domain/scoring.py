@@ -57,7 +57,7 @@ def mode_name(storm_id: str) -> str:
     return "normal" if storm_id == "normal" else f"storm:{storm_id}"
 
 
-def _score_frame(frame: pd.DataFrame, storm_id: str, run_id: str) -> pd.DataFrame:
+def _score_frame(frame: pd.DataFrame, storm_id: str, run_id: str, explain: bool = True) -> pd.DataFrame:
     art = model.load()
     degraded = db.get_state("weather_degraded", "false") == "true"
     X = frame[FEATURE_NAMES].astype(float)
@@ -66,11 +66,11 @@ def _score_frame(frame: pd.DataFrame, storm_id: str, run_id: str) -> pd.DataFram
         Xm = X[NO_WEATHER_FEATURES]
         raw = art["no_weather"].predict(Xm)
         cal = art["iso_no_weather"].predict(raw)
-        expl = model.explain_rows(art["explainer_no_weather"], Xm)
+        expl = model.explain_rows(art["explainer_no_weather"], Xm) if explain else [[] for _ in range(len(Xm))]
     else:
         raw = art["champion"].predict(X)
         cal = art["iso"].predict(raw)
-        expl = model.explain_rows(art["explainer"], X)
+        expl = model.explain_rows(art["explainer"], X) if explain else [[] for _ in range(len(X))]
     Xe = frame[[c for c in ESCALATION_FEATURES if c != "event_hour"]].astype(float).assign(event_hour=14.0)
     esc = art["iso_escalation"].predict(art["escalation"].predict(Xe[ESCALATION_FEATURES]))
     connected = frame["connectivity_ok"].astype(bool).values
@@ -288,12 +288,14 @@ def what_if(zone: str, gust: float, rain_mm: float, lightning: float, crews: int
     if zone != "ALL" and zone not in zones:
         raise ValueError(f"Unknown zone '{zone}'")
     hit = frame.zone.eq(zone).values if zone != "ALL" else np.ones(len(frame), dtype=bool)
-    base = _score_frame(frame, "normal", "whatif-base")
+    # SHAP over all 1,200 rows twice took ~50 s on the free-tier CPU and starved the server;
+    # probabilities come from the full model, SHAP only for the rows we show reasons for.
+    base = _score_frame(frame, "normal", "whatif-base", explain=False)
     hyp = frame.copy()
     hyp.loc[hit, "forecast_max_wind_gust"] = float(gust)
     hyp.loc[hit, "forecast_rainfall_mm"] = float(rain_mm)
     hyp.loc[hit, "forecast_lightning_density"] = float(lightning)
-    out = _score_frame(hyp, "normal", "whatif")
+    out = _score_frame(hyp, "normal", "whatif", explain=False)
     out["base_prob"] = base.calibrated_prob.values
     scored = out[out.unscored_reason.isna()]
     flagged = scored[scored.calibrated_prob >= FLAG_THRESHOLD]
@@ -303,6 +305,9 @@ def what_if(zone: str, gust: float, rain_mm: float, lightning: float, crews: int
                                     mean_prob=("calibrated_prob", "mean"), base_mean=("base_prob", "mean"),
                                     customers_at_risk=("expected_customer_impact", "sum")).reset_index())
     top = flagged.sort_values("expected_customer_impact", ascending=False).head(12)
+    if len(top):
+        explained = _score_frame(hyp.loc[top.index], "normal", "whatif")
+        top = top.assign(top_reasons=explained.top_reasons.values)
     return {
         "zone": zone, "forecast": {"gust": gust, "rain_mm": rain_mm, "lightning": lightning},
         "model_version": out.model_version.iat[0], "degraded_no_weather": bool(out.degraded_no_weather.iat[0]),
