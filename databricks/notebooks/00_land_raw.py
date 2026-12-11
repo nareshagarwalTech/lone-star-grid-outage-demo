@@ -31,9 +31,9 @@ LANDING = f"/Volumes/{CATALOG}/lonestar_bronze/raw_landing"
 # COMMAND ----------
 
 if FULL_REFRESH:
-    # Rebuild everything from scratch so a rerun is deterministic. The ML schema (registered
-    # model versions) is kept.
-    for s in (GOLD, SILVER, BRONZE):
+    # Rebuild from scratch so a rerun is deterministic. Silver belongs to the declarative pipeline,
+    # which rebuilds it with a full refresh; the ML schema (registered model versions) is kept.
+    for s in (GOLD, BRONZE):
         spark.sql(f"DROP SCHEMA IF EXISTS {s} CASCADE")
 
 comments = {
@@ -55,16 +55,55 @@ spark.sql(f"CREATE VOLUME IF NOT EXISTS {BRONZE}.raw_landing COMMENT 'Landing zo
 import os
 import sys
 
+# The bundle syncs the repo, so the app's own generator sits at <bundle root>/api/domain.
 nb_path = dbutils.notebook.entry_point.getDbutils().notebook().getContext().notebookPath().get()
-nb_dir = os.path.dirname(nb_path)
-if not nb_dir.startswith("/Workspace"):
-    nb_dir = "/Workspace" + nb_dir
-sys.path.insert(0, nb_dir)
+repo_root = os.path.dirname(os.path.dirname(os.path.dirname(nb_path)))
+if not repo_root.startswith("/Workspace"):
+    repo_root = "/Workspace" + repo_root
+sys.path.insert(0, f"{repo_root}/api")
 
-from lsg_gen.generators import generate  # noqa: E402
+from domain.generators import generate  # noqa: E402
 
 bronze, manifest = generate(SEED)
 {k: len(v) for k, v in bronze.items()}
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Asset-registry change feed (for SCD2 history)
+# MAGIC The asset system exports changes, not snapshots: an initial load, then condition downgrades,
+# MAGIC load changes and reconductoring jobs over two years. Some changes arrive out of order, which
+# MAGIC AUTO CDC in the Silver pipeline sorts out by `change_ts`.
+
+# COMMAND ----------
+
+import numpy as np
+import pandas as pd
+
+rng = np.random.default_rng(SEED + 101)
+cols = ["segment_id", "feeder_id", "zone", "asset_type", "conductor_type", "condition_score", "loading_pct", "customers"]
+cur = bronze["bronze_assets"][cols].copy()
+# Start from an earlier, better state so the history ends at today's registry values.
+start = cur.copy()
+start["condition_score"] = np.maximum(1, cur.condition_score - (rng.random(len(cur)) < 0.25))
+start["loading_pct"] = (cur.loading_pct * rng.uniform(0.9, 1.0, len(cur))).round(1)
+changes = [start.assign(change_ts=pd.Timestamp("2024-12-01 06:00"), change_type="INITIAL_LOAD")]
+for i in np.nonzero((start.condition_score != cur.condition_score).values)[0]:
+    changes.append(cur.iloc[[i]].assign(change_ts=pd.Timestamp("2024-12-01") + pd.Timedelta(days=int(rng.integers(30, 720))),
+                                        change_type="CONDITION_DOWNGRADE", loading_pct=start.loading_pct.iat[i]))
+moved = rng.choice(len(cur), 150, replace=False)
+for i in moved:
+    changes.append(cur.iloc[[i]].assign(change_ts=pd.Timestamp("2026-11-29") + pd.Timedelta(hours=int(rng.integers(0, 24))),
+                                        change_type="LOAD_UPDATE"))
+asset_changes = pd.concat(changes, ignore_index=True).sort_values("change_ts").reset_index(drop=True)
+asset_changes["change_id"] = [f"AC-{k:06d}" for k in range(len(asset_changes))]
+# Out-of-order arrival: 30 changes are exported a month late.
+asset_changes["exported_at"] = asset_changes.change_ts + pd.Timedelta(hours=2)
+late = rng.choice(len(asset_changes), 30, replace=False)
+asset_changes.loc[late, "exported_at"] += pd.Timedelta(days=30)
+asset_changes["source_system"] = "GIS_EAM_CDC"
+bronze["bronze_asset_changes"] = asset_changes
+asset_changes.change_type.value_counts()
 
 # COMMAND ----------
 
@@ -89,6 +128,7 @@ FEEDS = {
     "oms_outages": ("bronze_oms_outages", "json", "start_ts"),
     "scada_events": ("bronze_scada_events", "json", "event_ts"),
     "line_sensor_events": ("bronze_line_sensor_events", "json", "event_ts"),
+    "asset_changes": ("bronze_asset_changes", "json", "exported_at"),
 }
 
 if FULL_REFRESH:

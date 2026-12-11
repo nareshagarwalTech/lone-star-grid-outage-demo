@@ -20,7 +20,7 @@ FEEDS = {
     "assets": "csv", "vegetation": "csv", "patrols": "csv", "storm_catalog": "csv",
     "line_sensors": "csv", "lidar_survey": "csv", "pole_inspections": "csv",
     "weather": "csv", "ami_daily": "csv",
-    "oms_outages": "json", "scada_events": "json", "line_sensor_events": "json",
+    "oms_outages": "json", "scada_events": "json", "line_sensor_events": "json", "asset_changes": "json",
 }
 
 # COMMAND ----------

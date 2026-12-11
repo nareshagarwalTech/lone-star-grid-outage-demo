@@ -11,6 +11,7 @@
 # MAGIC * `gold.training_set`: 3-day cadence + every storm window + all positives, quiet days sampled at 15%
 # MAGIC   (with `sample_weight`), about 45k rows.
 # MAGIC * `gold.kpi_*`: SAIFI / SAIDI / CAIDI by zone and month, outage causes, storm impact.
+# MAGIC * `segment_day_features` uses **liquid clustering** on `(as_of_date, zone)` instead of partitions.
 
 # COMMAND ----------
 
@@ -20,9 +21,34 @@ S, G = f"{CATALOG}.lonestar_silver", f"{CATALOG}.lonestar_gold"
 START, LAST_DAY, LAST_LABEL_DAY = "2024-12-01", "2026-11-30", "2026-11-27"
 
 
-def ctas(name: str, comment: str, sql: str) -> None:
-    spark.sql(f"CREATE OR REPLACE TABLE {G}.{name} COMMENT '{comment}' AS {sql}")
+def ctas(name: str, comment: str, sql: str, cluster_by: str = "") -> None:
+    cluster = f"CLUSTER BY ({cluster_by})" if cluster_by else ""
+    spark.sql(f"CREATE OR REPLACE TABLE {G}.{name} {cluster} COMMENT '{comment}' AS {sql}")
     print(f"{G}.{name}: {spark.table(f'{G}.{name}').count():,} rows")
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Gate: Silver caught every planted defect
+# MAGIC The generator plants a known set of defects. Gold is built only if the Silver pipeline's
+# MAGIC quarantine matches that answer key exactly.
+
+# COMMAND ----------
+
+expected = {
+    ("oms_outages", "DUPLICATE_NATURAL_KEY"): 25, ("oms_outages", "UNKNOWN_SEGMENT"): 15,
+    ("oms_outages", "NEGATIVE_DURATION"): 10, ("oms_outages", "FUTURE_TIMESTAMP"): 10,
+    ("scada_events", "UNKNOWN_SEGMENT"): 8, ("ami_daily", "OUT_OF_RANGE_METRIC"): 12,
+    ("lidar_survey", "OUT_OF_RANGE_METRIC"): 6, ("line_sensor_events", "DUPLICATE_NATURAL_KEY"): 7,
+    ("pole_inspections", "OUT_OF_RANGE_METRIC"): 4,
+}
+q = spark.table(f"{S}.quarantine").groupBy("source_table", "reason_code").count()
+got = {(r.source_table, r.reason_code): r["count"] for r in q.collect()}
+mismatch = {k: (v, got.get(k, 0)) for k, v in expected.items() if got.get(k, 0) != v}
+extra = {k: v for k, v in got.items() if k not in expected}
+print(f"quarantined {sum(got.values())} rows; mismatches: {mismatch or 'none'}; unexpected: {extra or 'none'}")
+assert not mismatch and not extra, "Silver DQ did not match the planted-defect manifest"
+display(spark.table(f"{S}.dq_scorecard"))
 
 # COMMAND ----------
 
@@ -138,7 +164,7 @@ FROM win w
 LEFT JOIN feeder_out f ON f.feeder_id = w.feeder_id AND f.as_of_date = w.as_of_date
 LEFT JOIN {S}.weather_daily wx ON wx.zone = w.zone AND wx.obs_date = w.as_of_date
 LEFT JOIN {S}.weather_daily wy ON wy.zone = w.zone AND wy.obs_date = date_sub(w.as_of_date, 1)
-""")
+""", cluster_by="as_of_date, zone")  # liquid clustering: no partitions to manage
 
 # COMMAND ----------
 

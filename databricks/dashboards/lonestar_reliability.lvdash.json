@@ -1,0 +1,622 @@
+{
+  "datasets": [
+    {
+      "name": "kpi",
+      "displayName": "Reliability KPIs by zone-month",
+      "queryLines": [
+        "SELECT * FROM workspace.lonestar_gold.kpi_reliability_monthly"
+      ]
+    },
+    {
+      "name": "sys",
+      "displayName": "System SAIDI/SAIFI by month",
+      "queryLines": [
+        "SELECT month, round(sum(customer_minutes_interrupted) / (SELECT sum(customers) FROM workspace.lonestar_silver.segments), 2) AS saidi_min, round(sum(customers_interrupted) / (SELECT sum(customers) FROM workspace.lonestar_silver.segments), 4) AS saifi FROM workspace.lonestar_gold.kpi_reliability_monthly GROUP BY month"
+      ]
+    },
+    {
+      "name": "risk",
+      "displayName": "Latest 72h risk per segment",
+      "queryLines": [
+        "SELECT r.segment_id, r.feeder_id, r.zone, round(r.risk_probability * 100, 2) AS risk_pct, r.risk_rank, r.risk_tier, r.driver_1, r.driver_2, r.driver_3, s.customers FROM workspace.lonestar_gold.segment_risk_latest r JOIN workspace.lonestar_silver.segments s USING (segment_id)"
+      ]
+    },
+    {
+      "name": "cause",
+      "displayName": "Outages by cause",
+      "queryLines": [
+        "SELECT * FROM workspace.lonestar_gold.kpi_outage_cause"
+      ]
+    },
+    {
+      "name": "dq",
+      "displayName": "Data-quality scorecard",
+      "queryLines": [
+        "SELECT * FROM workspace.lonestar_silver.dq_scorecard"
+      ]
+    },
+    {
+      "name": "storms",
+      "displayName": "Storm impact",
+      "queryLines": [
+        "SELECT * FROM workspace.lonestar_gold.kpi_storm_impact"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "overview",
+      "displayName": "Reliability & risk",
+      "layout": [
+        {
+          "widget": {
+            "name": "title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Lone Star Grid \u2014 reliability and 72-hour outage risk\n",
+                "_Synthetic demo data \u2014 fictional utility. Not an EY or Eversource system._ Gold tables built by the medallion job; risk from the LightGBM model registered in Unity Catalog."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "c_outages",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "kpi",
+                  "fields": [
+                    {
+                      "name": "sum(outages)",
+                      "expression": "SUM(`outages`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(outages)",
+                  "displayName": "Sustained outages, Dec 2024 \u2013 Nov 2026"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Sustained outages, Dec 2024 \u2013 Nov 2026"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "c_ci",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "kpi",
+                  "fields": [
+                    {
+                      "name": "sum(customers_interrupted)",
+                      "expression": "SUM(`customers_interrupted`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(customers_interrupted)",
+                  "displayName": "Customers interrupted"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Customers interrupted"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "c_high",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "risk",
+                  "fields": [
+                    {
+                      "name": "count_high",
+                      "expression": "COUNT_IF(`risk_tier` = 'HIGH')"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "count_high",
+                  "displayName": "Segments at HIGH risk today"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Segments at HIGH risk today"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "l_saidi",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "sys",
+                  "fields": [
+                    {
+                      "name": "month",
+                      "expression": "`month`"
+                    },
+                    {
+                      "name": "sum(saidi_min)",
+                      "expression": "SUM(`saidi_min`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "month",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "Month"
+                },
+                "y": {
+                  "fieldName": "sum(saidi_min)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "SAIDI (minutes)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "System SAIDI by month",
+                "showDescription": true,
+                "description": "Customer minutes interrupted / customers served. Spikes are the named storms."
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 4,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "b_zone",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "kpi",
+                  "fields": [
+                    {
+                      "name": "zone",
+                      "expression": "`zone`"
+                    },
+                    {
+                      "name": "sum(saidi_min)",
+                      "expression": "SUM(`saidi_min`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "zone",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "y-reversed"
+                    }
+                  },
+                  "displayName": "Zone"
+                },
+                "y": {
+                  "fieldName": "sum(saidi_min)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "SAIDI, 2 years (min)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "SAIDI by zone, 2 years"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 5,
+            "width": 2,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "t_risk",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "risk",
+                  "fields": [
+                    {
+                      "name": "risk_rank",
+                      "expression": "`risk_rank`"
+                    },
+                    {
+                      "name": "segment_id",
+                      "expression": "`segment_id`"
+                    },
+                    {
+                      "name": "zone",
+                      "expression": "`zone`"
+                    },
+                    {
+                      "name": "risk_pct",
+                      "expression": "`risk_pct`"
+                    },
+                    {
+                      "name": "risk_tier",
+                      "expression": "`risk_tier`"
+                    },
+                    {
+                      "name": "customers",
+                      "expression": "`customers`"
+                    },
+                    {
+                      "name": "driver_1",
+                      "expression": "`driver_1`"
+                    },
+                    {
+                      "name": "driver_2",
+                      "expression": "`driver_2`"
+                    },
+                    {
+                      "name": "driver_3",
+                      "expression": "`driver_3`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "risk_rank",
+                    "displayName": "Rank"
+                  },
+                  {
+                    "fieldName": "segment_id",
+                    "displayName": "Segment"
+                  },
+                  {
+                    "fieldName": "zone",
+                    "displayName": "Zone"
+                  },
+                  {
+                    "fieldName": "risk_pct",
+                    "displayName": "72h risk %"
+                  },
+                  {
+                    "fieldName": "risk_tier",
+                    "displayName": "Tier"
+                  },
+                  {
+                    "fieldName": "customers",
+                    "displayName": "Customers"
+                  },
+                  {
+                    "fieldName": "driver_1",
+                    "displayName": "Top driver (SHAP)"
+                  },
+                  {
+                    "fieldName": "driver_2",
+                    "displayName": "2nd driver"
+                  },
+                  {
+                    "fieldName": "driver_3",
+                    "displayName": "3rd driver"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Patrol list: highest 72-hour risk today",
+                "showDescription": true,
+                "description": "Calibrated probability from outage_risk_72h@champion; drivers are TreeSHAP contributions."
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 6,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "b_cause",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "cause",
+                  "fields": [
+                    {
+                      "name": "cause_code",
+                      "expression": "`cause_code`"
+                    },
+                    {
+                      "name": "sum(outages)",
+                      "expression": "SUM(`outages`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "cause_code",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "y-reversed"
+                    }
+                  },
+                  "displayName": "Cause"
+                },
+                "y": {
+                  "fieldName": "sum(outages)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Outages"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Outages by conformed cause",
+                "showDescription": true,
+                "description": "Free-text OMS causes mapped to 6 codes in Silver."
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 19,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "t_storms",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "storms",
+                  "fields": [
+                    {
+                      "name": "storm_name",
+                      "expression": "`storm_name`"
+                    },
+                    {
+                      "name": "start_date",
+                      "expression": "`start_date`"
+                    },
+                    {
+                      "name": "outages",
+                      "expression": "`outages`"
+                    },
+                    {
+                      "name": "customers_interrupted",
+                      "expression": "`customers_interrupted`"
+                    },
+                    {
+                      "name": "customer_hours_interrupted",
+                      "expression": "`customer_hours_interrupted`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "storm_name",
+                    "displayName": "Storm"
+                  },
+                  {
+                    "fieldName": "start_date",
+                    "displayName": "Start"
+                  },
+                  {
+                    "fieldName": "outages",
+                    "displayName": "Outages"
+                  },
+                  {
+                    "fieldName": "customers_interrupted",
+                    "displayName": "Customers interrupted"
+                  },
+                  {
+                    "fieldName": "customer_hours_interrupted",
+                    "displayName": "Customer-hours"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Named storms"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 19,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "t_dq",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dq",
+                  "fields": [
+                    {
+                      "name": "source_table",
+                      "expression": "`source_table`"
+                    },
+                    {
+                      "name": "rows_in",
+                      "expression": "`rows_in`"
+                    },
+                    {
+                      "name": "rows_passed",
+                      "expression": "`rows_passed`"
+                    },
+                    {
+                      "name": "rows_quarantined",
+                      "expression": "`rows_quarantined`"
+                    },
+                    {
+                      "name": "pass_rate_pct",
+                      "expression": "`pass_rate_pct`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "source_table",
+                    "displayName": "Feed"
+                  },
+                  {
+                    "fieldName": "rows_in",
+                    "displayName": "Rows in"
+                  },
+                  {
+                    "fieldName": "rows_passed",
+                    "displayName": "Passed"
+                  },
+                  {
+                    "fieldName": "rows_quarantined",
+                    "displayName": "Quarantined"
+                  },
+                  {
+                    "fieldName": "pass_rate_pct",
+                    "displayName": "Pass rate %"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Data quality: Silver pipeline expectations",
+                "showDescription": true,
+                "description": "Every failed row is kept in lonestar_silver.quarantine with its reason code."
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 25,
+            "width": 6,
+            "height": 5
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS"
+    }
+  ]
+}

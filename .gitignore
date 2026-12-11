@@ -17,3 +17,6 @@ web/out/
 web/next-env.d.ts
 web/*.tsbuildinfo
 .DS_Store
+
+# Databricks bundle state
+.databricks/

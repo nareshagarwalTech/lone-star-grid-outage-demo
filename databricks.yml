@@ -1,0 +1,99 @@
+# Databricks Asset Bundle for the Lone Star Grid demo (synthetic data, fictional utility).
+#   databricks bundle validate
+#   databricks bundle deploy            # notebooks, pipeline, job, dashboard
+#   databricks bundle run medallion     # run the whole flow once (~8 min, serverless)
+# Auth comes from the CLI profile (e.g. DATABRICKS_CONFIG_PROFILE=lonestar).
+bundle:
+  name: lonestar-grid-demo
+
+sync:
+  # Only the Databricks code and the app's data generator (api/domain) need to go to the workspace.
+  exclude:
+    - "web/**"
+    - "docs/**"
+    - "data/**"
+    - "api/tests/**"
+    - "api/routers/**"
+    - "api/*.py"
+    - "api/requirements.txt"
+    - "api/pytest.ini"
+    - "render.yaml"
+    - "BUILD_SPEC.md"
+
+variables:
+  catalog:
+    description: Unity Catalog catalog that holds the lonestar_* schemas
+    default: workspace
+  warehouse_id:
+    description: SQL warehouse for the dashboard
+    lookup:
+      warehouse: "Serverless Starter Warehouse"
+
+targets:
+  demo:
+    default: true
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}
+
+resources:
+  pipelines:
+    lonestar_silver:
+      name: "Lone Star Grid - silver (declarative)"
+      catalog: ${var.catalog}
+      schema: lonestar_silver
+      serverless: true
+      continuous: false
+      channel: CURRENT
+      photon: true
+      configuration:
+        lonestar.catalog: ${var.catalog}
+      libraries:
+        - notebook:
+            path: ./databricks/notebooks/02_silver_pipeline.py
+      tags:
+        project: lonestar-grid-demo
+
+  jobs:
+    medallion:
+      name: "Lone Star Grid - medallion pipeline"
+      max_concurrent_runs: 1
+      tags:
+        project: lonestar-grid-demo
+        data: synthetic
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+      tasks:
+        - task_key: land_raw
+          notebook_task:
+            notebook_path: ./databricks/notebooks/00_land_raw.py
+        - task_key: bronze_autoloader
+          depends_on: [{task_key: land_raw}]
+          notebook_task:
+            notebook_path: ./databricks/notebooks/01_bronze_autoloader.py
+        - task_key: silver_pipeline
+          depends_on: [{task_key: bronze_autoloader}]
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.lonestar_silver.id}
+            full_refresh: true
+        - task_key: gold
+          depends_on: [{task_key: silver_pipeline}]
+          notebook_task:
+            notebook_path: ./databricks/notebooks/03_gold.py
+        - task_key: train_model
+          depends_on: [{task_key: gold}]
+          notebook_task:
+            notebook_path: ./databricks/notebooks/04_train_model.py
+        - task_key: governance
+          depends_on: [{task_key: gold}]
+          notebook_task:
+            notebook_path: ./databricks/notebooks/05_governance.py
+            base_parameters:
+              job_id: "{{job.id}}"
+              pipeline_id: ${resources.pipelines.lonestar_silver.id}
+
+  dashboards:
+    lonestar_reliability:
+      display_name: "Lone Star Grid - reliability and outage risk"
+      file_path: ./databricks/dashboards/lonestar_reliability.lvdash.json
+      warehouse_id: ${var.warehouse_id}
