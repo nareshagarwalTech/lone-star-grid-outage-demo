@@ -56,6 +56,7 @@ print({k: (len(v), int(v.label_72h.sum())) for k, v in {"fit": fit, "calibrate":
 
 import lightgbm as lgb
 import mlflow
+import sklearn
 from mlflow.models import infer_signature
 from sklearn.isotonic import IsotonicRegression
 from sklearn.metrics import average_precision_score, brier_score_loss, roc_auc_score
@@ -129,7 +130,8 @@ with mlflow.start_run(run_name="lgbm_isotonic_72h") as run:
         input_example=example,
         signature=infer_signature(example, pd.DataFrame({
             "raw_score": booster.predict(example), "risk_probability": iso.predict(booster.predict(example))})),
-        pip_requirements=[f"lightgbm=={lgb.__version__}", "scikit-learn", "pandas", "joblib"],
+        pip_requirements=[f"lightgbm=={lgb.__version__}", f"scikit-learn=={sklearn.__version__}",
+                          f"pandas=={pd.__version__}", f"numpy=={np.__version__}", "joblib"],
         registered_model_name=MODEL_NAME,
     )
 

@@ -2,6 +2,7 @@
 #   databricks bundle validate
 #   databricks bundle deploy            # notebooks, pipeline, job, dashboard
 #   databricks bundle run medallion     # run the whole flow once (~8 min, serverless)
+#   databricks bundle run ai_agent      # Vector Search + serving + agent (on demand; then scripts/teardown_ai.sh)
 # Auth comes from the CLI profile (e.g. DATABRICKS_CONFIG_PROFILE=lonestar).
 bundle:
   name: lonestar-grid-demo
@@ -91,6 +92,29 @@ resources:
             base_parameters:
               job_id: "{{job.id}}"
               pipeline_id: ${resources.pipelines.lonestar_silver.id}
+
+    ai_agent:
+      # On demand only: creates a Vector Search endpoint (bills while it exists) and two scale-to-zero
+      # serving endpoints. Run databricks/scripts/teardown_ai.sh after the demo.
+      name: "Lone Star Grid - storm-briefing agent (on demand)"
+      max_concurrent_runs: 1
+      tags:
+        project: lonestar-grid-demo
+        data: synthetic
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+      tasks:
+        - task_key: sop_index
+          notebook_task:
+            notebook_path: ./databricks/notebooks/06_sop_index.py
+        - task_key: serve_risk_model
+          notebook_task:
+            notebook_path: ./databricks/notebooks/07_serve_risk_model.py
+        - task_key: storm_agent
+          depends_on: [{task_key: sop_index}]
+          notebook_task:
+            notebook_path: ./databricks/notebooks/08_storm_agent.py
 
   dashboards:
     lonestar_reliability:

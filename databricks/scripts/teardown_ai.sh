@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Tear down the always-on / billable AI pieces after a demo (cost rule: keep the demo account near $0 idle).
+#   DATABRICKS_CONFIG_PROFILE=lonestar databricks/scripts/teardown_ai.sh            # delete everything below
+#   DATABRICKS_CONFIG_PROFILE=lonestar databricks/scripts/teardown_ai.sh --keep-serving
+# Deletes: the Vector Search index and endpoint (bill per hour while they exist) and, unless --keep-serving,
+# the two serving endpoints (they scale to zero, so keeping them costs ~nothing idle).
+# Keeps: Delta tables, UC models/versions, MLflow experiments and eval runs, so `bundle run ai_agent` rebuilds it all.
+set -uo pipefail
+CATALOG="${CATALOG:-workspace}"
+VS_ENDPOINT="${VS_ENDPOINT:-lonestar-vs}"
+INDEX="${CATALOG}.lonestar_ml.sop_chunks_index"
+AGENT_ENDPOINT="agents_${CATALOG}-lonestar_ml-storm_briefing_agent"
+RISK_ENDPOINT="lonestar-outage-risk"
+KEEP_SERVING=false
+[[ "${1:-}" == "--keep-serving" ]] && KEEP_SERVING=true
+
+del() { echo "-> $*"; "$@" >/dev/null 2>&1 && echo "   deleted" || echo "   not found / already gone"; }
+
+del databricks vector-search-indexes delete-index "$INDEX"
+del databricks vector-search-endpoints delete-endpoint "$VS_ENDPOINT"
+if ! $KEEP_SERVING; then
+  del databricks serving-endpoints delete "$AGENT_ENDPOINT"
+  del databricks serving-endpoints delete "$RISK_ENDPOINT"
+fi
+
+echo
+echo "Still present (should be empty unless --keep-serving):"
+databricks vector-search-endpoints list-endpoints -o json 2>/dev/null | python3 -c "import json,sys; d=json.load(sys.stdin); print('  vector search:', [e['name'] for e in (d if isinstance(d,list) else d.get('endpoints',[]))])" || true
+databricks serving-endpoints list -o json 2>/dev/null | python3 -c "import json,sys; d=json.load(sys.stdin); print('  serving:', [e['name'] for e in d if not e['name'].startswith('databricks-')])" || true
