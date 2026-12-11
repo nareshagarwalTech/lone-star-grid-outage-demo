@@ -6,7 +6,7 @@ export interface StepInfo { plain: string; doing: string; why: string }
 export const STEPS: Record<string, StepInfo> = {
   guardrail_in: { plain: "Safety check on the request", doing: "Checking the request is safe and allowed",
     why: "Stops tricks like 'ignore your rules' or 'send the crews now' before anything else happens." },
-  scan_anomalies: { plain: "Find suspicious records", doing: "Scanning outage records for errors (duplicates, impossible times)",
+  scan_anomalies: { plain: "Find suspicious records", doing: "Scanning outage records for impossible values (more customers out than served, outages over 7 days)",
     why: "Bad outage records would teach the model the wrong lessons." },
   load_storm_context: { plain: "Gather storm facts", doing: "Collecting the forecast, risk scores and patrol plan for this storm",
     why: "The AI only writes from facts the system already holds, not from memory." },
@@ -24,7 +24,7 @@ export const STEPS: Record<string, StepInfo> = {
     why: "Gives the human reviewer a quick trust signal." },
   human_approval_gate: { plain: "Wait for a person", doing: "Paused: waiting for a person to approve, edit or reject",
     why: "Nothing changes in the real world until a person says yes." },
-  execute_approved_quarantine: { plain: "Apply the approved fix", doing: "Setting the approved records aside (nothing is deleted)",
+  execute_approved_quarantine: { plain: "Apply the approved fix", doing: "Moving the approved records to quarantine (original rows kept for review)",
     why: "Only runs after approval." },
   issue_briefing: { plain: "Publish the briefing", doing: "Issuing the approved briefing",
     why: "Only runs after approval." },
