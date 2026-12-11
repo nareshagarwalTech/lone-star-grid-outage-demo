@@ -35,7 +35,7 @@ const GUIDE = [
   { href: "/", cue: "Normal day: 1,200 segments scored by the trained LightGBM. Click the top segment → calibrated probability + SHAP." },
   { href: "/data-hub", cue: "Bronze → Silver quarantine (every seeded defect caught, nothing silently dropped) → Gold PIT features." },
   { href: "/model-lab", cue: "Champion LightGBM vs LogReg challenger, LOSO backtest, calibration, and the threshold ROI slider." },
-  { href: "/storm", cue: "Trigger Storm Alpha (forecast-only, leakage-tested). ~400 flagged; 12 crews × 8 = 96 ranked by prob × customers." },
+  { href: "/storm", cue: "Trigger Storm Alpha (forecast-only, leakage-tested). ~400 flagged; 12 crews × 8 = 96 ranked by prob × customers × criticality. Flip Critical-load priority OFF/ON to show hospitals jump the queue (Storm Charlie: 11% hospital line ranks #36)." },
   { href: "/patrol", cue: "Quick Finding on the #1 segment → live LightGBM rescore + SHAP diff, appended to gold_patrol_labels." },
 ];
 

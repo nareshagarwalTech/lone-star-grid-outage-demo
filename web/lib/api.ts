@@ -2,7 +2,7 @@
 import type {
   AgentDesign, EvalRun, EvalHistory, Regression, PgResult, PgSegment,
   AgentEvent, AgentStatus, ArchLive, DriftReport, FeedCatalog, FeedSample, TrainingOverview, WhatIfResult, AgentTrace, Approval, RagHit,
-  AuditEntry, FindingResult, GeoResponse, Health, HubTables, ModelRun, PatrolLabel, PatrolPlan,
+  AuditEntry, FindingResult, GeoResponse, Health, HubTables, ModelRun, PatrolLabel, PatrolOptions, PatrolPlan,
   ScoresResponse, SegmentDetail, StormResponse,
 } from "./types";
 
@@ -61,6 +61,13 @@ async function request<T>(path: string, init?: RequestInit, retry = true): Promi
 const post = <T>(path: string, body?: unknown) =>
   request<T>(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) });
 
+function patrolQs(crews: number, spc: number, opts: PatrolOptions): string {
+  const q = new URLSearchParams({ crews: String(crews), segments_per_crew: String(spc) });
+  if (opts.critical_priority !== undefined) q.set("critical_priority", String(opts.critical_priority));
+  if (opts.reserved_crews !== undefined) q.set("reserved_crews", String(opts.reserved_crews));
+  return q.toString();
+}
+
 const NO_TOOLS = { demo: "—", azure: "—", aws: "—", databricks: "—", connectors: "—" };
 function normaliseCatalog(c: FeedCatalog): FeedCatalog {
   return {
@@ -110,8 +117,8 @@ export const api = {
   runs: () => request<{ run_id: string; created_at: string; is_active: boolean; train_seconds: number }[]>("/api/model/runs"),
   run: (id = "active") => request<ModelRun>(`/api/model/runs/${id}`),
   scoreNormal: () => post<Record<string, unknown>>("/api/scoring/run"),
-  scoreStorm: (storm_id: string, crews = 12, segments_per_crew = 8) =>
-    post<StormResponse>("/api/scoring/storm", { storm_id, crews, segments_per_crew }),
+  scoreStorm: (storm_id: string, crews = 12, segments_per_crew = 8, opts: PatrolOptions = {}) =>
+    post<StormResponse>("/api/scoring/storm", { storm_id, crews, segments_per_crew, ...opts }),
   setMode: (mode: string) => post<{ mode: string }>(`/api/scoring/mode?mode=${encodeURIComponent(mode)}`),
   scores: (mode?: string, limit?: number) => {
     const q = new URLSearchParams();
@@ -121,10 +128,10 @@ export const api = {
   },
   segment: (id: string) => request<SegmentDetail>(`/api/segments/${id}`),
   geo: () => request<GeoResponse>("/api/geo/feeders"),
-  patrolPlan: (crews = 12, segments_per_crew = 8) =>
-    request<PatrolPlan>(`/api/patrol/plan?crews=${crews}&segments_per_crew=${segments_per_crew}`),
-  patrolCsvUrl: (crews = 12, segments_per_crew = 8) =>
-    `/api/patrol/plan?crews=${crews}&segments_per_crew=${segments_per_crew}&format=csv`,
+  patrolPlan: (crews = 12, segments_per_crew = 8, opts: PatrolOptions = {}) =>
+    request<PatrolPlan>(`/api/patrol/plan?${patrolQs(crews, segments_per_crew, opts)}`),
+  patrolCsvUrl: (crews = 12, segments_per_crew = 8, opts: PatrolOptions = {}) =>
+    `/api/patrol/plan?${patrolQs(crews, segments_per_crew, opts)}&format=csv`,
   submitFinding: (body: { segment_id: string; finding_type: string; severity: number; notes: string; crew_id: string }) =>
     post<FindingResult>("/api/patrol/findings", body),
   labels: () => request<PatrolLabel[]>("/api/patrol/labels"),

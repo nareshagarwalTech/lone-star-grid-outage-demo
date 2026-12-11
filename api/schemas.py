@@ -35,6 +35,8 @@ class StormRequest(BaseModel):
     storm_id: Literal["alpha", "bravo", "charlie"]
     crews: int = Field(default=12, ge=1, le=60)
     segments_per_crew: int = Field(default=8, ge=1, le=30)
+    critical_priority: bool = True  # business layer: weight + lower bar + reserved crews for critical loads
+    reserved_crews: int | None = Field(default=None, ge=0, le=60)
 
 
 class FindingRequest(BaseModel):

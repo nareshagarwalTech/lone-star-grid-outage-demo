@@ -47,6 +47,9 @@ const G: Record<string, Tip> = {
   // ---------- risk & scoring
   "Prob": { what: "Calibrated probability of a sustained outage on this segment in the next 72 hours." },
   "Prob×Cust": { what: "Probability × customers served = expected customers interrupted. Used to rank patrols by impact." },
+  "Priority": { what: "Patrol priority = probability × customers × criticality weight. The model supplies the probability; the weight is a business rule for consequence (hospital ×10, life-support ×10, 911 ×8, water ×5, shelter ×3, everything else ×1).",
+    why: "Keeps risk and consequence separate: a hospital doesn't make a pole weaker, but it makes a failure far worse." },
+  "Criticality weight": { what: "How much worse a failure is on this line because of who it serves: hospitals, life-support customers, 911 centres, water pumps, shelters. Applied after the model, never inside it." },
   "Band": { what: "Risk band from the probability: Low < 12%, Medium 12–25%, High 25–45%, Critical ≥ 45%." },
   "Cust.": { what: "Customers served by this segment." },
   "Customers": { what: "Customers served downstream of this segment or feeder." },

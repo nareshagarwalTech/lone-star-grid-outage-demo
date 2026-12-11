@@ -57,7 +57,8 @@ export const PAGE_NOTES: Record<string, PageNote> = {
     title: "Storm Operations: forecast-only scoring",
     points: [
       "Storm Alpha is scored only from the forecast issued before landfall. A leakage test proves no post-event data is used.",
-      "Patrol plan = 12 crews × 8 segments ranked by probability × customers, so crews go where expected impact is highest.",
+      "Patrol plan = 12 crews × 8 segments ranked by probability × customers × criticality weight, so crews go where expected impact is highest.",
+      "Risk vs consequence: the model only predicts the chance of failure. Hospitals, life-support, 911 and water pumps are a business rule after the model (weight ×3 to ×10, lower 10% bar, 1 reserved crew). Flip the ON/OFF switch to show the hospital line jump the queue; Storm Charlie has an 11% hospital line ranked above a 95% line.",
       "This is the moment to tie back to ROI: pre-staging crews cuts restoration time (SAIDI/CAIDI).",
     ],
   },
@@ -144,6 +145,12 @@ export const QA_BANK: QASection[] = [
         "Daily, for blue-sky planning: vegetation trims, inspections and asset replacement priorities (asset management, reliability engineers).",
         "Before a storm (24–72 hours out): pre-staging crews and mutual aid, scored from the forecast only (storm/emergency operations).",
         "During and after a storm: patrol ordering by probability × customers, and field findings feed back into the model (distribution operations, crews).",
+      ], href: "/storm", link: "Storm Operations" },
+      { q: "A line has a low chance of failing but serves a hospital. How does the model handle that?", a: [
+        "I don't change the model. The model answers 'how likely is this line to fail?' from physics and data; a hospital doesn't make a pole weaker, and putting criticality into the features would bias the probabilities and break calibration.",
+        "A business layer after the model answers 'how bad would it be?': priority = probability × customers × criticality weight (hospital ×10, life-support ×10, 911 ×8, water ×5, shelter ×3).",
+        "Critical sites also join the patrol list at 10% risk instead of 25%, and one of the 12 crews can be reserved for them so a big storm never crowds them out. Unused reserved slots go back to the general pool.",
+        "Weights come from operations and the critical-customer registry, not from training, so they can change without a retrain. Analogy: an ER nurse triages by severity and by who the patient is.",
       ], href: "/storm", link: "Storm Operations" },
       { q: "What business KPIs does it move?", a: [
         "SAIDI and SAIFI (fewer and shorter outages), CMI (customer-minutes interrupted), truck rolls per real problem found, and storm restoration time.",

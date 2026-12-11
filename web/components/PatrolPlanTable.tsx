@@ -5,26 +5,58 @@ import { fmtNum, fmtPct } from "@/lib/api";
 import type { PatrolPlan } from "@/lib/types";
 import { RiskPill } from "./ui";
 
+const CRIT_ICON: Record<string, string> = {
+  hospital: "🏥", life_support: "❤️", emergency_911: "☎️", water: "💧", shelter: "🏠",
+};
+
+/** Small badge for a segment that feeds a critical load (hospital, water pump, 911 centre…). */
+export function CriticalBadge({ type, label, weight, title }: { type: string | null; label: string | null; weight?: number; title?: string }) {
+  if (!type) return null;
+  return (
+    <span title={title} className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-violet-100 px-1.5 py-0.5 text-[10px] font-semibold text-violet-800 ring-1 ring-violet-300">
+      <span aria-hidden>{CRIT_ICON[type] ?? "★"}</span>{label}{weight && weight > 1 ? ` ×${weight}` : ""}
+    </span>
+  );
+}
+
 export function PatrolPlanTable({ plan, onSelect, maxRows }: { plan: PatrolPlan; onSelect?: (id: string) => void; maxRows?: number }) {
   const rows = maxRows ? plan.segments.slice(0, maxRows) : plan.segments;
+  const flagThreshold = plan.critical?.flag_threshold ?? 0.25;
   return (
     <div className="max-h-[460px] overflow-auto rounded-lg border border-slate-200">
       <table className="w-full text-sm">
-        <thead className="sticky top-0 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
-          <tr><th className="px-2 py-2">Rank</th><th>Crew</th><th>Segment</th><th>Feeder</th><th>Zone</th><th className="text-right"><Term align="right">Prob</Term></th><th><Term>Band</Term></th><th className="text-right"><Term align="right">Cust.</Term></th><th className="px-2 text-right"><Term align="right">Prob×Cust</Term></th></tr>
+        <thead className="sticky top-0 z-10 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+          <tr><th className="px-2 py-2">Rank</th><th>Crew</th><th>Segment</th><th>Feeder</th><th>Zone</th><th className="text-right"><Term align="right">Prob</Term></th><th><Term>Band</Term></th><th className="text-right"><Term align="right">Cust.</Term></th><th className="text-right"><Term align="right">Prob×Cust</Term></th><th className="px-2 text-right"><Term align="right">Priority</Term></th></tr>
         </thead>
         <tbody className="tabular-nums">
           {rows.map((s) => (
-            <tr key={s.segment_id} onClick={() => onSelect?.(s.segment_id)} className="cursor-pointer border-t border-slate-100 hover:bg-sky-50">
-              <td className="px-2 py-1.5 text-slate-400">{s.rank}</td>
-              <td className="font-medium text-sky-700">{s.crew_id}</td>
-              <td className="font-medium">{s.segment_id}</td>
-              <td className="text-slate-600">{s.feeder_id}</td>
-              <td className="text-xs text-slate-500">{s.zone}</td>
-              <td className="text-right font-semibold">{fmtPct(s.calibrated_prob)}</td>
-              <td><RiskPill band={s.band} /></td>
-              <td className="text-right">{fmtNum(s.customers)}</td>
-              <td className="px-2 text-right">{fmtNum(s.expected_customer_impact, 1)}</td>
+            <tr key={s.segment_id} onClick={() => onSelect?.(s.segment_id)}
+              className={`cursor-pointer border-t border-slate-100 hover:bg-sky-50 ${s.is_critical && s.criticality_weight > 1 ? "bg-violet-50/50" : ""}`}>
+              <td className="px-2 py-1.5 align-top text-slate-400">{s.rank}</td>
+              <td className="align-top font-medium text-sky-700">{s.crew_id}{s.reserved_slot && <div className="text-[10px] font-normal text-violet-700">reserved</div>}</td>
+              <td className="align-top">
+                <div className="font-medium">{s.segment_id}</div>
+                {s.critical_type && s.criticality_weight > 1 && (
+                  <div className="mt-0.5 max-w-[260px]">
+                    <CriticalBadge type={s.critical_type} label={s.critical_label} weight={s.criticality_weight} title={s.boost_reason ?? undefined} />
+                    <div className="mt-0.5 text-[11px] leading-snug text-violet-900">{s.critical_site}</div>
+                  </div>
+                )}
+              </td>
+              <td className="align-top text-slate-600">{s.feeder_id}</td>
+              <td className="align-top text-xs text-slate-500">{s.zone}</td>
+              <td className="text-right align-top font-semibold">
+                {fmtPct(s.calibrated_prob)}
+                {s.is_critical && s.criticality_weight > 1 && s.calibrated_prob < flagThreshold && (
+                  <div className="text-[10px] font-normal text-violet-700" title={s.boost_reason ?? undefined}>below {fmtPct(flagThreshold, 0)} bar</div>
+                )}
+              </td>
+              <td className="align-top"><RiskPill band={s.band} /></td>
+              <td className="text-right align-top">{fmtNum(s.customers)}</td>
+              <td className="text-right align-top">{fmtNum(s.expected_customer_impact, 1)}</td>
+              <td className="px-2 text-right align-top font-semibold">
+                {fmtNum(s.priority_score ?? s.expected_customer_impact, 1)}
+              </td>
             </tr>
           ))}
         </tbody>
