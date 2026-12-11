@@ -104,10 +104,10 @@ function ApprovalCard({ a, onDone, plain }: { a: Approval; onDone: () => void; p
         <div className="mb-3 rounded-lg bg-violet-50 p-3 text-sm text-slate-800">
           <div className="text-xs font-semibold uppercase tracking-wide text-violet-700">Your decision is needed</div>
           <p className="mt-1">{steward
-            ? <>The assistant found <b>{nItems} outage record{nItems === 1 ? "" : "s"}</b> that look wrong (for example an outage that ends before it starts, or a duplicate) and proposes to <b>set them aside for review</b>.</>
+            ? <>The assistant found <b>{nItems} outage record{nItems === 1 ? "" : "s"}</b> that cannot be true (more customers out than the line serves, or an outage lasting over 7 days) and proposes to <b>set them aside for review</b>.</>
             : <>The assistant drafted the <b>storm briefing</b> for {a.payload.context?.scenario_name ?? "this storm"}: the situation, which areas crews should check first, and the risk left over.</>}</p>
-          <p className="mt-1"><b>If you approve:</b> {steward ? "those records are moved to the quarantine table. Nothing is deleted, and the change can be reversed." : "it becomes the official briefing. No crews are sent and nothing on the grid is changed; that stays with the duty officer."}
-            {" "}<b>Edit</b> the text below to change it first, or <b>Reject</b> to discard it.</p>
+          <p className="mt-1"><b>If you approve:</b> {steward ? "those records are moved out of the live outage table into the quarantine table, with the original row kept word for word so a data steward can fix and reload it." : "it becomes the official briefing. No crews are sent and nothing on the grid is changed; that stays with the duty officer."}
+            {" "}{steward ? <><b>Reject</b> to leave the records where they are.</> : <><b>Edit</b> the text below to change it first, or <b>Reject</b> to discard it.</>}</p>
           {checks.length > 0 && (
             <ul className="mt-2 space-y-0.5 text-xs">{checks.map((c) => <li key={c.t} className={c.ok ? "text-emerald-700" : "text-rose-700"}>{c.ok ? "✓" : "✗"} {c.t}</li>)}</ul>
           )}
@@ -137,8 +137,8 @@ function ApprovalCard({ a, onDone, plain }: { a: Approval; onDone: () => void; p
       {a.payload.validation_errors?.length > 0 && (
         <div className="mt-2 rounded bg-amber-50 px-2 py-1 text-xs text-amber-800">Validator notes: {a.payload.validation_errors.join(" · ")}</div>
       )}
-      <textarea value={text} onChange={(e) => setText(e.target.value)} rows={a.graph_name === "steward" ? 8 : 12}
-        className="mt-3 w-full rounded-lg border border-slate-300 p-2 font-mono text-xs leading-relaxed" />
+      <textarea value={text} onChange={(e) => setText(e.target.value)} rows={steward ? 8 : 12} readOnly={steward}
+        className={`mt-3 w-full rounded-lg border border-slate-300 p-2 font-mono text-xs leading-relaxed${steward ? " bg-slate-50 text-slate-600" : ""}`} />
       <div className="mt-2 flex items-center justify-between">
         <span className="text-[11px] text-slate-500">{plain ? "" : a.graph_name === "steward" ? "Approve writes ONLY to silver_quarantine." : "Approve marks the briefing ISSUED (edits are kept)."}</span>
         <div className="flex gap-2">
