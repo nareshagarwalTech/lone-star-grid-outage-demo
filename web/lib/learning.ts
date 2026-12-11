@@ -94,6 +94,7 @@ export const PAGE_NOTES: Record<string, PageNote> = {
     points: [
       "Go left to right: source systems (SCADA, ADMS, OMS, AMI, GIS, weather, vegetation, inspections) → lakehouse → features → model → scores → ops apps and agents.",
       "Mention the enterprise mapping: Databricks or Azure/AWS for the lakehouse, MLflow for registry, a scheduled job for daily scoring, an API for on-demand rescoring.",
+      "Databricks end-to-end tab: sources → Auto Loader / Streaming / CDC → Bronze → Silver (expectations + quarantine) → features + MLflow scoring → Gold → BI, storm app, agents. Press 'Follow one SCADA event' and talk over it.",
     ],
   },
   "/data-feeds": {

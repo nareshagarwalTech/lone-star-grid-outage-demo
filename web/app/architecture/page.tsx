@@ -6,6 +6,7 @@ import { useApp } from "@/components/AppState";
 import { Button, Card, PageHeader } from "@/components/ui";
 import { api, fmtNum } from "@/lib/api";
 import type { ArchLive } from "@/lib/types";
+import LakehouseDiagram from "@/components/LakehouseDiagram";
 
 type Platform = "demo" | "azure" | "aws" | "databricks";
 const PLATFORMS: { id: Platform; label: string }[] = [
@@ -230,19 +231,20 @@ function BusinessFlow() {
 
 export default function ArchitecturePage() {
   const { version } = useApp();
-  const [tab, setTab] = useState<"arch" | "flow">("arch");
+  const [tab, setTab] = useState<"arch" | "lakehouse" | "flow">("arch");
   const [live, setLive] = useState<ArchLive | null>(null);
+  useEffect(() => { if (new URLSearchParams(window.location.search).get("tab") === "lakehouse") setTab("lakehouse"); }, []);
   useEffect(() => { api.archLive().then(setLive).catch(() => setLive(null)); }, [version]);
   return (
     <div>
       <PageHeader step="Explain · How it works" title="Architecture & Business Flow"
         subtitle="How data moves from grid feeds to a decision, who acts at each step, and how the same design maps onto Azure, AWS or Databricks." />
       <div className="mb-4 flex gap-1 rounded-lg bg-slate-200/60 p-1 text-sm font-semibold" style={{ width: "fit-content" }}>
-        {([["arch", "System architecture"], ["flow", "Business flow"]] as const).map(([id, label]) => (
+        {([["arch", "System architecture"], ["lakehouse", "Databricks end-to-end"], ["flow", "Business flow"]] as const).map(([id, label]) => (
           <button key={id} onClick={() => setTab(id)} className={`rounded-md px-4 py-1.5 transition ${tab === id ? "bg-white shadow" : "text-slate-600"}`}>{label}</button>
         ))}
       </div>
-      {tab === "arch" ? <Architecture live={live} /> : <BusinessFlow />}
+      {tab === "arch" ? <Architecture live={live} /> : tab === "lakehouse" ? <LakehouseDiagram /> : <BusinessFlow />}
     </div>
   );
 }
