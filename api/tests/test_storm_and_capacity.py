@@ -14,8 +14,8 @@ def test_patrol_capacity_cap(seeded):
     assert plan["unpatrolled_flagged"] == plan["flagged_total"] - plan["assigned"]
     crews = {s["crew_id"] for s in plan["segments"]}
     assert len(crews) <= 12
-    impacts = [s["expected_customer_impact"] for s in plan["segments"]]
-    assert impacts == sorted(impacts, reverse=True)
+    priorities = [s["priority_score"] for s in plan["segments"]]
+    assert priorities == sorted(priorities, reverse=True)
     small = scoring.patrol_plan(3, 4, "storm:alpha")
     assert small["assigned"] == 12
     csv = scoring.patrol_plan_csv(plan)

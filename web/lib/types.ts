@@ -64,6 +64,7 @@ export interface SegmentDetail extends ScoreRow {
   geo: Record<string, string | number> | null;
   features: Record<string, number | string | boolean> | null;
   normal?: { calibrated_prob: number; band: Band } | null;
+  critical?: CriticalInfo | null;
   labels: PatrolLabel[];
 }
 
@@ -85,7 +86,34 @@ export interface PlanSegment {
   band: Band;
   expected_customer_impact: number;
   top_reasons: string[];
+  // business layer after the model (risk × consequence)
+  is_critical: boolean;
+  critical_site: string | null;
+  critical_type: string | null;
+  critical_label: string | null;
+  critical_role: string | null;
+  criticality_weight: number;
+  priority_score: number;
+  boost_reason: string | null;
+  reserved_slot: boolean;
 }
+
+export interface CriticalInfo {
+  critical_site: string; critical_type: string; critical_label: string; critical_role: string; criticality_weight: number;
+}
+
+export interface Leapfrog {
+  segment_id: string; critical_site: string; critical_label: string; rank: number; prob: number; customers: number; weight: number;
+  beats_segment_id: string; beats_zone: string; beats_rank: number; beats_prob: number; beats_customers: number; beats_count: number;
+}
+
+export interface CriticalSummary {
+  enabled: boolean; threshold: number; flag_threshold: number; weights: Record<string, number>;
+  reserved_crews: number; reserved_slots: number; reserved_used: number;
+  flagged: number; assigned: number; unpatrolled: number; added_below_threshold: number; leapfrogs: Leapfrog[];
+}
+
+export interface PatrolOptions { critical_priority?: boolean; reserved_crews?: number }
 
 export interface PatrolPlan {
   mode: string;
@@ -97,8 +125,9 @@ export interface PatrolPlan {
   unpatrolled_flagged: number;
   unpatrolled_expected_customers: number;
   assigned_expected_customers: number;
+  critical: CriticalSummary;
   segments: PlanSegment[];
-  crew_summary: { crew_id: string; segments: number; feeders: string[]; zones: string[]; expected_customers: number }[];
+  crew_summary: { crew_id: string; segments: number; feeders: string[]; zones: string[]; expected_customers: number; reserved: boolean }[];
 }
 
 export interface StormResponse extends ScoreSummary {

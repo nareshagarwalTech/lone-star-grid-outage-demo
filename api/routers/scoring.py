@@ -3,7 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import PlainTextResponse
 
-from domain import audit, db, scoring
+from domain import audit, criticality, db, scoring
 from schemas import StormRequest
 
 router = APIRouter(prefix="/api", tags=["scoring"])
@@ -18,7 +18,7 @@ def run_normal() -> dict:
 
 @router.post("/scoring/storm")
 def run_storm(req: StormRequest) -> dict:
-    res = scoring.storm(req.storm_id, req.crews, req.segments_per_crew)
+    res = scoring.storm(req.storm_id, req.crews, req.segments_per_crew, req.critical_priority, req.reserved_crews)
     audit.write("STORM_SCORING", f"Storm {req.storm_id}: {res['flagged']} flagged, {res['patrol_plan']['assigned']} assigned",
                 {k: res[k] for k in ["storm_id", "bands", "flagged", "customers_at_risk", "model_version"]}
                 | {"assigned": res["patrol_plan"]["assigned"], "unpatrolled": res["patrol_plan"]["unpatrolled_flagged"]})
@@ -48,6 +48,12 @@ def segment(segment_id: str) -> dict:
     return d
 
 
+@router.get("/criticality")
+def criticality_registry() -> dict:
+    """Fictional critical-load registry used by the patrol ranking (not by the model)."""
+    return criticality.registry()
+
+
 @router.get("/geo/feeders")
 def feeders() -> dict:
     return scoring.geo()
@@ -55,8 +61,9 @@ def feeders() -> dict:
 
 @router.get("/patrol/plan")
 def patrol_plan(crews: int = Query(12, ge=1, le=60), segments_per_crew: int = Query(8, ge=1, le=30),
-                format: str = Query("json", pattern="^(json|csv)$")):
-    plan = scoring.patrol_plan(crews, segments_per_crew)
+                format: str = Query("json", pattern="^(json|csv)$"),
+                critical_priority: bool = Query(True), reserved_crews: int | None = Query(None, ge=0, le=60)):
+    plan = scoring.patrol_plan(crews, segments_per_crew, None, critical_priority, reserved_crews)
     if format == "csv":
         audit.write("PATROL_PLAN_EXPORT", f"Patrol plan CSV exported ({plan['assigned']} segments)",
                     {"mode": plan["mode"], "assigned": plan["assigned"]})

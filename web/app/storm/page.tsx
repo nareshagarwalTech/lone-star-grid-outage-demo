@@ -4,11 +4,12 @@ import { useEffect, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useApp } from "@/components/AppState";
 import { MapPanel } from "@/components/MapPanel";
+import { CriticalPriorityCard } from "@/components/CriticalPriorityCard";
 import { PatrolPlanTable } from "@/components/PatrolPlanTable";
 import { SegmentDrawer } from "@/components/SegmentDrawer";
 import { Button, Card, ErrorBox, Kpi, PageHeader, Refreshing, Skeleton, Term } from "@/components/ui";
 import { api, fmtNum } from "@/lib/api";
-import type { ScoreRow, ScoreSummary, StormResponse } from "@/lib/types";
+import type { PatrolOptions, ScoreRow, ScoreSummary, StormResponse } from "@/lib/types";
 
 const SCEN = [
   { id: "alpha", name: "Storm Alpha", desc: "Gulf squall line — damaging gusts + heavy lightning, coastal zones hit hardest" },
@@ -28,6 +29,8 @@ export default function Storm() {
   const [sel, setSel] = useState<string | null>(null);
   const [scoring, setScoring] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [crit, setCrit] = useState<Required<PatrolOptions>>({ critical_priority: true, reserved_crews: 1 });
+  const [replanning, setReplanning] = useState(false);
 
   useEffect(() => {
     api.scores("normal", 1).then((d) => setNormal(d.summary)).catch(() => undefined);
@@ -45,7 +48,7 @@ export default function Storm() {
     setScoring(true);
     setBusy(`Scoring ${storm} with forecast-only features…`);
     try {
-      const r = await api.scoreStorm(storm, crews, spc);
+      const r = await api.scoreStorm(storm, crews, spc, crit);
       setRes(r);
       const s = await api.scores(`storm:${storm}`);
       setScores(s.scores);
@@ -57,6 +60,20 @@ export default function Storm() {
     } finally {
       setBusy(null);
       setScoring(false);
+    }
+  };
+  // Re-rank only (no re-scoring): the business rule sits after the model, so this is instant.
+  const replan = async (o: Required<PatrolOptions>) => {
+    setCrit(o);
+    if (!res) return;
+    setReplanning(true);
+    try {
+      const p = await api.patrolPlan(res.patrol_plan.crews, res.patrol_plan.segments_per_crew, o);
+      setRes((r) => (r ? { ...r, patrol_plan: p } : r));
+    } catch (e) {
+      toast(String(e instanceof Error ? e.message : e), "error");
+    } finally {
+      setReplanning(false);
     }
   };
   const backToNormal = async () => {
@@ -155,18 +172,23 @@ export default function Storm() {
               </Card>
             </div>
           </div>
+          <CriticalPriorityCard plan={plan} reserved={crit.reserved_crews} onChange={replan} busy={replanning} onSelect={setSel} />
+          <Refreshing active={replanning} label="Re-ranking patrol plan…">
           <Card className="mt-4" title={`Capacity-bounded patrol plan · ${plan.assigned} segments`}
-            subtitle="Ranked by expected customer impact = calibrated prob × customers, grouped by zone/feeder into crews"
-            right={<a href={api.patrolCsvUrl(crews, spc)} className="rounded-lg px-3 py-1.5 text-sm font-medium ring-1 ring-slate-300 hover:bg-slate-50">Export CSV</a>}>
+            subtitle={plan.critical?.enabled
+              ? "Ranked by priority = calibrated prob × customers × criticality weight, grouped by zone/feeder into crews"
+              : "Ranked by expected customer impact = calibrated prob × customers, grouped by zone/feeder into crews"}
+            right={<a href={api.patrolCsvUrl(plan.crews, plan.segments_per_crew, crit)} className="rounded-lg px-3 py-1.5 text-sm font-medium ring-1 ring-slate-300 hover:bg-slate-50">Export CSV</a>}>
             <div className="mb-3 flex flex-wrap gap-2">
               {plan.crew_summary.map((c) => (
                 <div key={c.crew_id} className="rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs ring-1 ring-slate-200">
-                  <b>{c.crew_id}</b> · {c.segments} segs · {c.feeders.join(", ")} · <span className="tabular-nums">{fmtNum(c.expected_customers)}</span> exp. cust.
+                  <b>{c.crew_id}</b>{c.reserved && <span className="text-violet-700"> (critical sites)</span>} · {c.segments} segs · {c.feeders.join(", ")} · <span className="tabular-nums">{fmtNum(c.expected_customers)}</span> exp. cust.
                 </div>
               ))}
             </div>
             <PatrolPlanTable plan={plan} onSelect={setSel} />
           </Card>
+          </Refreshing>
         </Refreshing>
       )}
       {!res && health?.mode.startsWith("storm:") && scores.length > 0 && (

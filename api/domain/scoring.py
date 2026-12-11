@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 import numpy as np
 import pandas as pd
 
-from . import db, model
+from . import criticality, db, model
 from .features import ESCALATION_FEATURES, FEATURE_NAMES, FORECAST_COLUMNS, NO_WEATHER_FEATURES, OBSERVED_WEATHER_COLUMNS
 from .generators import SCENARIOS
 
@@ -168,7 +168,8 @@ def summary(mode: str) -> dict:
     }
 
 
-def storm(storm_id: str, crews: int = 12, segments_per_crew: int = 8) -> dict:
+def storm(storm_id: str, crews: int = 12, segments_per_crew: int = 8,
+          critical_priority: bool = True, reserved_crews: int | None = None) -> dict:
     if storm_id not in {"alpha", "bravo", "charlie"}:
         raise ValueError("storm_id must be alpha, bravo, or charlie")
     if db.scalar("SELECT COUNT(*) FROM gold.gold_scores WHERE mode='normal'") == 0:
@@ -181,7 +182,7 @@ def storm(storm_id: str, crews: int = 12, segments_per_crew: int = 8) -> dict:
                   n.band AS normal_band, s.band AS storm_band
            FROM gold.gold_scores s JOIN gold.gold_scores n USING (segment_id)
            WHERE s.mode=? AND n.mode='normal'""", [mode])
-    plan = patrol_plan(crews, segments_per_crew, mode)
+    plan = patrol_plan(crews, segments_per_crew, mode, critical_priority, reserved_crews)
     fc = scenario_forecast(storm_id)
     top_deltas = deltas.sort_values("delta_prob", ascending=False).head(20)
     return {
@@ -194,37 +195,96 @@ def storm(storm_id: str, crews: int = 12, segments_per_crew: int = 8) -> dict:
     }
 
 
-def patrol_plan(crews: int = 12, segments_per_crew: int = 8, mode: str | None = None) -> dict:
+def _boost_reason(r) -> str | None:
+    if not isinstance(r.critical_site, str):
+        return None
+    why = f"{r.critical_label}: {r.critical_site} ({r.critical_role}). Priority ×{r.criticality_weight:g}"
+    if r.calibrated_prob < FLAG_THRESHOLD:
+        why += f"; listed at {r.calibrated_prob:.0%} because critical loads join at {criticality.CRITICAL_THRESHOLD:.0%}, not {FLAG_THRESHOLD:.0%}"
+    return why + "."
+
+
+def patrol_plan(crews: int = 12, segments_per_crew: int = 8, mode: str | None = None,
+                critical_priority: bool = True, reserved_crews: int | None = None) -> dict:
+    """Rank flagged segments for patrol. Risk comes from the model; consequence is a business layer.
+
+    priority_score = calibrated_prob x customers x criticality_weight (1 for ordinary segments).
+    With critical_priority on, critical-load segments also join the list at a lower probability
+    (criticality.CRITICAL_THRESHOLD) and `reserved_crews` crews are held for them first.
+    """
     mode = mode or db.get_state("mode", "normal") or "normal"
+    reserved_crews = criticality.DEFAULT_RESERVED_CREWS if reserved_crews is None else reserved_crews
+    reserved_crews = max(0, min(int(reserved_crews), crews)) if critical_priority else 0
+    floor = min(FLAG_THRESHOLD, criticality.CRITICAL_THRESHOLD) if critical_priority else FLAG_THRESHOLD
     df = db.query_df(
         """SELECT segment_id, feeder_id, substation_id, zone, customers, calibrated_prob, band,
                   expected_customer_impact, top_reasons
            FROM gold.gold_scores WHERE mode=? AND calibrated_prob >= ? AND unscored_reason IS NULL""",
-        [mode, FLAG_THRESHOLD])
+        [mode, floor])
+    crit = df.segment_id.map(criticality.for_segment)
+    for k in ("critical_site", "critical_type", "critical_label", "critical_role"):
+        df[k] = crit.map(lambda c, k=k: c[k] if c else None)
+    df["is_critical"] = crit.notna()
+    df["criticality_weight"] = crit.map(lambda c: c["criticality_weight"] if c else 1.0) if critical_priority else 1.0
+    thr = np.where(df.is_critical & critical_priority, criticality.CRITICAL_THRESHOLD, FLAG_THRESHOLD)
+    df = df[df.calibrated_prob >= thr].copy()
+    df["priority_score"] = (df.expected_customer_impact * df.criticality_weight).round(3)
+    df["boost_reason"] = [_boost_reason(r) if critical_priority else None for r in df.itertuples()]
     capacity = crews * segments_per_crew
-    df = df.sort_values(["expected_customer_impact", "segment_id"], ascending=[False, True])
-    n_cap = min(len(df), capacity)
-    chosen, rest = df.head(n_cap).copy(), df.iloc[n_cap:]
-    # geographic grouping: order chosen by zone/feeder, then fill crews sequentially
+    df = df.sort_values(["priority_score", "segment_id"], ascending=[False, True])
+    # Reserved capacity: critical segments fill the reserved crews first, then everyone competes for the rest.
+    reserved_slots = reserved_crews * segments_per_crew
+    res = df[df.is_critical].head(min(reserved_slots, capacity)) if reserved_slots else df.iloc[0:0]
+    general = df.drop(res.index).head(capacity - len(res))
+    chosen = pd.concat([res, general]).sort_values(["priority_score", "segment_id"], ascending=[False, True]).copy()
+    rest = df.drop(chosen.index)
+    chosen["reserved_slot"] = chosen.index.isin(res.index)
     chosen["rank"] = np.arange(1, len(chosen) + 1)
-    feeder_weight = chosen.groupby("feeder_id").expected_customer_impact.transform("sum")
-    chosen = chosen.assign(_fw=feeder_weight).sort_values(["zone", "_fw", "feeder_id", "rank"],
-                                                           ascending=[True, False, True, True])
+    # Crew assignment: reserved segments go to the first crews, then geographic grouping by zone/feeder.
+    feeder_weight = chosen.groupby("feeder_id").priority_score.transform("sum")
+    chosen = chosen.assign(_fw=feeder_weight, _r=~chosen.reserved_slot).sort_values(
+        ["_r", "zone", "_fw", "feeder_id", "rank"], ascending=[True, True, False, True, True])
     chosen["crew_id"] = [f"Crew-{(i // segments_per_crew) + 1:02d}" for i in range(len(chosen))]
-    chosen = chosen.drop(columns="_fw").sort_values("rank")
+    chosen = chosen.drop(columns=["_fw", "_r"]).sort_values("rank")
     chosen["top_reasons"] = chosen.top_reasons.apply(json.loads)
     crews_summary = (
         chosen.groupby("crew_id")
         .agg(segments=("segment_id", "count"), feeders=("feeder_id", lambda s: sorted(set(s))),
-             zones=("zone", lambda s: sorted(set(s))), expected_customers=("expected_customer_impact", "sum"))
+             zones=("zone", lambda s: sorted(set(s))), expected_customers=("expected_customer_impact", "sum"),
+             reserved=("reserved_slot", "any"))
         .reset_index()
     )
+    below = chosen.is_critical & (chosen.calibrated_prob < FLAG_THRESHOLD)
+    # "Leapfrogs": critical segments ranked above at least one ordinary segment with a higher probability.
+    ordinary = chosen[~chosen.is_critical]
+    leap = []
+    for r in chosen[chosen.is_critical].itertuples():
+        beaten = ordinary[(ordinary["rank"] > r.rank) & (ordinary.calibrated_prob > r.calibrated_prob)]
+        if len(beaten) and critical_priority:
+            b = beaten.sort_values("calibrated_prob", ascending=False).iloc[0]
+            leap.append({"segment_id": r.segment_id, "critical_site": r.critical_site, "critical_label": r.critical_label,
+                         "rank": int(r.rank), "prob": float(r.calibrated_prob), "customers": int(r.customers),
+                         "weight": float(r.criticality_weight),
+                         "beats_segment_id": b.segment_id, "beats_zone": b.zone, "beats_rank": int(b["rank"]),
+                         "beats_prob": float(b.calibrated_prob), "beats_customers": int(b.customers),
+                         "beats_count": int(len(beaten))})
+    leap.sort(key=lambda x: (x["prob"], x["rank"]))
     return {
         "mode": mode, "crews": crews, "segments_per_crew": segments_per_crew, "capacity": capacity,
         "flagged_total": int(len(df)), "assigned": int(len(chosen)),
         "unpatrolled_flagged": int(len(rest)),
         "unpatrolled_expected_customers": float(rest.expected_customer_impact.sum()),
         "assigned_expected_customers": float(chosen.expected_customer_impact.sum()),
+        "critical": {
+            "enabled": bool(critical_priority), "threshold": criticality.CRITICAL_THRESHOLD,
+            "flag_threshold": FLAG_THRESHOLD, "weights": criticality.WEIGHTS,
+            "reserved_crews": reserved_crews, "reserved_slots": int(min(reserved_slots, capacity)),
+            "reserved_used": int(len(res)),
+            "flagged": int(df.is_critical.sum()), "assigned": int(chosen.is_critical.sum()),
+            "unpatrolled": int(rest.is_critical.sum()),
+            "added_below_threshold": int(below.sum()),
+            "leapfrogs": leap[:5],
+        },
         "segments": json.loads(chosen.to_json(orient="records")),
         "crew_summary": json.loads(crews_summary.to_json(orient="records")),
     }
@@ -234,7 +294,9 @@ def patrol_plan_csv(plan: dict) -> str:
     rows = [{k: (", ".join(v) if isinstance(v, list) else v) for k, v in s.items()} for s in plan["segments"]]
     buf = io.StringIO()
     pd.DataFrame(rows, columns=["rank", "crew_id", "segment_id", "feeder_id", "substation_id", "zone", "customers",
-                                "calibrated_prob", "band", "expected_customer_impact", "top_reasons"]).to_csv(buf, index=False)
+                                "calibrated_prob", "band", "expected_customer_impact", "criticality_weight",
+                                "priority_score", "critical_site", "critical_type", "reserved_slot", "boost_reason",
+                                "top_reasons"]).to_csv(buf, index=False)
     return buf.getvalue()
 
 
@@ -253,6 +315,7 @@ def get_scores_for(segment_id: str, mode: str) -> dict | None:
             for c in FORECAST_COLUMNS:
                 feats[0][c] = float(fc[c].iat[0])
     d["geo"] = geo_[0] if geo_ else None
+    d["critical"] = criticality.for_segment(segment_id)
     d["features"] = feats[0] if feats else None
     if mode != "normal":
         n = db.query_rows("SELECT calibrated_prob, band FROM gold.gold_scores WHERE mode='normal' AND segment_id=?",

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { api, fmtNum, fmtPct } from "@/lib/api";
 import type { SegmentDetail } from "@/lib/types";
 import { useApp } from "./AppState";
+import { CriticalBadge } from "./PatrolPlanTable";
 import { RiskPill, ShapBars, Skeleton, Term } from "./ui";
 
 export function SegmentDrawer({ segmentId, onClose }: { segmentId: string | null; onClose: () => void }) {
@@ -38,6 +39,12 @@ export function SegmentDrawer({ segmentId, onClose }: { segmentId: string | null
         {d && (
           <div className="space-y-5">
             <div className="text-xs text-slate-500">{String(d.geo?.path ?? `${d.substation_id} > ${d.feeder_id} > ${d.segment_id}`)} · {d.zone}</div>
+            {d.critical && (
+              <div className="rounded-lg border border-violet-200 bg-violet-50 p-2.5 text-xs text-violet-900">
+                <div className="flex items-center gap-2"><CriticalBadge type={d.critical.critical_type} label={d.critical.critical_label} weight={d.critical.criticality_weight} /><b>{d.critical.critical_site}</b></div>
+                <div className="mt-1 text-slate-700">This segment {d.critical.critical_role}. The probability above is the model&apos;s, unchanged. The patrol plan multiplies its priority by {d.critical.criticality_weight} and lists it from 10% risk instead of 25%.</div>
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-lg bg-slate-50 p-3">
                 <div className="text-xs text-slate-500"><Term>Calibrated 72h outage probability</Term></div>

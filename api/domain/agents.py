@@ -28,14 +28,10 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 from pydantic import BaseModel, Field
 
-from . import audit, db, evals, guardrails, llm, model, rag, scoring
+from . import audit, criticality, db, evals, guardrails, llm, model, rag, scoring
 
 PROMPT_VERSION = "pv1.2"
-CRITICAL_LOADS = {  # fictional Tier-1 facilities by feeder
-    "SUB-07-F2": "Bayport Regional Hospital", "SUB-08-F1": "Clear Lake Water Pump Station 3",
-    "SUB-04-F2": "Sugar Land Emergency Shelter", "SUB-01-F3": "North Bayou Medical Center",
-    "SUB-06-F4": "Spring Woods Wastewater Lift Station", "SUB-02-F1": "Cypress Creek Water Treatment",
-}
+CRITICAL_LOADS = criticality.CRITICAL_LOAD_FEEDERS  # fictional Tier-1 facilities by feeder
 
 
 # --------------------------------------------------------------------------- schemas
