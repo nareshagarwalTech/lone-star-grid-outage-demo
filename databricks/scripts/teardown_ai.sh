@@ -18,6 +18,14 @@ del() { echo "-> $*"; "$@" >/dev/null 2>&1 && echo "   deleted" || echo "   not 
 
 del databricks vector-search-indexes delete-index "$INDEX"
 del databricks vector-search-endpoints delete-endpoint "$VS_ENDPOINT"
+# Databricks App: stopping it ends compute billing; the app and its URL stay for the next demo.
+echo "-> databricks apps stop lonestar-storm-desk"
+databricks apps stop lonestar-storm-desk --no-wait >/dev/null 2>&1 && echo "   stopping" || echo "   not found / already stopped"
+# Lakebase: make sure the compute scales to zero after 5 idle minutes (the default is 24 hours).
+echo "-> Lakebase lonestar-ops: scale to zero after 300s"
+databricks postgres update-endpoint projects/lonestar-ops/branches/production/endpoints/primary spec.suspension \
+  --json '{"spec":{"endpoint_type":"ENDPOINT_TYPE_READ_WRITE","suspend_timeout_duration":"300s"}}' >/dev/null 2>&1 \
+  && echo "   set" || echo "   not found"
 if ! $KEEP_SERVING; then
   del databricks serving-endpoints delete "$AGENT_ENDPOINT"
   del databricks serving-endpoints delete "$RISK_ENDPOINT"

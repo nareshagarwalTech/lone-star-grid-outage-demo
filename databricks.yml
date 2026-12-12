@@ -194,6 +194,46 @@ resources:
           notebook_task:
             notebook_path: ./databricks/notebooks/11_recovery_demo.py
 
+    platform_tour:
+      # Every remaining Databricks concept, on demand: Delta internals, SQL streaming table + materialized
+      # view, AI Functions, Lakehouse Monitoring + Feature Engineering, system tables / secrets / policies /
+      # sharing / Git folder, and the Databricks App + Lakebase. Run before a demo; then teardown_ai.sh.
+      name: "Lone Star Grid - platform tour (all concepts)"
+      max_concurrent_runs: 1
+      tags:
+        project: lonestar-grid-demo
+        data: synthetic
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+      tasks:
+        - task_key: delta_internals
+          notebook_task:
+            notebook_path: ./databricks/notebooks/12_delta_internals.py
+        - task_key: sql_streaming_and_mv
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ./databricks/sql/streaming_table_and_mv.sql
+        - task_key: ai_functions
+          depends_on: [{task_key: sql_streaming_and_mv}]
+          notebook_task:
+            notebook_path: ./databricks/notebooks/13_ai_functions.py
+        - task_key: ml_quality
+          notebook_task:
+            notebook_path: ./databricks/notebooks/14_ml_quality.py
+        - task_key: platform
+          depends_on: [{task_key: sql_streaming_and_mv}]
+          notebook_task:
+            notebook_path: ./databricks/notebooks/15_platform.py
+            base_parameters:
+              warehouse_id: ${var.warehouse_id}
+        - task_key: apps_lakebase
+          notebook_task:
+            notebook_path: ./databricks/notebooks/16_apps_lakebase.py
+            base_parameters:
+              app_name: ${resources.apps.storm_desk.name}
+
     ai_agent:
       # On demand only: creates a Vector Search endpoint (bills while it exists) and two scale-to-zero
       # serving endpoints. Run databricks/scripts/teardown_ai.sh after the demo.
@@ -216,6 +256,18 @@ resources:
           depends_on: [{task_key: sop_index}]
           notebook_task:
             notebook_path: ./databricks/notebooks/08_storm_agent.py
+
+  apps:
+    storm_desk:
+      # Streamlit app over Gold. Bundle deploy starts it; `databricks apps stop lonestar-storm-desk` after demos.
+      name: lonestar-storm-desk
+      description: "Lone Star Grid storm desk (synthetic demo data, fictional utility)"
+      source_code_path: ./databricks/apps/storm_desk
+      resources:
+        - name: sql-warehouse
+          sql_warehouse:
+            id: ${var.warehouse_id}
+            permission: CAN_USE
 
   dashboards:
     lonestar_reliability:

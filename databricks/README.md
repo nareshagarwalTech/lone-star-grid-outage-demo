@@ -63,3 +63,19 @@ DATABRICKS_CONFIG_PROFILE=lonestar databricks/scripts/teardown_ai.sh --keep-serv
 ```
 
 Teardown keeps the tables, UC models, experiments and eval runs, so `bundle run ai_agent` rebuilds everything.
+
+## Platform tour: every other Databricks concept (on demand)
+
+`databricks bundle run platform_tour` (about 25 minutes) builds the rest of the concept list:
+
+| Notebook / file | Concepts |
+|---|---|
+| `12_delta_internals.py` | OPTIMIZE + Z-order, liquid clustering, CLUSTER BY AUTO, predictive optimization, deletion vectors, VACUUM, UniForm (Iceberg), Photon |
+| `sql/streaming_table_and_mv.sql` | SQL streaming table from the Volume, materialized view, `ai_forecast` |
+| `13_ai_functions.py` | `ai_classify` on raw cause text, `ai_query` storm summaries |
+| `14_ml_quality.py` | Lakehouse Monitoring (inference profile, drift and model quality), Feature Engineering in UC with point-in-time lookups |
+| `15_platform.py` | System tables (cost, audit, lineage), secrets, cluster policy, Delta Sharing share, Git folder, saved SQL query |
+| `16_apps_lakebase.py` + `apps/storm_desk` | Databricks App (storm desk) with least-privilege grants, Lakebase project and a synced table |
+
+After a demo run `databricks/scripts/teardown_ai.sh`: it stops the app and keeps Lakebase at scale to zero
+after 5 idle minutes (its default is 24 hours).
