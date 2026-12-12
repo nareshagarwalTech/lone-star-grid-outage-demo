@@ -10,8 +10,10 @@ spec = json.loads((HERE / "space.json").read_text())
 
 
 def cli(*args: str) -> dict:
-    out = subprocess.run(["databricks", *args, "-o", "json"], check=True, capture_output=True, text=True).stdout
-    return json.loads(out) if out.strip() else {}
+    res = subprocess.run(["databricks", *args, "-o", "json"], capture_output=True, text=True)
+    if res.returncode:
+        raise SystemExit(f"databricks {args[0]} {args[1]} failed: {res.stderr.strip()[:800]}")
+    return json.loads(res.stdout) if res.stdout.strip() else {}
 
 
 def gid() -> str:

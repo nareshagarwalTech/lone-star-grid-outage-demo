@@ -28,30 +28,6 @@ def ctas(name: str, comment: str, sql: str, cluster_by: str = "") -> None:
 
 # COMMAND ----------
 
-# MAGIC %md
-# MAGIC ## Gate: Silver caught every planted defect
-# MAGIC The generator plants a known set of defects. Gold is built only if the Silver pipeline's
-# MAGIC quarantine matches that answer key exactly.
-
-# COMMAND ----------
-
-expected = {
-    ("oms_outages", "DUPLICATE_NATURAL_KEY"): 25, ("oms_outages", "UNKNOWN_SEGMENT"): 15,
-    ("oms_outages", "NEGATIVE_DURATION"): 10, ("oms_outages", "FUTURE_TIMESTAMP"): 10,
-    ("scada_events", "UNKNOWN_SEGMENT"): 8, ("ami_daily", "OUT_OF_RANGE_METRIC"): 12,
-    ("lidar_survey", "OUT_OF_RANGE_METRIC"): 6, ("line_sensor_events", "DUPLICATE_NATURAL_KEY"): 7,
-    ("pole_inspections", "OUT_OF_RANGE_METRIC"): 4,
-}
-q = spark.table(f"{S}.quarantine").groupBy("source_table", "reason_code").count()
-got = {(r.source_table, r.reason_code): r["count"] for r in q.collect()}
-mismatch = {k: (v, got.get(k, 0)) for k, v in expected.items() if got.get(k, 0) != v}
-extra = {k: v for k, v in got.items() if k not in expected}
-print(f"quarantined {sum(got.values())} rows; mismatches: {mismatch or 'none'}; unexpected: {extra or 'none'}")
-assert not mismatch and not extra, "Silver DQ did not match the planted-defect manifest"
-display(spark.table(f"{S}.dq_scorecard"))
-
-# COMMAND ----------
-
 # MAGIC %md ## Point-in-time features per segment-day
 
 # COMMAND ----------

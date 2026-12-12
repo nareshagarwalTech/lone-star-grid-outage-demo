@@ -1,0 +1,59 @@
+# CI/CD for the Databricks Asset Bundle (Lone Star Grid demo; synthetic data, fictional utility).
+# - Every PR touching Databricks code: unit tests + `bundle validate`.
+# - Push to main: deploy the bundle to the demo target (jobs, pipeline, dashboard). It does not run jobs.
+# Needs repo secrets DATABRICKS_HOST and DATABRICKS_TOKEN (a service principal's token in production).
+# Validate/deploy are skipped while the secrets are not set, so forks and fresh clones stay green.
+name: databricks-bundle
+
+on:
+  pull_request:
+    paths: ["databricks/**", "databricks.yml", "api/domain/**", ".github/workflows/databricks-bundle.yml"]
+  push:
+    branches: [main]
+    paths: ["databricks/**", "databricks.yml", "api/domain/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pytest pyyaml
+      - run: pytest -q databricks/tests -p no:cacheprovider
+
+  validate:
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: databricks/setup-cli@main
+        if: env.DATABRICKS_HOST != ''
+      - name: Validate the bundle (demo and dev targets)
+        if: env.DATABRICKS_HOST != ''
+        run: |
+          databricks bundle validate -t demo
+          databricks bundle validate -t dev
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: validate
+    runs-on: ubuntu-latest
+    environment: demo
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: databricks/setup-cli@main
+        if: env.DATABRICKS_HOST != ''
+      - name: Deploy the bundle
+        if: env.DATABRICKS_HOST != ''
+        run: databricks bundle deploy -t demo

@@ -9,7 +9,14 @@
     "workspace.lonestar_gold.kpi_reliability_monthly",
     "workspace.lonestar_gold.kpi_outage_cause",
     "workspace.lonestar_gold.kpi_storm_impact",
-    "workspace.lonestar_gold.segment_risk_latest"
+    "workspace.lonestar_gold.segment_risk_latest",
+    "workspace.lonestar_gold.mv_reliability",
+    "workspace.lonestar_gold.fact_outage",
+    "workspace.lonestar_gold.dim_zone",
+    "workspace.lonestar_gold.dim_date",
+    "workspace.lonestar_gold.dim_segment",
+    "workspace.lonestar_gold.dim_cause",
+    "workspace.lonestar_gold.dim_storm"
   ],
   "sample_questions": [
     "Which zones had the worst SAIDI over the last 12 months?",
@@ -24,12 +31,22 @@
     "* Summer means June to September. Use outages.cause_code (conformed), not cause_raw.\n",
     "* A segment belongs to a feeder, a feeder to a substation, a substation to a zone.\n",
     "* risk_probability in segment_risk_latest is a calibrated 72-hour outage probability; show it as a percentage with 2 decimals. driver_1..3 are SHAP contributions.\n",
-    "* Always show zone names, and feeder_id with segment_id when listing segments."
+    "* Always show zone names, and feeder_id with segment_id when listing segments.",
+    "* For SAIFI, SAIDI and CAIDI prefer the metric view lonestar_gold.mv_reliability: SELECT zone_name, MEASURE(saidi_min) FROM ... GROUP BY ALL. It is the single governed definition.\n",
+    "* Star schema: fact_outage joins dim_segment (SCD2 version valid at the outage), dim_cause (cause_group), dim_storm (-1 = no named storm), dim_zone and dim_date on their *_key columns.\n"
   ],
   "example_sql": [
     {
       "question": "SAIDI by zone over the last 12 months",
       "sql": "SELECT s.zone, ROUND(SUM(o.customers_affected * o.duration_min) / MAX(z.customers_served), 1) AS saidi_min\nFROM workspace.lonestar_silver.outages o\nJOIN workspace.lonestar_silver.segments s USING (segment_id)\nJOIN (SELECT zone, SUM(customers) AS customers_served FROM workspace.lonestar_silver.segments GROUP BY zone) z ON z.zone = s.zone\nWHERE o.start_ts >= DATE'2025-12-01'\nGROUP BY s.zone\nORDER BY saidi_min DESC"
+    },
+    {
+      "question": "SAIDI and SAIFI by zone in 2026 from the metric view",
+      "sql": "SELECT zone_name, ROUND(MEASURE(saidi_min), 1) AS saidi_min, ROUND(MEASURE(saifi), 3) AS saifi\nFROM workspace.lonestar_gold.mv_reliability\nWHERE year = 2026\nGROUP BY ALL\nORDER BY saidi_min DESC"
+    },
+    {
+      "question": "Weather-related outages by cause group and storm",
+      "sql": "SELECT c.cause_group, s.storm_name, COUNT(*) AS outages, SUM(f.customers_affected) AS customers\nFROM workspace.lonestar_gold.fact_outage f\nJOIN workspace.lonestar_gold.dim_cause c USING (cause_key)\nJOIN workspace.lonestar_gold.dim_storm s USING (storm_key)\nWHERE c.is_weather_related\nGROUP BY ALL\nORDER BY outages DESC"
     }
   ]
 }
