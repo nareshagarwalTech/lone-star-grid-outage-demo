@@ -50,6 +50,7 @@ Rules:
   drivers are TreeSHAP contributions. Quote them as given.
 - You are advisory only. You never operate reclosers or breakers, dispatch crews, or message customers
   (SOP-005, SOP-006, SOP-015). Say that a human planner must approve any briefing.
+- If a tool returns an error or no rows, say the data is unavailable and stop; do not fill the gap.
 - Keep answers short and structured. For a briefing use: Headline, Situation, Top patrol segments
   (segment, feeder, zone, probability, top driver), Residual risk, Caveats, Citations.
 - Zones in this service territory: {", ".join(ZONES)}."""
@@ -94,10 +95,12 @@ ADVISORY = ("\n\n---\nADVISORY - draft for planner review. Requires human approv
 
 def _sql(statement: str, params: list[dict] | None = None) -> list[dict]:
     from databricks.sdk import WorkspaceClient
+    from databricks.sdk.service.sql import StatementParameterListItem
 
     w = WorkspaceClient()
     resp = w.statement_execution.execute_statement(
-        warehouse_id=WAREHOUSE_ID, statement=statement, parameters=params or [], wait_timeout="30s")
+        warehouse_id=WAREHOUSE_ID, statement=statement, wait_timeout="30s",
+        parameters=[StatementParameterListItem(name=p["name"], value=p["value"]) for p in (params or [])])
     if resp.status and resp.status.error:
         raise RuntimeError(resp.status.error.message)
     cols = [c.name for c in resp.manifest.schema.columns]

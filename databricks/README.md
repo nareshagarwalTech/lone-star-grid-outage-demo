@@ -49,7 +49,7 @@ serving endpoints take 20–40 minutes to build.
 |---|---|
 | `06_sop_index.py` | The 18 synthetic SOPs land in `lonestar_ml.sop_chunks` (Change Data Feed on). A Mosaic AI Vector Search Delta Sync index with managed `databricks-gte-large-en` embeddings sits on top. |
 | `07_serve_risk_model.py` | `outage_risk_72h@champion` (LightGBM + isotonic) is served on a Small CPU endpoint that scales to zero, with an AI Gateway inference table. A check asserts that real-time scores equal the batch scores. |
-| `08_storm_agent.py` | `agent/storm_agent.py` is an MLflow `ResponsesAgent` on `databricks-meta-llama-3-3-70b-instruct` with three tools (SOP search, top-risk segments, segment detail). MLflow tracing and a 20-question `mlflow.genai.evaluate` run use judges plus code scorers. The agent is registered in UC with declared resources, gets AI Gateway rate limits and guardrails on the LLM endpoint, and is deployed with `agents.deploy` (scale to zero, with a Review App). |
+| `08_storm_agent.py` | `agent/storm_agent.py` is an MLflow `ResponsesAgent` on `databricks-meta-llama-3-3-70b-instruct` with three tools (SOP search, top-risk segments, segment detail). MLflow tracing and a 20-question `mlflow.genai.evaluate` run use judges plus code scorers. The agent is registered in UC with declared resources, gets an AI Gateway rate limit and usage tracking on the LLM endpoint, and is deployed with `agents.deploy` (scale to zero, with a Review App). |
 
 Guardrails in the agent code: requests to operate equipment, dispatch crews or message customers are refused
 before any LLM call (SOP-005, SOP-006, SOP-015). Every answer is stamped ADVISORY and needs human approval
