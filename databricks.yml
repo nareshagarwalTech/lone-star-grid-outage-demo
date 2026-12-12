@@ -1,0 +1,276 @@
+# Databricks Asset Bundle for the Lone Star Grid demo (synthetic data, fictional utility).
+#   databricks bundle validate
+#   databricks bundle deploy            # notebooks, pipeline, job, dashboard
+#   databricks bundle run medallion     # run the whole flow once (~8 min, serverless)
+#   databricks bundle run ai_agent      # Vector Search + serving + agent (on demand; then scripts/teardown_ai.sh)
+# Auth comes from the CLI profile (e.g. DATABRICKS_CONFIG_PROFILE=lonestar).
+bundle:
+  name: lonestar-grid-demo
+
+sync:
+  # Only the Databricks code and the app's data generator (api/domain) need to go to the workspace.
+  exclude:
+    - "web/**"
+    - "docs/**"
+    - "data/**"
+    - "api/tests/**"
+    - "api/routers/**"
+    - "api/*.py"
+    - "api/requirements.txt"
+    - "api/pytest.ini"
+    - "render.yaml"
+    - "BUILD_SPEC.md"
+
+variables:
+  catalog:
+    description: Unity Catalog catalog that holds the lonestar_* schemas
+    default: workspace
+  warehouse_id:
+    description: SQL warehouse for the dashboard
+    lookup:
+      warehouse: "Serverless Starter Warehouse"
+
+targets:
+  # Personal dev copy: resource names get a "[dev <user>]" prefix and schedules/triggers are paused.
+  # In production each target points at its own workspace and catalog (lsg_dev / lsg_stg / lsg_prod).
+  dev:
+    mode: development
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/dev
+  demo:
+    default: true
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}
+
+resources:
+  pipelines:
+    lonestar_silver:
+      name: "Lone Star Grid - silver (declarative)"
+      catalog: ${var.catalog}
+      schema: lonestar_silver
+      serverless: true
+      continuous: false
+      channel: CURRENT
+      photon: true
+      configuration:
+        lonestar.catalog: ${var.catalog}
+      libraries:
+        - notebook:
+            path: ./databricks/notebooks/02_silver_pipeline.py
+      tags:
+        project: lonestar-grid-demo
+
+  jobs:
+    medallion:
+      name: "Lone Star Grid - medallion pipeline"
+      max_concurrent_runs: 1
+      tags:
+        project: lonestar-grid-demo
+        data: synthetic
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+      tasks:
+        - task_key: land_raw
+          notebook_task:
+            notebook_path: ./databricks/notebooks/00_land_raw.py
+        - task_key: bronze_autoloader
+          depends_on: [{task_key: land_raw}]
+          notebook_task:
+            notebook_path: ./databricks/notebooks/01_bronze_autoloader.py
+        - task_key: silver_pipeline
+          depends_on: [{task_key: bronze_autoloader}]
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.lonestar_silver.id}
+            full_refresh: true
+        - task_key: dq_check
+          depends_on: [{task_key: silver_pipeline}]
+          notebook_task:
+            notebook_path: ./databricks/notebooks/03a_dq_check.py
+        - task_key: dq_gate
+          depends_on: [{task_key: dq_check}]
+          condition_task:
+            op: EQUAL_TO
+            left: "{{tasks.dq_check.values.dq_ok}}"
+            right: "true"
+        - task_key: dq_hold
+          depends_on: [{task_key: dq_gate, outcome: "false"}]
+          notebook_task:
+            notebook_path: ./databricks/notebooks/03b_dq_hold.py
+        - task_key: gold
+          depends_on: [{task_key: dq_gate, outcome: "true"}]
+          notebook_task:
+            notebook_path: ./databricks/notebooks/03_gold.py
+        - task_key: gold_star
+          depends_on: [{task_key: gold}]
+          notebook_task:
+            notebook_path: ./databricks/notebooks/09_gold_star.py
+        - task_key: train_model
+          depends_on: [{task_key: gold}]
+          notebook_task:
+            notebook_path: ./databricks/notebooks/04_train_model.py
+        - task_key: governance
+          depends_on: [{task_key: gold}]
+          notebook_task:
+            notebook_path: ./databricks/notebooks/05_governance.py
+            base_parameters:
+              job_id: "{{job.id}}"
+              pipeline_id: ${resources.pipelines.lonestar_silver.id}
+
+    incremental_ingest:
+      # Event-driven: a new OMS export landing in the Volume starts an incremental run (Auto Loader reads only
+      # the new files; Silver refreshes incrementally). Paused by default on the trial to save credit;
+      # unpause it in the UI (or set pause_status: UNPAUSED) for the demo.
+      name: "Lone Star Grid - incremental ingest (file arrival)"
+      max_concurrent_runs: 1
+      tags:
+        project: lonestar-grid-demo
+        data: synthetic
+      trigger:
+        pause_status: PAUSED
+        file_arrival:
+          url: /Volumes/${var.catalog}/lonestar_bronze/raw_landing/oms_outages/
+          min_time_between_triggers_seconds: 300
+          wait_after_last_change_seconds: 120
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+      tasks:
+        - task_key: bronze_autoloader
+          notebook_task:
+            notebook_path: ./databricks/notebooks/01_bronze_autoloader.py
+        - task_key: silver_pipeline
+          depends_on: [{task_key: bronze_autoloader}]
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.lonestar_silver.id}
+            full_refresh: false
+        - task_key: dq_check
+          depends_on: [{task_key: silver_pipeline}]
+          notebook_task:
+            notebook_path: ./databricks/notebooks/03a_dq_check.py
+        - task_key: dq_gate
+          depends_on: [{task_key: dq_check}]
+          condition_task:
+            op: EQUAL_TO
+            left: "{{tasks.dq_check.values.dq_ok}}"
+            right: "true"
+        - task_key: dq_hold
+          depends_on: [{task_key: dq_gate, outcome: "false"}]
+          notebook_task:
+            notebook_path: ./databricks/notebooks/03b_dq_hold.py
+        - task_key: gold
+          depends_on: [{task_key: dq_gate, outcome: "true"}]
+          notebook_task:
+            notebook_path: ./databricks/notebooks/03_gold.py
+        - task_key: gold_star
+          depends_on: [{task_key: gold}]
+          notebook_task:
+            notebook_path: ./databricks/notebooks/09_gold_star.py
+
+    ops_demos:
+      # Engineering patterns on demand: a for-each monthly backfill and a time-travel / RESTORE / CLONE drill.
+      name: "Lone Star Grid - ops demos (backfill, recovery)"
+      max_concurrent_runs: 1
+      tags:
+        project: lonestar-grid-demo
+        data: synthetic
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: months
+          default: '["2026-08","2026-09","2026-10","2026-11"]'
+      tasks:
+        - task_key: backfill_months
+          for_each_task:
+            inputs: "{{job.parameters.months}}"
+            concurrency: 2
+            task:
+              task_key: backfill_month
+              notebook_task:
+                notebook_path: ./databricks/notebooks/10_backfill_month.py
+                base_parameters:
+                  month: "{{input}}"
+        - task_key: recovery_drill
+          notebook_task:
+            notebook_path: ./databricks/notebooks/11_recovery_demo.py
+
+    platform_tour:
+      # Every remaining Databricks concept, on demand: Delta internals, SQL streaming table + materialized
+      # view, AI Functions, Lakehouse Monitoring + Feature Engineering, system tables / secrets / policies /
+      # sharing / Git folder, and the Databricks App + Lakebase. Run before a demo; then teardown_ai.sh.
+      name: "Lone Star Grid - platform tour (all concepts)"
+      max_concurrent_runs: 1
+      tags:
+        project: lonestar-grid-demo
+        data: synthetic
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+      tasks:
+        - task_key: delta_internals
+          notebook_task:
+            notebook_path: ./databricks/notebooks/12_delta_internals.py
+        - task_key: sql_streaming_and_mv
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ./databricks/sql/streaming_table_and_mv.sql
+        - task_key: ai_functions
+          depends_on: [{task_key: sql_streaming_and_mv}]
+          notebook_task:
+            notebook_path: ./databricks/notebooks/13_ai_functions.py
+        - task_key: ml_quality
+          notebook_task:
+            notebook_path: ./databricks/notebooks/14_ml_quality.py
+        - task_key: platform
+          depends_on: [{task_key: sql_streaming_and_mv}]
+          notebook_task:
+            notebook_path: ./databricks/notebooks/15_platform.py
+            base_parameters:
+              warehouse_id: ${var.warehouse_id}
+        - task_key: apps_lakebase
+          notebook_task:
+            notebook_path: ./databricks/notebooks/16_apps_lakebase.py
+            base_parameters:
+              app_name: ${resources.apps.storm_desk.name}
+
+    ai_agent:
+      # On demand only: creates a Vector Search endpoint (bills while it exists) and two scale-to-zero
+      # serving endpoints. Run databricks/scripts/teardown_ai.sh after the demo.
+      name: "Lone Star Grid - storm-briefing agent (on demand)"
+      max_concurrent_runs: 1
+      tags:
+        project: lonestar-grid-demo
+        data: synthetic
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+      tasks:
+        - task_key: sop_index
+          notebook_task:
+            notebook_path: ./databricks/notebooks/06_sop_index.py
+        - task_key: serve_risk_model
+          notebook_task:
+            notebook_path: ./databricks/notebooks/07_serve_risk_model.py
+        - task_key: storm_agent
+          depends_on: [{task_key: sop_index}]
+          notebook_task:
+            notebook_path: ./databricks/notebooks/08_storm_agent.py
+
+  apps:
+    storm_desk:
+      # Streamlit app over Gold. Bundle deploy starts it; `databricks apps stop lonestar-storm-desk` after demos.
+      name: lonestar-storm-desk
+      description: "Lone Star Grid storm desk (synthetic demo data, fictional utility)"
+      source_code_path: ./databricks/apps/storm_desk
+      resources:
+        - name: sql-warehouse
+          sql_warehouse:
+            id: ${var.warehouse_id}
+            permission: CAN_USE
+
+  dashboards:
+    lonestar_reliability:
+      display_name: "Lone Star Grid - reliability and outage risk"
+      file_path: ./databricks/dashboards/lonestar_reliability.lvdash.json
+      warehouse_id: ${var.warehouse_id}
