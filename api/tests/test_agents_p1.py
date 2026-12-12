@@ -87,6 +87,21 @@ def test_steward_reject_writes_nothing(mock_llm):
     assert db.scalar("SELECT COUNT(*) FROM silver.silver_quarantine") == n_q
 
 
+def test_steward_clean_data_needs_no_approval(mock_llm):
+    agents.inject_bad_data()
+    first = _events(agents.stream_run("steward", "scan", "alpha"))
+    agents.decide(first[0]["thread_id"], "approve")  # quarantine everything the scan finds
+    n_pending = db.scalar("SELECT COUNT(*) FROM meta.agent_approvals WHERE status='PENDING'")
+    calls_before = mock_llm["propose"]
+    evs = _events(agents.stream_run("steward", "scan", "alpha"))
+    kinds = [e["event"] for e in evs]
+    assert next(e for e in evs if e["event"] == "anomalies")["count"] == 0
+    assert "interrupted_for_approval" not in kinds and "retry" not in kinds
+    assert evs[-1]["event"] == "done" and evs[-1]["status"] == "CLEAN" and not evs[-1]["paused"]
+    assert mock_llm["propose"] == calls_before  # no LLM call for an empty proposal
+    assert db.scalar("SELECT COUNT(*) FROM meta.agent_approvals WHERE status='PENDING'") == n_pending
+
+
 def test_briefing_cache_and_issue(mock_llm):
     evs1 = _events(agents.stream_run("briefing", "Prepare the storm briefing", "alpha", bypass_cache=True))
     assert any(e["event"] == "cache_status" and e["hit"] is False for e in evs1)

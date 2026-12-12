@@ -1,7 +1,7 @@
 """LangGraph stateful agents with SqliteSaver persistence and native interrupt() HITL.
 
 Two graphs:
-  steward_graph : guardrail_in -> scan_anomalies -> retrieve_sops -> propose_quarantine
+  steward_graph : guardrail_in -> scan_anomalies (-> audit_log when nothing is found) -> retrieve_sops -> propose_quarantine
                   -> validate_proposal (<=2 retries) -> evaluate_draft -> human_approval_gate
                   -> execute_approved_quarantine -> audit_log
   briefing_graph: guardrail_in -> load_storm_context -> retrieve_sops -> draft_briefing (cache)
@@ -221,7 +221,13 @@ def scan_anomalies(state: AgentState) -> dict:
         WHERE o.customers_affected > s.customers OR o.duration_min > 10080
         ORDER BY o.outage_id LIMIT 25""")
     _emit("anomalies", count=len(rows))
+    if not rows:  # nothing to quarantine: finish cleanly instead of asking a person to approve an empty proposal
+        return {"anomalies": rows, "status": "CLEAN", "result": {"written": 0}}
     return {"anomalies": rows}
+
+
+def route_after_scan(state: AgentState) -> str:
+    return "audit_log" if state.get("status") == "CLEAN" else "retrieve_sops"
 
 
 STEWARD_SYSTEM = (
@@ -504,7 +510,7 @@ def steward_graph():
             g.add_node(n.__name__, n)
         g.add_edge(START, "guardrail_in")
         g.add_conditional_edges("guardrail_in", route_after_guardrail("scan_anomalies"), ["scan_anomalies", "audit_log"])
-        g.add_edge("scan_anomalies", "retrieve_sops")
+        g.add_conditional_edges("scan_anomalies", route_after_scan, ["retrieve_sops", "audit_log"])
         g.add_edge("retrieve_sops", "propose_quarantine")
         g.add_edge("propose_quarantine", "validate_proposal")
         g.add_conditional_edges("validate_proposal", route_after_validate_proposal, ["propose_quarantine", "evaluate_draft"])
