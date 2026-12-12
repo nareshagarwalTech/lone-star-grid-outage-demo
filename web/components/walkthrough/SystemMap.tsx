@@ -133,12 +133,15 @@ const DBX: Model = {
     { id: "vs", lane: 4, label: "Vector Search", tech: "gte-large-en · Delta Sync", what: "Managed embeddings over lonestar_ml.sop_chunks (Change Data Feed on) for the 18 SOPs.", where: "06_sop_index.py" },
     { id: "agent", lane: 4, label: "Mosaic AI agent", tech: "ResponsesAgent · 3 tools", what: "SOP search, top-risk segments, segment detail. Refuses dispatch/switching/customer messages before any LLM call; ADVISORY + human approval. mlflow.genai.evaluate on 20 questions.", where: "databricks/agent/storm_agent.py · 08_storm_agent.py" },
     { id: "gw", lane: 4, label: "AI Gateway", tech: "rate limits · usage · guardrails", what: "Governs the LLM and agent endpoints: rate limits, usage tracking, inference tables." },
+    { id: "fserve", lane: 4, label: "Feature serving", tech: "UC feature table · online", what: "Segment features registered with a primary key; the served model looks them up by segment_id, with an online store for low-latency rescoring after crew findings. Being added to the workspace build." },
     { id: "mon", lane: 4, label: "Lakehouse Monitoring", tech: "drift · quality", what: "Profile and drift metrics on features and inference tables; the PSI view from the app at scale." },
 
     { id: "app", lane: 5, label: "Storm ops app", tech: "Databricks Apps / portal", what: "The control room: map, plan, approvals. Reads Gold via SQL; writes crew findings back to Bronze." },
     { id: "dash", lane: 5, label: "AI/BI dashboard", tech: "lvdash.json in the bundle", what: "SAIDI trend and by zone, patrol list with SHAP drivers, causes, storms, data quality.", where: "databricks/dashboards/lonestar_reliability.lvdash.json" },
     { id: "genie", lane: 5, label: "Genie space", tech: "ask your outage data", what: "Natural-language questions over the star schema and metric view, with instructions and example SQL.", where: "databricks/genie/space.json" },
     { id: "review", lane: 5, label: "Review App", tech: "human feedback", what: "Subject-matter experts rate agent answers; feedback flows into evaluation datasets." },
+    { id: "lakebase", lane: 5, label: "Lakebase", tech: "managed Postgres", what: "Operational store for crew findings and approvals, synced with the lakehouse. Being added to the workspace build." },
+    { id: "share", lane: 5, label: "Delta Sharing", tech: "partners · regulator", what: "Live, read-only share of zone reliability KPIs to a regulator or mutual-aid partner, no copies. Being added to the workspace build." },
     { id: "wo", lane: 5, label: "Work orders", tech: "EAM API", what: "Approved patrol plan becomes work orders; nothing is dispatched without a person." },
   ],
   edges: [

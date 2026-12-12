@@ -8,6 +8,7 @@
 
 import type { SceneId } from "@/lib/walkthrough";
 import type { ArchLive } from "@/lib/types";
+import { conceptById, STATUS_META } from "@/lib/databricksConcepts";
 
 export const W = 960;
 export const H = 440;
@@ -854,6 +855,102 @@ function SceneDatabricks({ p }: { p: number }) {
   );
 }
 
+
+// ---------- Databricks deep-dive scenes (data-driven from lib/databricksConcepts.ts) ----------
+
+function wrap(text: string, max: number, lines: number) {
+  const words = text.split(" ");
+  const out: string[] = [];
+  let cur = "";
+  for (const w of words) {
+    if ((cur + " " + w).trim().length > max && cur.trim()) { out.push(cur.trim()); cur = w; } else cur += " " + w;
+    if (out.length === lines) break;
+  }
+  if (out.length < lines && cur.trim()) out.push(cur.trim());
+  const used = out.join(" ").length;
+  if (used < text.length - 1 && out.length) out[out.length - 1] = out[out.length - 1].replace(/[ ,.;:]*\S{0,3}$/, "") + "…";
+  return out.slice(0, lines);
+}
+
+const DEEP: Record<string, { flow: { t: string; s: string; c: string }[]; chips: string[] }> = {
+  "dbx-ingest": {
+    flow: [{ t: "Source systems", s: "OT · AMI · OMS · files", c: C.dim }, { t: "UC Volume", s: "raw_landing", c: C.teal }, { t: "Auto Loader", s: "cloudFiles", c: C.sky }, { t: "Streaming", s: "Kafka → stream", c: C.indigo }, { t: "Bronze Delta", s: "append-only", c: C.amber }],
+    chips: ["volumes", "autoloader", "filetrigger", "streaming", "sttables", "connect", "federation", "delta", "cdf"],
+  },
+  "dbx-pipeline": {
+    flow: [{ t: "Bronze", s: "raw tables", c: C.amber }, { t: "Declarative", s: "expectations", c: C.text }, { t: "Silver + SCD2", s: "AUTO CDC", c: C.dim }, { t: "Gold star", s: "dims · facts", c: C.amber }, { t: "Metric view", s: "SAIFI · SAIDI", c: C.violet }],
+    chips: ["sdp", "expect", "autocdc", "merge", "mv", "photon", "pitfeatures", "liquid", "star", "scd2dim", "constraints", "metricview"],
+  },
+  "dbx-ml": {
+    flow: [{ t: "Feature tables", s: "FeatureLookup", c: C.indigo }, { t: "MLflow", s: "runs · tuning", c: C.emerald }, { t: "UC registry", s: "@champion", c: C.emerald }, { t: "Serving", s: "batch + real-time", c: C.sky }, { t: "Monitoring", s: "drift · quality", c: C.rose }],
+    chips: ["fe", "online", "mlflow", "tuning", "automl", "registry", "batchinf", "pandasudf", "serving", "inftables", "monitoring"],
+  },
+  "dbx-genai": {
+    flow: [{ t: "sop_chunks", s: "Change Data Feed", c: C.amber }, { t: "Vector Search", s: "gte-large-en", c: C.teal }, { t: "Agent", s: "ResponsesAgent", c: C.violet }, { t: "Evals + traces", s: "mlflow.genai", c: C.emerald }, { t: "AI Gateway", s: "limits · usage", c: C.rose }],
+    chips: ["vs", "fmapi", "agentfw", "ucfunc", "tracing", "evals", "review", "gateway", "aifunc"],
+  },
+  "dbx-consume": {
+    flow: [{ t: "Gold + metric view", s: "certified", c: C.amber }, { t: "SQL warehouse", s: "serverless", c: C.sky }, { t: "AI/BI + Genie", s: "dashboards · NL", c: C.indigo }, { t: "Databricks App", s: "storm desk", c: C.violet }, { t: "Lakebase", s: "findings · approvals", c: C.rose }],
+    chips: ["warehouse", "aibi", "genie", "alerts", "powerbi", "apps", "lakebase", "uniform", "dv"],
+  },
+  "dbx-govern": {
+    flow: [{ t: "Catalog", s: "per environment", c: C.violet }, { t: "Schemas", s: "per layer", c: C.violet }, { t: "Masks · filters", s: "on the table", c: C.rose }, { t: "Lineage · tags", s: "automatic", c: C.teal }, { t: "System tables", s: "billing · audit", c: C.amber }],
+    chips: ["uc", "grants", "masks", "rowfilter", "tags", "lineage", "systables", "audit", "secrets", "sharing", "cleanroom"],
+  },
+  "dbx-operate": {
+    flow: [{ t: "Git + CI", s: "pytest · validate", c: C.emerald }, { t: "Bundle deploy", s: "dev · demo", c: C.sky }, { t: "Lakeflow Job", s: "if/else · for-each", c: C.teal }, { t: "Recover", s: "RESTORE · CLONE", c: C.amber }, { t: "Cost", s: "serverless · views", c: C.rose }],
+    chips: ["cicd", "dab", "gitfolders", "cli", "jobs", "ifelse", "foreach", "params", "tabletrigger", "timetravel", "clone", "optimize", "predictive", "serverless", "classic", "finops"],
+  },
+};
+
+export const DEEP_SCENES = Object.keys(DEEP);
+
+function SceneDeep({ id, p }: { id: string; p: number }) {
+  const d = DEEP[id];
+  const lit = seg(p, 0.02, 0.3) * d.flow.length;
+  const bw = 160, gap = 30, x0 = (W - (d.flow.length * bw + (d.flow.length - 1) * gap)) / 2;
+  const n = d.chips.length;
+  const cols = n > 12 ? 4 : 3;
+  const rows = Math.ceil(n / cols);
+  const cw = (W - 40 - (cols - 1) * 12) / cols;
+  const ch = Math.min(74, (300 / rows) - 8);
+  const lines = ch > 60 ? 2 : 1;
+  const chars = Math.floor(cw / 5.7);
+  return (
+    <g>
+      {d.flow.map((f, i) => {
+        const x = x0 + i * (bw + gap);
+        return (
+          <g key={f.t}>
+            <Box x={x} y={22} w={bw} h={50} title={f.t} sub={f.s} c={f.c} hi={Math.floor(lit) === i ? 1 : 0} o={i < lit ? 1 : 0.3} size={12} />
+            {i < d.flow.length - 1 && <Arrow x1={x + bw + 3} y1={47} x2={x + bw + gap - 3} y2={47} c={C.sky} o={i + 1 < lit ? 1 : 0.3} />}
+            {i < d.flow.length - 1 && i + 1 < lit && (() => { const t = frac(p * 3 + i * 0.3); return <Dot x={lerp(x + bw + 3, x + bw + gap - 3, t)} y={47} r={2.5} c={C.amber} />; })()}
+          </g>
+        );
+      })}
+      {d.chips.map((cid, i) => {
+        const c = conceptById[cid];
+        if (!c) return null;
+        const col = i % cols, row = Math.floor(i / cols);
+        const x = 20 + col * (cw + 12), y = 96 + row * (ch + 8);
+        const o = seg(p, 0.25 + i * (0.55 / n), 0.32 + i * (0.55 / n));
+        const sm = STATUS_META[c.status];
+        const short = { built: "BUILT", ondemand: "ON DEMAND", planned: "ADDING", explained: "EXPLAINED" }[c.status];
+        const maxName = Math.floor((cw - 30 - short.length * 6.2) / 6.9);
+        return (
+          <g key={cid} opacity={o} transform={`translate(0,${(1 - o) * 8})`}>
+            <rect x={x} y={y} width={cw} height={ch} rx={8} fill={C.panel} stroke={sm.dot} strokeOpacity={0.55} />
+            <rect x={x} y={y} width={4} height={ch} rx={2} fill={sm.dot} />
+            <T x={x + 12} y={y + 18} size={12} weight={700}>{c.name.length > maxName ? c.name.slice(0, maxName - 1).trimEnd() + "…" : c.name}</T>
+            <T x={x + cw - 8} y={y + 17} size={9} anchor="end" fill={sm.dot} weight={700}>{short}</T>
+            {wrap(c.use, chars, lines).map((l, k) => <T key={k} x={x + 12} y={y + 34 + k * 14} size={10.5} fill={C.dim}>{l}</T>)}
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
 const SWAPS = [
   ["DuckDB bronze / silver / gold", "Delta tables in Unity Catalog"],
   ["Batch load on reset", "Auto Loader + Structured Streaming + CDC"],
@@ -907,6 +1004,7 @@ export function SceneVisual({ id, p, plain, live }: { id: SceneId; p: number; pl
     case "monitor": return <SceneMonitor p={p} live={live} />;
     case "databricks": return <SceneDatabricks p={p} />;
     case "scale": return <SceneScale p={p} />;
+    default: return <SceneDeep id={id} p={p} />;
   }
 }
 

@@ -26,10 +26,13 @@ export default function Player({ live }: { live: ArchLive | null }) {
 
   // Deep link: ?scene=<id> starts at that scene.
   useEffect(() => {
-    const s = new URLSearchParams(window.location.search).get("scene");
-    const i = SCENES.findIndex((x) => x.id === s);
+    const q = new URLSearchParams(window.location.search);
+    const i = SCENES.findIndex((x) => x.id === q.get("scene"));
+    // ?scene=<id>&at=0.8&paused=1 opens a scene at a point, e.g. to present a still frame.
+    const at = Math.max(0, Math.min(0.999, Number(q.get("at") ?? 0) || 0));
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (i >= 0) setIdx(i);
+    if (i >= 0) { setIdx(i); setMs(at * SCENES[i].dur * 1000); }
+    if (q.get("paused") === "1") setPlaying(false);
   }, []);
 
   useEffect(() => {
@@ -153,7 +156,7 @@ export default function Player({ live }: { live: ArchLive | null }) {
       </div>
 
       {/* chapter list */}
-      <div className="grid grid-cols-7 gap-2">
+      <div className="grid grid-cols-4 gap-2">
         {CHAPTERS.map((ch) => {
           const list = SCENES.map((s, i) => ({ s, i })).filter(({ s }) => s.chapter === ch);
           const active = scene.chapter === ch;

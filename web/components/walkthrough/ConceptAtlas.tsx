@@ -1,0 +1,89 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { Card, LearnNote } from "@/components/ui";
+import { CATEGORIES, CONCEPTS, STATUS_META, coverage, type ConceptStatus } from "@/lib/databricksConcepts";
+
+/** Every Databricks concept the demo covers: what it is, how Lone Star Grid uses it, where it lives, and its status. */
+export default function ConceptAtlas() {
+  const [status, setStatus] = useState<ConceptStatus | "all">("all");
+  const [q, setQ] = useState("");
+  const [sel, setSel] = useState("sdp");
+  const cov = coverage();
+  const match = useMemo(() => {
+    const s = q.trim().toLowerCase();
+    return new Set(CONCEPTS.filter((c) => (status === "all" || c.status === status) &&
+      (!s || `${c.name} ${c.what} ${c.use} ${c.where ?? ""}`.toLowerCase().includes(s))).map((c) => c.id));
+  }, [status, q]);
+  const c = CONCEPTS.find((x) => x.id === sel) ?? CONCEPTS[0];
+  const cat = CATEGORIES.find((x) => x.id === c.cat)!;
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-5 gap-3">
+        <button onClick={() => setStatus("all")}
+          className={`rounded-xl border bg-white px-4 py-3 text-left shadow-sm ${status === "all" ? "border-slate-900 ring-2 ring-slate-200" : "border-slate-200"}`}>
+          <div className="text-xs font-medium uppercase tracking-wide text-slate-500">Databricks concepts</div>
+          <div className="mt-1 text-2xl font-semibold tabular-nums">{cov.total}</div>
+          <div className="text-xs text-slate-500">across {CATEGORIES.length} areas</div>
+        </button>
+        {(Object.keys(STATUS_META) as ConceptStatus[]).map((s) => (
+          <button key={s} onClick={() => setStatus(status === s ? "all" : s)}
+            className={`rounded-xl border bg-white px-4 py-3 text-left shadow-sm ${status === s ? "border-slate-900 ring-2 ring-slate-200" : "border-slate-200"}`}>
+            <div className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-slate-500">
+              <span className="h-2 w-2 rounded-full" style={{ background: STATUS_META[s].dot }} />{STATUS_META[s].label}
+            </div>
+            <div className="mt-1 text-2xl font-semibold tabular-nums">{cov[s]}</div>
+            <div className="text-xs text-slate-500">{s === "built" ? "ran green on the workspace" : s === "ondemand" ? "built, off between demos" : s === "planned" ? "being added to the workspace" : "covered by explanation"}</div>
+          </button>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-[minmax(0,1fr)_340px] items-start gap-4">
+        <Card title="Concept map" subtitle="Click a concept for what it is, how Lone Star Grid uses it and where the code lives."
+          right={<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search concepts…"
+            className="w-52 rounded-lg border border-slate-300 px-2.5 py-1 text-sm outline-none focus:border-sky-500" />}>
+          <div className="grid grid-cols-3 gap-3">
+            {CATEGORIES.map((g) => {
+              const items = CONCEPTS.filter((x) => x.cat === g.id);
+              return (
+                <div key={g.id} className="rounded-xl border border-slate-200 p-2.5" style={{ boxShadow: `inset 3px 0 0 ${g.tone}` }}>
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <div className="text-[11px] font-bold uppercase tracking-wide" style={{ color: g.tone }}>{g.title}</div>
+                    <div className="text-[10px] tabular-nums text-slate-400">{items.filter((x) => x.status === "built" || x.status === "ondemand").length}/{items.length}</div>
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {items.map((x) => {
+                      const on = match.has(x.id);
+                      return (
+                        <button key={x.id} onClick={() => setSel(x.id)}
+                          className={`flex items-center gap-1 rounded-md px-1.5 py-0.5 text-left text-[11px] ring-1 transition ${sel === x.id ? "bg-slate-900 text-white ring-slate-900" : "bg-white text-slate-700 ring-slate-200 hover:ring-slate-400"} ${on ? "" : "opacity-25"}`}>
+                          <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: STATUS_META[x.status].dot }} />{x.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+        <div className="space-y-3">
+          <Card title={c.name} subtitle={cat.title}>
+            <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ${STATUS_META[c.status].pill}`}>{STATUS_META[c.status].label}</span>
+            <p className="mt-2 text-sm text-slate-700">{c.what}</p>
+            <div className="mt-3 rounded-lg bg-indigo-50 p-2 text-xs ring-1 ring-indigo-200">
+              <div className="font-semibold text-indigo-700">In Lone Star Grid</div>
+              <div className="text-slate-800">{c.use}</div>
+            </div>
+            {c.where && <div className="mt-2 rounded bg-slate-50 px-2 py-1 font-mono text-[11px] text-slate-600">{c.where}</div>}
+          </Card>
+          {c.say && <LearnNote title="Say it">{c.say}</LearnNote>}
+          <div className="rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-600">
+            <b>How to read the status:</b> built items ran green on the demo workspace from the bundle in <span className="font-mono">databricks/</span>. On-demand items are built but switched off between demos to save credit. Everything runs on synthetic data for a fictional utility.
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

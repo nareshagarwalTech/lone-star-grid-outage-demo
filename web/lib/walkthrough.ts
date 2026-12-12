@@ -4,7 +4,8 @@
 
 export type SceneId =
   | "grid" | "feeds" | "silver" | "features" | "train" | "explain" | "storm"
-  | "plan" | "briefing" | "steward" | "loop" | "monitor" | "databricks" | "scale";
+  | "plan" | "briefing" | "steward" | "loop" | "monitor" | "databricks"
+  | "dbx-ingest" | "dbx-pipeline" | "dbx-ml" | "dbx-genai" | "dbx-consume" | "dbx-govern" | "dbx-operate" | "scale";
 
 export interface Scene {
   id: SceneId;
@@ -21,7 +22,7 @@ export interface Scene {
   href?: string;
 }
 
-export const CHAPTERS = ["The problem", "Data", "Model", "Operations", "AI agents", "Run & improve", "Production"] as const;
+export const CHAPTERS = ["The problem", "Data", "Model", "Operations", "AI agents", "Run & improve", "Production", "Databricks deep dive"] as const;
 
 export const SCENES: Scene[] = [
   {
@@ -103,7 +104,49 @@ export const SCENES: Scene[] = [
     say: "DuckDB plays the lakehouse on a laptop. On Databricks it's the same medallion, but governed by Unity Catalog and shipped as code with Asset Bundles and CI.",
   },
   {
-    id: "scale", chapter: "Production", title: "From demo to production", dur: 10, href: "/architecture",
+    id: "dbx-ingest", chapter: "Databricks deep dive", title: "Land and ingest: Volumes, Auto Loader, streaming", dur: 11, href: "/walkthrough?tab=databricks",
+    plain: "Files land in governed storage and are loaded exactly once; live sensor events stream in; business systems send only what changed.",
+    tech: "UC Volume raw_landing → Auto Loader (cloudFiles, availableNow, _rescued_data) → Bronze Delta. Structured Streaming / streaming tables for SCADA, file-arrival trigger for new outage files, Lakeflow Connect CDC and Lakehouse Federation for source systems.",
+    say: "Three ingestion patterns, one rule: append-only Bronze with lineage columns. Auto Loader for files, Structured Streaming for events, CDC for databases.",
+  },
+  {
+    id: "dbx-pipeline", chapter: "Databricks deep dive", title: "Declarative Silver, SCD2 and the Gold star", dur: 12, href: "/walkthrough?tab=databricks",
+    plain: "A declared pipeline cleans the data with quality rules, keeps the history of every asset change, and builds a star model with one shared definition of SAIDI.",
+    tech: "Lakeflow Declarative Pipeline (serverless, Photon): expect_all_or_drop + quarantine, AUTO CDC → assets_history SCD2, MERGE SCD1, materialized views. Gold: 26 PIT features (liquid clustered), star schema with IDENTITY keys and PK/FK RELY, mv_reliability metric view.",
+    say: "Expectations give data-quality metrics for free; AUTO CDC gives SCD2 without hand-written MERGE logic; the metric view stops 'which SAIDI?' arguments.",
+  },
+  {
+    id: "dbx-ml", chapter: "Databricks deep dive", title: "MLflow, feature tables, registry and serving", dur: 12, href: "/walkthrough?tab=databricks",
+    plain: "The model is trained and tracked, stored with a 'champion' label, served on demand, and watched for drift.",
+    tech: "Feature Engineering in UC (FeatureLookup, online features) → MLflow tracking + tuning → UC registry outage_risk_72h@champion → batch inference (+ pandas UDF SHAP) and Model Serving (scale to zero, inference tables) → Lakehouse Monitoring.",
+    say: "Consumers load @champion, never a version number, so promotion and rollback are one alias move, gated on beating the champion on a held-out storm.",
+  },
+  {
+    id: "dbx-genai", chapter: "Databricks deep dive", title: "Mosaic AI: Vector Search, agent, evals, gateway", dur: 12, href: "/walkthrough?tab=databricks",
+    plain: "Procedures are indexed for search, an assistant uses tools to read real risk data, every answer is traced and scored, and a gateway limits and logs usage.",
+    tech: "sop_chunks (CDF) → Vector Search Delta Sync (gte-large-en) → ResponsesAgent on Foundation Model APIs with UC-function tools → MLflow tracing → mlflow.genai.evaluate (judges + code scorers) → Review App; AI Gateway rate limits + usage; AI Functions (ai_query, ai_classify) from SQL.",
+    say: "Same guardrail principle as the app: refuse dispatch, switching or customer contact before any LLM call; everything is ADVISORY until a human approves.",
+  },
+  {
+    id: "dbx-consume", chapter: "Databricks deep dive", title: "Consume: SQL, AI/BI, Genie, Apps, Lakebase", dur: 11, href: "/walkthrough?tab=databricks",
+    plain: "Managers get dashboards, anyone can ask questions in plain English, and the storm desk gets an app, all reading the same Gold tables.",
+    tech: "Serverless SQL warehouse → AI/BI dashboard (lvdash in the bundle), Genie space on the star + metric view, SQL alerts, Power BI via the warehouse, Databricks Apps for the storm desk, Lakebase Postgres for findings and approvals, UniForm so other engines read Gold.",
+    say: "Consumers read Gold only. Genie answers from the metric view, so its SAIDI equals the dashboard's.",
+  },
+  {
+    id: "dbx-govern", chapter: "Databricks deep dive", title: "Govern with Unity Catalog", dur: 12, href: "/walkthrough?tab=databricks",
+    plain: "One place controls who sees what: private customer fields are hidden, each desk sees only its zones, and every table can be traced back to its source.",
+    tech: "catalog.schema.table; grants to groups; column masks (name, phone) and a row filter (east desk) on synthetic accounts; tags + PII classification; automatic lineage; system tables for billing and audit; secrets; Delta Sharing to partners; Clean Rooms for joint analysis.",
+    say: "Masks and filters live on the table, so SQL, notebooks, dashboards, Genie and agents all enforce the same rule.",
+  },
+  {
+    id: "dbx-operate", chapter: "Databricks deep dive", title: "Operate and ship: Jobs, bundles, CI, recovery, cost", dur: 12, href: "/walkthrough?tab=databricks",
+    plain: "Everything runs as one scheduled job with a quality gate, ships from Git through automated checks, can be rolled back in seconds, and its cost is tracked.",
+    tech: "Lakeflow Jobs: if/else DQ gate, for-each backfill, parameters, file-arrival and table-update triggers. Asset Bundles (dev/demo targets) + GitHub Actions (pytest → validate → deploy). Time travel, RESTORE, shallow CLONE drill. OPTIMIZE/VACUUM + predictive optimization. Serverless, cost views, tags, teardown.",
+    say: "Infrastructure as code plus serverless means nothing idles: the job spins up, runs in about 8 minutes and disappears.",
+  },
+  {
+    id: "scale", chapter: "Databricks deep dive", title: "From demo to production", dur: 10, href: "/architecture",
     plain: "Every local piece swaps for a managed one without changing the logic. The system recommends; people decide.",
     tech: "DuckDB → Delta + Unity Catalog · batch → Structured Streaming · pickled model → UC registry @champion · SqliteSaver → Postgres checkpointer · FastAPI → Model Serving / Apps · env vars → secret scopes / Key Vault · LangSmith → MLflow tracing.",
     say: "Close on the principle: same logic, managed services, human in the loop. Then offer to open any screen live.",
