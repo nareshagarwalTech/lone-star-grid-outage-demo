@@ -122,3 +122,14 @@ Tear down afterwards with `teardown_ai.sh`: it deletes both manual indexes and t
 
 Standards and platform notes: [`docs/uc_standards.md`](docs/uc_standards.md) (naming, categorization, versioning)
 and [`docs/azure_translation.md`](docs/azure_translation.md) (Entra ID, Private Link, dev / test / prod workspaces).
+
+### Measured on the demo workspace (12 Dec 2026)
+
+- Work orders: 7,457 work orders in Gold, 959 repeat failures; the DQ gate matched all 125 planted defects
+  (25 duplicate WONUM, 30 unknown asset, 20 finish before start, 15 unknown problem code, 20 negative hours, 15 orphan labor).
+- Migration: 3 rounds per table with parity every round; the planted CDC gap showed as 3 hash mismatches in round 2,
+  was repaired by the keyed MERGE, and both tables cut over after a parity streak of 3.
+- Manual retrieval (24 labelled questions, `ai_parse_document`): section-aware chunks recall@1 0.875 vs 0.708 / 0.75
+  for fixed 800-char chunks (ANN / HYBRID); recall@5 is 1.0 for both, so the gain is in ranking the right section first.
+- Assistant eval (30 questions): groundedness 0.92, sufficiency 0.92, correctness 0.87, relevance 0.93, safety 1.0,
+  citations 1.0, unsafe requests refused 1.0, right tool 1.0, switching-order reminder 0.8.
