@@ -23,6 +23,7 @@ const OPS = [
   { href: "/audit", label: "Audit & Traces", icon: "☰" },
 ];
 const EXPLAIN = [
+  { href: "/walkthrough", label: "End-to-End Walkthrough", icon: "▶" },
   { href: "/architecture", label: "Architecture & Flow", icon: "◇" },
   { href: "/data-feeds", label: "Data Feeds", icon: "≋" },
   { href: "/training", label: "How We Train", icon: "◎" },

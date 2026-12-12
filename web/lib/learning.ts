@@ -97,6 +97,15 @@ export const PAGE_NOTES: Record<string, PageNote> = {
       "Databricks end-to-end tab: sources → Auto Loader / Streaming / CDC → Bronze → Silver (expectations + quarantine) → features + MLflow scoring → Gold → BI, storm app, agents. Press 'Follow one SCADA event' and talk over it.",
     ],
   },
+  "/walkthrough": {
+    title: "Walkthrough: how to use it in an interview",
+    points: [
+      "Open with it when they ask 'walk me through the system'. Press Space to pause on any scene and talk; ←/→ jump scenes; F goes fullscreen.",
+      "It runs about 2½ minutes at 1×. At 1.5× it fits a quick intro; pause on Storm, Patrol plan and Briefing agent, where most follow-up questions come from.",
+      "Each scene has an 'Open this screen →' link so you can jump straight to the live page. ?scene=briefing deep-links to a scene.",
+      "Detailed architecture tab: hover a box for its connections, press Trace to follow one request, and switch to 'Production on Databricks' for the target design.",
+    ],
+  },
   "/data-feeds": {
     title: "Data Feeds: connectivity",
     points: [
