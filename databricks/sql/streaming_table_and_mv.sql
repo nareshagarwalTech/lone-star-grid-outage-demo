@@ -5,6 +5,10 @@
 
 -- 1. Streaming table: incremental, exactly-once ingest of the raw OMS files straight from the Volume.
 --    A rerun reads only files it has not seen (the same guarantee as Auto Loader, in one SQL statement).
+--    The medallion job's full refresh recreates the landing Volume, which invalidates the stream's checkpoint,
+--    so the demo starts the table fresh each run. Run the CREATE again without the DROP to see an
+--    incremental refresh that loads nothing new.
+DROP TABLE IF EXISTS workspace.lonestar_dev.oms_outages_stream;
 CREATE OR REFRESH STREAMING TABLE workspace.lonestar_dev.oms_outages_stream
   COMMENT 'Raw OMS outage exports, ingested incrementally from the landing Volume (SQL streaming table)'
 AS SELECT *, _metadata.file_path AS source_file, current_timestamp() AS _loaded_at
