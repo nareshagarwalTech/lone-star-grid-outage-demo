@@ -22,3 +22,14 @@ body {
 .lsg-indeterminate {
   animation: lsg-indeterminate 1.2s ease-in-out infinite;
 }
+
+/* Animated "data is flowing" dashes on highlighted architecture edges (/walkthrough). */
+@keyframes lsg-flow {
+  to { stroke-dashoffset: -24; }
+}
+.lsg-flow {
+  animation: lsg-flow 0.8s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lsg-flow { animation: none; }
+}

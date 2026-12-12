@@ -1,0 +1,113 @@
+// Scene script for the animated end-to-end walkthrough (/walkthrough).
+// Every fact here is grounded in the repo: BUILD_SPEC.md, api/domain/*, and the databricks/ bundle.
+// `say` lines are interview talk tracks and only render in Learning mode.
+
+export type SceneId =
+  | "grid" | "feeds" | "silver" | "features" | "train" | "explain" | "storm"
+  | "plan" | "briefing" | "steward" | "loop" | "monitor" | "databricks" | "scale";
+
+export interface Scene {
+  id: SceneId;
+  chapter: string;
+  title: string;
+  /** Plain-English caption (default view). */
+  plain: string;
+  /** Technical caption (Technical view in ⚙ Settings). */
+  tech: string;
+  /** Learning-mode talk track. */
+  say: string;
+  /** Duration at 1× speed, in seconds. */
+  dur: number;
+  href?: string;
+}
+
+export const CHAPTERS = ["The problem", "Data", "Model", "Operations", "AI agents", "Run & improve", "Production"] as const;
+
+export const SCENES: Scene[] = [
+  {
+    id: "grid", chapter: "The problem", title: "Which power lines fail in the next 72 hours?", dur: 9, href: "/",
+    plain: "Lone Star Grid serves its customers through 8 substations, 40 feeders and 1,200 line segments. Before a storm, crews can only check a few of them. The question is which ones.",
+    tech: "Topology: 8 substations → 40 feeders → 1,200 segments (30–280 customers each). Target: P(sustained outage on segment within 72h). Capacity: 12 crews × 8 segments = 96 patrols a day.",
+    say: "Frame it as a ranking problem under a capacity limit: 1,200 candidates, 96 patrol slots. Everything after this is about getting the top 96 right and explaining why.",
+  },
+  {
+    id: "feeds", chapter: "Data", title: "13 utility feeds land raw in Bronze", dur: 9, href: "/data-feeds",
+    plain: "Signals come from many systems: outage logs, breaker trips, smart meters, line sensors, weather, LiDAR flights, pole inspections, tree trimming and crew patrols. Each one is stored exactly as it arrived.",
+    tech: "13 append-only Bronze tables (bronze_scada_events, bronze_ami_daily, bronze_oms_outages, bronze_lidar_survey, bronze_pole_inspections, …) with ingested_at and source_system. No cleaning, no dedup, no drops at this layer.",
+    say: "Bronze is the receipt: replayable, append-only, nothing thrown away. That is what makes an audit or a reprocess possible after a bug in Silver.",
+  },
+  {
+    id: "silver", chapter: "Data", title: "Silver cleans it, and quarantines what's wrong", dur: 9, href: "/data-hub",
+    plain: "Duplicates, unknown lines, negative durations and future dates are pulled aside with a reason. Nothing is silently thrown away, so a data steward can fix the source.",
+    tech: "Dedupe on natural keys; rule-coded quarantine into silver_quarantine(source_table, raw_key, reason_code): DUPLICATE_NATURAL_KEY, UNKNOWN_SEGMENT, NEGATIVE_DURATION, FUTURE_TIMESTAMP, OUT_OF_RANGE_METRIC. Late arrivals flagged is_late. Pass/quarantine counts per rule.",
+    say: "Every seeded defect is caught and counted. On Databricks the same rules are expectations in a Lakeflow Declarative Pipeline, and the 97 planted defects land in quarantine exactly.",
+  },
+  {
+    id: "features", chapter: "Data", title: "Gold: 26 features, point-in-time", dur: 9, href: "/training",
+    plain: "For any day, the model only sees what was known before that day. No peeking at the future. History, assets, trees and the weather forecast become 26 inputs per line segment.",
+    tech: "gold_segment_features: features for date t use only events strictly < t. 26 features in one registry (features.py): reliability 6, asset & telemetry 10 (incl. line sensors, pole strength), vegetation 5 (incl. LiDAR clearance), forecast weather 5.",
+    say: "Point-in-time correctness is the most common silent bug in outage models. One feature registry serves training and scoring, so there is no train/serve skew.",
+  },
+  {
+    id: "train", chapter: "Model", title: "Train, backtest on whole storms, calibrate", dur: 10, href: "/model-lab",
+    plain: "A tree model learns from two years of history. It is tested on storms it never saw, compared with a simpler model, and its scores are adjusted so that 30% really means 30%.",
+    tech: "LightGBM champion (scale_pos_weight) vs LogisticRegression challenger on the same split. Chronological 80/20 + 3-fold Leave-One-Storm-Out backtest. Post-hoc IsotonicRegression on validation scores. Headline metric PR-AUC, plus Precision@96 and Brier.",
+    say: "Why isotonic and not CalibratedClassifierCV: calibration is fit post hoc, and TreeSHAP runs on the raw booster. Wrapping the booster would break the explainer.",
+  },
+  {
+    id: "explain", chapter: "Model", title: "Every score comes with reasons", dur: 9, href: "/",
+    plain: "Each line gets a risk score and the top reasons behind it, in words a crew lead understands: 'trees 2.4 years overdue', 'gusts of 59 mph forecast'.",
+    tech: "shap.TreeExplainer on the LightGBM booster → exact per-feature log-odds contributions; top 3 rendered through each feature's shap_template. Bands: Low < 0.12 ≤ Medium < 0.25 ≤ High < 0.45 ≤ Critical.",
+    say: "TreeSHAP is exact for trees and takes milliseconds. The bars add up to the score, so the explanation is faithful, not a surrogate.",
+  },
+  {
+    id: "storm", chapter: "Operations", title: "A storm forecast arrives", dur: 10, href: "/storm",
+    plain: "When a storm is forecast, every line is re-scored using the forecast only, never what actually happened. Risk lights up across the network in minutes.",
+    tech: "POST /api/scoring/storm injects ONLY forecast_* columns (tests/test_leakage.py enforces it). Storm Alpha is tuned so ~350–450 segments cross ≥ 0.25 naturally. Deltas vs normal day returned per segment.",
+    say: "The leakage guard is a test, not a promise. Observed weather never reaches the scoring frame, which is exactly what would happen live 72 hours out.",
+  },
+  {
+    id: "plan", chapter: "Operations", title: "12 crews × 8 = 96 patrols, critical loads first", dur: 10, href: "/storm",
+    plain: "Lines are ranked by risk times customers affected. Hospitals, 911 centres and water pumps count extra, so a hospital line can jump the queue even at lower risk.",
+    tech: "Rank by calibrated_prob × customers × criticality weight (hospital 10, life support 10, 911 8, water 5, shelter 3). Critical loads join at 10% instead of 25%, 1 crew reserved. Cap = min(flagged, crews × segments_per_crew); residual customers at risk reported.",
+    say: "Calibration is what makes prob × customers a real expected-impact number. The criticality weight is a business layer on top, not a model change: Storm Charlie's 11% hospital line ranks #36.",
+  },
+  {
+    id: "briefing", chapter: "AI agents", title: "Storm-briefing agent drafts, a human approves", dur: 13, href: "/agents",
+    plain: "An AI assistant reads the plan and the utility's procedures, drafts a briefing with citations, checks itself, then stops and waits for a person to approve it.",
+    tech: "LangGraph StateGraph + SqliteSaver: guardrail_in (Haiku triage + rules) → load_storm_context → retrieve_sops (BM25 + LSA, RRF k=60) → draft_briefing (Claude Sonnet, structured output, [SOP-xxx] cites) → validate_and_guardrail_out (1 retry) → evaluate_draft → human_approval_gate (interrupt()) → issue_briefing → audit_log.",
+    say: "The interrupt() node has no side effects because LangGraph re-runs it on resume; the write happens in issue_briefing. Evals score citation groundedness, entity faithfulness and policy compliance before a human ever sees it.",
+  },
+  {
+    id: "steward", chapter: "AI agents", title: "Data-steward agent proposes fixes, never applies them alone", dur: 9, href: "/agents",
+    plain: "A second assistant finds data problems, proposes what to quarantine and why, and fixes its own mistakes. Nothing is changed until a person says yes.",
+    tech: "steward_graph: guardrail_in → scan_anomalies → retrieve_sops → propose_quarantine (QuarantineProposal) ⇄ validate_proposal (Pydantic + business rules, max 2 retries) → evaluate_draft → human_approval_gate → execute_approved_quarantine (only on approve) → audit_log.",
+    say: "The validator loop is the reliability trick: schema and business-rule failures go back to the model with feedback, bounded at two retries.",
+  },
+  {
+    id: "loop", chapter: "Run & improve", title: "Crew findings rescore the map instantly", dur: 9, href: "/patrol",
+    plain: "When a crew reports what they found, even 'no issue', it becomes a label, updates the line's data and re-scores it on the spot. The plan adjusts.",
+    tech: "POST /api/patrol/findings → append gold_patrol_labels; VEGETATION_ENCROACHMENT raises canopy/trim overdue, DAMAGED_EQUIPMENT raises condition_score, NO_ISSUE_FOUND resets days_since_clean_patrol = 0 → live LightGBM rescore with before/after SHAP.",
+    say: "Negative findings are first-class labels. Most utilities throw 'no issue found' away, and it is exactly the signal that fixes false positives.",
+  },
+  {
+    id: "monitor", chapter: "Run & improve", title: "Watch for drift, fail safely, promote carefully", dur: 10, href: "/drift",
+    plain: "The system watches whether today looks different from what it learned, keeps working if a data feed breaks, and only swaps in a new model if it proves better.",
+    tech: "PSI/KS per feature vs training baseline; PSI > 0.2 → Retraining recommended. Kill weather feed → segment_risk_no_weather fallback, DEGRADED banner. Corrupt GIS → 40 segments UNSCORED, excluded from the plan. Champion/challenger gate + append-only audit.",
+    say: "Degrade loudly, never silently. And promotion needs two things: beat the champion on a held-out storm, and a human sign-off.",
+  },
+  {
+    id: "databricks", chapter: "Production", title: "The same design on Databricks", dur: 13, href: "/architecture?tab=lakehouse",
+    plain: "At utility scale the same steps run on a lakehouse: files and streams land, get cleaned, become features and scores, and feed dashboards, a question-answering space and the AI agent.",
+    tech: "Asset Bundle, one serverless Lakeflow Job (~8 min): Auto Loader → Bronze Delta → Lakeflow Declarative Silver (expectations, quarantine, SCD2 via AUTO CDC) → Gold features + star schema + mv_reliability metric view → MLflow @champion in UC → Model Serving, Vector Search, Mosaic AI agent → AI/BI dashboard + Genie. Unity Catalog masks, row filters, lineage; GitHub Actions validates and deploys.",
+    say: "DuckDB plays the lakehouse on a laptop. On Databricks it's the same medallion, but governed by Unity Catalog and shipped as code with Asset Bundles and CI.",
+  },
+  {
+    id: "scale", chapter: "Production", title: "From demo to production", dur: 10, href: "/architecture",
+    plain: "Every local piece swaps for a managed one without changing the logic. The system recommends; people decide.",
+    tech: "DuckDB → Delta + Unity Catalog · batch → Structured Streaming · pickled model → UC registry @champion · SqliteSaver → Postgres checkpointer · FastAPI → Model Serving / Apps · env vars → secret scopes / Key Vault · LangSmith → MLflow tracing.",
+    say: "Close on the principle: same logic, managed services, human in the loop. Then offer to open any screen live.",
+  },
+];
+
+export const TOTAL_SECONDS = SCENES.reduce((a, s) => a + s.dur, 0);
