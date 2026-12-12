@@ -20,14 +20,14 @@ export default function ConceptAtlas() {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-5 gap-3">
+      <div className="grid grid-cols-4 gap-3">
         <button onClick={() => setStatus("all")}
           className={`rounded-xl border bg-white px-4 py-3 text-left shadow-sm ${status === "all" ? "border-slate-900 ring-2 ring-slate-200" : "border-slate-200"}`}>
           <div className="text-xs font-medium uppercase tracking-wide text-slate-500">Databricks concepts</div>
           <div className="mt-1 text-2xl font-semibold tabular-nums">{cov.total}</div>
           <div className="text-xs text-slate-500">across {CATEGORIES.length} areas</div>
         </button>
-        {(Object.keys(STATUS_META) as ConceptStatus[]).map((s) => (
+        {(Object.keys(STATUS_META) as ConceptStatus[]).filter((s) => cov[s] > 0).map((s) => (
           <button key={s} onClick={() => setStatus(status === s ? "all" : s)}
             className={`rounded-xl border bg-white px-4 py-3 text-left shadow-sm ${status === s ? "border-slate-900 ring-2 ring-slate-200" : "border-slate-200"}`}>
             <div className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-slate-500">
@@ -80,7 +80,7 @@ export default function ConceptAtlas() {
           </Card>
           {c.say && <LearnNote title="Say it">{c.say}</LearnNote>}
           <div className="rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-600">
-            <b>How to read the status:</b> built items ran green on the demo workspace from the bundle in <span className="font-mono">databricks/</span>. On-demand items are built but switched off between demos to save credit. Everything runs on synthetic data for a fictional utility.
+            <b>How to read the status:</b> built items ran green on the demo workspace from the bundle in <span className="font-mono">databricks/</span>. On-demand items are built but switched off between demos to save credit. Explained items have no sensible place in a demo workspace (real-time streams, external databases, partners), so the tab says how production would use them. Everything runs on synthetic data for a fictional utility.
           </div>
         </div>
       </div>

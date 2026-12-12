@@ -891,15 +891,15 @@ const DEEP: Record<string, { flow: { t: string; s: string; c: string }[]; chips:
   },
   "dbx-consume": {
     flow: [{ t: "Gold + metric view", s: "certified", c: C.amber }, { t: "SQL warehouse", s: "serverless", c: C.sky }, { t: "AI/BI + Genie", s: "dashboards · NL", c: C.indigo }, { t: "Databricks App", s: "storm desk", c: C.violet }, { t: "Lakebase", s: "findings · approvals", c: C.rose }],
-    chips: ["warehouse", "aibi", "genie", "alerts", "powerbi", "apps", "lakebase", "uniform", "dv"],
+    chips: ["warehouse", "aibi", "genie", "alerts", "sqleditor", "powerbi", "apps", "lakebase", "uniform", "dv"],
   },
   "dbx-govern": {
     flow: [{ t: "Catalog", s: "per environment", c: C.violet }, { t: "Schemas", s: "per layer", c: C.violet }, { t: "Masks · filters", s: "on the table", c: C.rose }, { t: "Lineage · tags", s: "automatic", c: C.teal }, { t: "System tables", s: "billing · audit", c: C.amber }],
-    chips: ["uc", "grants", "masks", "rowfilter", "tags", "lineage", "systables", "audit", "secrets", "sharing", "cleanroom"],
+    chips: ["uc", "grants", "masks", "rowfilter", "tags", "lineage", "systables", "audit", "secrets", "sharing", "marketplace", "cleanroom"],
   },
   "dbx-operate": {
     flow: [{ t: "Git + CI", s: "pytest · validate", c: C.emerald }, { t: "Bundle deploy", s: "dev · demo", c: C.sky }, { t: "Lakeflow Job", s: "if/else · for-each", c: C.teal }, { t: "Recover", s: "RESTORE · CLONE", c: C.amber }, { t: "Cost", s: "serverless · views", c: C.rose }],
-    chips: ["cicd", "dab", "gitfolders", "cli", "jobs", "ifelse", "foreach", "params", "tabletrigger", "timetravel", "clone", "optimize", "predictive", "serverless", "classic", "finops"],
+    chips: ["cicd", "dab", "gitfolders", "cli", "jobs", "ifelse", "foreach", "params", "tabletrigger", "timetravel", "clone", "optimize", "predictive", "serverless", "classic", "finops", "budgets"],
   },
 };
 
