@@ -204,6 +204,7 @@ export default function Agents() {
         }
         if (e.event === "interrupted_for_approval") setStates((s) => ({ ...s, human_approval_gate: "paused" }));
         if (e.event === "done" && e.status === "BLOCKED") toast("Guardrail blocked the run", "error");
+        if (e.event === "done" && e.status === "CLEAN") toast("No bad outage records found. Nothing to approve.", "success");
       });
       reload();
       bump();

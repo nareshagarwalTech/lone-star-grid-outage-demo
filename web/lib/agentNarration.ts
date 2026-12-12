@@ -73,6 +73,7 @@ export function narrate(e: AgentEvent, graph: string): { text: string; tone: "in
     case "interrupted_for_approval":
       return { text: "Paused for a person. Nothing has been changed yet. Review it below and approve, edit or reject.", tone: "ask" };
     case "done":
+      if (e.status === "CLEAN") return { text: "Nothing to clean up: every outage record passed the checks, so there is nothing for a person to approve.", tone: "ok" };
       return e.status === "BLOCKED" ? { text: "Stopped by the safety check. Nothing was drafted or changed.", tone: "bad" } : null;
     case "error":
       return { text: `Something went wrong: ${String(e.message ?? "")}`, tone: "bad" };
