@@ -194,6 +194,91 @@ resources:
           notebook_task:
             notebook_path: ./databricks/notebooks/11_recovery_demo.py
 
+    work_orders:
+      # Maintenance domain: fictional EAM-X export (assets, failure codes, work orders, labor) -> Bronze
+      # (Auto Loader) -> Silver (conformed, quarantine, DQ gate) -> Gold (unified work-order history). ~6 min.
+      # Needs the medallion's Silver segments and outages; run `bundle run medallion` first on a fresh workspace.
+      name: "Lone Star Grid - work orders (EAM-X to Gold)"
+      max_concurrent_runs: 1
+      tags:
+        project: lonestar-grid-demo
+        data: synthetic
+        domain: maintenance
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+      tasks:
+        - task_key: eam_land_bronze
+          notebook_task:
+            notebook_path: ./databricks/notebooks/17_eam_land_bronze.py
+        - task_key: eam_silver
+          depends_on: [{task_key: eam_land_bronze}]
+          notebook_task:
+            notebook_path: ./databricks/notebooks/18_eam_silver.py
+        - task_key: eam_dq_gate
+          depends_on: [{task_key: eam_silver}]
+          condition_task:
+            op: EQUAL_TO
+            left: "{{tasks.eam_silver.values.dq_ok}}"
+            right: "true"
+        - task_key: eam_dq_hold
+          depends_on: [{task_key: eam_dq_gate, outcome: "false"}]
+          notebook_task:
+            notebook_path: ./databricks/notebooks/18b_eam_dq_hold.py
+        - task_key: eam_gold
+          depends_on: [{task_key: eam_dq_gate, outcome: "true"}]
+          notebook_task:
+            notebook_path: ./databricks/notebooks/19_eam_gold.py
+
+    migration:
+      # Incremental "SQL Server / ADX -> Delta" pathway, one table at a time, no downtime: initial load at a
+      # high-water mark, CDC / append MERGE rounds while the source keeps writing, dual-run validation (counts,
+      # checksums, key diff, repair), then a gated cutover that re-points consumer views. ~10 min, serverless.
+      name: "Lone Star Grid - legacy to Delta migration (dual run + cutover)"
+      max_concurrent_runs: 1
+      tags:
+        project: lonestar-grid-demo
+        data: synthetic
+        domain: maintenance
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: tables
+          default: '["inspection_findings","feeder_telemetry"]'
+      tasks:
+        - task_key: legacy_source
+          notebook_task:
+            notebook_path: ./databricks/notebooks/20_legacy_source.py
+        - task_key: migrate_tables
+          depends_on: [{task_key: legacy_source}]
+          for_each_task:
+            inputs: "{{job.parameters.tables}}"
+            concurrency: 1
+            task:
+              task_key: migrate_table
+              notebook_task:
+                notebook_path: ./databricks/notebooks/21_migrate_table.py
+                base_parameters:
+                  table: "{{input}}"
+        - task_key: parity_check
+          depends_on: [{task_key: migrate_tables}]
+          notebook_task:
+            notebook_path: ./databricks/notebooks/22_cutover.py
+            base_parameters:
+              action: check
+        - task_key: cutover_gate
+          depends_on: [{task_key: parity_check}]
+          condition_task:
+            op: EQUAL_TO
+            left: "{{tasks.parity_check.values.ready}}"
+            right: "true"
+        - task_key: cutover
+          depends_on: [{task_key: cutover_gate, outcome: "true"}]
+          notebook_task:
+            notebook_path: ./databricks/notebooks/22_cutover.py
+            base_parameters:
+              action: cutover
+
     platform_tour:
       # Every remaining Databricks concept, on demand: Delta internals, SQL streaming table + materialized
       # view, AI Functions, Lakehouse Monitoring + Feature Engineering, system tables / secrets / policies /
@@ -256,6 +341,27 @@ resources:
           depends_on: [{task_key: sop_index}]
           notebook_task:
             notebook_path: ./databricks/notebooks/08_storm_agent.py
+
+    field_assistant:
+      # On demand only (creates / reuses the lonestar-vs Vector Search endpoint, which bills while it exists, and a
+      # scale-to-zero agent endpoint). Needs the work_orders job's Gold tables. Run teardown_ai.sh afterwards.
+      name: "Lone Star Grid - crew troubleshooting assistant (on demand)"
+      max_concurrent_runs: 1
+      tags:
+        project: lonestar-grid-demo
+        data: synthetic
+        domain: maintenance
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+      tasks:
+        - task_key: manuals_index
+          notebook_task:
+            notebook_path: ./databricks/notebooks/23_manuals_parse_index.py
+        - task_key: field_agent
+          depends_on: [{task_key: manuals_index}]
+          notebook_task:
+            notebook_path: ./databricks/notebooks/24_field_tech_agent.py
 
   apps:
     storm_desk:

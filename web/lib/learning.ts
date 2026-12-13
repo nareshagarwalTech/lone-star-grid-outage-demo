@@ -297,4 +297,36 @@ export const QA_BANK: QASection[] = [
       ] },
     ],
   },
+  {
+    title: "Field troubleshooting, work orders and migration (Databricks)",
+    items: [
+      { q: "How would you build a troubleshooting assistant for field technicians?", a: [
+        "Two sources: the equipment manuals for procedures and values, and the work-order history for what actually broke on this asset and what fixed it across the fleet.",
+        "Manuals: ai_parse_document into typed elements, structure-aware chunks (one section at a time, tables kept whole, figure descriptions), a Delta Sync Vector Search index queried in hybrid mode so fault codes match exactly.",
+        "Agent: an MLflow ResponsesAgent with four tools (manual search, asset history, fleet failure patterns, segment equipment), section-level citations like [MRA-R27 4.4], and deterministic refusals for bypassing interlocks or grounding. Switching always needs a switching order.",
+      ] },
+      { q: "How do you know retrieval is good enough?", a: [
+        "Measure retrieval on its own first: 24 technician questions labelled with the manual sections that answer them, recall@1/3/5 for each chunking strategy and query type.",
+        "Then judge answers with MLflow GenAI evaluation: groundedness against the retrieved chunks, retrieval sufficiency and correctness against expected facts, safety, plus code scorers for citations, refusals and tool choice.",
+        "Record the parse method, chunker and embedding model on every run, so a change is a fair A/B.",
+      ] },
+      { q: "Why not just split the PDF every 800 characters?", a: [
+        "Because a fault-code table cut in half separates the code from the action, and headers and footers repeated on every page pollute every chunk.",
+        "Section-aware chunks also carry their section id, which becomes the citation and the eval label. The fixed chunker stays in the job as the baseline, so the gain is measured, not assumed.",
+      ] },
+      { q: "How do you migrate a SQL Server or ADX workload to Delta without downtime?", a: [
+        "One table at a time. Initial load at a high-water mark (SQL Server max LSN, or ADX max ingestion_time), then apply only the changes after it: CDC rows through a MERGE where the last change per key wins and deletes are applied, or new ADX extents through an insert-only MERGE that ignores replays.",
+        "Dual run: the source keeps taking writes; every round compares row counts, an order-independent checksum and a per-key hash diff, and logs it. The demo plants a CDC gap; the diff finds the three rows and a keyed repair MERGE fixes them.",
+        "Cutover: after two clean rounds a gated task flips the flag and re-points the consumer view, which is atomic. Rollback re-points it back while the legacy system stays up.",
+      ] },
+      { q: "How is the maintenance data modelled?", a: [
+        "EAM-style entities: asset register, problem-cause-remedy failure codes, work orders and labor. Bronze keeps the export as received; Silver conforms names, types and the labor file's US dates and quarantines 125 planted defects behind a DQ gate.",
+        "Gold work_order_history ties each work order to the asset, model, segment, feeder, outage and the manual section for its problem code, with labor cost and a repeat-failure flag. asset_reliability adds MTBF and the segment's outage risk.",
+      ] },
+      { q: "What would change on Azure?", a: [
+        "Nothing in the notebooks or bundle. Around them: Entra ID and SCIM, ADLS Gen2 through an access connector, VNet injection with Private Link, Key Vault-backed secrets, and separate dev / test / prod workspaces each bound to its own catalog.",
+        "Legacy sources come in through Lakehouse Federation or Lakeflow Connect for SQL Server, and the Kusto connector or continuous export for ADX.",
+      ] },
+    ],
+  },
 ];

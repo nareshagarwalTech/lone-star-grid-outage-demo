@@ -1,0 +1,63 @@
+"""Labelled technician questions for the retrieval and answer evaluation.
+
+Synthetic demo data — fictional utility. Not an EY or Eversource system.
+
+Each item: the question a field technician would ask, the manual sections that answer it ("<model> <num>",
+see content.section_ids()), and short expected facts for MLflow's Correctness judge. Phrasing is kept
+different from the manual text on purpose, so retrieval cannot win on exact keyword overlap alone.
+"""
+from __future__ import annotations
+
+EVAL_QUESTIONS: list[dict] = [
+    {"q": "The R27 control shows E-11. What should I check first?",
+     "sections": ["MRA-R27 4.1", "MRA-R27 4.4"], "facts": ["Check charger fuse F2", "load-test the battery"]},
+    {"q": "What float voltage should the recloser battery charger hold?",
+     "sections": ["MRA-R27 4.4"], "facts": ["27.2 V plus or minus 0.3 V"]},
+    {"q": "How often do we swap the batteries in the recloser control cabinet?",
+     "sections": ["MRA-R27 4.4", "MRA-R27 5"], "facts": ["every 4 years"]},
+    {"q": "Recloser went to lockout after the storm. Can I just reset it?",
+     "sections": ["MRA-R27 4.2"], "facts": ["do not reset until the cause is cleared",
+                                            "System Operator issues the switching order"]},
+    {"q": "What does event code E-47 mean on the recloser?",
+     "sections": ["MRA-R27 4.1"], "facts": ["SCADA communications lost", "check antenna connector and radio power"]},
+    {"q": "Feeder recloser keeps tripping but the patrol finds nothing. Where do I look?",
+     "sections": ["MRA-R27 4.3"], "facts": ["minimum trip at least 2 times peak load", "cold load pickup"]},
+    {"q": "Contact resistance on the R27 measured 170 micro-ohm. Is that OK?",
+     "sections": ["MRA-R27 6"], "facts": ["above 150 micro-ohm means replace"]},
+    {"q": "What torque goes on the recloser terminal pads?",
+     "sections": ["MRA-R27 7"], "facts": ["40 ft-lb"]},
+    {"q": "Which light on the recloser control tells me close commands are blocked?",
+     "sections": ["MRA-R27 3"], "facts": ["HOT LINE TAG amber"]},
+    {"q": "Fuse on a 50 kVA pole transformer blew again a few hours after re-fusing. Now what?",
+     "sections": ["MRA-PT50 4.2"], "facts": ["treat as internal fault", "replace the transformer",
+                                             "do not install a larger fuse"]},
+    {"q": "What fuse link goes on a 25 kVA pole-top unit?",
+     "sections": ["MRA-PT50 4.2"], "facts": ["5T"]},
+    {"q": "Customer lights get brighter and dimmer on the same transformer. What is the likely cause?",
+     "sections": ["MRA-PT50 4.1"], "facts": ["loose or open secondary neutral"]},
+    {"q": "Customers on a pole transformer get 114 volts. Which tap should it be on?",
+     "sections": ["MRA-PT50 3", "MRA-PT50 4.1"], "facts": ["tap A gives 114 V", "move toward tap C or D"]},
+    {"q": "The transformer tank looks swollen. Can we put it back in service?",
+     "sections": ["MRA-PT50 1", "MRA-PT50 4.1"], "facts": ["internal fault", "do not re-energize"]},
+    {"q": "When do we upsize an overloaded pole-top transformer?",
+     "sections": ["MRA-PT50 4.3"], "facts": ["above 140 percent for more than 2 hours on more than 5 days",
+                                             "above 180 percent upsize within 30 days"]},
+    {"q": "How much spilled oil do we have to report to environmental?",
+     "sections": ["MRA-PT50 7"], "facts": ["above 1 gallon", "same day"]},
+    {"q": "One phase is out on a pad-mount. Which fuse do I check and what if the CL fuse went?",
+     "sections": ["MRA-PM75 4.2"], "facts": ["Bay-O-Net fuse", "current-limiting fuse operated means replace"]},
+    {"q": "IR scan shows a 30 degree hot spot on a pad-mount secondary connection. How urgent?",
+     "sections": ["MRA-PM75 4.3"], "facts": ["High priority", "repair within 14 days"]},
+    {"q": "There's water in the pad-mount cabinet and tracking on an elbow.",
+     "sections": ["MRA-PM75 4.1", "MRA-PM75 1"], "facts": ["replace elbow and insert", "pump out and regrade pad"]},
+    {"q": "Can I pull a dead-break elbow on an energized pad-mount?",
+     "sections": ["MRA-PM75 1"], "facts": ["never operate a dead-break elbow under load"]},
+    {"q": "Cap bank controller shows C-02. What does it mean?",
+     "sections": ["MRA-CBC12 4.1", "MRA-CBC12 4.2"], "facts": ["neutral current unbalance", "blown capacitor fuse"]},
+    {"q": "How long do I wait before touching a capacitor bank after it is opened?",
+     "sections": ["MRA-CBC12 1", "MRA-CBC12 4.2"], "facts": ["at least 5 minutes", "short and ground terminals"]},
+    {"q": "Capacitor bank switches in and out all day long. Why?",
+     "sections": ["MRA-CBC12 4.1", "MRA-CBC12 3"], "facts": ["C-12 daily operation limit", "bandwidth too narrow"]},
+    {"q": "The gang switch handle is very stiff. What should I do?",
+     "sections": ["MRA-SW9 3"], "facts": ["lubricate pivots", "realign interphase rod", "do not force"]},
+]

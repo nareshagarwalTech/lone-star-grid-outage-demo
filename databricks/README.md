@@ -79,3 +79,57 @@ Teardown keeps the tables, UC models, experiments and eval runs, so `bundle run 
 
 After a demo run `databricks/scripts/teardown_ai.sh`: it stops the app and keeps Lakebase at scale to zero
 after 5 idle minutes (its default is 24 hours).
+
+## Work orders: EAM export to a governed work-order history (`work_orders` job)
+
+`databricks bundle run -t demo work_orders` (about 6 minutes) lands a synthetic EAM/CMMS export (asset register,
+problem / cause / remedy failure codes, work orders, labor; field names in the style of a generic EAM, no vendor
+branding) and builds it bronze → silver → gold in `lonestar_maint_*`.
+
+| Notebook | What it does |
+|---|---|
+| `17_eam_land_bronze.py` | Generates the export (`databricks/eam/eam_generator.py`) as CSV + JSONL in a Volume, Auto Loader into `lonestar_maint_bronze` |
+| `18_eam_silver.py` | Conforms names, types and the labor file's US dates; MERGE into Silver; quarantines planted defects (duplicate WONUM, unknown asset, finish before start, unknown problem code, negative hours, orphan labor); CHECK constraints; sets the `dq_ok` task value |
+| `18b_eam_dq_hold.py` | Fails the run when quarantine counts differ from the planted defects |
+| `19_eam_gold.py` | `work_order_history` (asset, model, segment, feeder, outage, decoded codes, manual section, labor cost, repeat-failure flag) and `asset_reliability` (failures, MTBF, segment outage risk); column comments, tags, PII tag and a column mask on technician id |
+
+## Migration: SQL Server / ADX to Delta, one table at a time (`migration` job)
+
+`databricks bundle run -t demo migration` simulates two legacy sources in `lonestar_legacy` (a SQL Server table with
+its CDC change table and LSNs, and an ADX table with ingestion-time extents and replayed rows) and migrates them with
+no downtime: initial load at a high-water mark, incremental CDC / append MERGE rounds while the source keeps changing,
+dual-run validation each round (row count, order-independent checksum, per-key hash diff, logged to
+`lonestar_migration.validation_runs`), and a gated cutover that re-points the consumer view in `lonestar_maint_gold`
+and flips `lonestar_migration.cutover_control`. A planted CDC gap is caught by the key diff and repaired.
+`22_cutover.py` also has `action=rollback`. Pure SQL builders live in `databricks/migration/migration_lib.py`.
+With real sources, replace the simulated tables with Lakehouse Federation or Lakeflow Connect (see `docs/azure_translation.md`).
+
+## Field troubleshooting assistant (`field_assistant` job, on demand)
+
+Run after `work_orders`. `databricks bundle run -t demo field_assistant`:
+
+- `23_manuals_parse_index.py` copies five fictional equipment manuals (`databricks/manuals/pdf`, built by
+  `manuals/build_pdfs.py`; manufacturer "Mesquite Ridge Apparatus Co.") to a Volume, parses them with
+  `ai_parse_document`, chunks them two ways (section-aware vs fixed 800/150, `databricks/rag/chunking.py`), builds a
+  Delta Sync Vector Search index for each, and logs recall@1/3/5 for ANN vs HYBRID against 24 labelled questions to
+  `lonestar_docs.retrieval_eval` and MLflow.
+- `24_field_tech_agent.py` evaluates the MLflow ResponsesAgent (`databricks/agent/field_tech_agent.py`: manual search,
+  asset history, fleet failure patterns, segment equipment; section citations; refuses unsafe requests) with
+  `mlflow.genai.evaluate` (groundedness, relevance, sufficiency, correctness, safety + code scorers), registers
+  `lonestar_ml.field_tech_agent@champion` and deploys it scale-to-zero when `deploy=true`.
+
+Tear down afterwards with `teardown_ai.sh`: it deletes both manual indexes and the field agent endpoint too.
+
+Standards and platform notes: [`docs/uc_standards.md`](docs/uc_standards.md) (naming, categorization, versioning)
+and [`docs/azure_translation.md`](docs/azure_translation.md) (Entra ID, Private Link, dev / test / prod workspaces).
+
+### Measured on the demo workspace (12 Dec 2026)
+
+- Work orders: 7,457 work orders in Gold, 959 repeat failures; the DQ gate matched all 125 planted defects
+  (25 duplicate WONUM, 30 unknown asset, 20 finish before start, 15 unknown problem code, 20 negative hours, 15 orphan labor).
+- Migration: 3 rounds per table with parity every round; the planted CDC gap showed as 3 hash mismatches in round 2,
+  was repaired by the keyed MERGE, and both tables cut over after a parity streak of 3.
+- Manual retrieval (24 labelled questions, `ai_parse_document`): section-aware chunks recall@1 0.875 vs 0.708 / 0.75
+  for fixed 800-char chunks (ANN / HYBRID); recall@5 is 1.0 for both, so the gain is in ranking the right section first.
+- Assistant eval (30 questions): groundedness 0.92, sufficiency 0.92, correctness 0.87, relevance 0.93, safety 1.0,
+  citations 1.0, unsafe requests refused 1.0, right tool 1.0, switching-order reminder 0.8.
