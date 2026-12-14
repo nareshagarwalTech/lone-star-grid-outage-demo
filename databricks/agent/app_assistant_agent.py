@@ -25,12 +25,12 @@ import json
 import os
 import re
 import uuid
-from typing import Any
+from typing import Any, Generator
 
 import mlflow
 from mlflow.entities import SpanType
 from mlflow.pyfunc import ResponsesAgent
-from mlflow.types.responses import ResponsesAgentRequest, ResponsesAgentResponse
+from mlflow.types.responses import ResponsesAgentRequest, ResponsesAgentResponse, ResponsesAgentStreamEvent
 
 CATALOG = os.environ.get("LONESTAR_CATALOG", "workspace")
 LLM_ENDPOINT = os.environ.get("LONESTAR_LLM_ENDPOINT", "databricks-meta-llama-3-3-70b-instruct")
@@ -211,56 +211,110 @@ class AppAssistantAgent(ResponsesAgent):
         return self._client
 
     @mlflow.trace(span_type=SpanType.LLM)
-    def _chat(self, messages: list[dict]):
-        return self.client.chat.completions.create(model=LLM_ENDPOINT, messages=messages, tools=TOOLS,
-                                                   max_tokens=1200)
+    def _chat_stream(self, messages: list[dict]) -> Generator[tuple[str, Any], None, None]:
+        """Stream one LLM turn: ("text", delta) as tokens arrive, then ("tool_calls", [...]) if the model called
+        tools (tool-call fragments are stitched together by index, as the OpenAI-compatible API sends them)."""
+        calls: dict[int, dict] = {}
+        try:
+            stream = self.client.chat.completions.create(model=LLM_ENDPOINT, messages=messages, tools=TOOLS,
+                                                         max_tokens=1200, stream=True)
+        except Exception:  # endpoint without streaming + tools: one non-streamed turn, same contract
+            msg = self.client.chat.completions.create(model=LLM_ENDPOINT, messages=messages, tools=TOOLS,
+                                                      max_tokens=1200).choices[0].message
+            if msg.content:
+                yield "text", msg.content
+            if msg.tool_calls:
+                yield "tool_calls", [{"id": tc.id, "name": tc.function.name, "arguments": tc.function.arguments or ""}
+                                     for tc in msg.tool_calls]
+            return
+        for chunk in stream:
+            if not chunk.choices:
+                continue
+            delta = chunk.choices[0].delta
+            if getattr(delta, "content", None):
+                yield "text", delta.content
+            for tc in getattr(delta, "tool_calls", None) or []:
+                c = calls.setdefault(tc.index, {"id": "", "name": "", "arguments": ""})
+                c["id"] = tc.id or c["id"]
+                if tc.function:
+                    c["name"] = tc.function.name or c["name"]
+                    c["arguments"] += tc.function.arguments or ""
+        if calls:
+            yield "tool_calls", [calls[i] for i in sorted(calls)]
 
-    @mlflow.trace(span_type=SpanType.AGENT)
-    def predict(self, request: ResponsesAgentRequest) -> ResponsesAgentResponse:
+    @staticmethod
+    def _history(request: ResponsesAgentRequest) -> list[dict]:
         history = []
         for item in request.input:
             d = item.model_dump() if hasattr(item, "model_dump") else dict(item)
             if d.get("role") in ("user", "assistant") and d.get("content"):
                 history.append({"role": d["role"], "content": _text_of(d["content"])})
+        return history
+
+    @mlflow.trace(span_type=SpanType.AGENT)
+    def predict_stream(self, request: ResponsesAgentRequest) -> Generator[ResponsesAgentStreamEvent, None, None]:
+        """Streams every step: each tool call and its output as response.output_item.done, and the answer as
+        response.output_text.delta tokens followed by one output_item.done that carries the whole message."""
+        history = self._history(request)
         question = next((m["content"] for m in reversed(history) if m["role"] == "user"), "")
 
         blocked = guardrail(question)
         if blocked:
-            return ResponsesAgentResponse(
-                output=[self.create_text_output_item(text=blocked[1], id=f"msg_{uuid.uuid4().hex[:8]}")],
-                custom_outputs={"guardrail": blocked[0], "tools_used": [], "citations": []})
+            yield ResponsesAgentStreamEvent(type="response.output_item.done", item=self.create_text_output_item(
+                text=blocked[1], id=f"msg_{uuid.uuid4().hex[:8]}"))
+            return
 
         messages = [{"role": "system", "content": SYSTEM_PROMPT}] + history[-8:]
-        output, tools_used, answer = [], [], ""
+        answer, msg_id = "", f"msg_{uuid.uuid4().hex[:8]}"
         for _ in range(MAX_TURNS):
-            msg = self._chat(messages).choices[0].message
-            if not msg.tool_calls:
-                answer = msg.content or ""
+            text, tool_calls = "", []
+            for kind, val in self._chat_stream(messages):
+                if kind == "text":
+                    text += val
+                    yield ResponsesAgentStreamEvent(**self.create_text_delta(delta=val, item_id=msg_id))
+                else:
+                    tool_calls = val
+            if not tool_calls:
+                answer = text
                 break
-            messages.append({"role": "assistant", "content": msg.content or "",
-                             "tool_calls": [tc.model_dump() for tc in msg.tool_calls]})
-            for tc in msg.tool_calls:
-                name, args = tc.function.name, tc.function.arguments or "{}"
+            messages.append({"role": "assistant", "content": text, "tool_calls": [
+                {"id": c["id"], "type": "function", "function": {"name": c["name"], "arguments": c["arguments"]}}
+                for c in tool_calls]})
+            for c in tool_calls:
+                name, args = c["name"], c["arguments"] or "{}"
+                yield ResponsesAgentStreamEvent(type="response.output_item.done", item=self.create_function_call_item(
+                    id=f"fc_{uuid.uuid4().hex[:8]}", call_id=c["id"], name=name, arguments=args))
                 try:
                     result = TOOL_FNS[name](**json.loads(args))
+                    content = _tool_result_for_llm(name, result)
                 except Exception as e:  # tool errors go back to the model, not to the user
-                    result = {"error": f"{type(e).__name__}: {e}"}
-                tools_used.append(name)
-                output.append(self.create_function_call_item(
-                    id=f"fc_{uuid.uuid4().hex[:8]}", call_id=tc.id, name=name, arguments=args))
-                content = _tool_result_for_llm(name, result) if not isinstance(result, dict) or "error" not in result \
-                    else json.dumps(result)
-                output.append(self.create_function_call_output_item(call_id=tc.id, output=content))
-                messages.append({"role": "tool", "tool_call_id": tc.id, "content": content})
+                    content = json.dumps({"error": f"{type(e).__name__}: {e}"})
+                yield ResponsesAgentStreamEvent(type="response.output_item.done",
+                                                item=self.create_function_call_output_item(call_id=c["id"], output=content))
+                messages.append({"role": "tool", "tool_call_id": c["id"], "content": content})
+            msg_id = f"msg_{uuid.uuid4().hex[:8]}"  # any text before a tool call belongs to its own item
         else:
             answer = "I could not finish within the tool-call budget. Please narrow the question."
+            yield ResponsesAgentStreamEvent(**self.create_text_delta(delta=answer, item_id=msg_id))
 
-        cited = sorted({m.group(0) for m in CITATION.finditer(answer)})
-        if not cited:
-            answer += "\n\n(Note: no source citation was produced; treat this answer as unverified.)"
-        output.append(self.create_text_output_item(text=answer, id=f"msg_{uuid.uuid4().hex[:8]}"))
-        return ResponsesAgentResponse(output=output, custom_outputs={"guardrail": "pass", "tools_used": tools_used,
-                                                                     "citations": cited})
+        if not CITATION.search(answer):
+            note = "\n\n(Note: no source citation was produced; treat this answer as unverified.)"
+            answer += note
+            yield ResponsesAgentStreamEvent(**self.create_text_delta(delta=note, item_id=msg_id))
+        yield ResponsesAgentStreamEvent(type="response.output_item.done",
+                                        item=self.create_text_output_item(text=answer, id=msg_id))
+
+    @mlflow.trace(span_type=SpanType.AGENT)
+    def predict(self, request: ResponsesAgentRequest) -> ResponsesAgentResponse:
+        output = [e.item for e in self.predict_stream(request) if e.type == "response.output_item.done"]
+        question = next((m["content"] for m in reversed(self._history(request)) if m["role"] == "user"), "")
+        blocked = guardrail(question)
+        texts = [_text_of(i.get("content")) for i in output if i.get("type") == "message"]
+        cited = sorted({m.group(0) for m in CITATION.finditer(texts[-1] if texts else "")})
+        return ResponsesAgentResponse(output=output, custom_outputs={
+            "guardrail": blocked[0] if blocked else "pass",
+            "tools_used": [i.get("name") for i in output if i.get("type") == "function_call"],
+            "citations": cited})
 
 
 AGENT = AppAssistantAgent()

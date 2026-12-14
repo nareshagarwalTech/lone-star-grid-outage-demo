@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import os
 import time
-from typing import Any, Callable
+from typing import Any, Callable, Iterator
 
 from pydantic import BaseModel
 
@@ -69,3 +69,21 @@ def structured(schema: type[BaseModel], system: str, user: str, tier: str = "mai
         "model_id": model_id(tier), "input_tokens": int(usage.get("input_tokens", 0)),
         "output_tokens": int(usage.get("output_tokens", 0)), "latency_ms": int((time.time() - t0) * 1000),
     }
+
+
+def stream_text(system: str, user: str, tier: str = "main", usage: dict | None = None) -> Iterator[str]:
+    """Stream a plain-text answer token by token (Anthropic SDK). Fills `usage` with model/tokens when done.
+    No temperature/top_p/top_k (Sonnet 5.5 rejects them)."""
+    if mode() != "live":
+        raise RuntimeError("ANTHROPIC_API_KEY not configured")
+    import anthropic
+
+    t0 = time.time()
+    client = anthropic.Anthropic(timeout=120, max_retries=2)
+    with client.messages.stream(model=model_id(tier), max_tokens=4000 if tier == "main" else 1024, system=system,
+                                messages=[{"role": "user", "content": user}]) as stream:
+        yield from stream.text_stream
+        final = stream.get_final_message()
+    if usage is not None:
+        usage.update({"model_id": model_id(tier), "input_tokens": final.usage.input_tokens,
+                      "output_tokens": final.usage.output_tokens, "latency_ms": int((time.time() - t0) * 1000)})

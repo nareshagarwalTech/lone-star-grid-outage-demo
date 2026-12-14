@@ -90,14 +90,19 @@ def _tok(s: str) -> list[str]:
 
 
 class HybridIndex:
-    def __init__(self, docs: list[dict[str, str]], n_components: int = 12):
+    def __init__(self, docs: list[dict[str, str]], n_components: int = 12, min_df: int = 1,
+                 algorithm: str = "randomized"):
+        # Large corpora (Ask Lone Star Grid, ~1k chunks) pass min_df=2 and algorithm="arpack": the randomized
+        # solver materialises a dense vocab x k matrix (~250 MB at 54k bigrams), too much for a 512 MB instance.
         self.docs = docs
         corpus = [f"{d['title']}. {d['text']}" for d in docs]
         self.bm25 = BM25Okapi([_tok(c) for c in corpus])
-        self.tfidf = TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True, stop_words="english")
+        self.tfidf = TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True, stop_words="english", min_df=min_df,
+                                     dtype=np.float32)
         X = self.tfidf.fit_transform(corpus)
-        self.svd = TruncatedSVD(n_components=min(n_components, len(docs) - 1), random_state=42)
-        self.doc_vecs = normalize(self.svd.fit_transform(X))
+        k = min(n_components, len(docs) - 1, X.shape[1] - 1)
+        self.svd = TruncatedSVD(n_components=k, algorithm=algorithm, random_state=42)
+        self.doc_vecs = normalize(self.svd.fit_transform(X)).astype(np.float32)
 
     def search(self, query: str, k: int = 5) -> list[dict]:
         bm = self.bm25.get_scores(_tok(query))

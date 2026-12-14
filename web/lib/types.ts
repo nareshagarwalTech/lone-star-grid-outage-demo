@@ -454,6 +454,25 @@ export interface AssistantAnswer {
   fallback_reason: string | null;
   latency_ms: number;
 }
+export interface AssistantStep {
+  id: string;
+  label: string;
+  status: "running" | "done" | "failed" | "skipped" | "blocked" | "warning";
+  detail: string;
+  data: {
+    hits?: { citation: string; bm25_rank: number; semantic_rank: number; rrf_score: number }[];
+    citations?: string[];
+    arguments?: string;
+    rows?: Record<string, unknown>[];
+  };
+  ms: number | null;
+}
+export type AssistantEvent =
+  | ({ event: "step" } & AssistantStep)
+  | { event: "token"; text: string }
+  | { event: "reset" }
+  | { event: "error"; message: string }
+  | { event: "done"; result: AssistantAnswer };
 export interface AssistantStatus {
   chunks: number; files: number; corpus_source: string; llm_mode: string;
   databricks_configured: boolean; databricks_endpoint: string;

@@ -1,7 +1,7 @@
 // Typed client. Always relative /api/* paths: next.config.ts proxies them server-side.
 import type {
   AgentDesign, EvalRun, EvalHistory, Regression, PgResult, PgSegment,
-  AgentEvent, AgentStatus, AssistantAnswer, AssistantStatus, ArchLive, DriftReport, FeedCatalog, FeedSample, TrainingOverview, WhatIfResult, AgentTrace, Approval, RagHit,
+  AgentEvent, AgentStatus, AssistantAnswer, AssistantEvent, AssistantStatus, ArchLive, DriftReport, FeedCatalog, FeedSample, TrainingOverview, WhatIfResult, AgentTrace, Approval, RagHit,
   AuditEntry, FindingResult, GeoResponse, Health, HubTables, ModelRun, PatrolLabel, PatrolOptions, PatrolPlan,
   ScoresResponse, SegmentDetail, StormResponse,
 } from "./types";
@@ -157,29 +157,48 @@ export const api = {
       try { msg = (await res.json()).detail ?? msg; } catch { /* ignore */ }
       throw new ApiError(res.status, msg);
     }
-    const reader = res.body.getReader();
-    const dec = new TextDecoder();
-    let buf = "";
-    for (;;) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      buf += dec.decode(value, { stream: true });
-      let i;
-      while ((i = buf.indexOf("\n\n")) >= 0) {
-        const chunk = buf.slice(0, i);
-        buf = buf.slice(i + 2);
-        const line = chunk.split("\n").find((l) => l.startsWith("data: "));
-        if (line) onEvent(JSON.parse(line.slice(6)) as AgentEvent);
-      }
-    }
+    await readSSE(res.body, (e) => onEvent(e as AgentEvent));
   },
   assistantStatus: () => request<AssistantStatus>("/api/assistant/status"),
+  /** Server-sent events: each behind-the-scenes step, the answer token by token, then `done`. */
+  assistantStream: async (question: string, history: { role: "user" | "assistant"; content: string }[],
+    onEvent: (e: AssistantEvent) => void, signal?: AbortSignal) => {
+    const res = await fetch("/api/assistant/ask/stream", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question, history, backend: "auto" }), signal,
+    });
+    if (!res.ok || !res.body) {
+      let msg = `${res.status}`;
+      try { msg = (await res.json()).detail ?? msg; } catch { /* ignore */ }
+      throw new ApiError(res.status, msg);
+    }
+    await readSSE(res.body, (e) => onEvent(e as AssistantEvent));
+  },
   assistantAsk: (question: string, history: { role: "user" | "assistant"; content: string }[],
     backend: "auto" | "databricks" | "local" = "auto") =>
     request<AssistantAnswer>("/api/assistant/ask", { method: "POST", body: JSON.stringify({ question, history, backend }) }),
   audit: (kind?: string, limit = 200) =>
     request<AuditEntry[]>(`/api/audit?limit=${limit}${kind ? `&kind=${kind}` : ""}`),
 };
+
+/** Read a `data: {json}` server-sent-event body, one callback per event. */
+async function readSSE(body: ReadableStream<Uint8Array>, onEvent: (e: unknown) => void) {
+  const reader = body.getReader();
+  const dec = new TextDecoder();
+  let buf = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let i;
+    while ((i = buf.indexOf("\n\n")) >= 0) {
+      const chunk = buf.slice(0, i);
+      buf = buf.slice(i + 2);
+      const line = chunk.split("\n").find((l) => l.startsWith("data: "));
+      if (line) onEvent(JSON.parse(line.slice(6)));
+    }
+  }
+}
 
 export const fmtPct = (p: number | null | undefined, d = 1) =>
   p === null || p === undefined || Number.isNaN(p) ? "—" : `${(p * 100).toFixed(d)}%`;

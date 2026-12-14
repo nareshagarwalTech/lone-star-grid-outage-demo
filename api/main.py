@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 import os
+import threading
 import warnings
 from contextlib import asynccontextmanager
 
@@ -31,7 +32,19 @@ async def lifespan(app: FastAPI):
         res = pipeline.bootstrap_if_needed()
         if res:
             log.warning("Cold-start bootstrap completed in %ss", res["seconds"])
+    if os.environ.get("ASSISTANT_WARM", "1") != "0" and os.environ.get("SKIP_BOOTSTRAP") != "1":
+        # Build Ask Lone Star Grid's search index off the request path, so the first question doesn't pay for it.
+        threading.Thread(target=_warm_assistant, name="assistant-warm", daemon=True).start()
     yield
+
+
+def _warm_assistant() -> None:
+    from domain import assistant as ask_lone_star_grid
+
+    try:
+        ask_lone_star_grid.warm()
+    except Exception:  # the first question builds it instead
+        log.exception("Ask Lone Star Grid warm-up failed")
 
 
 app = FastAPI(title="Lone Star Grid — Demo Utility API", version="1.0.0", lifespan=lifespan)

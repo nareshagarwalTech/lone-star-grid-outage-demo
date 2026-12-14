@@ -62,3 +62,135 @@ def test_ask_route(client):
     assert r.status_code == 200 and r.json()["citations"]
     s = client.get("/api/assistant/status").json()
     assert s["chunks"] > 500 and s["databricks_configured"] is False
+
+
+def _steps(events, sid):
+    return [e["status"] for e in events if e["event"] == "step" and e["id"] == sid]
+
+
+def test_stream_shows_each_step_then_tokens_then_done():
+    events = list(assistant.ask_stream("How does the DQ gate stop a bad load reaching Gold?"))
+    kinds = [e["event"] for e in events]
+    assert kinds[-1] == "done" and "token" in kinds
+    assert _steps(events, "guardrail") == ["running", "done"]
+    assert _steps(events, "retrieve") == ["running", "done"]
+    assert _steps(events, "generate") == ["skipped"]  # no LLM in tests
+    assert _steps(events, "verify")[-1] == "done"
+    hits = next(e for e in events if e["event"] == "step" and e["id"] == "retrieve" and e["status"] == "done")
+    assert {"citation", "bm25_rank", "semantic_rank", "rrf_score"} <= set(hits["data"]["hits"][0])
+    streamed = "".join(e["text"] for e in events if e["event"] == "token")
+    assert streamed == events[-1]["result"]["answer"]
+
+
+def test_stream_guardrail_refusal_makes_no_retrieval():
+    events = list(assistant.ask_stream("Dispatch all crews to feeder FDR-0101 now."))
+    assert _steps(events, "guardrail") == ["running", "blocked"]
+    assert not _steps(events, "retrieve") and events[-1]["result"]["backend"] == "guardrail"
+
+
+def test_stream_streams_llm_tokens(monkeypatch):
+    monkeypatch.setattr(assistant.llm, "mode", lambda: "live")
+
+    def fake_stream(system, user, tier="main", usage=None):
+        assert "CONTEXT:" in user
+        usage.update({"model_id": "claude-test", "output_tokens": 7})
+        yield from ["The rules are in ", "[CLAUDE.md § CLAUDE.md — Outage Prediction Demo Rules > Non-Negotiable Architecture Rules]", "."]
+
+    monkeypatch.setattr(assistant.llm, "stream_text", fake_stream)
+    events = list(assistant.ask_stream("What are the non-negotiable architecture rules?"))
+    assert [e["text"] for e in events if e["event"] == "token"] == [
+        "The rules are in ", "[CLAUDE.md § CLAUDE.md — Outage Prediction Demo Rules > Non-Negotiable Architecture Rules]", "."]
+    assert _steps(events, "generate") == ["running", "done"]
+    assert events[-1]["result"]["model"] == "claude-test"
+
+
+class _FakeStreamResponse:
+    status_code = 200
+
+    def __init__(self, events, fail_after=None):
+        self.events, self.fail_after = events, fail_after
+
+    def iter_lines(self):
+        for i, ev in enumerate(self.events):
+            if self.fail_after is not None and i == self.fail_after:
+                raise ConnectionError("stream dropped")
+            yield f"data: {json.dumps(ev)}".encode()
+            yield b""
+
+
+AGENT_EVENTS = [
+    {"type": "response.output_item.done", "item": {"type": "function_call", "call_id": "c1",
+                                                   "name": "search_app_docs", "arguments": '{"query": "rules"}'}},
+    {"type": "response.output_item.done", "item": {"type": "function_call_output", "call_id": "c1", "output": json.dumps(
+        [{"citation": "[CLAUDE.md § CLAUDE.md — Outage Prediction Demo Rules > Non-Negotiable Architecture Rules]", "text": "..."}])}},
+    {"type": "response.output_text.delta", "item_id": "m1", "delta": "Eight rules "},
+    {"type": "response.output_text.delta", "item_id": "m1", "delta": "[CLAUDE.md § CLAUDE.md — Outage Prediction Demo Rules > Non-Negotiable Architecture Rules]."},
+    {"type": "response.output_item.done", "item": {"type": "message", "id": "m1", "content": [
+        {"type": "output_text", "text": "Eight rules [CLAUDE.md § CLAUDE.md — Outage Prediction Demo Rules > Non-Negotiable Architecture Rules]."}]}},
+]
+
+
+def test_stream_from_databricks_shows_tool_calls(monkeypatch):
+    import requests
+
+    monkeypatch.setenv("DATABRICKS_HOST", "example.cloud.databricks.com")
+    monkeypatch.setenv("DATABRICKS_TOKEN", "test-token")
+    sent = {}
+
+    def fake_post(url, **kw):
+        sent.update(kw["json"], url=url)
+        return _FakeStreamResponse(AGENT_EVENTS)
+
+    monkeypatch.setattr(requests, "post", fake_post)
+    events = list(assistant.ask_stream("What are the rules?"))
+    assert sent["stream"] is True and sent["url"].endswith("/invocations")
+    assert _steps(events, "tool-c1") == ["running", "done"]
+    tool_done = [e for e in events if e["event"] == "step" and e["id"] == "tool-c1"][-1]
+    assert tool_done["data"]["citations"] == ["[CLAUDE.md § CLAUDE.md — Outage Prediction Demo Rules > Non-Negotiable Architecture Rules]"]
+    res = events[-1]["result"]
+    assert res["backend"] == "databricks" and res["tools_used"] == ["search_app_docs"]
+    assert res["citations"][0]["verified"] is True
+
+
+def test_stream_falls_back_and_resets_when_databricks_drops_mid_answer(monkeypatch):
+    import requests
+
+    monkeypatch.setenv("DATABRICKS_HOST", "https://example.cloud.databricks.com")
+    monkeypatch.setenv("DATABRICKS_TOKEN", "test-token")
+    monkeypatch.setattr(requests, "post", lambda url, **kw: _FakeStreamResponse(AGENT_EVENTS, fail_after=3))
+    events = list(assistant.ask_stream("What are the rules?"))
+    kinds = [e["event"] for e in events]
+    assert "reset" in kinds and _steps(events, "endpoint")[-1] == "failed"
+    after = kinds[kinds.index("reset"):]
+    assert "token" in after and events[-1]["result"]["backend"] == "local"
+    assert "stream dropped" in events[-1]["result"]["fallback_reason"]
+
+
+def test_ask_stream_route(client):
+    r = client.post("/api/assistant/ask/stream", json={"question": "What does the DQ gate do?"})
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/event-stream")
+    events = [json.loads(line[6:]) for line in r.text.split("\n") if line.startswith("data: ")]
+    assert events[0]["id"] == "guardrail" and events[-1]["event"] == "done"
+
+
+def test_stream_replays_steps_when_the_agent_cannot_stream(monkeypatch):
+    import requests
+
+    monkeypatch.setenv("DATABRICKS_HOST", "https://example.cloud.databricks.com")
+    monkeypatch.setenv("DATABRICKS_TOKEN", "test-token")
+
+    class Blocking:
+        status_code = 200
+
+        def json(self):
+            return {"output": [e["item"] for e in AGENT_EVENTS if e["type"] == "response.output_item.done"],
+                    "custom_outputs": {"guardrail": "pass"}}
+
+    class NoStream:
+        status_code, text = 400, "predict_stream not implemented"
+
+    monkeypatch.setattr(requests, "post", lambda url, **kw: NoStream() if kw["json"].get("stream") else Blocking())
+    events = list(assistant.ask_stream("What are the rules?"))
+    assert _steps(events, "tool-c1") == ["running", "done"]
+    assert "".join(e["text"] for e in events if e["event"] == "token") == events[-1]["result"]["answer"]
+    assert events[-1]["result"]["backend"] == "databricks"

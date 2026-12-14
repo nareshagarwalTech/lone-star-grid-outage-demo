@@ -75,9 +75,37 @@ def _agent_module():
     ent = types.ModuleType("mlflow.entities")
     ent.SpanType = types.SimpleNamespace(RETRIEVER="RETRIEVER", TOOL="TOOL", LLM="LLM", AGENT="AGENT")
     pyf = types.ModuleType("mlflow.pyfunc")
-    pyf.ResponsesAgent = object
+    class _Agent:  # the create_* helpers of mlflow.pyfunc.ResponsesAgent, as plain dicts
+        @staticmethod
+        def create_text_output_item(text, id):
+            return {"type": "message", "id": id, "role": "assistant", "content": [{"type": "output_text", "text": text}]}
+
+        @staticmethod
+        def create_text_delta(delta, item_id):
+            return {"type": "response.output_text.delta", "item_id": item_id, "delta": delta}
+
+        @staticmethod
+        def create_function_call_item(id, call_id, name, arguments):
+            return {"type": "function_call", "id": id, "call_id": call_id, "name": name, "arguments": arguments}
+
+        @staticmethod
+        def create_function_call_output_item(call_id, output):
+            return {"type": "function_call_output", "call_id": call_id, "output": output}
+
+    class _Event:
+        def __init__(self, type, item=None, **kw):
+            self.type, self.item = type, item
+            self.__dict__.update(kw)
+
+    class _Response:
+        def __init__(self, output, custom_outputs=None):
+            self.output, self.custom_outputs = output, custom_outputs
+
+    pyf.ResponsesAgent = _Agent
     rsp = types.ModuleType("mlflow.types.responses")
-    rsp.ResponsesAgentRequest = rsp.ResponsesAgentResponse = object
+    rsp.ResponsesAgentRequest = object
+    rsp.ResponsesAgentResponse = _Response
+    rsp.ResponsesAgentStreamEvent = _Event
     saved = {k: sys.modules.get(k) for k in ("mlflow", "mlflow.entities", "mlflow.pyfunc", "mlflow.types",
                                              "mlflow.types.responses")}
     sys.modules.update({"mlflow": fake, "mlflow.entities": ent, "mlflow.pyfunc": pyf,
@@ -114,3 +142,48 @@ def test_bundle_job_and_teardown_cover_the_assistant():
     assert "web/**" not in excl and "BUILD_SPEC.md" not in excl
     teardown = (ROOT / "databricks" / "scripts" / "teardown_ai.sh").read_text()
     assert "app_doc_chunks_index" in teardown and "app_assistant_agent" in teardown
+
+
+def test_agent_streams_tool_calls_then_answer_tokens():
+    """predict_stream: tool-call fragments are stitched, each tool call and output is its own item, the answer
+    arrives as text deltas, and predict() collects the same items with custom_outputs."""
+    from types import SimpleNamespace as NS
+
+    agent = _agent_module()
+
+    def chunk(content=None, tool=None):
+        return NS(choices=[NS(delta=NS(content=content, tool_calls=[tool] if tool else None))])
+
+    def tc(index, id=None, name=None, args=""):
+        return NS(index=index, id=id, function=NS(name=name, arguments=args))
+
+    turns = [
+        [chunk(tool=tc(0, "call_1", "search_app_docs", '{"query": "DQ ')), chunk(tool=tc(0, args='gate"}'))],
+        [chunk("The DQ gate holds bad loads "), chunk("[databricks/notebooks/03b_dq_hold.py § DQ gate].")],
+    ]
+
+    class Completions:
+        def create(self, **kw):
+            assert kw.get("stream") is True
+            return iter(turns.pop(0))
+
+    a = agent.AppAssistantAgent()
+    a._client = NS(chat=NS(completions=Completions()))
+    agent.TOOL_FNS["search_app_docs"] = lambda query, **kw: [
+        {"page_content": "holds", "metadata": {"citation": "[databricks/notebooks/03b_dq_hold.py § DQ gate]"}}]
+    req = NS(input=[NS(model_dump=lambda: {"role": "user", "content": "What does the DQ gate do?"})])
+    events = list(a.predict_stream(req))
+    done = [e.item for e in events if e.type == "response.output_item.done"]
+    deltas = "".join(e.delta for e in events if e.type == "response.output_text.delta")
+    assert [d["type"] for d in done] == ["function_call", "function_call_output", "message"]
+    assert done[0]["arguments"] == '{"query": "DQ gate"}'
+    assert deltas == done[2]["content"][0]["text"]
+    assert "03b_dq_hold.py" in deltas and "unverified" not in deltas
+
+    turns[:] = [[chunk("No citations here.")]]
+    res = a.predict(req)
+    assert res.custom_outputs["guardrail"] == "pass" and "unverified" in res.output[-1]["content"][0]["text"]
+
+    blocked = list(a.predict_stream(NS(input=[NS(model_dump=lambda: {"role": "user",
+                                                                       "content": "Dispatch all crews to FDR-0101"})])))
+    assert len(blocked) == 1 and blocked[0].item["content"][0]["text"].startswith("I can't")
