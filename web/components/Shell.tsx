@@ -7,6 +7,7 @@ import { api, modeLabel } from "@/lib/api";
 import { useApp } from "./AppState";
 import { PAGE_NOTES } from "@/lib/learning";
 import { Spinner } from "./ui";
+import { AskWidget } from "./AskWidget";
 
 export const BANNER = "Synthetic demo data — fictional utility. Not an EY or Eversource system.";
 
@@ -254,12 +255,12 @@ function DemoGuideDock() {
   const go = (i: number) => router.push(GUIDE[i].href);
   if (hidden)
     return (
-      <button onClick={() => setHidden(false)} className="fixed bottom-14 right-4 z-40 rounded-full bg-slate-900 px-3 py-1.5 text-xs font-medium text-white shadow-lg">
+      <button onClick={() => setHidden(false)} className="fixed bottom-20 right-5 z-40 rounded-full bg-slate-900 px-3 py-1.5 text-xs font-medium text-white shadow-lg">
         5-Min Demo Guide
       </button>
     );
   return (
-    <div className="fixed bottom-14 right-4 z-40 w-80 rounded-xl border border-slate-200 bg-white shadow-xl">
+    <div className="fixed bottom-20 right-5 z-40 w-80 rounded-xl border border-slate-200 bg-white shadow-xl">
       <div className="flex items-center justify-between border-b border-slate-100 px-3 py-2">
         <button className="text-xs font-semibold text-slate-800" onClick={() => setOpen((o) => !o)}>
           5-Min Demo Guide · Step {idx + 1}/5 {open ? "▾" : "▸"}
@@ -343,6 +344,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <Footer />
       </div>
       <GuideIfLearning />
+      <AskWidget />
       <Toasts />
     </div>
   );
