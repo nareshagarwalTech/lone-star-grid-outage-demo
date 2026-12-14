@@ -9,7 +9,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from domain import assistant
+from domain import assistant, pricing
 
 router = APIRouter(prefix="/api/assistant", tags=["assistant"])
 
@@ -28,6 +28,13 @@ class AskRequest(BaseModel):
 @router.get("/status")
 def status() -> dict:
     return assistant.status()
+
+
+@router.get("/pricing")
+def prices() -> dict:
+    """The table every cost estimate uses (USD per 1M tokens, sources and the DBU rate)."""
+    return {"as_of": pricing.AS_OF, "dbu_usd": pricing.dbu_usd(), "models": pricing.table(),
+            "note": "Estimates from list prices; not a bill. Cache and batch discounts are ignored."}
 
 
 @router.get("/search")

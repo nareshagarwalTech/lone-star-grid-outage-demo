@@ -292,6 +292,8 @@ export interface AgentTrace {
   guardrail_status: string;
   eval_scores: Partial<EvalScores>;
   status: string;
+  cost_usd?: number;
+  model_calls?: (ModelCall & { usd?: number | null; label?: string })[] | null;
 }
 
 export interface AgentStatus {
@@ -453,6 +455,23 @@ export interface AssistantAnswer {
   hits: AssistantHit[];
   fallback_reason: string | null;
   latency_ms: number;
+  llm_calls?: LLMCallCost[];
+  cost?: CostTotal;
+}
+export interface LLMCallCost {
+  model: string | null;
+  label: string;
+  input_tokens: number;
+  output_tokens: number;
+  usd: number | null;
+  tokens_estimated: boolean;
+  price_per_million: { input: number; output: number } | null;
+  decision?: string;
+  turn?: number;
+}
+export interface CostTotal {
+  usd: number; calls: number; unpriced_calls: number; input_tokens: number; output_tokens: number;
+  tokens_estimated: boolean; estimated: boolean; as_of: string; dbu_usd: number;
 }
 export interface AssistantStep {
   id: string;
@@ -464,6 +483,7 @@ export interface AssistantStep {
     citations?: string[];
     arguments?: string;
     rows?: Record<string, unknown>[];
+    llm?: LLMCallCost;
   };
   ms: number | null;
 }

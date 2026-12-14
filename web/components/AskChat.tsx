@@ -4,8 +4,8 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button, ErrorBox, LearnNote } from "@/components/ui";
-import { api } from "@/lib/api";
-import type { AssistantAnswer, AssistantStatus, AssistantStep } from "@/lib/types";
+import { api, fmtUsd } from "@/lib/api";
+import type { AssistantAnswer, AssistantStatus, AssistantStep, LLMCallCost } from "@/lib/types";
 
 type Turn = { role: "user" | "assistant"; content: string; meta?: AssistantAnswer; steps?: AssistantStep[] };
 
@@ -80,6 +80,23 @@ const STEP_ICON: Record<AssistantStep["status"], { icon: string; tone: string }>
   warning: { icon: "!", tone: "text-amber-700" },
 };
 
+/** One LLM call's estimated cost: model, tokens in/out and USD at list price. */
+function CostChip({ c }: { c: LLMCallCost }) {
+  const price = c.price_per_million ? `$${c.price_per_million.input}/M in, $${c.price_per_million.output}/M out` : "no price";
+  const note = c.tokens_estimated ? " Tokens estimated from characters (the endpoint reported none)." : "";
+  return (
+    <div className="mt-1 inline-flex flex-wrap items-center gap-x-1.5 rounded-md bg-amber-50 px-1.5 py-0.5 text-[10px] text-amber-900 ring-1 ring-amber-200"
+      title={`${c.label} at ${price}. Estimated from list prices; not a bill.${note}`}>
+      <span className="font-semibold">≈ {fmtUsd(c.usd)}</span>
+      <span>{c.label}</span>
+      <span className="tabular-nums">{c.input_tokens.toLocaleString()} in · {c.output_tokens.toLocaleString()} out{c.tokens_estimated ? " (est.)" : ""}</span>
+    </div>
+  );
+}
+
+const stepCost = (steps: AssistantStep[]) => steps.reduce((n, s) => n + (s.data.llm?.usd ?? 0), 0);
+const llmCount = (steps: AssistantStep[]) => steps.filter((s) => s.data.llm).length;
+
 /** What happens behind the scenes for one question, step by step, as the API reports it. */
 function Steps({ steps, live, compact, defaultOpen = false }:
   { steps: AssistantStep[]; live: boolean; compact: boolean; defaultOpen?: boolean }) {
@@ -90,7 +107,14 @@ function Steps({ steps, live, compact, defaultOpen = false }:
     <div className="mb-2 rounded-lg bg-slate-50 ring-1 ring-slate-200">
       <button onClick={() => !live && setOpen(!open)} disabled={live}
         className="flex w-full items-center justify-between gap-2 px-2.5 py-1.5 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-        <span>{live ? "Working behind the scenes…" : `Behind the scenes · ${steps.length} steps`}</span>
+        <span>
+          {live ? "Working behind the scenes…" : `Behind the scenes · ${steps.length} steps`}
+          {llmCount(steps) > 0 && (
+            <span className="ml-1.5 normal-case tracking-normal text-amber-800">
+              · {llmCount(steps)} LLM call{llmCount(steps) > 1 ? "s" : ""} ≈ {fmtUsd(stepCost(steps))}{live ? " so far" : ""}
+            </span>
+          )}
+        </span>
         {!live && <span className="font-normal normal-case tracking-normal">{show ? "Hide" : "Show"}</span>}
       </button>
       {show && (
@@ -111,6 +135,7 @@ function Steps({ steps, live, compact, defaultOpen = false }:
                       {st.ms !== null && <span className="shrink-0 tabular-nums text-[10px] text-slate-400">{st.ms < 1000 ? `${st.ms} ms` : `${(st.ms / 1000).toFixed(1)} s`}</span>}
                     </div>
                     {st.detail && <div className="text-slate-500">{st.detail}</div>}
+                    {st.data.llm && <CostChip c={st.data.llm} />}
                     {st.data.hits && st.data.hits.length > 0 && (
                       <table className="mt-1 w-full text-[10px] text-slate-500">
                         <thead><tr className="text-left text-slate-400"><th className="font-normal">chunk</th><th className="font-normal">BM25</th><th className="font-normal">semantic</th><th className="font-normal">RRF</th></tr></thead>
@@ -283,6 +308,12 @@ export function AskChat({ compact = false }: { compact?: boolean }) {
                 {!compact && t.meta.model && <span className="text-slate-400">{t.meta.model}</span>}
                 {t.meta.tools_used.length > 0 && <span className="text-slate-400">tools: {[...new Set(t.meta.tools_used)].join(", ")}</span>}
                 <span className="text-slate-400">{(t.meta.latency_ms / 1000).toFixed(1)} s</span>
+                {t.meta.cost && (
+                  <span className="rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-900 ring-1 ring-amber-200"
+                    title={`Estimated at list prices as of ${t.meta.cost.as_of} (Databricks at $${t.meta.cost.dbu_usd}/DBU); not a bill. ${t.meta.cost.input_tokens.toLocaleString()} input + ${t.meta.cost.output_tokens.toLocaleString()} output tokens over ${t.meta.cost.calls} LLM call(s).`}>
+                    ≈ {fmtUsd(t.meta.cost.usd)} est.
+                  </span>
+                )}
               </div>
             )}
             {t.steps && t.steps.length > 0 && <Steps steps={t.steps} live={false} compact={compact} defaultOpen={i === turns.length - 1} />}

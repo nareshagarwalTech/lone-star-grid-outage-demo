@@ -202,6 +202,11 @@ async function readSSE(body: ReadableStream<Uint8Array>, onEvent: (e: unknown) =
 
 export const fmtPct = (p: number | null | undefined, d = 1) =>
   p === null || p === undefined || Number.isNaN(p) ? "—" : `${(p * 100).toFixed(d)}%`;
+/** Estimated USD for LLM calls: enough decimals for sub-cent amounts. */
+export const fmtUsd = (usd: number | null | undefined) =>
+  usd === null || usd === undefined ? "price n/a" : usd === 0 ? "$0" : usd < 0.0001 ? "<$0.0001"
+    : `$${usd < 0.01 ? usd.toFixed(4) : usd < 1 ? usd.toFixed(3) : usd.toFixed(2)}`;
+
 export const fmtNum = (n: number | null | undefined, d = 0) =>
   n === null || n === undefined || Number.isNaN(n)
     ? "—"

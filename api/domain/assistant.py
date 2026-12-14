@@ -24,7 +24,7 @@ from typing import Any, Iterator
 
 from pydantic import BaseModel, Field
 
-from . import guardrails, llm
+from . import guardrails, llm, pricing
 from .rag import HybridIndex
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -200,16 +200,29 @@ def _stream_databricks(question: str, history: list[dict], out: dict) -> Iterato
         if r.status_code >= 400:
             raise RuntimeError(f"endpoint returned HTTP {r.status_code}: {r.text[:200]}")
         data = r.json()
-        events = [{"type": "response.output_item.done", "item": item} for item in data.get("output", [])]
+        custom = data.get("custom_outputs") or {}
+        events = [{"type": "usage", "custom_outputs": {"llm_call": c}} for c in custom.get("llm_calls", [])]
+        events += [{"type": "response.output_item.done", "item": item} for item in data.get("output", [])]
         if data.get("custom_outputs"):
             events.append({"type": "custom", "custom_outputs": data["custom_outputs"]})
         how = "this agent version does not stream, so its steps are replayed from the full response"
     yield _step("endpoint", "Call the Databricks agent endpoint", "done",
                 f"Endpoint {cfg['endpoint']} answered; {how}.", ms=_ms(t_call))
     calls: dict[str, dict] = {}
-    text, final, t_gen = "", None, None
+    text, final, t_gen, final_call, tool_text = "", None, None, None, ""
     for ev in events:
         typ, item = ev.get("type"), ev.get("item") or {}
+        call = (ev.get("custom_outputs") or {}).get("llm_call")
+        if call:  # the agent's own token usage for one Llama turn
+            priced = {**pricing.cost(call.get("model") or LLAMA_ENDPOINT, call.get("input_tokens", 0),
+                                     call.get("output_tokens", 0), call.get("tokens_estimated", False)),
+                      "turn": call.get("turn"), "decision": call.get("decision")}
+            out["llm_calls"].append(priced)
+            if item.get("type") == "message":
+                final_call = priced
+            else:
+                yield _step(f"llm-{call.get('turn')}", f"LLM call {call.get('turn')}: Llama 3.3 70B", "done",
+                            f"Decided: {call.get('decision')}.", data={"llm": priced})
         if typ == "response.output_text.delta":
             if t_gen is None:
                 t_gen = time.time()
@@ -218,13 +231,24 @@ def _stream_databricks(question: str, history: list[dict], out: dict) -> Iterato
             text += ev.get("delta", "")
             yield {"event": "token", "text": ev.get("delta", "")}
         elif typ == "response.output_item.done" and item.get("type") == "function_call":
-            calls[item.get("call_id")] = {"name": item.get("name"), "t": time.time()}
+            calls[item.get("call_id")] = {"name": item.get("name"), "t": time.time(), "args": item.get("arguments")}
             out["tools_used"].append(item.get("name"))
             yield _step(f"tool-{item.get('call_id')}", f"Tool call: {item.get('name')}", "running",
                         f"Arguments: {str(item.get('arguments'))[:300]}", data={"arguments": item.get("arguments")})
         elif typ == "response.output_item.done" and item.get("type") == "function_call_output":
             c = calls.get(item.get("call_id"), {"name": "tool", "t": time.time()})
             summary, data = _summarise_tool_output(c["name"], item.get("output"))
+            tool_text += str(item.get("output"))[:16000]
+            if c["name"] == "search_app_docs":  # Vector Search embeds the query with GTE Large (managed embeddings)
+                try:
+                    query = json.loads(c.get("args") or "{}").get("query", "")
+                except (json.JSONDecodeError, AttributeError):
+                    query = str(c.get("args") or "")
+                emb = {**pricing.cost("databricks-gte-large-en", pricing.estimate_tokens(query), 0, True),
+                       "decision": "query embedding"}
+                out["llm_calls"].append(emb)
+                data = {**data, "llm": emb}
+                summary += "; Vector Search embedded the query with GTE Large"
             yield _step(f"tool-{item.get('call_id')}", f"Tool call: {c['name']}", "done", summary, data=data,
                         ms=_ms(c["t"]))
         elif typ == "response.output_item.done" and item.get("type") == "message":
@@ -238,8 +262,15 @@ def _stream_databricks(question: str, history: list[dict], out: dict) -> Iterato
         raise RuntimeError("endpoint stream ended without an answer")
     if answer.startswith("I can't") and not calls:
         out["guardrail"] = "refused by agent"
-    yield _step("generate", "Generate the answer", "done", f"{len(answer.split())} words.",
-                ms=_ms(t_gen or time.time()))
+    if final_call is None and not out["llm_calls"] and out["guardrail"] == "pass":
+        # an agent version that does not report usage: one estimate for all its Llama turns, flagged as such
+        final_call = {**pricing.cost(LLAMA_ENDPOINT, pricing.estimate_tokens(question + tool_text) + 1500,
+                                     pricing.estimate_tokens(answer), True),
+                      "decision": "all turns (this agent version reports no usage; tokens estimated)"}
+        out["llm_calls"].append(final_call)
+    yield _step("generate", "Generate the answer", "done",
+                f"{len(answer.split())} words.",
+                data={"llm": final_call} if final_call else None, ms=_ms(t_gen or time.time()))
     out.update({"answer": answer, "model": f"databricks:{cfg['endpoint']}"})
 
 
@@ -257,7 +288,9 @@ def _stream_local(question: str, history: list[dict], out: dict) -> Iterator[dic
                 "fused with Reciprocal Rank Fusion (k=60).")
     hits = search(question, 6)
     out.update({"hits": hits, "tools_used": ["search_app_docs"]})
-    yield _step("retrieve", "Hybrid retrieval", "done", f"Top {len(hits)} chunks by fused rank.", ms=_ms(t),
+    yield _step("retrieve", "Hybrid retrieval", "done",
+                f"Top {len(hits)} chunks by fused rank. Runs in the API process: no LLM or embedding call, $0.",
+                ms=_ms(t),
                 data={"hits": [{k: h[k] for k in ("citation", "bm25_rank", "semantic_rank", "rrf_score")}
                                for h in hits]})
     t = time.time()
@@ -279,8 +312,15 @@ def _stream_local(question: str, history: list[dict], out: dict) -> Iterator[dic
             for i, word in enumerate(obj.answer.split(" ")):
                 answer += ("" if i == 0 else " ") + word
                 yield {"event": "token", "text": ("" if i == 0 else " ") + word}
-        detail = f"{usage.get('output_tokens', len(answer.split()))} tokens out" if usage else ""
-        yield _step("generate", "Generate the answer", "done", detail, ms=_ms(t))
+        model = usage.get("model_id", llm.model_id("main"))
+        if usage.get("input_tokens"):
+            priced = pricing.cost(model, usage["input_tokens"], usage.get("output_tokens", 0))
+        else:  # mock / no usage reported: estimate from the prompt and the answer
+            priced = pricing.cost(model, pricing.estimate_tokens(SYSTEM + user), pricing.estimate_tokens(answer), True)
+        priced["decision"] = "wrote the answer"
+        out["llm_calls"].append(priced)
+        yield _step("generate", "Generate the answer", "done", f"{len(answer.split())} words.", data={"llm": priced},
+                    ms=_ms(t))
         out.update({"answer": answer, "model": usage.get("model_id", llm.model_id("main"))})
         return
     bullets = "\n".join(f"- {h['snippet']} {h['citation']}" for h in hits[:3])
@@ -288,6 +328,9 @@ def _stream_local(question: str, history: list[dict], out: dict) -> Iterator[dic
     yield _step("generate", "Generate the answer", "skipped", "No LLM configured on the API: showing the top passages.")
     yield {"event": "token", "text": answer}
     out.update({"answer": answer, "model": "retrieval-only"})
+
+
+LLAMA_ENDPOINT = "databricks-meta-llama-3-3-70b-instruct"
 
 
 def _step(id: str, label: str, status: str, detail: str = "", data: dict | None = None, ms: int | None = None) -> dict:
@@ -316,12 +359,13 @@ def ask_stream(question: str, history: list[dict] | None = None, backend: str = 
         yield {"event": "done", "result": {
             "answer": refusal["message"], "citations": [], "backend": "guardrail", "model": "deterministic rules",
             "guardrail": refusal["category"], "hits": [], "tools_used": [], "fallback_reason": None,
-            "latency_ms": _ms(t0)}}
+            "llm_calls": [], "cost": pricing.total([]), "latency_ms": _ms(t0)}}
         return
-    yield _step("guardrail", "Guardrail check", "done", "Passed: no secrets, injection or operational command.",
+    yield _step("guardrail", "Guardrail check", "done",
+                "Passed: no secrets, injection or operational command. Regex rules, no LLM call: $0.",
                 ms=_ms(t0))
 
-    out: dict[str, Any] = {"answer": "", "hits": [], "tools_used": [], "guardrail": "pass"}
+    out: dict[str, Any] = {"answer": "", "hits": [], "tools_used": [], "guardrail": "pass", "llm_calls": []}
     cfg, fallback, used = databricks_config(), None, None
     if backend in ("auto", "databricks"):
         if not cfg["configured"]:
@@ -340,7 +384,8 @@ def ask_stream(question: str, history: list[dict] | None = None, backend: str = 
                 yield _step("endpoint", "Call the Databricks agent endpoint", "failed", fallback)
                 if sent:
                     yield {"event": "reset"}
-                out = {"answer": "", "hits": [], "tools_used": [], "guardrail": "pass"}
+                # keep what the failed attempt already spent: it was billed too
+                out = {"answer": "", "hits": [], "tools_used": [], "guardrail": "pass", "llm_calls": out["llm_calls"]}
         if used is None and backend == "databricks":
             yield {"event": "error", "message": fallback}
             return
@@ -365,7 +410,8 @@ def ask_stream(question: str, history: list[dict] | None = None, backend: str = 
         "answer": out["answer"], "citations": citations, "backend": used, "model": out.get("model"),
         "guardrail": out.get("guardrail", "pass"), "tools_used": out.get("tools_used", []),
         "hits": [{k: v for k, v in h.items() if k != "text"} for h in out.get("hits", [])],
-        "fallback_reason": fallback if used == "local" else None, "latency_ms": _ms(t0)}}
+        "fallback_reason": fallback if used == "local" else None, "llm_calls": out["llm_calls"],
+        "cost": pricing.total(out["llm_calls"]), "latency_ms": _ms(t0)}}
 
 
 def ask(question: str, history: list[dict] | None = None, backend: str = "auto") -> dict:

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useApp } from "@/components/AppState";
 import { Button, Card, ErrorBox, PageHeader, ProgressBar, Skeleton, Spinner, Term, InfoTip, fmtElapsed, useElapsed } from "@/components/ui";
-import { api, fmtNum, fmtPct } from "@/lib/api";
+import { api, fmtUsd, fmtNum, fmtPct } from "@/lib/api";
 import type { AgentEvent, AgentStatus, AgentTrace, Approval, RagHit } from "@/lib/types";
 import { BOUNDARY, STEPS, narrate, plainReasons } from "@/lib/agentNarration";
 
@@ -343,13 +343,14 @@ export default function Agents() {
           </Card>
           <Card title={plain ? "Activity log" : "Agent traces"} subtitle={plain ? "Every run is recorded: which AI model, how long, retries, and what was decided." : "Persisted to DuckDB agent_traces (LangSmith tracing also enabled when configured)"}>
             <table className="w-full text-xs tabular-nums">
-              <thead className="text-left uppercase text-slate-500"><tr><th className="py-1">Thread</th><th>Phase</th><th>Model</th><th><Term>Cache</Term></th><th className="text-right"><Term align="right">Tokens in/out</Term></th><th className="pr-3 text-right"><Term align="right">Retries</Term></th><th><Term>Guardrail</Term></th><th>Status</th></tr></thead>
+              <thead className="text-left uppercase text-slate-500"><tr><th className="py-1">Thread</th><th>Phase</th><th>Model</th><th><Term>Cache</Term></th><th className="text-right"><Term align="right">Tokens in/out</Term></th><th className="text-right" title="Estimated at list prices (Claude API); not a bill">Est. cost</th><th className="pr-3 text-right"><Term align="right">Retries</Term></th><th><Term>Guardrail</Term></th><th>Status</th></tr></thead>
               <tbody>
                 {traces.slice(0, 12).map((t) => (
                   <tr key={t.trace_id} className="border-t border-slate-100">
                     <td className="py-1 font-mono">{t.thread_id}</td><td>{t.phase}</td><td>{tierName(t.model_id)}</td>
                     <td>{t.cache_hit ? <span className="text-emerald-700">Hit</span> : "Miss"}</td>
                     <td className="text-right">{fmtNum(t.input_tokens)} / {fmtNum(t.output_tokens)}</td>
+                    <td className="text-right text-amber-800" title={(t.model_calls ?? []).map((c) => `${c.label ?? c.model_id}: ${fmtUsd(c.usd)}`).join("\n")}>{fmtUsd(t.cost_usd ?? 0)}</td>
                     <td className="pr-3 text-right">{t.retry_count}</td>
                     <td className={t.guardrail_status === "BLOCKED" ? "font-semibold text-rose-600" : "text-emerald-700"}>{t.guardrail_status}</td>
                     <td>{t.status === "RUNNING" ? "AWAITING APPROVAL" : t.status}</td>
