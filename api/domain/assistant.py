@@ -19,7 +19,8 @@ import re
 import sys
 import time
 from functools import lru_cache
-from typing import Any
+import threading
+from typing import Any, Iterator
 
 from pydantic import BaseModel, Field
 
@@ -29,6 +30,7 @@ from .rag import HybridIndex
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 SNAPSHOT = HERE / "assistant_corpus.json"
+_WARM_LOCK = threading.Lock()
 DEFAULT_ENDPOINT = "agents_workspace-lonestar_ml-app_assistant_agent"
 CITATION = re.compile(r"\[([\w./-]+\.(?:md|py|ts|tsx|ya?ml|sql|sh))(?: § ([^\]]+))?\]")
 
@@ -80,7 +82,10 @@ def _load_live() -> list[dict] | None:
 
 @lru_cache(maxsize=1)
 def corpus() -> dict[str, Any]:
-    chunks = _load_live() if os.environ.get("ASSISTANT_CORPUS", "auto") != "snapshot" else None
+    # Default: the committed snapshot (fast, no repo walk on a small instance). ASSISTANT_CORPUS=repo re-chunks the
+    # repo live (dev, or when the snapshot is missing); rebuild the snapshot with databricks/rag/build_app_corpus.py.
+    want = os.environ.get("ASSISTANT_CORPUS", "auto")
+    chunks = _load_live() if want == "repo" or (want == "auto" and not SNAPSHOT.exists()) else None
     source = "repo"
     if not chunks:
         data = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
@@ -89,11 +94,17 @@ def corpus() -> dict[str, Any]:
             "files": len({c["source_path"] for c in chunks})}
 
 
-@lru_cache(maxsize=1)
 def index() -> HybridIndex:
+    """The hybrid index, built once; the lock stops the startup warm-up and a first request building it twice."""
+    with _WARM_LOCK:
+        return _build_index()
+
+
+@lru_cache(maxsize=1)
+def _build_index() -> HybridIndex:
     docs = [{"doc_id": c["chunk_id"], "title": f"{c['source_path']} {c['section']}", "text": c["text"]}
             for c in corpus()["chunks"]]
-    return HybridIndex(docs, n_components=128)
+    return HybridIndex(docs, n_components=128, min_df=2, algorithm="arpack")
 
 
 def cite(c: dict) -> str:
@@ -139,73 +150,237 @@ def databricks_config() -> dict[str, Any]:
             "endpoint": os.environ.get("LONESTAR_ASSISTANT_ENDPOINT", DEFAULT_ENDPOINT)}
 
 
-def _ask_databricks(question: str, history: list[dict]) -> dict:
+def _sse_events(lines) -> Iterator[dict]:
+    """Parse `data: {...}` lines of a server-sent-event stream."""
+    for raw in lines:
+        line = raw.decode("utf-8", "replace") if isinstance(raw, bytes) else raw
+        if line.startswith("data:"):
+            body = line[5:].strip()
+            if body and body != "[DONE]":
+                try:
+                    yield json.loads(body)
+                except json.JSONDecodeError:
+                    continue
+
+
+def _summarise_tool_output(name: str, output: str) -> tuple[str, dict]:
+    try:
+        data = json.loads(output)
+    except (json.JSONDecodeError, TypeError):
+        return "returned a result", {}
+    if isinstance(data, dict) and "error" in data:
+        return f"error: {str(data['error'])[:160]}", {}
+    if name == "search_app_docs" and isinstance(data, list):
+        cites = [d.get("citation") for d in data if isinstance(d, dict)]
+        return f"{len(cites)} chunks from Vector Search (HYBRID)", {"citations": cites}
+    if isinstance(data, list):
+        return f"{len(data)} rows from Unity Catalog", {"rows": data[:5]}
+    return "returned a result", {}
+
+
+def _stream_databricks(question: str, history: list[dict], out: dict) -> Iterator[dict]:
+    """Stream the Mosaic AI agent: one step per tool call (with its result) and the answer token by token."""
     import requests
 
     cfg = databricks_config()
-    r = requests.post(f"{cfg['host']}/serving-endpoints/{cfg['endpoint']}/invocations",
-                      headers={"Authorization": f"Bearer {os.environ['DATABRICKS_TOKEN']}"},
-                      json={"input": history + [{"role": "user", "content": question}]},
-                      timeout=float(os.environ.get("ASSISTANT_DATABRICKS_TIMEOUT", "90")))
-    if r.status_code >= 400:
-        raise RuntimeError(f"endpoint returned HTTP {r.status_code}: {r.text[:200]}")
-    data = r.json()
-    texts = [p.get("text", "") for item in data.get("output", []) if item.get("type") == "message"
-             for p in item.get("content", []) if isinstance(p, dict)]
-    tools = [item.get("name") for item in data.get("output", []) if item.get("type") == "function_call"]
-    custom = data.get("custom_outputs") or {}
-    return {"answer": texts[-1] if texts else "", "tools_used": custom.get("tools_used", tools),
-            "model": f"databricks:{cfg['endpoint']}", "guardrail": custom.get("guardrail", "pass")}
+    t_call = time.time()
+    yield _step("endpoint", "Call the Databricks agent endpoint", "running",
+                f"POST /serving-endpoints/{cfg['endpoint']}/invocations with stream=true (Mosaic AI Agent Framework, "
+                "MLflow ResponsesAgent). A scaled-to-zero endpoint can take a few minutes to wake up.")
+    url = f"{cfg['host']}/serving-endpoints/{cfg['endpoint']}/invocations"
+    auth = {"Authorization": f"Bearer {os.environ['DATABRICKS_TOKEN']}"}
+    body = {"input": history + [{"role": "user", "content": question}]}
+    timeout = float(os.environ.get("ASSISTANT_DATABRICKS_TIMEOUT", "90"))
+    r = requests.post(url, headers=auth, json={**body, "stream": True}, stream=True, timeout=timeout)
+    if r.status_code < 400:
+        events = _sse_events(r.iter_lines())
+        how = "streaming the agent's steps"
+    else:  # an agent version without predict_stream: one blocking call, replayed as the same steps
+        r = requests.post(url, headers=auth, json=body, timeout=timeout)
+        if r.status_code >= 400:
+            raise RuntimeError(f"endpoint returned HTTP {r.status_code}: {r.text[:200]}")
+        data = r.json()
+        events = [{"type": "response.output_item.done", "item": item} for item in data.get("output", [])]
+        if data.get("custom_outputs"):
+            events.append({"type": "custom", "custom_outputs": data["custom_outputs"]})
+        how = "this agent version does not stream, so its steps are replayed from the full response"
+    yield _step("endpoint", "Call the Databricks agent endpoint", "done",
+                f"Endpoint {cfg['endpoint']} answered; {how}.", ms=_ms(t_call))
+    calls: dict[str, dict] = {}
+    text, final, t_gen = "", None, None
+    for ev in events:
+        typ, item = ev.get("type"), ev.get("item") or {}
+        if typ == "response.output_text.delta":
+            if t_gen is None:
+                t_gen = time.time()
+                yield _step("generate", "Generate the answer", "running",
+                            "Llama 3.3 70B (Foundation Model API) writes the answer from the tool results.")
+            text += ev.get("delta", "")
+            yield {"event": "token", "text": ev.get("delta", "")}
+        elif typ == "response.output_item.done" and item.get("type") == "function_call":
+            calls[item.get("call_id")] = {"name": item.get("name"), "t": time.time()}
+            out["tools_used"].append(item.get("name"))
+            yield _step(f"tool-{item.get('call_id')}", f"Tool call: {item.get('name')}", "running",
+                        f"Arguments: {str(item.get('arguments'))[:300]}", data={"arguments": item.get("arguments")})
+        elif typ == "response.output_item.done" and item.get("type") == "function_call_output":
+            c = calls.get(item.get("call_id"), {"name": "tool", "t": time.time()})
+            summary, data = _summarise_tool_output(c["name"], item.get("output"))
+            yield _step(f"tool-{item.get('call_id')}", f"Tool call: {c['name']}", "done", summary, data=data,
+                        ms=_ms(c["t"]))
+        elif typ == "response.output_item.done" and item.get("type") == "message":
+            final = "".join(p.get("text", "") for p in item.get("content", []) if isinstance(p, dict))
+        if ev.get("custom_outputs"):
+            out["guardrail"] = ev["custom_outputs"].get("guardrail", out["guardrail"])
+    answer = final if final is not None else text
+    if not text and answer:  # agent sent the message without deltas (e.g. a guardrail refusal)
+        yield {"event": "token", "text": answer}
+    if not answer:
+        raise RuntimeError("endpoint stream ended without an answer")
+    if answer.startswith("I can't") and not calls:
+        out["guardrail"] = "refused by agent"
+    yield _step("generate", "Generate the answer", "done", f"{len(answer.split())} words.",
+                ms=_ms(t_gen or time.time()))
+    out.update({"answer": answer, "model": f"databricks:{cfg['endpoint']}"})
 
 
-def _ask_local(question: str, history: list[dict]) -> dict:
+def _stream_local(question: str, history: list[dict], out: dict) -> Iterator[dict]:
+    c = corpus()
+    if _build_index.cache_info().currsize == 0:
+        t = time.time()
+        yield _step("index", "Build the search index", "running",
+                    f"First question since the API started: indexing {len(c['chunks'])} chunks.")
+        index()
+        yield _step("index", "Build the search index", "done", f"{len(c['chunks'])} chunks indexed.", ms=_ms(t))
+    t = time.time()
+    yield _step("retrieve", "Hybrid retrieval", "running",
+                f"BM25 keyword + TF-IDF/SVD semantic search over {len(c['chunks'])} chunks from {c['files']} files, "
+                "fused with Reciprocal Rank Fusion (k=60).")
     hits = search(question, 6)
-    if llm.mode() in {"live", "mock"}:
+    out.update({"hits": hits, "tools_used": ["search_app_docs"]})
+    yield _step("retrieve", "Hybrid retrieval", "done", f"Top {len(hits)} chunks by fused rank.", ms=_ms(t),
+                data={"hits": [{k: h[k] for k in ("citation", "bm25_rank", "semantic_rank", "rrf_score")}
+                               for h in hits]})
+    t = time.time()
+    m = llm.mode()
+    if m in {"live", "mock"}:
         context = "\n\n".join(f"{h['citation']}\n{h['text'][:1600]}" for h in hits)
-        convo = "\n".join(f"{m['role']}: {m['content'][:600]}" for m in history[-6:])
+        convo = "\n".join(f"{x['role']}: {x['content'][:600]}" for x in history[-6:])
         user = (f"CONTEXT:\n{context}\n\n" + (f"CONVERSATION SO FAR:\n{convo}\n\n" if convo else "")
                 + f"QUESTION: {question}")
-        obj, info = llm.structured(AssistantAnswer, SYSTEM, user, tier="main")
-        return {"answer": obj.answer, "hits": hits, "model": info.get("model_id"), "tools_used": ["search_app_docs"]}
+        yield _step("generate", "Generate the answer", "running",
+                    f"{llm.model_id('main')} writes the answer from the {len(hits)} chunks, citing each fact.")
+        answer, usage = "", {}
+        if m == "live":
+            for delta in llm.stream_text(SYSTEM, user, "main", usage):
+                answer += delta
+                yield {"event": "token", "text": delta}
+        else:  # tests: structured override, replayed word by word
+            obj, usage = llm.structured(AssistantAnswer, SYSTEM, user, tier="main")
+            for i, word in enumerate(obj.answer.split(" ")):
+                answer += ("" if i == 0 else " ") + word
+                yield {"event": "token", "text": ("" if i == 0 else " ") + word}
+        detail = f"{usage.get('output_tokens', len(answer.split()))} tokens out" if usage else ""
+        yield _step("generate", "Generate the answer", "done", detail, ms=_ms(t))
+        out.update({"answer": answer, "model": usage.get("model_id", llm.model_id("main"))})
+        return
     bullets = "\n".join(f"- {h['snippet']} {h['citation']}" for h in hits[:3])
-    return {"answer": "Retrieval-only answer (no LLM configured on the API). The most relevant passages:\n\n" + bullets,
-            "hits": hits, "model": "retrieval-only", "tools_used": ["search_app_docs"]}
+    answer = "Retrieval-only answer (no LLM configured on the API). The most relevant passages:\n\n" + bullets
+    yield _step("generate", "Generate the answer", "skipped", "No LLM configured on the API: showing the top passages.")
+    yield {"event": "token", "text": answer}
+    out.update({"answer": answer, "model": "retrieval-only"})
 
 
-def ask(question: str, history: list[dict] | None = None, backend: str = "auto") -> dict:
+def _step(id: str, label: str, status: str, detail: str = "", data: dict | None = None, ms: int | None = None) -> dict:
+    return {"event": "step", "id": id, "label": label, "status": status, "detail": detail, "data": data or {},
+            "ms": ms}
+
+
+def _ms(t0: float) -> int:
+    return int((time.time() - t0) * 1000)
+
+
+def ask_stream(question: str, history: list[dict] | None = None, backend: str = "auto") -> Iterator[dict]:
+    """Every behind-the-scenes step as it happens, the answer token by token, then one `done` event with the
+    same payload as ask(). Events: step | token | reset | error | done."""
     t0 = time.time()
     question = (question or "").strip()[:2000]
     history = [{"role": m["role"], "content": str(m["content"])[:4000]} for m in (history or [])
                if m.get("role") in ("user", "assistant") and m.get("content")][-8:]
+    yield _step("guardrail", "Guardrail check", "running",
+                "Deterministic rules before any retrieval or LLM call: secrets, prompt injection, operational commands.")
     refusal = guard(question)
     if refusal:
-        return {"answer": refusal["message"], "citations": [], "backend": "guardrail", "model": "deterministic rules",
-                "guardrail": refusal["category"], "hits": [], "tools_used": [], "fallback_reason": None,
-                "latency_ms": int((time.time() - t0) * 1000)}
-    res, fallback = None, None
-    cfg = databricks_config()
+        yield _step("guardrail", "Guardrail check", "blocked",
+                    f"Refused ({refusal['category']}). No retrieval and no LLM call were made.", ms=_ms(t0))
+        yield {"event": "token", "text": refusal["message"]}
+        yield {"event": "done", "result": {
+            "answer": refusal["message"], "citations": [], "backend": "guardrail", "model": "deterministic rules",
+            "guardrail": refusal["category"], "hits": [], "tools_used": [], "fallback_reason": None,
+            "latency_ms": _ms(t0)}}
+        return
+    yield _step("guardrail", "Guardrail check", "done", "Passed: no secrets, injection or operational command.",
+                ms=_ms(t0))
+
+    out: dict[str, Any] = {"answer": "", "hits": [], "tools_used": [], "guardrail": "pass"}
+    cfg, fallback, used = databricks_config(), None, None
     if backend in ("auto", "databricks"):
         if not cfg["configured"]:
             fallback = "Databricks endpoint not configured on the API (DATABRICKS_HOST / DATABRICKS_TOKEN)"
         else:
+            yield _step("route", "Choose the backend", "done",
+                        f"Databricks agent endpoint {cfg['endpoint']} (Vector Search + UC function tools).")
+            sent = False
             try:
-                res = {**_ask_databricks(question, history), "backend": "databricks"}
+                for ev in _stream_databricks(question, history, out):
+                    sent = sent or ev["event"] == "token"
+                    yield ev
+                used = "databricks"
             except Exception as e:  # endpoint torn down, scaled to zero and cold, or network
                 fallback = f"Databricks endpoint unavailable: {type(e).__name__}: {str(e)[:160]}"
-        if res is None and backend == "databricks":
-            raise RuntimeError(fallback)
-    if res is None:
-        res = {**_ask_local(question, history), "backend": "local"}
+                yield _step("endpoint", "Call the Databricks agent endpoint", "failed", fallback)
+                if sent:
+                    yield {"event": "reset"}
+                out = {"answer": "", "hits": [], "tools_used": [], "guardrail": "pass"}
+        if used is None and backend == "databricks":
+            yield {"event": "error", "message": fallback}
+            return
+    if used is None:
+        yield _step("route", "Choose the backend", "done",
+                    "Local hybrid RAG on the API" + (f" (fallback: {fallback})" if fallback else "") + ".")
+        yield from _stream_local(question, history, out)
+        used = "local"
+
+    t = time.time()
+    yield _step("verify", "Check the citations", "running", "Every [path § section] must exist in the index.")
     known = {cite(c) for c in corpus()["chunks"]}
-    cited = list(dict.fromkeys(f"[{m.group(0)[1:-1]}]" for m in CITATION.finditer(res["answer"])))
-    by_cite = {h["citation"]: h for h in res.get("hits", [])}
+    cited = list(dict.fromkeys(f"[{m.group(0)[1:-1]}]" for m in CITATION.finditer(out["answer"])))
+    by_cite = {h["citation"]: h for h in out.get("hits", [])}
     citations = [{"citation": c, "path": CITATION.match(c).group(1), "section": CITATION.match(c).group(2),
                   "verified": c in known, "snippet": by_cite.get(c, {}).get("snippet")} for c in cited]
-    return {"answer": res["answer"], "citations": citations, "backend": res["backend"], "model": res.get("model"),
-            "guardrail": res.get("guardrail", "pass"), "tools_used": res.get("tools_used", []),
-            "hits": [{k: v for k, v in h.items() if k != "text"} for h in res.get("hits", [])],
-            "fallback_reason": fallback if res["backend"] == "local" else None,
-            "latency_ms": int((time.time() - t0) * 1000)}
+    ok = sum(c["verified"] for c in citations)
+    yield _step("verify", "Check the citations", "done" if ok == len(citations) and citations else "warning",
+                f"{ok} of {len(citations)} citations match an indexed chunk." if citations
+                else "The answer has no citations: treat it as unverified.", ms=_ms(t))
+    yield {"event": "done", "result": {
+        "answer": out["answer"], "citations": citations, "backend": used, "model": out.get("model"),
+        "guardrail": out.get("guardrail", "pass"), "tools_used": out.get("tools_used", []),
+        "hits": [{k: v for k, v in h.items() if k != "text"} for h in out.get("hits", [])],
+        "fallback_reason": fallback if used == "local" else None, "latency_ms": _ms(t0)}}
+
+
+def ask(question: str, history: list[dict] | None = None, backend: str = "auto") -> dict:
+    """Non-streaming: the `done` payload of ask_stream()."""
+    for ev in ask_stream(question, history, backend):
+        if ev["event"] == "error":
+            raise RuntimeError(ev["message"])
+        if ev["event"] == "done":
+            return ev["result"]
+    raise RuntimeError("assistant produced no answer")
+
+
+def warm() -> None:
+    """Load the corpus and build the index off the request path (called at API startup in a thread)."""
+    index()
 
 
 def status() -> dict:

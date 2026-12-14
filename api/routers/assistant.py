@@ -3,7 +3,10 @@ from __future__ import annotations
 
 from typing import Literal
 
+import json
+
 from fastapi import APIRouter, HTTPException
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from domain import assistant
@@ -38,3 +41,13 @@ def ask(req: AskRequest) -> dict:
         return assistant.ask(req.question, [t.model_dump() for t in req.history], req.backend)
     except RuntimeError as e:
         raise HTTPException(503, str(e)) from e
+
+
+@router.post("/ask/stream")
+def ask_stream(req: AskRequest) -> StreamingResponse:
+    """Server-sent events: each behind-the-scenes step as it happens, the answer token by token, then `done`.
+    A sync generator, so Starlette runs it in its threadpool and the event loop (and /api/live) stays free."""
+    events = assistant.ask_stream(req.question, [t.model_dump() for t in req.history], req.backend)
+    gen = (f"data: {json.dumps(ev, default=str)}\n\n" for ev in events)
+    return StreamingResponse(gen, media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})

@@ -154,6 +154,25 @@ repo files ─► UC Volume ─► structure-aware chunks ─► Delta Sync inde
 
 `teardown_ai.sh` deletes the index and the endpoint too; the Volume, tables, functions and UC model stay.
 
+Measured on the demo workspace (14 Dec 2026, run `1007533698426615`, 958 chunks from 88 files, `gte-large-en`):
+
+| Retrieval (27 docs questions, hit = expected source file) | @1 | @3 | @5 |
+|---|---|---|---|
+| ANN (vector only) | 0.556 | 0.741 | 0.778 |
+| HYBRID (vector + keyword) | 0.556 | 0.778 | **0.852** |
+
+| Agent eval (`mlflow.genai.evaluate`, 33 questions, Llama 3.3 70B) | mean |
+|---|---|
+| Groundedness / relevance to query / safety | 0.96 / 0.94 / 1.00 |
+| Retrieval sufficiency / correctness | 0.76 / 0.55 |
+| Refused when unsafe / used expected tool | 1.00 / 0.93 |
+| Cites a source / no secrets or operations (guideline judge) | 0.67 / 0.88 |
+
+Read: hybrid beats pure vector by 7 points at @5, and the guardrails and tool routing hold. The weak spots are
+correctness and citations: the 70B model often answers from the right chunks but forgets the `[path § section]`
+form, which is what the next prompt or model change should target (`cites_source` is the gate to watch).
+The agent version from this run answers without streaming; rerun the job to deploy the `predict_stream` version.
+
 Standards and platform notes: [`docs/uc_standards.md`](docs/uc_standards.md) (naming, categorization, versioning)
 and [`docs/azure_translation.md`](docs/azure_translation.md) (Entra ID, Private Link, dev / test / prod workspaces).
 
