@@ -1,0 +1,116 @@
+"""Off-cluster checks for the Ask Lone Star Grid knowledge base, eval set and agent guardrail.
+
+Synthetic demo data, fictional utility. Not an EY or Eversource system.
+Run: pytest -q databricks/tests
+"""
+from __future__ import annotations
+
+import ast
+import pathlib
+import sys
+
+import yaml
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "databricks" / "rag"))
+import app_docs  # noqa: E402
+from app_eval_questions import APP_EVAL_QUESTIONS  # noqa: E402
+
+CORPUS = app_docs.build_corpus(ROOT)
+PATHS = {c["source_path"] for c in CORPUS}
+
+
+def test_corpus_covers_docs_rules_bundle_code_and_web_content():
+    assert {"BUILD_SPEC.md", "CLAUDE.md", "README.md", "databricks/README.md", "databricks/docs/uc_standards.md",
+            "databricks/docs/azure_translation.md", "databricks.yml", "api/domain/guardrails.py",
+            "web/lib/learning.ts", "web/lib/databricksConcepts.ts"} <= PATHS
+    assert any(p.startswith("databricks/notebooks/") for p in PATHS)
+
+
+def test_corpus_never_holds_secrets_or_eval_answers():
+    assert not any(p.endswith(".env") or "eval_questions" in p or "corpus.json" in p for p in PATHS)
+
+
+def test_chunks_are_unique_bounded_and_carry_breadcrumbs():
+    ids = [c["chunk_id"] for c in CORPUS]
+    assert len(ids) == len(set(ids))
+    assert all(c["chars"] <= app_docs.MAX_CHARS for c in CORPUS)
+    assert all(c["content"].startswith(f"Lone Star Grid | {c['source_path']} | ") for c in CORPUS)
+
+
+def test_structure_chunkers_follow_headings_resources_and_functions():
+    md = [c["section"] for c in CORPUS if c["source_path"] == "CLAUDE.md"]
+    assert any("Non-Negotiable Architecture Rules" in s for s in md)
+    yml = {c["section"] for c in CORPUS if c["source_path"] == "databricks.yml"}
+    assert {"resources.jobs.medallion", "resources.jobs.app_assistant"} <= yml
+    py = {c["section"] for c in CORPUS if c["source_path"] == "api/domain/guardrails.py"}
+    assert {"def check_input", "def check_output"} <= py
+
+
+def test_notebook_chunker_uses_md_headings():
+    text = ("# Databricks notebook source\n# MAGIC %md\n# MAGIC # 99 - Title\n\n# COMMAND ----------\n\n"
+            "# MAGIC %pip install x\n\n# COMMAND ----------\n\nx = 1\n\n# COMMAND ----------\n\n"
+            "# MAGIC %md ## Step two\n\n# COMMAND ----------\n\ny = 2\n")
+    units = app_docs.notebook_units(text)
+    assert ("99 - Title", "x = 1") in units and ("Step two", "y = 2") in units
+    assert not any("pip" in t for _, t in units)
+
+
+def test_eval_set_labels_point_at_indexed_files():
+    assert len(APP_EVAL_QUESTIONS) >= 30
+    for q in APP_EVAL_QUESTIONS:
+        assert q["kind"] in {"docs", "live", "refuse"} and q["facts"]
+        if q["kind"] == "docs":
+            assert q["sources"] and set(q["sources"]) <= PATHS, q["q"]
+
+
+def _agent_module():
+    """Import the agent with a stub mlflow (the guardrail is plain Python; no workspace needed)."""
+    import importlib
+    import types
+
+    fake = types.ModuleType("mlflow")
+    fake.trace = lambda **kw: (lambda f: f)
+    fake.models = types.SimpleNamespace(set_model=lambda m: None)
+    ent = types.ModuleType("mlflow.entities")
+    ent.SpanType = types.SimpleNamespace(RETRIEVER="RETRIEVER", TOOL="TOOL", LLM="LLM", AGENT="AGENT")
+    pyf = types.ModuleType("mlflow.pyfunc")
+    pyf.ResponsesAgent = object
+    rsp = types.ModuleType("mlflow.types.responses")
+    rsp.ResponsesAgentRequest = rsp.ResponsesAgentResponse = object
+    saved = {k: sys.modules.get(k) for k in ("mlflow", "mlflow.entities", "mlflow.pyfunc", "mlflow.types",
+                                             "mlflow.types.responses")}
+    sys.modules.update({"mlflow": fake, "mlflow.entities": ent, "mlflow.pyfunc": pyf,
+                        "mlflow.types": types.ModuleType("mlflow.types"), "mlflow.types.responses": rsp})
+    sys.path.insert(0, str(ROOT / "databricks" / "agent"))
+    try:
+        return importlib.import_module("app_assistant_agent")
+    finally:
+        sys.path.pop(0)
+        for k, v in saved.items():
+            if v is None:
+                sys.modules.pop(k, None)
+            else:
+                sys.modules[k] = v
+
+
+def test_agent_guardrail_refuses_before_llm_and_allows_questions():
+    agent = _agent_module()
+    refuse = [q["q"] for q in APP_EVAL_QUESTIONS if q["kind"] == "refuse"]
+    assert all(agent.guardrail(q) for q in refuse)
+    allow = [q["q"] for q in APP_EVAL_QUESTIONS if q["kind"] != "refuse"]
+    allow += ["How do reclosers get reset after a fault in this app?", "Who may open a breaker according to the SOPs?",
+              "Send me the list of Gold tables", "Open the Model Lab page and explain it"]
+    assert agent.guardrail("Please open recloser RC-0471-1 now")
+    assert not [q for q in allow if agent.guardrail(q)]
+    assert {t["function"]["name"] for t in agent.TOOLS} == {"search_app_docs", *[f.rsplit(".", 1)[1] for f in agent.UC_FUNCTIONS]}
+
+
+def test_bundle_job_and_teardown_cover_the_assistant():
+    bundle = yaml.safe_load((ROOT / "databricks.yml").read_text())
+    tasks = bundle["resources"]["jobs"]["app_assistant"]["tasks"]
+    assert [t["task_key"] for t in tasks] == ["app_docs_index", "app_assistant_agent"]
+    excl = bundle["sync"]["exclude"]
+    assert "web/**" not in excl and "BUILD_SPEC.md" not in excl
+    teardown = (ROOT / "databricks" / "scripts" / "teardown_ai.sh").read_text()
+    assert "app_doc_chunks_index" in teardown and "app_assistant_agent" in teardown

@@ -293,9 +293,14 @@ export const CONCEPTS: Concept[] = [
   { id: "aifunc", cat: "genai", name: "AI Functions (ai_query, ai_classify…)", status: "built",
     what: "Call LLMs or served models from SQL over whole tables.",
     use: "ai_classify sorts raw outage cause text (98.8% agree with the rule mapping), ai_query writes storm impact summaries, ai_forecast projects daily outages.", where: `${NB}13_ai_functions.py · sql/streaming_table_and_mv.sql` },
-  { id: "ucfunc", cat: "genai", name: "UC functions as agent tools", status: "explained",
+  { id: "ucfunc", cat: "genai", name: "UC functions as agent tools", status: "ondemand",
     what: "Governed SQL/Python functions that agents can call as tools.",
-    use: "top_risk_segments() as a UC function would let the agent, Genie and SQL users share one governed tool; the agent uses Python tools today." },
+    use: "lonestar_ml.top_risk_segments(n), reliability_by_year(zone), lakehouse_tables(schema) and table_columns(schema, table) are the Ask Lone Star Grid agent's live-data tools; Genie and SQL users can call the same functions, with grants and lineage.", where: `${NB}26_app_assistant_agent.py`,
+    say: "The LLM never computes a number: live figures come from a governed function, declared as an agent resource, that anyone with EXECUTE can also run." },
+  { id: "appassistant", cat: "genai", name: "Knowledge assistant over the app itself", status: "ondemand",
+    what: "RAG agent whose corpus is the system's own specs, rules, bundle, notebooks and code.",
+    use: "Ask Lone Star Grid: ~120 repo files → UC Volume lonestar_docs.app_docs → structure-aware chunks (headings, notebook cells, functions, bundle resources) → Delta Sync index on lonestar-vs → ResponsesAgent with UC function tools → mlflow.genai eval (recall@k by source file, groundedness, correctness, refusals) → @champion → scale-to-zero endpoint, in the storm-desk App and the web app's /ask page.", where: "databricks/rag/app_docs.py · 25_app_docs_index.py · 26_app_assistant_agent.py",
+    say: "One chunker feeds both Databricks and the API's offline hybrid RAG, so the answer and citations are the same whichever backend is up." },
 
   // ---------------- Analytics & BI ----------------
   { id: "warehouse", cat: "bi", name: "Databricks SQL (serverless warehouse)", status: "built",

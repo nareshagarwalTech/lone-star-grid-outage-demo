@@ -138,6 +138,16 @@ export const PAGE_NOTES: Record<string, PageNote> = {
     title: "How the agents are evaluated",
     points: ["Each agent stage has an eval with a threshold: retrieval recall, guardrail block and false-positive rates, validator accuracy, groundedness, and a briefing rubric."],
   },
+  "/ask": {
+    title: "Ask Lone Star Grid: a knowledge assistant over the app itself",
+    points: [
+      "Corpus: ~120 repo files (BUILD_SPEC, CLAUDE.md rules, READMEs, UC standards, databricks.yml, notebooks, agent, guardrail and API code, this app's explanatory content), chunked by structure so every chunk cites as [path § section].",
+      "Databricks path: files → UC Volume lonestar_docs.app_docs → chunk table with Change Data Feed → Delta Sync Vector Search index (gte-large, HYBRID query) → ResponsesAgent with UC SQL function tools for live numbers → mlflow.genai evaluation → UC model @champion → scale-to-zero endpoint, also in the storm-desk Databricks App.",
+      "Local path (when the endpoint is torn down): the same chunker feeding the API's zero-PyTorch hybrid RAG (BM25 + TF-IDF/SVD + RRF) and CLAUDE_MODEL. Guardrails refuse secrets, prompt injection and operational commands before retrieval.",
+      "Evaluated on 33 labelled questions: recall@k by source file first, then groundedness, sufficiency, correctness, safety, citations, refusals and tool choice.",
+    ],
+    say: "Same pattern as the crew assistant, pointed at the system itself: retrieval is measured on its own before any judge looks at answers, and live numbers come from governed UC functions, not from the LLM.",
+  },
 };
 
 export interface QA { q: string; a: string[]; href?: string; link?: string }

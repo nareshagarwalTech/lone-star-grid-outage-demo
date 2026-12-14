@@ -90,13 +90,13 @@ def _tok(s: str) -> list[str]:
 
 
 class HybridIndex:
-    def __init__(self, docs: list[dict[str, str]]):
+    def __init__(self, docs: list[dict[str, str]], n_components: int = 12):
         self.docs = docs
         corpus = [f"{d['title']}. {d['text']}" for d in docs]
         self.bm25 = BM25Okapi([_tok(c) for c in corpus])
         self.tfidf = TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True, stop_words="english")
         X = self.tfidf.fit_transform(corpus)
-        self.svd = TruncatedSVD(n_components=min(12, len(docs) - 1), random_state=42)
+        self.svd = TruncatedSVD(n_components=min(n_components, len(docs) - 1), random_state=42)
         self.doc_vecs = normalize(self.svd.fit_transform(X))
 
     def search(self, query: str, k: int = 5) -> list[dict]:

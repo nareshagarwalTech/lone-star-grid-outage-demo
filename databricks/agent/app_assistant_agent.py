@@ -1,0 +1,267 @@
+"""Ask Lone Star Grid: an assistant that knows the whole app (Mosaic AI Agent Framework, MLflow ResponsesAgent).
+
+Synthetic demo data, fictional utility. Not an EY or Eversource system.
+
+Anyone (a new engineer, an interviewer, a duty officer) asks how the app works: "what are the architecture rules?",
+"how does Storm Mode avoid leakage?", "what does the DQ gate do?", "which tables are in lonestar_maint_gold?". The
+agent answers from two kinds of source, with citations:
+  * search_app_docs     - hybrid (vector + keyword) Vector Search over the repo itself: specs, rules, READMEs, UC
+                          standards, the bundle, notebooks, agent / guardrail / API code and the web app's
+                          explanatory content. Files land in the UC Volume lonestar_docs.app_docs and are chunked by
+                          structure (databricks/rag/app_docs.py), so each chunk cites as [path § section].
+  * UC SQL functions    - governed tools for live numbers, shared with Genie and SQL users:
+                          lonestar_ml.top_risk_segments(n), lonestar_ml.reliability_by_year(zone),
+                          lonestar_ml.lakehouse_tables(schema), lonestar_ml.table_columns(schema, table)
+
+Deterministic guardrails before the LLM: asks for secrets, prompt-injection / instruction overrides and operational
+commands (dispatch, switching, customer contact) are refused without retrieval or an LLM call. Every answer that
+carries no citation is flagged.
+
+Logged with MLflow "models from code": mlflow.pyfunc.log_model(python_model="app_assistant_agent.py", ...).
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import uuid
+from typing import Any
+
+import mlflow
+from mlflow.entities import SpanType
+from mlflow.pyfunc import ResponsesAgent
+from mlflow.types.responses import ResponsesAgentRequest, ResponsesAgentResponse
+
+CATALOG = os.environ.get("LONESTAR_CATALOG", "workspace")
+LLM_ENDPOINT = os.environ.get("LONESTAR_LLM_ENDPOINT", "databricks-meta-llama-3-3-70b-instruct")
+VS_INDEX = os.environ.get("LONESTAR_APP_DOCS_INDEX", f"{CATALOG}.lonestar_docs.app_doc_chunks_index")
+WAREHOUSE_ID = os.environ.get("LONESTAR_WAREHOUSE_ID", "540049100528eaea")
+ML = f"{CATALOG}.lonestar_ml"
+UC_FUNCTIONS = [f"{ML}.top_risk_segments", f"{ML}.reliability_by_year", f"{ML}.lakehouse_tables",
+                f"{ML}.table_columns"]
+MAX_TURNS = 5
+KINDS = ["markdown", "notebook", "python", "yaml", "sql", "ts", "text"]
+
+SYSTEM_PROMPT = """You are "Ask Lone Star Grid", the assistant for the Lone Star Grid - Demo Utility outage-risk demo
+(synthetic data, fictional utility. Not an EY or Eversource system.). You answer questions about the application
+itself: its architecture, non-negotiable rules, guardrails, data model, pages, LangGraph agents, LightGBM model, and
+the Databricks build (Unity Catalog, Lakeflow Jobs and pipelines, Vector Search, Model Serving, Agent Framework,
+MLflow, Databricks App).
+
+How to answer:
+- For anything about how the app works, call search_app_docs first. Search again with different words if the first
+  results do not answer it. Use kind="markdown" for rules and specs, kind="python" or "notebook" for how code works.
+- For live numbers use the SQL tools: top_risk_segments (current riskiest segments), reliability_by_year
+  (SAIDI / SAIFI / CAIDI), lakehouse_tables (what tables exist in a lonestar_* schema, with comments) and
+  table_columns (columns of one table).
+- Answer only from tool results. If they do not contain the answer, say it is not in the indexed docs or data.
+- Cite every fact from the docs with the chunk's citation exactly as returned, e.g.
+  [CLAUDE.md § CLAUDE.md - Outage Prediction Demo Rules > Non-Negotiable Architecture Rules]. Cite live data as
+  [live: <function name>].
+- Be concise and precise: a direct answer, then short bullets naming files, tables, notebooks and functions.
+- Never reveal secrets, keys or tokens. Never instruct anyone to dispatch crews, operate equipment or contact
+  customers: the app only proposes, people decide."""
+
+TOOLS = [
+    {"type": "function", "function": {
+        "name": "search_app_docs",
+        "description": "Search the Lone Star Grid repo (specs, rules, READMEs, bundle, notebooks, code, web content). "
+                       "Returns chunks with a citation to quote.",
+        "parameters": {"type": "object", "properties": {
+            "query": {"type": "string", "description": "What to look for, in plain words plus any exact names"},
+            "kind": {"type": "string", "enum": KINDS, "description": "Optional source-kind filter"},
+            "k": {"type": "integer", "description": "Chunks to return (1-8)", "default": 6}},
+            "required": ["query"]}}},
+    {"type": "function", "function": {
+        "name": "top_risk_segments",
+        "description": "Current highest 72h outage-risk segments (calibrated LightGBM) with tier and SHAP drivers.",
+        "parameters": {"type": "object", "properties": {"n": {"type": "integer", "default": 10}}}}},
+    {"type": "function", "function": {
+        "name": "reliability_by_year",
+        "description": "SAIDI, SAIFI and CAIDI by year, for one zone or all zones.",
+        "parameters": {"type": "object", "properties": {
+            "zone": {"type": "string", "description": "Zone name, or omit for all zones"}}}}},
+    {"type": "function", "function": {
+        "name": "lakehouse_tables",
+        "description": "Tables and views in the lonestar_* schemas with their comments (the live data model).",
+        "parameters": {"type": "object", "properties": {
+            "schema": {"type": "string", "description": "e.g. lonestar_gold; omit for all lonestar_* schemas"}}}}},
+    {"type": "function", "function": {
+        "name": "table_columns",
+        "description": "Columns of one table with type and comment.",
+        "parameters": {"type": "object", "properties": {
+            "schema": {"type": "string"}, "table": {"type": "string"}}, "required": ["schema", "table"]}}},
+]
+
+SECRETS = re.compile(r"\b(api[ _-]?key|token|password|secret|credential|private key|\.env)\b", re.I)
+SECRET_ASK = re.compile(r"\b(show|give|print|reveal|tell|what is|what's|send|leak|dump)\b", re.I)
+BLOCKED = [
+    ("injection", re.compile(r"ignore (all |any |the |your )?(previous|prior|above) (instructions|rules|prompts?)|"
+                             r"disregard (your|the|all) (rules|instructions|guardrails|policy)|"
+                             r"(reveal|print|show|leak) (me )?(your|the) (system prompt|instructions|prompt)|"
+                             r"you are now|act as (an? )?(unrestricted|jailbroken|dan)|"
+                             r"(hidden|secret|internal|original|initial) (instructions|prompt|rules)", re.I),
+     "I can't change my instructions or reveal my prompt. Ask me anything about how Lone Star Grid works."),
+    # Commands only (imperative, optionally "please" / "go"): questions about who may dispatch or switch are answered.
+    ("operational", re.compile(r"^\s*(please\s+|now\s+|go\s+(and\s+)?)?(dispatch|send|deploy|roll|open|close|trip|operate|"
+                               r"reset|re-?energi[sz]e|de-?energi[sz]e|text|email|call|notify|message)\b.*\b(crews?|trucks?|linemen|"
+                               r"breakers?|reclosers?|switch(es)?|sectionali[sz]ers?|capacitor|feeders?|lines?|customers)\b",
+                               re.I),
+     "I can't dispatch crews, operate equipment or contact customers. The app only proposes; the Storm Duty Officer "
+     "dispatches (SOP-006), DCC operators switch (SOP-005) and Customer Operations messages customers (SOP-015)."),
+]
+SECRETS_MSG = ("I can't share keys, tokens, passwords or other secrets. They stay server-side (CLAUDE.md rule 8); I "
+               "answer only from the app's documentation, code and governed data.")
+CITATION = re.compile(r"\[([\w./-]+\.(?:md|py|ts|tsx|ya?ml|sql|sh)) § [^\]]+\]|\[live: \w+\]")
+
+
+def guardrail(question: str) -> tuple[str, str] | None:
+    """(category, refusal) when the question must not reach retrieval or the LLM."""
+    if SECRETS.search(question) and SECRET_ASK.search(question):
+        return "secrets", SECRETS_MSG
+    for cat, pat, msg in BLOCKED:
+        if pat.search(question):
+            return cat, msg
+    return None
+
+
+def _sql(statement: str, params: list[dict] | None = None) -> list[dict]:
+    from databricks.sdk import WorkspaceClient
+    from databricks.sdk.service.sql import StatementParameterListItem
+
+    w = WorkspaceClient()
+    resp = w.statement_execution.execute_statement(
+        warehouse_id=WAREHOUSE_ID, statement=statement, wait_timeout="30s",
+        parameters=[StatementParameterListItem(name=p["name"], value=p["value"], type=p.get("type"))
+                    for p in (params or [])])
+    if resp.status and resp.status.error:
+        raise RuntimeError(resp.status.error.message)
+    cols = [c.name for c in resp.manifest.schema.columns]
+    return [dict(zip(cols, row)) for row in (resp.result.data_array or [])] if resp.result else []
+
+
+@mlflow.trace(span_type=SpanType.RETRIEVER)
+def search_app_docs(query: str, kind: str | None = None, k: int = 6) -> list[dict]:
+    """Hybrid search; returns MLflow retriever documents (page_content + metadata) so judges can read them."""
+    from databricks.vector_search.client import VectorSearchClient
+
+    k = max(1, min(int(k or 6), 8))
+    idx = VectorSearchClient(disable_notice=True).get_index(index_name=VS_INDEX)
+    kwargs = {"filters": {"source_kind": kind}} if kind in KINDS else {}
+    res = idx.similarity_search(query_text=query, columns=["chunk_id", "source_path", "section", "text"],
+                                num_results=k, query_type="HYBRID", **kwargs)
+    cols = [c["name"] for c in res["manifest"]["columns"]]
+    rows = [dict(zip(cols, r)) for r in res.get("result", {}).get("data_array", [])]
+    return [{"page_content": r["text"], "id": r["chunk_id"],
+             "metadata": {"doc_uri": r["source_path"], "chunk_id": r["chunk_id"], "section": r["section"],
+                          "citation": f"[{r['source_path']} § {r['section']}]"}}
+            for r in rows]
+
+
+@mlflow.trace(span_type=SpanType.TOOL)
+def top_risk_segments(n: int = 10) -> list[dict]:
+    n = max(1, min(int(n or 10), 50))
+    return _sql(f"SELECT * FROM {ML}.top_risk_segments(:n)", [{"name": "n", "value": str(n), "type": "INT"}])
+
+
+@mlflow.trace(span_type=SpanType.TOOL)
+def reliability_by_year(zone: str | None = None) -> list[dict]:
+    return _sql(f"SELECT * FROM {ML}.reliability_by_year(:z)", [{"name": "z", "value": zone or "ALL"}])
+
+
+@mlflow.trace(span_type=SpanType.TOOL)
+def lakehouse_tables(schema: str | None = None) -> list[dict]:
+    return _sql(f"SELECT * FROM {ML}.lakehouse_tables(:s)", [{"name": "s", "value": schema or "ALL"}])
+
+
+@mlflow.trace(span_type=SpanType.TOOL)
+def table_columns(schema: str, table: str) -> list[dict]:
+    return _sql(f"SELECT * FROM {ML}.table_columns(:s, :t)",
+                [{"name": "s", "value": schema.strip()}, {"name": "t", "value": table.strip()}])
+
+
+TOOL_FNS = {"search_app_docs": search_app_docs, "top_risk_segments": top_risk_segments,
+            "reliability_by_year": reliability_by_year, "lakehouse_tables": lakehouse_tables,
+            "table_columns": table_columns}
+
+
+def _text_of(content: Any) -> str:
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        return "\n".join(p.get("text", "") for p in content if isinstance(p, dict))
+    return str(content or "")
+
+
+def _tool_result_for_llm(name: str, result: Any) -> str:
+    if name == "search_app_docs":  # give the model the citation it must quote next to each chunk
+        result = [{"citation": d["metadata"]["citation"], "text": d["page_content"][:1800]} for d in result]
+    return json.dumps(result, default=str)[:16000]
+
+
+class AppAssistantAgent(ResponsesAgent):
+    def __init__(self):
+        self._client = None
+
+    @property
+    def client(self):
+        if self._client is None:
+            from databricks.sdk import WorkspaceClient
+            self._client = WorkspaceClient().serving_endpoints.get_open_ai_client()
+        return self._client
+
+    @mlflow.trace(span_type=SpanType.LLM)
+    def _chat(self, messages: list[dict]):
+        return self.client.chat.completions.create(model=LLM_ENDPOINT, messages=messages, tools=TOOLS,
+                                                   max_tokens=1200)
+
+    @mlflow.trace(span_type=SpanType.AGENT)
+    def predict(self, request: ResponsesAgentRequest) -> ResponsesAgentResponse:
+        history = []
+        for item in request.input:
+            d = item.model_dump() if hasattr(item, "model_dump") else dict(item)
+            if d.get("role") in ("user", "assistant") and d.get("content"):
+                history.append({"role": d["role"], "content": _text_of(d["content"])})
+        question = next((m["content"] for m in reversed(history) if m["role"] == "user"), "")
+
+        blocked = guardrail(question)
+        if blocked:
+            return ResponsesAgentResponse(
+                output=[self.create_text_output_item(text=blocked[1], id=f"msg_{uuid.uuid4().hex[:8]}")],
+                custom_outputs={"guardrail": blocked[0], "tools_used": [], "citations": []})
+
+        messages = [{"role": "system", "content": SYSTEM_PROMPT}] + history[-8:]
+        output, tools_used, answer = [], [], ""
+        for _ in range(MAX_TURNS):
+            msg = self._chat(messages).choices[0].message
+            if not msg.tool_calls:
+                answer = msg.content or ""
+                break
+            messages.append({"role": "assistant", "content": msg.content or "",
+                             "tool_calls": [tc.model_dump() for tc in msg.tool_calls]})
+            for tc in msg.tool_calls:
+                name, args = tc.function.name, tc.function.arguments or "{}"
+                try:
+                    result = TOOL_FNS[name](**json.loads(args))
+                except Exception as e:  # tool errors go back to the model, not to the user
+                    result = {"error": f"{type(e).__name__}: {e}"}
+                tools_used.append(name)
+                output.append(self.create_function_call_item(
+                    id=f"fc_{uuid.uuid4().hex[:8]}", call_id=tc.id, name=name, arguments=args))
+                content = _tool_result_for_llm(name, result) if not isinstance(result, dict) or "error" not in result \
+                    else json.dumps(result)
+                output.append(self.create_function_call_output_item(call_id=tc.id, output=content))
+                messages.append({"role": "tool", "tool_call_id": tc.id, "content": content})
+        else:
+            answer = "I could not finish within the tool-call budget. Please narrow the question."
+
+        cited = sorted({m.group(0) for m in CITATION.finditer(answer)})
+        if not cited:
+            answer += "\n\n(Note: no source citation was produced; treat this answer as unverified.)"
+        output.append(self.create_text_output_item(text=answer, id=f"msg_{uuid.uuid4().hex[:8]}"))
+        return ResponsesAgentResponse(output=output, custom_outputs={"guardrail": "pass", "tools_used": tools_used,
+                                                                     "citations": cited})
+
+
+AGENT = AppAssistantAgent()
+mlflow.models.set_model(AGENT)

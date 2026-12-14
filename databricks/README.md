@@ -120,6 +120,40 @@ Run after `work_orders`. `databricks bundle run -t demo field_assistant`:
 
 Tear down afterwards with `teardown_ai.sh`: it deletes both manual indexes and the field agent endpoint too.
 
+## Ask Lone Star Grid (`app_assistant` job, on demand)
+
+An assistant that knows the whole application and answers any question about it with citations. Run after
+`medallion` (and `work_orders` for the maintenance tables): `databricks bundle run -t demo app_assistant`.
+
+```
+repo files ─► UC Volume ─► structure-aware chunks ─► Delta Sync index ─► ResponsesAgent ─► mlflow.genai eval ─► @champion ─► endpoint
+(~120 files)  lonestar_docs   lonestar_docs.app_doc_chunks  app_doc_chunks_index   + 4 UC SQL function tools                        storm-desk App + web /ask
+              .app_docs       (CDF on, tagged)              (gte-large, HYBRID)
+```
+
+- `25_app_docs_index.py` copies the specs, rules, READMEs, UC standards, `databricks.yml`, notebooks (exported through
+  the Workspace API), agent / guardrail / API code and the web app's explanatory content (`web/lib`) into the Volume
+  `lonestar_docs.app_docs`, reads them back from the Volume, and chunks each kind by its structure
+  (`databricks/rag/app_docs.py`: markdown by heading path, notebooks by cell under the nearest `%md` heading, Python
+  by top-level def / class, YAML by resource key, TS by content entry). Chunks land in `lonestar_docs.app_doc_chunks`
+  under a Delta Sync index on the shared `lonestar-vs` endpoint, and recall@1/3/5 (ANN vs HYBRID, by source file) on
+  the labelled questions goes to `lonestar_docs.app_retrieval_eval` and MLflow.
+- `26_app_assistant_agent.py` creates the UC SQL functions `lonestar_ml.top_risk_segments(n)`,
+  `reliability_by_year(zone)`, `lakehouse_tables(schema)` and `table_columns(schema, table)` (the last two read a
+  snapshot of `information_schema` in `lonestar_docs.catalog_*`), evaluates `databricks/agent/app_assistant_agent.py`
+  on 33 labelled questions (`databricks/rag/app_eval_questions.py`: 27 docs, 3 live-data, 3 refusals) with
+  groundedness, sufficiency, correctness, relevance and safety judges plus recall@5, citation, refusal and tool-choice
+  scorers, registers `lonestar_ml.app_assistant_agent@champion` with its index, functions, tables and endpoints as
+  resources, deploys it scale-to-zero with the Review App, and grants the storm-desk app's service principal
+  `CAN_QUERY` for its **Ask Lone Star Grid** tab.
+- Guardrails before any retrieval or LLM call: asks for keys or tokens, prompt injection and operational commands
+  (dispatch, switching, customer contact) are refused. Questions *about* those rules are answered.
+- The web app's `/ask` page calls the endpoint through the API when `DATABRICKS_HOST` / `DATABRICKS_TOKEN` are set on
+  it, and otherwise answers from the same chunks with the API's BM25 + TF-IDF/SVD hybrid RAG
+  (`api/domain/assistant.py`, snapshot in `api/domain/assistant_corpus.json`).
+
+`teardown_ai.sh` deletes the index and the endpoint too; the Volume, tables, functions and UC model stay.
+
 Standards and platform notes: [`docs/uc_standards.md`](docs/uc_standards.md) (naming, categorization, versioning)
 and [`docs/azure_translation.md`](docs/azure_translation.md) (Entra ID, Private Link, dev / test / prod workspaces).
 

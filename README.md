@@ -30,6 +30,11 @@ An end-to-end AI/ML capability demo for a fictional distribution utility:
   and ingestion tools for this demo vs Azure / AWS / Databricks. **How We Train** walks the 10 training steps with live
   numbers from the active model (label, PIT features, sampling, time split, champion vs challenger, calibration,
   evaluation + LOSO, SHAP, registry, monitoring) and the enterprise MLOps equivalent of each.
+- **Ask Lone Star Grid (`/ask`):** a chat assistant that knows the whole app (architecture, rules, guardrails, data
+  model, pages, agents, the Databricks build) and cites `[path § section]` for every answer. On Databricks it is a
+  Mosaic AI agent over the repo indexed in Vector Search, with UC SQL function tools for live numbers
+  (`databricks bundle run app_assistant`); when that endpoint is off, the API answers from the same chunks with its
+  zero-PyTorch hybrid RAG. See [databricks/README.md](databricks/README.md#ask-lone-star-grid-app_assistant-job-on-demand).
 - **Feature set fv2.0:** three new synthetic feeds, LiDAR vegetation clearance, line-sensor anomalies (55% of feeders),
   and pole inspections, each with seeded defects that land in quarantine. Champion PR-AUC 0.53 → 0.65.
 
@@ -106,6 +111,11 @@ cd web && npm run build           # must pass cleanly (Leaflet is loaded with ne
 auto-bootstraps on every cold start, so an ephemeral disk is fine. Free/Starter instances have 512 MB RAM; the
 bootstrap peaks near that, so use a 1 GB+ plan if you see OOM restarts. Free instances sleep when idle —
 open the site a few minutes before presenting.
+
+**Ask Lone Star Grid on Databricks (optional):** to have `/ask` use the Databricks agent instead of the API's local
+hybrid RAG, set `DATABRICKS_HOST` and `DATABRICKS_TOKEN` (a token that can query the
+`agents_workspace-lonestar_ml-app_assistant_agent` endpoint) as secret env vars on the API. The token never reaches
+`web/`. After changing docs or code, refresh the API's offline snapshot with `python3 databricks/rag/build_app_corpus.py`.
 
 **Front end → Vercel:** import the repo, set **Root Directory = `web`**, and add env var
 `API_BASE_URL=https://<your-render-service>.onrender.com`. Deploy.

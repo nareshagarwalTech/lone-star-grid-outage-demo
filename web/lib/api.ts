@@ -1,7 +1,7 @@
 // Typed client. Always relative /api/* paths: next.config.ts proxies them server-side.
 import type {
   AgentDesign, EvalRun, EvalHistory, Regression, PgResult, PgSegment,
-  AgentEvent, AgentStatus, ArchLive, DriftReport, FeedCatalog, FeedSample, TrainingOverview, WhatIfResult, AgentTrace, Approval, RagHit,
+  AgentEvent, AgentStatus, AssistantAnswer, AssistantStatus, ArchLive, DriftReport, FeedCatalog, FeedSample, TrainingOverview, WhatIfResult, AgentTrace, Approval, RagHit,
   AuditEntry, FindingResult, GeoResponse, Health, HubTables, ModelRun, PatrolLabel, PatrolOptions, PatrolPlan,
   ScoresResponse, SegmentDetail, StormResponse,
 } from "./types";
@@ -173,6 +173,10 @@ export const api = {
       }
     }
   },
+  assistantStatus: () => request<AssistantStatus>("/api/assistant/status"),
+  assistantAsk: (question: string, history: { role: "user" | "assistant"; content: string }[],
+    backend: "auto" | "databricks" | "local" = "auto") =>
+    request<AssistantAnswer>("/api/assistant/ask", { method: "POST", body: JSON.stringify({ question, history, backend }) }),
   audit: (kind?: string, limit = 200) =>
     request<AuditEntry[]>(`/api/audit?limit=${limit}${kind ? `&kind=${kind}` : ""}`),
 };

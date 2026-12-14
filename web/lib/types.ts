@@ -436,3 +436,25 @@ export interface PgResult {
   inputs: PgInput[]; stages: PgStage[]; total_ms: number; model_version: string; degraded_no_weather: boolean;
 }
 export interface PgSegment { segment_id: string; feeder_id: string; zone: string; customers: number; calibrated_prob: number; band: Band }
+
+// ---------------- Ask Lone Star Grid (assistant over the app's own docs and code)
+export interface AssistantCitation { citation: string; path: string; section: string | null; verified: boolean; snippet?: string | null }
+export interface AssistantHit {
+  chunk_id: string; source_path: string; section: string; citation: string; snippet: string;
+  bm25_rank: number; semantic_rank: number; rrf_score: number;
+}
+export interface AssistantAnswer {
+  answer: string;
+  citations: AssistantCitation[];
+  backend: "databricks" | "local" | "guardrail";
+  model: string | null;
+  guardrail: string;
+  tools_used: string[];
+  hits: AssistantHit[];
+  fallback_reason: string | null;
+  latency_ms: number;
+}
+export interface AssistantStatus {
+  chunks: number; files: number; corpus_source: string; llm_mode: string;
+  databricks_configured: boolean; databricks_endpoint: string;
+}
