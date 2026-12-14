@@ -4,3 +4,5 @@ env:
     valueFrom: sql-warehouse
   - name: LONESTAR_CATALOG
     value: workspace
+  - name: LONESTAR_ASSISTANT_ENDPOINT
+    value: agents_workspace-lonestar_ml-app_assistant_agent

@@ -30,6 +30,7 @@ const EXPLAIN = [
   { href: "/playground", label: "Model Playground", icon: "◉" },
   { href: "/what-if", label: "What-If Simulator", icon: "⚡" },
   { href: "/agent-evals", label: "How Agents Work", icon: "✦" },
+  { href: "/ask", label: "Ask Lone Star Grid", icon: "?" },
 ];
 
 const GUIDE = [

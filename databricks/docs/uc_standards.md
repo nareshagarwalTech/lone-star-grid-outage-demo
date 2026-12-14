@@ -27,8 +27,8 @@ production adds `test` and `prod`). Never hard-code a catalog name in a notebook
 | `lonestar_maint_bronze` | Maintenance, Bronze | EAM-X exports as received (`eamx_*_raw`), landing Volume |
 | `lonestar_maint_silver` | Maintenance, Silver | `assets`, `failure_codes`, `work_orders`, `labor`, migrated `inspection_findings`, `feeder_telemetry`, `eam_quarantine` |
 | `lonestar_maint_gold` | Maintenance, Gold | `work_order_history`, `asset_reliability`, consumer views `v_*` |
-| `lonestar_docs` | Unstructured documents | Manuals Volume, `manuals_parsed`, `manual_chunks*`, vector indexes, eval sets |
-| `lonestar_ml` | Models and agents | `outage_risk_72h`, `storm_briefing_agent`, `field_tech_agent` |
+| `lonestar_docs` | Unstructured documents | Manuals and app-docs Volumes, `manuals_parsed`, `manual_chunks*`, `app_doc_chunks`, vector indexes, eval sets |
+| `lonestar_ml` | Models, agents and agent tools | `outage_risk_72h`, `storm_briefing_agent`, `field_tech_agent`, `app_assistant_agent`, UC functions such as `top_risk_segments` |
 | `lonestar_legacy` | Stand-in for a federated legacy source | Simulated SQL Server CDC and ADX tables |
 | `lonestar_migration` | Migration control plane | `cutover_control`, `validation_runs` |
 | `lonestar_restricted` | PII | Customer accounts with masks and row filters |

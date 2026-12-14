@@ -3,23 +3,28 @@
 #   databricks bundle deploy            # notebooks, pipeline, job, dashboard
 #   databricks bundle run medallion     # run the whole flow once (~8 min, serverless)
 #   databricks bundle run ai_agent      # Vector Search + serving + agent (on demand; then scripts/teardown_ai.sh)
+#   databricks bundle run app_assistant # "Ask Lone Star Grid": the app's own docs + code -> Volume -> index -> agent
 # Auth comes from the CLI profile (e.g. DATABRICKS_CONFIG_PROFILE=lonestar).
 bundle:
   name: lonestar-grid-demo
 
 sync:
   # Only the Databricks code and the app's data generator (api/domain) need to go to the workspace.
+  # Docs, rules and the web app's explanatory content (web/lib) are synced too: the Ask Lone Star Grid job
+  # (notebook 25) copies them into a UC Volume and indexes them.
   exclude:
-    - "web/**"
+    - "web/app/**"
+    - "web/components/**"
+    - "web/public/**"
+    - "web/*.*"
     - "docs/**"
     - "data/**"
     - "api/tests/**"
-    - "api/routers/**"
     - "api/*.py"
+    - "api/*.json"
+    - "api/domain/assistant_corpus.json"
     - "api/requirements.txt"
     - "api/pytest.ini"
-    - "render.yaml"
-    - "BUILD_SPEC.md"
 
 variables:
   catalog:
@@ -362,6 +367,32 @@ resources:
           depends_on: [{task_key: manuals_index}]
           notebook_task:
             notebook_path: ./databricks/notebooks/24_field_tech_agent.py
+
+    app_assistant:
+      # On demand: "Ask Lone Star Grid", an assistant over the whole app. Copies the repo's docs, rules, bundle,
+      # notebooks and code into the UC Volume lonestar_docs.app_docs, chunks them, adds a Delta Sync index on the
+      # shared lonestar-vs endpoint (bills while it exists), creates UC SQL function tools, evaluates the agent with
+      # mlflow.genai, registers lonestar_ml.app_assistant_agent@champion and deploys it scale-to-zero.
+      # Needs medallion (and work_orders for the maintenance tables). Run teardown_ai.sh afterwards.
+      name: "Lone Star Grid - Ask Lone Star Grid assistant (on demand)"
+      max_concurrent_runs: 1
+      tags:
+        project: lonestar-grid-demo
+        data: synthetic
+        domain: documents
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+      tasks:
+        - task_key: app_docs_index
+          notebook_task:
+            notebook_path: ./databricks/notebooks/25_app_docs_index.py
+        - task_key: app_assistant_agent
+          depends_on: [{task_key: app_docs_index}]
+          notebook_task:
+            notebook_path: ./databricks/notebooks/26_app_assistant_agent.py
+            base_parameters:
+              app_name: ${resources.apps.storm_desk.name}
 
   apps:
     storm_desk:
