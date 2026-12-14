@@ -5,15 +5,17 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button, ErrorBox, LearnNote } from "@/components/ui";
 import { api, fmtUsd } from "@/lib/api";
-import type { AssistantAnswer, AssistantStatus, AssistantStep, LLMCallCost } from "@/lib/types";
+import type { AssistantAnswer, AssistantStatus, AssistantStep, LLMCallCost, SqlTable } from "@/lib/types";
 
 type Turn = { role: "user" | "assistant"; content: string; meta?: AssistantAnswer; steps?: AssistantStep[] };
 
 export const SUGGESTED = [
   "What are the non-negotiable architecture rules?",
   "How does Storm Mode avoid data leakage?",
-  "What does the guardrail block on input?",
+  "Which zones had the worst SAIDI in the last 12 months?",
   "How does the DQ gate stop a bad load from reaching Gold?",
+  "How many vegetation outages were there last summer, by zone?",
+  "What does the guardrail block on input?",
   "Which Databricks resources bill while idle and how do I tear them down?",
   "How are agents versioned and promoted in Unity Catalog?",
 ];
@@ -94,6 +96,38 @@ function CostChip({ c }: { c: LLMCallCost }) {
   );
 }
 
+/** A SQL statement and its result rows (text-to-SQL steps and answers). */
+function SqlBlock({ sql, table, compact, max = 20 }: { sql?: string; table?: SqlTable; compact?: boolean; max?: number }) {
+  return (
+    <div className="mt-1 space-y-1">
+      {sql && <pre className="max-h-40 overflow-auto whitespace-pre-wrap rounded-md bg-slate-900 p-2 font-mono text-[10px] leading-snug text-slate-100">{sql}</pre>}
+      {table && table.columns.length > 0 && (
+        <div className={`overflow-auto rounded-md ring-1 ring-slate-200 ${compact ? "max-h-40" : "max-h-64"}`}>
+          <table className="w-full text-[10px] tabular-nums">
+            <thead className="sticky top-0 bg-slate-50 text-left text-slate-500">
+              <tr>{table.columns.map((c) => <th key={c} className="px-1.5 py-0.5 font-medium">{c}</th>)}</tr>
+            </thead>
+            <tbody>
+              {table.rows.slice(0, max).map((r, i) => (
+                <tr key={i} className="border-t border-slate-100 text-slate-700">
+                  {r.map((v, j) => <td key={j} className="px-1.5 py-0.5">{v === null || v === undefined ? "—" : String(v)}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {(table.row_count > max || table.truncated) && (
+            <div className="bg-slate-50 px-1.5 py-0.5 text-[10px] text-slate-400">
+              Showing {Math.min(max, table.rows.length)} of {table.row_count}{table.truncated ? "+ (capped)" : ""} rows
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const SQL_SOURCE = { duckdb: "DuckDB (text-to-SQL)", genie: "Genie", uc_sql: "Unity Catalog SQL" } as const;
+
 const stepCost = (steps: AssistantStep[]) => steps.reduce((n, s) => n + (s.data.llm?.usd ?? 0), 0);
 const llmCount = (steps: AssistantStep[]) => steps.filter((s) => s.data.llm).length;
 
@@ -136,6 +170,7 @@ function Steps({ steps, live, compact, defaultOpen = false }:
                     </div>
                     {st.detail && <div className="text-slate-500">{st.detail}</div>}
                     {st.data.llm && <CostChip c={st.data.llm} />}
+                    {(st.data.sql || st.data.table) && <SqlBlock sql={st.data.sql} table={st.data.table} compact={compact} max={8} />}
                     {st.data.hits && st.data.hits.length > 0 && (
                       <table className="mt-1 w-full text-[10px] text-slate-500">
                         <thead><tr className="text-left text-slate-400"><th className="font-normal">chunk</th><th className="font-normal">BM25</th><th className="font-normal">semantic</th><th className="font-normal">RRF</th></tr></thead>
@@ -169,17 +204,24 @@ function Steps({ steps, live, compact, defaultOpen = false }:
 
 function Sources({ a }: { a: AssistantAnswer }) {
   const [open, setOpen] = useState(false);
-  if (!a.citations.length && !a.hits.length) return null;
+  const [showSql, setShowSql] = useState(false);
+  if (!a.citations.length && !a.hits.length && !a.sql) return null;
   return (
     <div className="mt-3 border-t border-slate-100 pt-2">
       <div className="flex flex-wrap gap-1.5">
         {a.citations.map((c) => (
           <span key={c.citation} title={c.citation}
             className={`rounded-md px-2 py-0.5 text-[11px] ring-1 ${c.verified ? "bg-emerald-50 text-emerald-800 ring-emerald-200" : "bg-amber-50 text-amber-800 ring-amber-200"}`}>
-            {c.verified ? "✓" : "?"} {c.path}{c.section ? ` § ${c.section}` : ""}
+            {c.verified ? "✓" : "?"} {c.live || !c.path ? c.citation.slice(1, -1) : c.path}{c.section ? ` § ${c.section}` : ""}
           </span>
         ))}
       </div>
+      {a.sql && (
+        <button onClick={() => setShowSql(!showSql)} className="mt-2 mr-3 text-xs font-medium text-slate-500 hover:text-slate-800">
+          {showSql ? "Hide" : "Show"} SQL and data ({a.sql.row_count} row{a.sql.row_count === 1 ? "" : "s"} · {SQL_SOURCE[a.sql.source] ?? a.sql.source})
+        </button>
+      )}
+      {showSql && a.sql && <SqlBlock sql={a.sql.query} table={a.sql} max={50} />}
       {a.hits.length > 0 && (
         <button onClick={() => setOpen(!open)} className="mt-2 text-xs font-medium text-slate-500 hover:text-slate-800">
           {open ? "Hide" : "Show"} retrieved passages ({a.hits.length})
@@ -304,7 +346,9 @@ export function AskChat({ compact = false }: { compact?: boolean }) {
           <div key={i} className={`rounded-2xl rounded-bl-sm bg-white ring-1 ring-slate-200 ${compact ? "p-3" : "p-4"}`}>
             {t.meta && (
               <div className="mb-2 flex flex-wrap items-center gap-2 text-[11px]">
-                <span className={`rounded-full px-2 py-0.5 font-semibold ring-1 ${BACKEND_LABEL[t.meta.backend].tone}`}>{BACKEND_LABEL[t.meta.backend].text}</span>
+                <span className={`rounded-full px-2 py-0.5 font-semibold ring-1 ${BACKEND_LABEL[t.meta.backend].tone}`}>
+                  {t.meta.backend === "local" && t.meta.sql ? "API text-to-SQL" : BACKEND_LABEL[t.meta.backend].text}
+                </span>
                 {!compact && t.meta.model && <span className="text-slate-400">{t.meta.model}</span>}
                 {t.meta.tools_used.length > 0 && <span className="text-slate-400">tools: {[...new Set(t.meta.tools_used)].join(", ")}</span>}
                 <span className="text-slate-400">{(t.meta.latency_ms / 1000).toFixed(1)} s</span>

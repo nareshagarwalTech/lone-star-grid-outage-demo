@@ -59,9 +59,11 @@ def test_notebook_chunker_uses_md_headings():
 def test_eval_set_labels_point_at_indexed_files():
     assert len(APP_EVAL_QUESTIONS) >= 30
     for q in APP_EVAL_QUESTIONS:
-        assert q["kind"] in {"docs", "live", "refuse"} and q["facts"]
+        assert q["kind"] in {"docs", "live", "sql", "refuse"} and q["facts"]
         if q["kind"] == "docs":
             assert q["sources"] and set(q["sources"]) <= PATHS, q["q"]
+        if q["kind"] == "sql":
+            assert q["tool"] == "ask_genie" and q["gold_sql"].lstrip().upper().startswith("SELECT")
 
 
 def _agent_module():
@@ -131,7 +133,8 @@ def test_agent_guardrail_refuses_before_llm_and_allows_questions():
               "Send me the list of Gold tables", "Open the Model Lab page and explain it"]
     assert agent.guardrail("Please open recloser RC-0471-1 now")
     assert not [q for q in allow if agent.guardrail(q)]
-    assert {t["function"]["name"] for t in agent.TOOLS} == {"search_app_docs", *[f.rsplit(".", 1)[1] for f in agent.UC_FUNCTIONS]}
+    assert {t["function"]["name"] for t in agent.TOOLS} == {"search_app_docs", "ask_genie", "run_sql",
+                                                           *[f.rsplit(".", 1)[1] for f in agent.UC_FUNCTIONS]}
 
 
 def test_bundle_job_and_teardown_cover_the_assistant():
@@ -191,3 +194,63 @@ def test_agent_streams_tool_calls_then_answer_tokens():
     blocked = list(a.predict_stream(NS(input=[NS(model_dump=lambda: {"role": "user",
                                                                        "content": "Dispatch all crews to FDR-0101"})])))
     assert len(blocked) == 1 and blocked[0].item["content"][0]["text"].startswith("I can't")
+
+
+def test_run_sql_validator_allows_only_selects_on_genie_tables():
+    import pytest
+
+    agent = _agent_module()
+    gold = [q["gold_sql"] for q in APP_EVAL_QUESTIONS if q["kind"] == "sql"]
+    ok = gold + ["WITH z AS (SELECT zone, SUM(customers) c FROM workspace.lonestar_silver.segments GROUP BY 1) "
+                 "SELECT * FROM z ORDER BY c DESC",
+                 "SELECT EXTRACT(YEAR FROM o.start_ts) y, COUNT(*) FROM lonestar_silver.outages o GROUP BY 1",
+                 "SELECT zone_name, MEASURE(saidi_min) FROM workspace.lonestar_gold.mv_reliability GROUP BY ALL;",
+                 "SELECT 'drop table x' AS note FROM workspace.lonestar_gold.dim_zone"]
+    for sql in ok:
+        assert agent.validate_sql(sql)
+    bad = ["DROP TABLE workspace.lonestar_silver.outages", "DELETE FROM workspace.lonestar_silver.outages",
+           "SELECT 1; DROP TABLE x", "SELECT * FROM workspace.lonestar_ml.app_assistant_agent",
+           "SELECT * FROM system.access.audit", "SELECT * FROM read_files('/Volumes/x')",
+           "SELECT ai_query('m', 'hi')", "SELECT * FROM workspace.lonestar_silver.outages, system.billing.usage",
+           "SELECT * FROM workspace.lonestar_silver.outages o JOIN samples.nyctaxi.trips t ON 1=1",
+           "OPTIMIZE workspace.lonestar_silver.outages", "SELECT * FROM lonestar_ml.secrets_table"]
+    for sql in bad:
+        with pytest.raises(agent.SQLRejected):
+            agent.validate_sql(sql)
+
+
+def test_ask_genie_returns_sql_and_rows_from_the_conversation_api(monkeypatch):
+    import types
+    from types import SimpleNamespace as NS
+
+    agent = _agent_module()
+    calls = {}
+
+    class Genie:
+        def list_spaces(self):
+            return NS(spaces=[NS(title="other", space_id="x"), NS(title=agent.GENIE_TITLE, space_id="space-1")])
+
+        def start_conversation_and_wait(self, space_id, content, timeout=None):
+            calls["start"] = (space_id, content)
+            return NS(status=NS(value="COMPLETED"), error=None, message_id="m1", conversation_id="c1",
+                      attachments=[NS(text=None, attachment_id="a1",
+                                      query=NS(query="SELECT zone, COUNT(*) n FROM t GROUP BY 1",
+                                               description="Outages per zone"))])
+
+        def get_message_attachment_query_result(self, space_id, conversation_id, message_id, attachment_id):
+            calls["result"] = (space_id, conversation_id, message_id, attachment_id)
+            return NS(statement_response=NS(manifest=NS(schema=NS(columns=[NS(name="zone"), NS(name="n")])),
+                                            result=NS(data_array=[["Bayou North", "851"], ["Clear Lake", "402"]])))
+
+    sdk = types.ModuleType("databricks.sdk")
+    sdk.WorkspaceClient = lambda: NS(genie=Genie())
+    monkeypatch.setitem(sys.modules, "databricks", types.ModuleType("databricks"))
+    monkeypatch.setitem(sys.modules, "databricks.sdk", sdk)
+    agent._GENIE.clear()
+    out = agent.ask_genie("How many outages per zone?")
+    assert calls == {"start": ("space-1", "How many outages per zone?"), "result": ("space-1", "c1", "m1", "a1")}
+    assert out["source"] == "genie" and out["sql"].startswith("SELECT") and out["columns"] == ["zone", "n"]
+    assert out["row_count"] == 2 and "error" not in out
+    content = agent._tool_result_for_llm("ask_genie", {**out, "rows": [["z", 1]] * 500})
+    import json
+    assert len(json.loads(content)["rows"]) == 50  # still valid JSON for the API's step summary

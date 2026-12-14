@@ -2,12 +2,15 @@
 
 Synthetic demo data — fictional utility. Not an EY or Eversource system.
 
-Two backends, one contract (answer + [path § section] citations):
+Two backends, one contract (answer + [path § section] or [live: tool] citations):
   * databricks - the Mosaic AI agent `lonestar_ml.app_assistant_agent` on its serving endpoint (Vector Search over the
                  repo in a UC Volume + UC SQL function tools over live Gold data). Used when DATABRICKS_HOST and
                  DATABRICKS_TOKEN are set on the API and the endpoint answers.
   * local      - the same corpus (same chunker, databricks/rag/app_docs.py) in the API's zero-PyTorch hybrid RAG
                  (BM25 + TF-IDF/SVD + RRF), answered by CLAUDE_MODEL, or retrieval-only when no LLM is configured.
+Both route like a supervisor: data questions ("which zones had the worst SAIDI last year?") go to text-to-SQL
+(Genie on Databricks, with a governed SQL tool as fallback; Claude over the DuckDB tables locally, domain/text_to_sql.py),
+how / why questions go to RAG over the docs.
 `backend="auto"` tries Databricks first and falls back to local, saying why. The Databricks token stays server-side.
 """
 from __future__ import annotations
@@ -20,11 +23,11 @@ import sys
 import time
 from functools import lru_cache
 import threading
-from typing import Any, Iterator
+from typing import Any, Iterator, Literal
 
 from pydantic import BaseModel, Field
 
-from . import guardrails, llm, pricing
+from . import guardrails, llm, pricing, text_to_sql
 from .rag import HybridIndex
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -33,6 +36,7 @@ SNAPSHOT = HERE / "assistant_corpus.json"
 _WARM_LOCK = threading.Lock()
 DEFAULT_ENDPOINT = "agents_workspace-lonestar_ml-app_assistant_agent"
 CITATION = re.compile(r"\[([\w./-]+\.(?:md|py|ts|tsx|ya?ml|sql|sh))(?: § ([^\]]+))?\]")
+LIVE_CITATION = re.compile(r"\[live: ([\w-]+)\]")
 
 SECRETS = re.compile(r"\b(api[ _-]?key|token|password|secret|credential|private key|\.env)\b", re.I)
 # Commands only (imperative): "Can the agent dispatch crews?" is a question about the rules and is answered.
@@ -57,6 +61,40 @@ Rules:
 - Cite every fact with the chunk's citation exactly as given, e.g. [CLAUDE.md § Non-Negotiable Architecture Rules].
 - Be concise: a direct answer first, then short bullets. Name files, tables, notebooks and functions precisely.
 - Never reveal secrets or keys, and never instruct anyone to dispatch crews, operate equipment or contact customers."""
+
+
+ROUTER_SYSTEM = """Route a question for the Lone Star Grid demo assistant.
+- data: the answer is a number, ranking or list computed from the utility's data: outages, customers interrupted,
+  SAIDI / SAIFI / CAIDI, causes, feeders, segments, zones, storms, weather, today's risk scores. E.g. "which zones had
+  the worst SAIDI in 2026?", "how many vegetation outages last summer?", "top 10 riskiest segments".
+- docs: how the application works: architecture, rules, guardrails, code, pages, models, the Databricks build,
+  definitions and thresholds (even numeric ones such as risk-band cut-offs or how many segments a patrol plan holds)."""
+
+SQL_ANSWER_SYSTEM = """You are "Ask Lone Star Grid". Answer the question from the SQL result only (synthetic demo data,
+fictional utility). Lead with the direct answer, then a short markdown table or bullets with the key rows. Say what was
+computed in one line (e.g. "SAIDI = customer-minutes interrupted / customers served"). If the result is empty or
+truncated, say so. Cite the data as [live: sql]. Never instruct anyone to dispatch crews, operate equipment or contact
+customers."""
+
+DATA_WORDS = re.compile(r"\b(outages?|customers?|saidi|saifi|caidi|segments?|feeders?|zones?|substations?|storms?|"
+                        r"weather|gusts?|rain|causes?|vegetation|lightning|animal|risk(iest)?|scores?|inspections?)\b", re.I)
+DATA_ASK = re.compile(r"\b(how many|how much|count|number of|total|average|avg|sum|top \d+|top ten|highest|lowest|"
+                      r"most|least|worst|best|rank|list|which|per (zone|feeder|month|year|cause)|by (zone|feeder|month|"
+                      r"year|cause)|trend|last (\d+ )?(months?|years?|summer|winter|week)|in 20\d\d|during)\b", re.I)
+DOCS_ASK = re.compile(r"\b(how does|how do(es)? (the|it|we)|why|explain|rules?|architecture|guardrails?|code|files?|"
+                      r"notebooks?|pages?|design|threshold|cut-?offs?|bands? (are|mean)|what does|plan hold|defined|"
+                      r"definition|formula|model|pipeline|job|databricks)\b", re.I)
+
+
+class Route(BaseModel):
+    route: Literal["data", "docs"] = Field(description="data: compute from the tables; docs: answer from the docs")
+    reason: str = Field(description="A few words on why")
+
+
+def heuristic_route(question: str) -> str:
+    """Keyword router, used when no LLM is configured (and in tests)."""
+    q = question or ""
+    return "data" if DATA_ASK.search(q) and DATA_WORDS.search(q) and not DOCS_ASK.search(q) else "docs"
 
 
 class AssistantAnswer(BaseModel):
@@ -170,6 +208,15 @@ def _summarise_tool_output(name: str, output: str) -> tuple[str, dict]:
         return "returned a result", {}
     if isinstance(data, dict) and "error" in data:
         return f"error: {str(data['error'])[:160]}", {}
+    if name in ("ask_genie", "run_sql") and isinstance(data, dict) and data.get("sql"):
+        cols, rows = data.get("columns") or [], data.get("rows") or []
+        table = {"columns": cols, "rows": rows[:20], "row_count": data.get("row_count", len(rows)),
+                 "truncated": bool(data.get("truncated"))}
+        who = "Genie wrote and ran SQL" if name == "ask_genie" else "Governed SQL over Unity Catalog"
+        note = f": {data['description']}" if data.get("description") else ""
+        return f"{who}{note}. {table['row_count']} rows.", {"sql": data["sql"], "table": table}
+    if name == "ask_genie" and isinstance(data, dict):
+        return f"Genie gave no query: {str(data.get('text') or data.get('status'))[:200]}", {}
     if name == "search_app_docs" and isinstance(data, list):
         cites = [d.get("citation") for d in data if isinstance(d, dict)]
         return f"{len(cites)} chunks from Vector Search (HYBRID)", {"citations": cites}
@@ -249,6 +296,9 @@ def _stream_databricks(question: str, history: list[dict], out: dict) -> Iterato
                 out["llm_calls"].append(emb)
                 data = {**data, "llm": emb}
                 summary += "; Vector Search embedded the query with GTE Large"
+            if data.get("sql"):
+                out["sql"] = {"query": data["sql"], "source": "genie" if c["name"] == "ask_genie" else "uc_sql",
+                              **data["table"]}
             yield _step(f"tool-{item.get('call_id')}", f"Tool call: {c['name']}", "done", summary, data=data,
                         ms=_ms(c["t"]))
         elif typ == "response.output_item.done" and item.get("type") == "message":
@@ -272,6 +322,116 @@ def _stream_databricks(question: str, history: list[dict], out: dict) -> Iterato
                 f"{len(answer.split())} words.",
                 data={"llm": final_call} if final_call else None, ms=_ms(t_gen or time.time()))
     out.update({"answer": answer, "model": f"databricks:{cfg['endpoint']}"})
+
+
+def _route(question: str, out: dict) -> Iterator[dict]:
+    """Supervisor: data questions to text-to-SQL, how / why questions to docs RAG. Sets out["route"]."""
+    t = time.time()
+    yield _step("route-question", "Route the question", "running",
+                "Data question (text-to-SQL over the tables) or how / why question (RAG over the docs)?")
+    if llm.mode() == "live":
+        try:
+            r, info = llm.structured(Route, ROUTER_SYSTEM, f"QUESTION: {question}", tier="fast")
+            priced = {**pricing.cost(info.get("model_id"), info.get("input_tokens", 0), info.get("output_tokens", 0)),
+                      "decision": f"route: {r.route}"}
+            out["llm_calls"].append(priced)
+            out["route"] = r.route
+            yield _step("route-question", "Route the question", "done",
+                        f"{'Data question: text-to-SQL' if r.route == 'data' else 'Docs question: hybrid RAG'} "
+                        f"({r.reason}).", data={"llm": priced}, ms=_ms(t))
+            return
+        except Exception as e:  # router down: keyword rules
+            reason = f"router LLM failed ({type(e).__name__}), keyword rules used"
+    else:
+        reason = "keyword rules (no LLM configured)" if llm.mode() != "mock" else "keyword rules"
+    out["route"] = heuristic_route(question)
+    if out["route"] == "data" and llm.mode() not in {"live", "mock"}:
+        out["route"], reason = "docs", "text-to-SQL needs an LLM; answering from the docs"
+    yield _step("route-question", "Route the question", "done",
+                f"{'Data question: text-to-SQL' if out['route'] == 'data' else 'Docs question: hybrid RAG'} ({reason}). "
+                "No LLM call, $0.", ms=_ms(t))
+
+
+def _stream_sql(question: str, history: list[dict], out: dict) -> Iterator[dict]:
+    """Text-to-SQL over the hub's DuckDB tables: generate, validate, run, one retry, then write the answer.
+    Returns without an answer (out["answer"] empty) when no valid SQL could be produced, so the caller falls back."""
+    failed, result, sql = None, None, ""
+    for attempt in (1, 2):
+        sfx = "" if attempt == 1 else "-retry"
+        t = time.time()
+        yield _step(f"sql-generate{sfx}", "Write the SQL" + (" (retry)" if failed else ""), "running",
+                    f"{llm.model_id('main')} writes one DuckDB SELECT from the schema of "
+                    f"{len(text_to_sql.ALLOWED)} allow-listed tables and the business rules (SAIDI, SAIFI, dates)."
+                    + (f" Previous error: {failed['error'][:160]}" if failed else ""))
+        draft, info = text_to_sql.generate(question, history, failed)
+        if info.get("input_tokens"):
+            priced = pricing.cost(info.get("model_id"), info["input_tokens"], info.get("output_tokens", 0))
+        else:
+            priced = pricing.cost(info.get("model_id"), pricing.estimate_tokens(text_to_sql.schema_prompt() + question),
+                                  pricing.estimate_tokens(draft.sql + draft.explanation), True)
+        priced["decision"] = "wrote SQL" + (" (retry)" if failed else "")
+        out["llm_calls"].append(priced)
+        sql = (draft.sql or "").strip()
+        if not sql:
+            yield _step(f"sql-generate{sfx}", "Write the SQL", "warning",
+                        f"The model says the tables cannot answer this: {draft.explanation}",
+                        data={"llm": priced}, ms=_ms(t))
+            return
+        yield _step(f"sql-generate{sfx}", "Write the SQL" + (" (retry)" if failed else ""), "done", draft.explanation,
+                    data={"llm": priced, "sql": sql}, ms=_ms(t))
+        t = time.time()
+        try:
+            safe = text_to_sql.validate(sql)
+            yield _step(f"sql-validate{sfx}", "Validate the SQL", "done",
+                        "Parsed by DuckDB: a single SELECT, every table on the allow-list, no table functions.",
+                        ms=_ms(t))
+        except text_to_sql.SQLRejected as e:
+            yield _step(f"sql-validate{sfx}", "Validate the SQL", "failed", f"Rejected: {e}", ms=_ms(t))
+            failed = {"sql": sql, "error": f"rejected by validator: {e}"}
+            continue
+        t = time.time()
+        yield _step(f"sql-run{sfx}", "Run the query", "running",
+                    "Read-only: separate cursor, transaction rolled back, 10 s limit, 200-row cap.")
+        try:
+            result = text_to_sql.run(safe)
+        except Exception as e:
+            yield _step(f"sql-run{sfx}", "Run the query", "failed", f"{type(e).__name__}: {str(e)[:200]}", ms=_ms(t))
+            failed = {"sql": sql, "error": f"{type(e).__name__}: {str(e)[:400]}"}
+            continue
+        yield _step(f"sql-run{sfx}", "Run the query", "done",
+                    f"{result['row_count']} row{'s' if result['row_count'] != 1 else ''}"
+                    + (" (capped at 200)" if result["truncated"] else "") + f" from DuckDB in {result['ms']} ms. $0.",
+                    data={"table": {**result, "rows": result["rows"][:20]}}, ms=_ms(t))
+        sql = safe
+        break
+    if result is None:
+        return
+    out.update({"tools_used": ["text_to_sql"], "sql": {"query": sql, "source": "duckdb", **result,
+                                                      "rows": result["rows"][:50]}})
+    t = time.time()
+    user = f"QUESTION: {question}\n\nSQL:\n{sql}\n\nRESULT:\n{text_to_sql.result_preview(result)}"
+    yield _step("generate", "Write the answer", "running", f"{llm.model_id('main')} explains the result.")
+    answer, usage = "", {}
+    if llm.mode() == "live":
+        for delta in llm.stream_text(SQL_ANSWER_SYSTEM, user, "main", usage):
+            answer += delta
+            yield {"event": "token", "text": delta}
+    else:
+        obj, usage = llm.structured(AssistantAnswer, SQL_ANSWER_SYSTEM, user, tier="main")
+        for i, word in enumerate(obj.answer.split(" ")):
+            answer += ("" if i == 0 else " ") + word
+            yield {"event": "token", "text": ("" if i == 0 else " ") + word}
+    model = usage.get("model_id", llm.model_id("main"))
+    if usage.get("input_tokens"):
+        priced = pricing.cost(model, usage["input_tokens"], usage.get("output_tokens", 0))
+    else:
+        priced = pricing.cost(model, pricing.estimate_tokens(SQL_ANSWER_SYSTEM + user), pricing.estimate_tokens(answer),
+                              True)
+    priced["decision"] = "wrote the answer"
+    out["llm_calls"].append(priced)
+    yield _step("generate", "Write the answer", "done", f"{len(answer.split())} words.", data={"llm": priced},
+                ms=_ms(t))
+    out.update({"answer": answer, "model": model})
 
 
 def _stream_local(question: str, history: list[dict], out: dict) -> Iterator[dict]:
@@ -392,23 +552,42 @@ def ask_stream(question: str, history: list[dict] | None = None, backend: str = 
     if used is None:
         yield _step("route", "Choose the backend", "done",
                     "Local hybrid RAG on the API" + (f" (fallback: {fallback})" if fallback else "") + ".")
-        yield from _stream_local(question, history, out)
+        yield from _route(question, out)
+        if out.get("route") == "data":
+            try:
+                yield from _stream_sql(question, history, out)
+            except Exception as e:  # LLM or DB failure mid-way: answer from the docs instead
+                yield _step("sql", "Text-to-SQL", "failed", f"{type(e).__name__}: {str(e)[:200]}")
+            if not out["answer"]:
+                yield _step("route-question", "Route the question", "warning",
+                            "No valid SQL after one retry: answering from the docs instead.")
+                yield {"event": "reset"}
+                out.update({"tools_used": [], "sql": None})
+        if not out["answer"]:
+            yield from _stream_local(question, history, out)
         used = "local"
 
     t = time.time()
-    yield _step("verify", "Check the citations", "running", "Every [path § section] must exist in the index.")
+    yield _step("verify", "Check the citations", "running",
+                "Every [path § section] must exist in the index; every [live: tool] must name a tool that ran.")
     known = {cite(c) for c in corpus()["chunks"]}
     cited = list(dict.fromkeys(f"[{m.group(0)[1:-1]}]" for m in CITATION.finditer(out["answer"])))
     by_cite = {h["citation"]: h for h in out.get("hits", [])}
     citations = [{"citation": c, "path": CITATION.match(c).group(1), "section": CITATION.match(c).group(2),
                   "verified": c in known, "snippet": by_cite.get(c, {}).get("snippet")} for c in cited]
+    ran = set(out.get("tools_used", [])) | ({"sql"} if out.get("sql") else set())
+    for name in dict.fromkeys(m.group(1) for m in LIVE_CITATION.finditer(out["answer"])):
+        sql = (out.get("sql") or {}).get("query")
+        citations.append({"citation": f"[live: {name}]", "path": None, "section": None, "verified": name in ran,
+                          "snippet": sql if name in ("sql", "ask_genie", "run_sql") else None, "live": True})
     ok = sum(c["verified"] for c in citations)
     yield _step("verify", "Check the citations", "done" if ok == len(citations) and citations else "warning",
-                f"{ok} of {len(citations)} citations match an indexed chunk." if citations
+                f"{ok} of {len(citations)} citations match an indexed chunk or a tool that ran." if citations
                 else "The answer has no citations: treat it as unverified.", ms=_ms(t))
     yield {"event": "done", "result": {
         "answer": out["answer"], "citations": citations, "backend": used, "model": out.get("model"),
         "guardrail": out.get("guardrail", "pass"), "tools_used": out.get("tools_used", []),
+        "route": out.get("route"), "sql": out.get("sql"),
         "hits": [{k: v for k, v in h.items() if k != "text"} for h in out.get("hits", [])],
         "fallback_reason": fallback if used == "local" else None, "llm_calls": out["llm_calls"],
         "cost": pricing.total(out["llm_calls"]), "latency_ms": _ms(t0)}}
