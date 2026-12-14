@@ -12,6 +12,14 @@ agent answers from two kinds of source, with citations:
   * UC SQL functions    - governed tools for live numbers, shared with Genie and SQL users:
                           lonestar_ml.top_risk_segments(n), lonestar_ml.reliability_by_year(zone),
                           lonestar_ml.lakehouse_tables(schema), lonestar_ml.table_columns(schema, table)
+  * ask_genie           - text-to-SQL: any other data question goes to the Genie space "ask your outage data" through
+                          the Genie Conversation API (its instructions, example SQL and the metric view do the
+                          grounding). Genie returns the SQL it wrote and the result rows.
+  * run_sql             - fallback when Genie is unreachable or returns no query: the model writes one SELECT over the
+                          Genie space's allow-listed tables; it is validated (single SELECT, allow-listed tables, no
+                          DDL / DML or file functions) and run on the SQL warehouse with a 200-row limit, under the
+                          endpoint's own identity, so Unity Catalog grants are the final control.
+The LLM is the router (supervisor pattern): data questions go to text-to-SQL, how / why questions to search_app_docs.
 
 Deterministic guardrails before the LLM: asks for secrets, prompt-injection / instruction overrides and operational
 commands (dispatch, switching, customer contact) are refused without retrieval or an LLM call. Every answer that
@@ -39,7 +47,16 @@ WAREHOUSE_ID = os.environ.get("LONESTAR_WAREHOUSE_ID", "540049100528eaea")
 ML = f"{CATALOG}.lonestar_ml"
 UC_FUNCTIONS = [f"{ML}.top_risk_segments", f"{ML}.reliability_by_year", f"{ML}.lakehouse_tables",
                 f"{ML}.table_columns"]
-MAX_TURNS = 5
+MAX_TURNS = 6
+GENIE_TITLE = "Lone Star Grid - ask your outage data"
+GENIE_SPACE_ID = os.environ.get("LONESTAR_GENIE_SPACE_ID", "")
+ROW_LIMIT = 200
+# The Genie space's tables (databricks/genie/space.json): the only tables run_sql may read.
+SQL_TABLES = sorted({f"{CATALOG}.lonestar_silver.{t}" for t in ("outages", "segments", "storm_catalog", "weather_daily")}
+                    | {f"{CATALOG}.lonestar_gold.{t}" for t in (
+                        "kpi_reliability_monthly", "kpi_outage_cause", "kpi_storm_impact", "segment_risk_latest",
+                        "mv_reliability", "fact_outage", "dim_zone", "dim_date", "dim_segment", "dim_cause",
+                        "dim_storm")})
 KINDS = ["markdown", "notebook", "python", "yaml", "sql", "ts", "text"]
 
 SYSTEM_PROMPT = """You are "Ask Lone Star Grid", the assistant for the Lone Star Grid - Demo Utility outage-risk demo
@@ -51,13 +68,17 @@ MLflow, Databricks App).
 How to answer:
 - For anything about how the app works, call search_app_docs first. Search again with different words if the first
   results do not answer it. Use kind="markdown" for rules and specs, kind="python" or "notebook" for how code works.
-- For live numbers use the SQL tools: top_risk_segments (current riskiest segments), reliability_by_year
-  (SAIDI / SAIFI / CAIDI), lakehouse_tables (what tables exist in a lonestar_* schema, with comments) and
-  table_columns (columns of one table).
+- Data questions (counts, totals, rankings, SAIDI / SAIFI, outages by cause, feeder, zone, storm or period, today's
+  risk) are text-to-SQL: call ask_genie with the question in plain words. If it returns an error or no SQL, write one
+  Databricks SQL SELECT over the tables listed in run_sql (call table_columns first if unsure of a column) and call
+  run_sql; if run_sql returns an error, fix the SQL once and call it again.
+- top_risk_segments and reliability_by_year answer exactly those two asks; lakehouse_tables and table_columns
+  describe the data model.
 - Answer only from tool results. If they do not contain the answer, say it is not in the indexed docs or data.
 - Cite every fact from the docs with the chunk's citation exactly as returned, e.g.
   [CLAUDE.md § CLAUDE.md - Outage Prediction Demo Rules > Non-Negotiable Architecture Rules]. Cite live data as
-  [live: <function name>].
+  [live: <tool name>], e.g. [live: ask_genie]. For SQL answers give the result first, then the key rows as a short
+  table.
 - Be concise and precise: a direct answer, then short bullets naming files, tables, notebooks and functions.
 - Never reveal secrets, keys or tokens. Never instruct anyone to dispatch crews, operate equipment or contact
   customers: the app only proposes, people decide."""
@@ -72,6 +93,21 @@ TOOLS = [
             "kind": {"type": "string", "enum": KINDS, "description": "Optional source-kind filter"},
             "k": {"type": "integer", "description": "Chunks to return (1-8)", "default": 6}},
             "required": ["query"]}}},
+    {"type": "function", "function": {
+        "name": "ask_genie",
+        "description": "Text-to-SQL with the Genie space 'ask your outage data' (outages, customers, SAIDI / SAIFI / "
+                       "CAIDI, causes, feeders, zones, storms, weather, today's risk). Returns the SQL Genie wrote and "
+                       "the result rows.",
+        "parameters": {"type": "object", "properties": {
+            "question": {"type": "string", "description": "The data question in plain words"}},
+            "required": ["question"]}}},
+    {"type": "function", "function": {
+        "name": "run_sql",
+        "description": "Fallback when ask_genie fails: run one Databricks SQL SELECT (read-only, 200-row limit) over "
+                       "these tables only: " + ", ".join(SQL_TABLES) + ". Use full three-part names.",
+        "parameters": {"type": "object", "properties": {
+            "sql": {"type": "string", "description": "One SELECT statement (CTEs allowed)"}},
+            "required": ["sql"]}}},
     {"type": "function", "function": {
         "name": "top_risk_segments",
         "description": "Current highest 72h outage-risk segments (calibrated LightGBM) with tier and SHAP drivers.",
@@ -140,6 +176,102 @@ def _sql(statement: str, params: list[dict] | None = None) -> list[dict]:
     return [dict(zip(cols, row)) for row in (resp.result.data_array or [])] if resp.result else []
 
 
+FORBIDDEN_SQL = re.compile(r"\b(insert|update|delete|merge|drop|create|alter|grant|revoke|truncate|copy|optimize|"
+                           r"vacuum|call|use|refresh|msck|analyze|cache|uncache|restore|clone|deny|comment)\b", re.I)
+FORBIDDEN_FN = re.compile(r"\b(read_files|cloud_files|http_request|ai_\w+|secret|java_method|reflect|"
+                          r"current_user)\s*\(", re.I)
+SPECIAL_FROM = re.compile(r"\b(extract|trim|substring|substr|overlay|position)\s*\([^()]*\)", re.I)
+
+
+class SQLRejected(ValueError):
+    pass
+
+
+def validate_sql(sql: str) -> str:
+    """Defence in depth before the warehouse (UC grants are the final control): one SELECT, allow-listed tables only."""
+    s = (sql or "").strip().rstrip(";").strip()
+    bare = re.sub(r"'(?:[^'\\]|\\.)*'", "''", s)              # drop string literals
+    bare = re.sub(r"--[^\n]*|/\*.*?\*/", " ", bare, flags=re.S)  # and comments
+    if not s or not re.match(r"^\s*(select|with)\b", bare, re.I):
+        raise SQLRejected("only a SELECT (or WITH ... SELECT) is allowed")
+    if ";" in bare:
+        raise SQLRejected("only one statement is allowed")
+    if m := FORBIDDEN_SQL.search(bare):
+        raise SQLRejected(f"'{m.group(1)}' is not allowed")
+    if m := FORBIDDEN_FN.search(bare):
+        raise SQLRejected(f"function {m.group(1)} is not allowed")
+    if re.search(r"\bfrom\s+[\w.`]+(\s+(as\s+)?\w+)?\s*,", bare, re.I):
+        raise SQLRejected("use explicit JOINs, not comma-separated tables")
+    allowed = {t.lower() for t in SQL_TABLES}
+    scan = SPECIAL_FROM.sub(" ", bare)
+    for ref in re.findall(r"\b(?:from|join)\s+([\w`]+(?:\.[\w`]+){1,2})", scan, re.I):
+        name = ref.replace("`", "").lower()
+        full = name if name.count(".") == 2 else f"{CATALOG}.{name}".lower()
+        if full not in allowed:
+            raise SQLRejected(f"table {name} is not allowed; use one of: {', '.join(SQL_TABLES)}")
+    return s
+
+
+def _statement(statement: str, row_limit: int = ROW_LIMIT) -> dict:
+    from databricks.sdk import WorkspaceClient
+
+    resp = WorkspaceClient().statement_execution.execute_statement(
+        warehouse_id=WAREHOUSE_ID, statement=statement, wait_timeout="30s", row_limit=row_limit)
+    if resp.status and resp.status.error:
+        raise RuntimeError(resp.status.error.message)
+    cols = [c.name for c in resp.manifest.schema.columns]
+    rows = (resp.result.data_array or []) if resp.result else []
+    return {"columns": cols, "rows": rows, "row_count": len(rows), "truncated": bool(resp.manifest.truncated)}
+
+
+@mlflow.trace(span_type=SpanType.TOOL)
+def run_sql(sql: str) -> dict:
+    safe = validate_sql(sql)
+    return {"source": "uc_sql", "sql": safe, **_statement(safe)}
+
+
+_GENIE: dict[str, str] = {}
+
+
+def _genie_space_id(w) -> str:
+    if GENIE_SPACE_ID:
+        return GENIE_SPACE_ID
+    if "id" not in _GENIE:
+        spaces = w.genie.list_spaces().spaces or []
+        _GENIE["id"] = next(s.space_id for s in spaces if s.title == GENIE_TITLE)
+    return _GENIE["id"]
+
+
+@mlflow.trace(span_type=SpanType.TOOL)
+def ask_genie(question: str) -> dict:
+    """Genie Conversation API: start a conversation, wait for Genie's SQL, fetch the result rows."""
+    from datetime import timedelta
+
+    from databricks.sdk import WorkspaceClient
+
+    w = WorkspaceClient()
+    space = _genie_space_id(w)
+    msg = w.genie.start_conversation_and_wait(space, question, timeout=timedelta(seconds=90))
+    out: dict[str, Any] = {"source": "genie", "status": str(getattr(msg.status, "value", msg.status))}
+    if msg.error:
+        out["error"] = str(getattr(msg.error, "error", msg.error))[:400]
+    message_id = getattr(msg, "message_id", None) or getattr(msg, "id", None)
+    for a in msg.attachments or []:
+        if a.text and a.text.content:
+            out["text"] = a.text.content[:1500]
+        if a.query and a.query.query:
+            out.update({"sql": a.query.query, "description": a.query.description or ""})
+            res = w.genie.get_message_attachment_query_result(space, msg.conversation_id, message_id, a.attachment_id)
+            sr = res.statement_response
+            rows = ((sr.result.data_array or []) if sr and sr.result else [])
+            out.update({"columns": [c.name for c in sr.manifest.schema.columns] if sr and sr.manifest else [],
+                        "rows": rows[:ROW_LIMIT], "row_count": min(len(rows), ROW_LIMIT),
+                        "truncated": len(rows) > ROW_LIMIT})
+    if "sql" not in out and "error" not in out:
+        out["error"] = "Genie returned no query" + (f": {out.get('text')}" if out.get("text") else "")
+    return out
+
+
 @mlflow.trace(span_type=SpanType.RETRIEVER)
 def search_app_docs(query: str, kind: str | None = None, k: int = 6) -> list[dict]:
     """Hybrid search; returns MLflow retriever documents (page_content + metadata) so judges can read them."""
@@ -180,7 +312,8 @@ def table_columns(schema: str, table: str) -> list[dict]:
                 [{"name": "s", "value": schema.strip()}, {"name": "t", "value": table.strip()}])
 
 
-TOOL_FNS = {"search_app_docs": search_app_docs, "top_risk_segments": top_risk_segments,
+TOOL_FNS = {"search_app_docs": search_app_docs, "ask_genie": ask_genie, "run_sql": run_sql,
+            "top_risk_segments": top_risk_segments,
             "reliability_by_year": reliability_by_year, "lakehouse_tables": lakehouse_tables,
             "table_columns": table_columns}
 
@@ -196,6 +329,8 @@ def _text_of(content: Any) -> str:
 def _tool_result_for_llm(name: str, result: Any) -> str:
     if name == "search_app_docs":  # give the model the citation it must quote next to each chunk
         result = [{"citation": d["metadata"]["citation"], "text": d["page_content"][:1800]} for d in result]
+    if name in ("ask_genie", "run_sql") and isinstance(result, dict):  # keep the JSON whole: trim rows, not text
+        result = {**result, "rows": (result.get("rows") or [])[:50]}
     return json.dumps(result, default=str)[:16000]
 
 

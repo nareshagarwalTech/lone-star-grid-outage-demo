@@ -20,7 +20,7 @@ compute (no clusters to manage or leave running) in about 8 minutes.
 | 04 | `notebooks/04_train_model` | LightGBM + isotonic calibration, MLflow, registered as `lonestar_ml.outage_risk_72h@champion`; latest-day scores with top-3 TreeSHAP drivers | `lonestar_gold.segment_risk_latest` |
 | 05 | `notebooks/05_governance` | Synthetic customer accounts with **column masks** (name, phone) and a **row filter** (east storm desk), PII tags, and cost views over `system.billing` | `lonestar_restricted.customer_accounts`, `lonestar_gold.v_*cost*` |
 | BI | `dashboards/lonestar_reliability.lvdash.json` | **AI/BI dashboard**: SAIDI trend and by zone, patrol list with SHAP drivers, causes, storms, DQ | deployed by the bundle |
-| BI | `genie/space.json` + `create_space.py` | **Genie space** "ask your outage data" with instructions and example SQL | created by the script |
+| BI | `genie/space.json` + `create_space.py` | **Genie space** "ask your outage data" with instructions and example SQL; also the text-to-SQL tool (`ask_genie`, Genie Conversation API) of the Ask Lone Star Grid agent | created by the script |
 
 First runs (seed 42): Silver quarantined exactly the 97 planted defects. On the Jun–Nov 2026
 hold-out, the model scored ROC-AUC 0.93, PR-AUC 0.56 and Brier 0.018, and the top 10% of

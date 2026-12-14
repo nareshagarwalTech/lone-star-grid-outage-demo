@@ -42,6 +42,11 @@ def offline(monkeypatch):
 def test_local_answer_costs_the_claude_call(offline, monkeypatch):
     monkeypatch.setattr(assistant.llm, "mode", lambda: "live")
 
+    def no_router(*a, **k):  # router LLM unavailable: keyword rules route this docs question
+        raise RuntimeError("offline")
+
+    monkeypatch.setattr(assistant.llm, "structured", no_router)
+
     def fake_stream(system, user, tier="main", usage=None):
         usage.update({"model_id": "claude-sonnet-5-5", "input_tokens": 4000, "output_tokens": 300})
         yield "Answer [CLAUDE.md § CLAUDE.md — Outage Prediction Demo Rules > Source of Truth]."

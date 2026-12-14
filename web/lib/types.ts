@@ -440,7 +440,12 @@ export interface PgResult {
 export interface PgSegment { segment_id: string; feeder_id: string; zone: string; customers: number; calibrated_prob: number; band: Band }
 
 // ---------------- Ask Lone Star Grid (assistant over the app's own docs and code)
-export interface AssistantCitation { citation: string; path: string; section: string | null; verified: boolean; snippet?: string | null }
+export interface AssistantCitation {
+  citation: string; path: string | null; section: string | null; verified: boolean; snippet?: string | null; live?: boolean;
+}
+/** A text-to-SQL result: DuckDB locally, Genie or the governed run_sql tool on Databricks. */
+export interface SqlTable { columns: string[]; rows: unknown[][]; row_count: number; truncated: boolean; ms?: number }
+export interface AssistantSql extends SqlTable { query: string; source: "duckdb" | "genie" | "uc_sql" }
 export interface AssistantHit {
   chunk_id: string; source_path: string; section: string; citation: string; snippet: string;
   bm25_rank: number; semantic_rank: number; rrf_score: number;
@@ -455,6 +460,8 @@ export interface AssistantAnswer {
   hits: AssistantHit[];
   fallback_reason: string | null;
   latency_ms: number;
+  route?: "data" | "docs" | null;
+  sql?: AssistantSql | null;
   llm_calls?: LLMCallCost[];
   cost?: CostTotal;
 }
@@ -484,6 +491,8 @@ export interface AssistantStep {
     arguments?: string;
     rows?: Record<string, unknown>[];
     llm?: LLMCallCost;
+    sql?: string;
+    table?: SqlTable;
   };
   ms: number | null;
 }
