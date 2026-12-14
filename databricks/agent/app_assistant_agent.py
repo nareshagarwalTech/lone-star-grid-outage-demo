@@ -199,6 +199,27 @@ def _tool_result_for_llm(name: str, result: Any) -> str:
     return json.dumps(result, default=str)[:16000]
 
 
+def _usage(usage: Any, messages: list[dict], text: str, tool_calls: Any) -> dict:
+    """Token counts for one LLM turn: the endpoint's own usage when reported, else ~4 characters per token."""
+    if usage is not None and getattr(usage, "prompt_tokens", None) is not None:
+        return {"input_tokens": int(usage.prompt_tokens), "output_tokens": int(usage.completion_tokens or 0),
+                "tokens_estimated": False}
+    prompt = json.dumps(messages, default=str) + json.dumps(TOOLS)
+    out = text + json.dumps(tool_calls or [], default=lambda o: getattr(o, "__dict__", str(o)))
+    return {"input_tokens": max(1, len(prompt) // 4), "output_tokens": max(1, len(out) // 4), "tokens_estimated": True}
+
+
+def _event(item: dict, llm_call: dict | None) -> ResponsesAgentStreamEvent:
+    """output_item.done, carrying the LLM turn's usage in custom_outputs when there is one."""
+    if llm_call:
+        try:
+            return ResponsesAgentStreamEvent(type="response.output_item.done", item=item,
+                                             custom_outputs={"llm_call": llm_call})
+        except Exception:  # an MLflow version whose stream events take no custom_outputs
+            pass
+    return ResponsesAgentStreamEvent(type="response.output_item.done", item=item)
+
+
 class AppAssistantAgent(ResponsesAgent):
     def __init__(self):
         self._client = None
@@ -212,26 +233,32 @@ class AppAssistantAgent(ResponsesAgent):
 
     @mlflow.trace(span_type=SpanType.LLM)
     def _chat_stream(self, messages: list[dict]) -> Generator[tuple[str, Any], None, None]:
-        """Stream one LLM turn: ("text", delta) as tokens arrive, then ("tool_calls", [...]) if the model called
-        tools (tool-call fragments are stitched together by index, as the OpenAI-compatible API sends them)."""
+        """Stream one LLM turn: ("text", delta) as tokens arrive, ("tool_calls", [...]) if the model called tools
+        (fragments stitched by index, as the OpenAI-compatible API sends them), then ("usage", {...}) with the
+        endpoint's token counts, or a ~4-characters-per-token estimate when it reports none."""
         calls: dict[int, dict] = {}
+        usage, text = None, ""
+        kwargs = dict(model=LLM_ENDPOINT, messages=messages, tools=TOOLS, max_tokens=1200)
         try:
-            stream = self.client.chat.completions.create(model=LLM_ENDPOINT, messages=messages, tools=TOOLS,
-                                                         max_tokens=1200, stream=True)
+            stream = self.client.chat.completions.create(**kwargs, stream=True, stream_options={"include_usage": True})
         except Exception:  # endpoint without streaming + tools: one non-streamed turn, same contract
-            msg = self.client.chat.completions.create(model=LLM_ENDPOINT, messages=messages, tools=TOOLS,
-                                                      max_tokens=1200).choices[0].message
+            resp = self.client.chat.completions.create(**kwargs)
+            msg = resp.choices[0].message
             if msg.content:
                 yield "text", msg.content
             if msg.tool_calls:
                 yield "tool_calls", [{"id": tc.id, "name": tc.function.name, "arguments": tc.function.arguments or ""}
                                      for tc in msg.tool_calls]
+            yield "usage", _usage(getattr(resp, "usage", None), messages, msg.content or "", msg.tool_calls)
             return
         for chunk in stream:
+            if getattr(chunk, "usage", None):
+                usage = chunk.usage
             if not chunk.choices:
                 continue
             delta = chunk.choices[0].delta
             if getattr(delta, "content", None):
+                text += delta.content
                 yield "text", delta.content
             for tc in getattr(delta, "tool_calls", None) or []:
                 c = calls.setdefault(tc.index, {"id": "", "name": "", "arguments": ""})
@@ -241,6 +268,7 @@ class AppAssistantAgent(ResponsesAgent):
                     c["arguments"] += tc.function.arguments or ""
         if calls:
             yield "tool_calls", [calls[i] for i in sorted(calls)]
+        yield "usage", _usage(usage, messages, text, list(calls.values()))
 
     @staticmethod
     def _history(request: ResponsesAgentRequest) -> list[dict]:
@@ -265,15 +293,19 @@ class AppAssistantAgent(ResponsesAgent):
             return
 
         messages = [{"role": "system", "content": SYSTEM_PROMPT}] + history[-8:]
-        answer, msg_id = "", f"msg_{uuid.uuid4().hex[:8]}"
-        for _ in range(MAX_TURNS):
+        answer, msg_id, llm_call = "", f"msg_{uuid.uuid4().hex[:8]}", None
+        for turn in range(1, MAX_TURNS + 1):
             text, tool_calls = "", []
             for kind, val in self._chat_stream(messages):
                 if kind == "text":
                     text += val
                     yield ResponsesAgentStreamEvent(**self.create_text_delta(delta=val, item_id=msg_id))
-                else:
+                elif kind == "tool_calls":
                     tool_calls = val
+                else:
+                    llm_call = {"turn": turn, "model": LLM_ENDPOINT, **val,
+                                "decision": "tool calls: " + ", ".join(c["name"] for c in tool_calls) if tool_calls
+                                else "wrote the answer"}
             if not tool_calls:
                 answer = text
                 break
@@ -282,8 +314,10 @@ class AppAssistantAgent(ResponsesAgent):
                 for c in tool_calls]})
             for c in tool_calls:
                 name, args = c["name"], c["arguments"] or "{}"
-                yield ResponsesAgentStreamEvent(type="response.output_item.done", item=self.create_function_call_item(
-                    id=f"fc_{uuid.uuid4().hex[:8]}", call_id=c["id"], name=name, arguments=args))
+                # the LLM turn that chose these tools rides on the first call's event (custom_outputs.llm_call)
+                yield _event(self.create_function_call_item(
+                    id=f"fc_{uuid.uuid4().hex[:8]}", call_id=c["id"], name=name, arguments=args), llm_call)
+                llm_call = None
                 try:
                     result = TOOL_FNS[name](**json.loads(args))
                     content = _tool_result_for_llm(name, result)
@@ -301,12 +335,14 @@ class AppAssistantAgent(ResponsesAgent):
             note = "\n\n(Note: no source citation was produced; treat this answer as unverified.)"
             answer += note
             yield ResponsesAgentStreamEvent(**self.create_text_delta(delta=note, item_id=msg_id))
-        yield ResponsesAgentStreamEvent(type="response.output_item.done",
-                                        item=self.create_text_output_item(text=answer, id=msg_id))
+        yield _event(self.create_text_output_item(text=answer, id=msg_id), llm_call)
 
     @mlflow.trace(span_type=SpanType.AGENT)
     def predict(self, request: ResponsesAgentRequest) -> ResponsesAgentResponse:
-        output = [e.item for e in self.predict_stream(request) if e.type == "response.output_item.done"]
+        events = [e for e in self.predict_stream(request) if e.type == "response.output_item.done"]
+        output = [e.item for e in events]
+        llm_calls = [e.custom_outputs["llm_call"] for e in events
+                     if (getattr(e, "custom_outputs", None) or {}).get("llm_call")]
         question = next((m["content"] for m in reversed(self._history(request)) if m["role"] == "user"), "")
         blocked = guardrail(question)
         texts = [_text_of(i.get("content")) for i in output if i.get("type") == "message"]
@@ -314,7 +350,7 @@ class AppAssistantAgent(ResponsesAgent):
         return ResponsesAgentResponse(output=output, custom_outputs={
             "guardrail": blocked[0] if blocked else "pass",
             "tools_used": [i.get("name") for i in output if i.get("type") == "function_call"],
-            "citations": cited})
+            "citations": cited, "llm_calls": llm_calls})
 
 
 AGENT = AppAssistantAgent()

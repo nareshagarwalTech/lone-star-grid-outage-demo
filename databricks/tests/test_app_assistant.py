@@ -179,10 +179,14 @@ def test_agent_streams_tool_calls_then_answer_tokens():
     assert done[0]["arguments"] == '{"query": "DQ gate"}'
     assert deltas == done[2]["content"][0]["text"]
     assert "03b_dq_hold.py" in deltas and "unverified" not in deltas
+    usage = [e.custom_outputs["llm_call"] for e in events if getattr(e, "custom_outputs", None)]
+    assert [u["turn"] for u in usage] == [1, 2] and usage[0]["decision"] == "tool calls: search_app_docs"
+    assert all(u["tokens_estimated"] and u["input_tokens"] > 0 for u in usage)  # fake endpoint reports no usage
 
     turns[:] = [[chunk("No citations here.")]]
     res = a.predict(req)
     assert res.custom_outputs["guardrail"] == "pass" and "unverified" in res.output[-1]["content"][0]["text"]
+    assert len(res.custom_outputs["llm_calls"]) == 1
 
     blocked = list(a.predict_stream(NS(input=[NS(model_dump=lambda: {"role": "user",
                                                                        "content": "Dispatch all crews to FDR-0101"})])))

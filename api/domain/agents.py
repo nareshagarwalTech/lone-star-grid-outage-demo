@@ -649,9 +649,16 @@ def list_approvals(status: str | None = None) -> list[dict]:
 def list_traces(limit: int = 50) -> list[dict]:
     _ensure_tables()
     rows = db.query_rows("SELECT * FROM meta.agent_traces ORDER BY created_at DESC LIMIT ?", [limit])
+    from . import pricing
+
     for r in rows:
         for k in ("node_latencies_ms", "eval_scores", "model_calls"):
             r[k] = json.loads(r[k]) if r.get(k) else None
+        # estimated cost of each Claude call in the run (list prices, domain/pricing.py); cache hits cost nothing
+        priced = [{**c, **pricing.cost(c.get("model_id"), int(c.get("input_tokens") or 0),
+                                        int(c.get("output_tokens") or 0))} for c in (r.get("model_calls") or [])]
+        r["model_calls"] = priced or r.get("model_calls")
+        r["cost_usd"] = pricing.total(priced)["usd"] if priced else 0.0
     return rows
 
 
