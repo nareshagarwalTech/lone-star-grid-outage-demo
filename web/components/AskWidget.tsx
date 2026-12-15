@@ -1,16 +1,15 @@
 "use client";
 
 // Floating "Ask Lone Star Grid" chat: a bubble bottom-right on every page that opens a chat panel.
-// Learning mode only for now (Demo mode is screen-shared and stays clean). Hidden on /ask, which shows the full chat.
+// Shown in both Demo and Learning mode: the assistant is a product feature, not interview notes.
+// Hidden on /ask, which shows the full chat.
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AskChat } from "./AskChat";
-import { useApp } from "./AppState";
 
 export function AskWidget() {
-  const { learning } = useApp();
   const path = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -20,7 +19,7 @@ export function AskWidget() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  if (!learning || path.startsWith("/ask")) return null;
+  if (path.startsWith("/ask")) return null;
   return (
     <>
       {open && (
