@@ -70,11 +70,14 @@ Teardown keeps the tables, UC models, experiments and eval runs, so `bundle run 
 
 | Notebook / file | Concepts |
 |---|---|
-| `12_delta_internals.py` | OPTIMIZE + Z-order, liquid clustering, CLUSTER BY AUTO, predictive optimization, deletion vectors, VACUUM, UniForm (Iceberg), Photon |
+| `12_delta_internals.py` | OPTIMIZE + Z-order with data skipping measured, liquid clustering, CLUSTER BY AUTO, predictive optimization, deletion vectors, VACUUM, UniForm (Iceberg), Photon, ACID + transaction log, schema enforcement/evolution, managed vs external tables |
 | `sql/streaming_table_and_mv.sql` | SQL streaming table from the Volume, materialized view, `ai_forecast` |
 | `13_ai_functions.py` | `ai_classify` on raw cause text, `ai_query` storm summaries |
 | `14_ml_quality.py` | Lakehouse Monitoring (inference profile, drift and model quality), Feature Engineering in UC with point-in-time lookups |
 | `15_platform.py` | System tables (cost, audit, lineage), secrets, cluster policy, Delta Sharing share, Git folder, saved SQL query |
+| `27_spark_engine.py` (jobs `spark_engine_tour`, `spark_engine_classic`) | Magic commands, Spark SQL vs DataFrame, Catalyst's four plans, AQE, Photon vs Tungsten codegen, caching, driver and workers; on the classic job cluster also autoscaling and spot evidence |
+| `28_streaming_watermarks.py` (job `spark_engine_tour`) | Structured Streaming over breaker events: 15-min windows, 30-min watermark with late data, checkpoints, exactly-once |
+| `databricks.yml` `clusters.dev_interactive` | Interactive single-node cluster, Photon off, auto-stops after 15 idle minutes |
 | `16_apps_lakebase.py` + `apps/storm_desk` | Databricks App (storm desk) with least-privilege grants, Lakebase project and a synced table |
 
 After a demo run `databricks/scripts/teardown_ai.sh`: it stops the app and keeps Lakebase at scale to zero

@@ -5,7 +5,7 @@
 export type SceneId =
   | "grid" | "feeds" | "silver" | "features" | "train" | "explain" | "storm"
   | "plan" | "briefing" | "steward" | "loop" | "monitor" | "databricks"
-  | "dbx-ingest" | "dbx-pipeline" | "dbx-ml" | "dbx-genai" | "dbx-consume" | "dbx-govern" | "dbx-operate" | "scale";
+  | "dbx-engine" | "dbx-ingest" | "dbx-pipeline" | "dbx-ml" | "dbx-genai" | "dbx-consume" | "dbx-govern" | "dbx-operate" | "scale";
 
 export interface Scene {
   id: SceneId;
@@ -104,15 +104,21 @@ export const SCENES: Scene[] = [
     say: "DuckDB plays the lakehouse on a laptop. On Databricks it's the same medallion, but governed by Unity Catalog and shipped as code with Asset Bundles and CI.",
   },
   {
+    id: "dbx-engine", chapter: "Databricks deep dive", title: "How Spark runs a query, and on what compute", dur: 13, href: "/walkthrough?tab=databricks",
+    plain: "A question becomes a plan, the plan is improved before and during the run, and a driver hands the work to a team of workers that grows when there is more to do.",
+    tech: "Spark SQL or DataFrame → Catalyst: parsed → analyzed → optimized (predicate pushdown, column pruning) → physical plan → AQE re-plans at each shuffle from real sizes → Photon (serverless) or Tungsten whole-stage codegen (classic, Photon off). Driver schedules tasks on workers. Compute: serverless for every job; spark_engine_classic on a job cluster (autoscale 1–3, workers spot with fallback, driver on-demand); lonestar-dev-interactive single-node, auto-stop 15 min. cache() only on classic.",
+    say: "Catalyst plans from estimates, AQE fixes the plan with real sizes, Photon executes it. Production runs on job clusters or serverless; spot only on workers.",
+  },
+  {
     id: "dbx-ingest", chapter: "Databricks deep dive", title: "Land and ingest: Volumes, Auto Loader, streaming", dur: 11, href: "/walkthrough?tab=databricks",
     plain: "Files land in governed storage and are loaded exactly once; live sensor events stream in; business systems send only what changed.",
-    tech: "UC Volume raw_landing → Auto Loader (cloudFiles, availableNow, _rescued_data) → Bronze Delta. SQL streaming table over the Volume (read_files), file-arrival trigger for new outage files. Explained only: real-time Structured Streaming for SCADA, Lakeflow Connect CDC and Lakehouse Federation.",
+    tech: "UC Volume raw_landing → Auto Loader (cloudFiles, availableNow, _rescued_data, checkpoints) → Bronze Delta, exactly once. Structured Streaming over breaker events: 15-min windows, 30-min watermark (an event 15 min late counts, one an hour late is dropped), checkpoint replay adds nothing. SQL streaming table over the Volume, file-arrival trigger. Explained only: Kafka / Event Hubs sources, Lakeflow Connect CDC and Lakehouse Federation.",
     say: "Three ingestion patterns, one rule: append-only Bronze with lineage columns. Auto Loader for files, Structured Streaming for events, CDC for databases.",
   },
   {
     id: "dbx-pipeline", chapter: "Databricks deep dive", title: "Declarative Silver, SCD2 and the Gold star", dur: 12, href: "/walkthrough?tab=databricks",
     plain: "A declared pipeline cleans the data with quality rules, keeps the history of every asset change, and builds a star model with one shared definition of SAIDI.",
-    tech: "Lakeflow Declarative Pipeline (serverless, Photon): expect_all_or_drop + quarantine, AUTO CDC → assets_history SCD2, MERGE SCD1, materialized view mv_daily_outages_by_zone. Gold: 26 PIT features (liquid clustered), star schema with IDENTITY keys and PK/FK RELY, mv_reliability metric view.",
+    tech: "Delta: ACID commits in the transaction log; schema enforcement rejects a bad append, mergeSchema evolves on purpose; managed tables (external on an external location). Lakeflow Declarative Pipeline (serverless, Photon): expect_all_or_drop + quarantine, AUTO CDC → assets_history SCD2, MERGE SCD1, materialized view mv_daily_outages_by_zone. Gold: 26 PIT features (liquid clustered), star schema with IDENTITY keys and PK/FK RELY, mv_reliability metric view.",
     say: "Expectations give data-quality metrics for free; AUTO CDC gives SCD2 without hand-written MERGE logic; the metric view stops 'which SAIDI?' arguments.",
   },
   {
@@ -142,7 +148,7 @@ export const SCENES: Scene[] = [
   {
     id: "dbx-operate", chapter: "Databricks deep dive", title: "Operate and ship: Jobs, bundles, CI, recovery, cost", dur: 12, href: "/walkthrough?tab=databricks",
     plain: "Everything runs as one scheduled job with a quality gate, ships from Git through automated checks, can be rolled back in seconds, and its cost is tracked.",
-    tech: "Lakeflow Jobs: if/else DQ gate, for-each backfill, parameters, file-arrival trigger. Asset Bundles (dev/demo targets) + GitHub Actions (pytest → validate → deploy). Time travel, RESTORE, shallow CLONE drill. OPTIMIZE + Z-order, liquid and auto clustering, deletion vectors, VACUUM, predictive optimization. Git folder, cluster policy, serverless, cost views, teardown.",
+    tech: "Lakeflow Jobs: if/else DQ gate, for-each backfill, parameters, file-arrival trigger. Asset Bundles (dev/demo targets) + GitHub Actions (pytest → validate → deploy). Time travel, RESTORE, shallow CLONE drill. OPTIMIZE + Z-order with data skipping measured (files read vs skipped), liquid and auto clustering, deletion vectors, VACUUM, predictive optimization. Git folder, cluster policy, serverless, cost views, teardown.",
     say: "Infrastructure as code plus serverless means nothing idles: the job spins up, runs in about 8 minutes and disappears.",
   },
   {

@@ -45,12 +45,12 @@ const ITEMS: Item[] = [
   // 2 · Ingest
   { id: "in-autoloader", col: 1, kind: "mover", label: "Auto Loader", sub: "files → bronze",
     plain: "Watches a folder. When a new file lands, it loads it once, even if it's late or the schema grows a column.",
-    db: "cloudFiles source with schema inference/evolution and checkpoints; runs as a streaming table on a schedule or continuously.",
+    db: "cloudFiles source with schema inference/evolution; its checkpoint remembers every file, so each one is loaded exactly once even after a restart. Runs as a streaming table on a schedule or continuously.",
     demo: "hub.load_bronze() reads the seeded files on Reset Demo." },
   { id: "in-stream", col: 1, kind: "mover", label: "Structured Streaming", sub: "Kafka / Event Hubs → bronze",
     plain: "Reads the never-ending feed in small micro-batches, so a SCADA trip is in the lakehouse within seconds.",
-    db: "readStream from Kafka/Event Hubs → streaming table; checkpoint guarantees exactly-once into Delta.",
-    demo: "Not streamed in the demo; same tables are batch-loaded." },
+    db: "readStream from Kafka/Event Hubs → streaming table; checkpoint guarantees exactly-once into Delta. Windowed counts use a watermark (e.g. 30 min): late events inside it still count, older ones are dropped so state stays bounded.",
+    demo: "Not streamed in the app; on Databricks, notebook 28 streams breaker events with a 30-minute watermark." },
   { id: "in-cdc", col: 1, kind: "mover", label: "CDC", sub: "inserts · updates · deletes",
     plain: "Instead of copying the whole SAP table every night, only the changed rows come over.",
     db: "Lakeflow Connect (SAP, Salesforce, SQL Server…) or Fivetran/Debezium change feeds; APPLY CHANGES INTO keeps history (SCD1/SCD2).",
@@ -59,7 +59,7 @@ const ITEMS: Item[] = [
   // 3 · Bronze
   { id: "bronze", col: 2, kind: "node", label: "Bronze tables", sub: "one table per source · append-only",
     plain: "The receipt. Everything stored exactly as received, with arrival time and source file. You can always replay from here.",
-    db: "Delta tables in Unity Catalog (e.g. prod.bronze.scada_raw). Append-only, _ingest_ts and _source_file columns, long retention.",
+    db: "Managed Delta tables in Unity Catalog (e.g. prod.bronze.scada_raw). Append-only, _ingest_ts and _source_file columns, long retention. Every write is an ACID commit in the transaction log; schema enforcement rejects mismatched appends, new columns are added on purpose (schema evolution). External tables only where another system must own the files.",
     demo: "DuckDB bronze schema: 13 raw tables.",
     tables: ["bronze.scada_raw", "bronze.ami_raw", "bronze.weather_raw", "bronze.lidar_raw", "bronze.sap_workorders_cdc", "bronze.oms_outages_cdc"], href: "/data-hub" },
 
@@ -92,7 +92,7 @@ const ITEMS: Item[] = [
   // 6 · Gold
   { id: "gold-risk", col: 5, kind: "node", label: "gold.risk_scores", sub: "segment · probability · SHAP reasons",
     plain: "The model's answer, one row per segment per forecast, with why.",
-    db: "Delta table, liquid-clustered by date and feeder; certified and shared to downstream apps.",
+    db: "Delta table, liquid-clustered (or Z-ordered) by date and feeder, so per-file min/max statistics let a filtered query skip most files (data skipping); certified and shared to downstream apps.",
     demo: "gold_scores.", tables: ["gold.risk_scores", "gold.features_daily"], href: "/" },
   { id: "gold-plan", col: 5, kind: "node", label: "gold.patrol_plan", sub: "risk × customers × critical sites",
     plain: "The ranked to-do list for crews, capped at crew capacity, with hospitals and other critical loads pulled forward.",
@@ -116,7 +116,27 @@ const ITEMS: Item[] = [
     plain: "Agents read gold scores and SOPs to draft a cited storm briefing, then wait for a human to approve.",
     db: "Mosaic AI Agent Framework, Vector Search over SOPs, Claude via AI Gateway with guardrails and tracing.",
     demo: "LangGraph + Hybrid RAG (BM25 + TF-IDF/SVD + RRF) + Claude.", href: "/agents" },
+
+  // Compute band (below the columns): what the Spark engine runs on
+  { id: "cmp-serverless", col: 7, kind: "node", label: "Serverless compute", sub: "default for every job",
+    plain: "Databricks runs the machines. Each job gets compute in seconds and nothing is left running afterwards.",
+    db: "Serverless jobs, pipelines, SQL and serving; Photon on; Databricks sizes and scales the workers and manages caching.",
+    demo: "Every Lone Star Grid job on the workspace runs serverless.", href: "/walkthrough?tab=databricks" },
+  { id: "cmp-job", col: 7, kind: "node", label: "Job cluster", sub: "one run · autoscale · spot",
+    plain: "A cluster made for one run and deleted after it, so you only pay while the job works. It adds workers when there is more to do.",
+    db: "new_cluster on the job: autoscale 1–3 workers, driver on-demand, workers spot with fallback, Jobs Compute price; terminated when the run ends.",
+    demo: "spark_engine_classic job (notebook 27 on classic compute).", href: "/walkthrough?tab=databricks" },
+  { id: "cmp-interactive", col: 7, kind: "node", label: "Interactive cluster", sub: "people exploring",
+    plain: "A cluster that stays on while people explore in notebooks, and turns itself off when idle.",
+    db: "All-purpose cluster with a cluster policy (size caps, tags) and auto-termination; never used for scheduled production jobs.",
+    demo: "lonestar-dev-interactive: single node, auto-stops after 15 idle minutes.", href: "/walkthrough?tab=databricks" },
+  { id: "cmp-engine", col: 7, kind: "node", label: "Spark engine", sub: "Catalyst · AQE · Photon/Tungsten",
+    plain: "Turns a query into the cheapest plan before it runs, fixes the plan while it runs, then executes it fast across the workers.",
+    db: "Spark SQL / DataFrame → Catalyst (parsed, analyzed, optimized, physical) → AQE re-plans at shuffles → Photon (vectorized C++) or Tungsten whole-stage codegen. Driver schedules one task per core per partition; cache() for reused data on classic compute.",
+    demo: "Notebook 27 prints each plan on serverless and on the job cluster.", href: "/walkthrough?tab=databricks" },
 ];
+
+const COMPUTE_TITLE = "8 · Compute & Spark engine";
 
 /** Labelled hand-offs between columns: what actually moves data from one layer to the next. */
 const HANDOFFS = [
@@ -220,6 +240,22 @@ export default function LakehouseDiagram() {
                   </div>
                 ))}
               </div>
+              <div className="mt-2 rounded-xl bg-rose-50/60 p-1.5 ring-1 ring-inset ring-rose-100">
+                <div className="flex items-baseline gap-2 px-1">
+                  <div className="text-[11px] font-bold uppercase tracking-wide text-slate-600">{COMPUTE_TITLE}</div>
+                  <div className="text-[10px] text-slate-500">What every step above runs on</div>
+                </div>
+                <div className="mt-1 grid grid-cols-4 gap-1.5">
+                  {ITEMS.filter((n) => n.col === 7).map((n) => (
+                    <button key={n.id} onClick={() => { setStep(null); setSel(n.id); }}
+                      className={`rounded-lg border-2 bg-white px-2 py-1.5 text-left transition ${sel === n.id ? "border-sky-500 shadow-md ring-2 ring-sky-200" : "border-slate-200 hover:border-slate-400"}`}>
+                      <div className="text-xs font-semibold leading-tight">{n.label}</div>
+                      {n.sub && <div className="mt-0.5 text-[10px] leading-tight text-slate-500">{n.sub}</div>}
+                      {showDemo && <div className="mt-1 border-t border-slate-100 pt-0.5 text-[10px] leading-tight text-emerald-700">Demo: {n.demo}</div>}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <div className="mt-2 grid gap-1.5">
                 {BARS.map((b) => (
                   <div key={b.id} className={`flex items-start gap-3 rounded-lg px-3 py-1.5 text-[11px] ${b.id === "gov" ? "bg-violet-50 text-violet-950" : b.id === "orch" ? "bg-sky-50 text-sky-950" : "bg-slate-50 text-slate-800"}`}>
@@ -243,7 +279,7 @@ export default function LakehouseDiagram() {
               <div className="mt-1 text-sky-950">{JOURNEY_TEXT[Math.min(step, JOURNEY.length - 1)]}</div>
             </div>
           )}
-          <Card title={item.label} subtitle={COLS[item.col].title}>
+          <Card title={item.label} subtitle={COLS[item.col]?.title ?? COMPUTE_TITLE}>
             <p className="text-sm text-slate-700">{item.plain}</p>
             <dl className="mt-3 space-y-2 text-xs">
               <div className="rounded-lg bg-indigo-50 p-2 ring-1 ring-indigo-200">
@@ -308,6 +344,17 @@ export default function LakehouseDiagram() {
               <li>• <b>Storage:</b> liquid clustering on date and feeder/region; OPTIMIZE regularly so queries skip files.</li>
               <li>• <b>Organisation:</b> catalogs per environment, schemas per layer, access by group.</li>
               <li>• <b>Teams:</b> grid ops, customer and asset domains own their Bronze/Silver and share certified Gold (&quot;data mesh light&quot;).</li>
+            </ul>
+          </LearnNote>
+          <LearnNote title="Compute and the Spark engine (interview basics)">
+            <ul className="space-y-1">
+              <li>• <b>Cluster:</b> a driver plans and schedules; workers run one task per core per partition.</li>
+              <li>• <b>Interactive vs job cluster:</b> interactive stays up for people (auto-terminate it); a job cluster lives for one run at the cheaper Jobs price. Serverless removes both choices.</li>
+              <li>• <b>Auto-scaling + spot:</b> scale workers 1–N on queued tasks; spot only on workers, driver on-demand, with fallback.</li>
+              <li>• <b>Catalyst → AQE → Photon/Tungsten:</b> plan from estimates, re-plan at shuffles from real sizes, execute vectorized (Photon) or with generated code (Tungsten).</li>
+              <li>• <b>Caching:</b> cache() only data reused several times and unpersist it; serverless and SQL warehouses cache for you.</li>
+              <li>• <b>Data skipping:</b> per-file min/max in the Delta log; Z-order or liquid clustering keep ranges tight so filters skip files.</li>
+              <li>• <b>Streaming:</b> watermark = how late an event may be; checkpoint = what was already processed (exactly-once). Not the same as a migration high watermark.</li>
             </ul>
           </LearnNote>
           <LearnNote title="Say it in one breath">

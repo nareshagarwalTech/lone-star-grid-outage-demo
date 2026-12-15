@@ -1,6 +1,8 @@
 // Learning-mode content: interview prep notes, deeper tooltip detail and the Q&A bank.
 // None of this renders in Demo mode (the default), so the app stays clean when screen-sharing.
 
+import { DATABRICKS_QA } from "./databricksQA";
+
 /** Extra detail shown under a glossary tooltip in Learning mode, keyed by the glossary label. */
 export const TIP_DETAIL: Record<string, string> = {
   "PR-AUC": "How to say it: 'Outages are about 4% of segment-days, so ROC-AUC flatters any model. PR-AUC starts at the base rate, so the lift over 0.04 is the honest measure of ranking skill.' If it drops, check label quality and drift before touching hyperparameters.",
@@ -41,6 +43,7 @@ export const PAGE_NOTES: Record<string, PageNote> = {
       "Every seeded defect is caught and quarantined with a reason. Nothing is silently dropped, which is what auditors and regulators ask about.",
       "Point-in-time joins stop leakage: a feature for day D only uses data available on day D.",
       "On Databricks this maps to Delta tables + Delta Live Tables expectations + Unity Catalog lineage.",
+      "Quarantine is the row-level cousin of Delta schema enforcement: enforcement rejects a whole write whose columns or types don't match, expectations set individual bad rows aside with a reason.",
     ],
   },
   "/model-lab": {
@@ -95,6 +98,8 @@ export const PAGE_NOTES: Record<string, PageNote> = {
       "Go left to right: source systems (SCADA, ADMS, OMS, AMI, GIS, weather, vegetation, inspections) → lakehouse → features → model → scores → ops apps and agents.",
       "Mention the enterprise mapping: Databricks or Azure/AWS for the lakehouse, MLflow for registry, a scheduled job for daily scoring, an API for on-demand rescoring.",
       "Databricks end-to-end tab: sources → Auto Loader / Streaming / CDC → Bronze → Silver (expectations + quarantine) → features + MLflow scoring → Gold → BI, storm app, agents. Press 'Follow one SCADA event' and talk over it.",
+      "Databricks end-to-end tab, row 8 'Compute & Spark engine': serverless by default, a job cluster with autoscale and spot workers, an interactive cluster with auto-stop, and the engine (Catalyst → AQE → Photon/Tungsten). Click each for details.",
+      "Platform map: the Compute and Network & identity boxes answer 'job clusters or serverless?' and 'how is it locked down?' (Private Link, private endpoints, SCIM groups with UC grants).",
     ],
   },
   "/walkthrough": {
@@ -104,6 +109,8 @@ export const PAGE_NOTES: Record<string, PageNote> = {
       "It runs about 2½ minutes at 1×. At 1.5× it fits a quick intro; pause on Storm, Patrol plan and Briefing agent, where most follow-up questions come from.",
       "Each scene has an 'Open this screen →' link so you can jump straight to the live page. ?scene=briefing deep-links to a scene.",
       "Detailed architecture tab: hover a box for its connections, press Trace to follow one request, and switch to 'Production on Databricks' for the target design.",
+      "Scene 'How Spark runs a query' covers the engine and compute questions: Catalyst's four plans, AQE, Photon vs Tungsten, driver and workers, autoscaling, spot, and serverless vs job vs interactive clusters.",
+      "Databricks concepts tab: the Spark engine & compute group maps each fundamentals question (caching, data skipping, watermarks, managed vs external) to the notebook that runs it. Interview answers are on the Interview Q&A page.",
     ],
   },
   "/data-feeds": {
@@ -341,4 +348,5 @@ export const QA_BANK: QASection[] = [
       ] },
     ],
   },
+  ...DATABRICKS_QA,
 ];
