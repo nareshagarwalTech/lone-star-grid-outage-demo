@@ -39,7 +39,7 @@ variables:
     default: m5d.large
   classic_spark_version:
     description: LTS runtime for classic compute (Photon off, so plans show Tungsten codegen)
-    default: 16.4.x-scala2.12
+    default: 16.4.x-scala2.13
   external_location_url:
     description: Path under a UC external location for the external-table demo (empty = explain only)
     default: ""
