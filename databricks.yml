@@ -34,6 +34,15 @@ variables:
     description: SQL warehouse for the dashboard
     lookup:
       warehouse: "Serverless Starter Warehouse"
+  classic_node_type:
+    description: Small AWS node type for the classic job cluster and the interactive dev cluster
+    default: m5d.large
+  classic_spark_version:
+    description: LTS runtime for classic compute (Photon off, so plans show Tungsten codegen)
+    default: 16.4.x-scala2.13
+  external_location_url:
+    description: Path under a UC external location for the external-table demo (empty = explain only)
+    default: ""
 
 targets:
   # Personal dev copy: resource names get a "[dev <user>]" prefix and schedules/triggers are paused.
@@ -300,6 +309,8 @@ resources:
         - task_key: delta_internals
           notebook_task:
             notebook_path: ./databricks/notebooks/12_delta_internals.py
+            base_parameters:
+              external_location_url: ${var.external_location_url}
         - task_key: sql_streaming_and_mv
           sql_task:
             warehouse_id: ${var.warehouse_id}
@@ -323,6 +334,61 @@ resources:
             notebook_path: ./databricks/notebooks/16_apps_lakebase.py
             base_parameters:
               app_name: ${resources.apps.storm_desk.name}
+
+    spark_engine_tour:
+      # On demand, serverless: Catalyst/AQE/Photon plans, magic commands, and Structured Streaming with
+      # watermarks, checkpoints and exactly-once (notebooks 27 and 28). Writes only to lonestar_dev.
+      name: "Lone Star Grid - Spark engine & streaming tour"
+      max_concurrent_runs: 1
+      tags:
+        project: lonestar-grid-demo
+        data: synthetic
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+      tasks:
+        - task_key: engine_serverless
+          notebook_task:
+            notebook_path: ./databricks/notebooks/27_spark_engine.py
+        - task_key: streaming_watermarks
+          notebook_task:
+            notebook_path: ./databricks/notebooks/28_streaming_watermarks.py
+
+    spark_engine_classic:
+      # On demand, CLASSIC compute: the same engine notebook on a job cluster that exists only for this run.
+      # Autoscale 1-3 workers, driver on-demand, workers on spot with fallback, Photon off (shows Tungsten
+      # codegen), dedicated access mode so the notebook can read the SparkContext. ~15 min, well under $1.
+      name: "Lone Star Grid - Spark engine on a classic job cluster (spot + autoscale)"
+      max_concurrent_runs: 1
+      tags:
+        project: lonestar-grid-demo
+        data: synthetic
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+      job_clusters:
+        - job_cluster_key: engine_cluster
+          new_cluster:
+            spark_version: ${var.classic_spark_version}
+            node_type_id: ${var.classic_node_type}
+            runtime_engine: STANDARD
+            data_security_mode: SINGLE_USER
+            single_user_name: ${workspace.current_user.userName}
+            autoscale:
+              min_workers: 1
+              max_workers: 3
+            aws_attributes:
+              availability: SPOT_WITH_FALLBACK
+              first_on_demand: 1
+              spot_bid_price_percent: 100
+            custom_tags:
+              project: lonestar-grid-demo
+              compute: classic-job-cluster
+      tasks:
+        - task_key: engine_classic
+          job_cluster_key: engine_cluster
+          notebook_task:
+            notebook_path: ./databricks/notebooks/27_spark_engine.py
 
     ai_agent:
       # On demand only: creates a Vector Search endpoint (bills while it exists) and two scale-to-zero
@@ -393,6 +459,28 @@ resources:
             notebook_path: ./databricks/notebooks/26_app_assistant_agent.py
             base_parameters:
               app_name: ${resources.apps.storm_desk.name}
+
+  clusters:
+    dev_interactive:
+      # Interactive (all-purpose) cluster for ad-hoc work: single node, Photon off, auto-terminates after
+      # 15 idle minutes. Deploy creates and starts it once; it then stays terminated until someone starts it.
+      cluster_name: "lonestar-dev-interactive"
+      spark_version: ${var.classic_spark_version}
+      node_type_id: ${var.classic_node_type}
+      num_workers: 0
+      runtime_engine: STANDARD
+      data_security_mode: SINGLE_USER
+      single_user_name: ${workspace.current_user.userName}
+      autotermination_minutes: 15
+      spark_conf:
+        spark.databricks.cluster.profile: singleNode
+        spark.master: "local[*, 4]"
+      aws_attributes:
+        availability: ON_DEMAND
+      custom_tags:
+        ResourceClass: SingleNode
+        project: lonestar-grid-demo
+        compute: classic-interactive
 
   apps:
     storm_desk:

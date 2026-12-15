@@ -133,3 +133,29 @@ def test_agent_zones_match_the_generator(agent_module):
     zones = next(ast.literal_eval(n.value) for n in tree.body
                  if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") == "ZONES")
     assert agent_module.ZONES == [z[0] for z in zones]
+
+
+def test_classic_compute_is_ephemeral_spot_and_capped():
+    spec = yaml.safe_load((ROOT / "databricks.yml").read_text())
+    job = spec["resources"]["jobs"]["spark_engine_classic"]
+    cl = job["job_clusters"][0]["new_cluster"]
+    assert cl["autoscale"] == {"min_workers": 1, "max_workers": 3}
+    assert cl["aws_attributes"]["availability"] == "SPOT_WITH_FALLBACK"
+    assert cl["aws_attributes"]["first_on_demand"] == 1  # the driver is never spot
+    assert cl["runtime_engine"] == "STANDARD"  # Photon off, so the plan shows Tungsten codegen
+    assert all(t.get("job_cluster_key") == "engine_cluster" for t in job["tasks"])
+    dev = spec["resources"]["clusters"]["dev_interactive"]
+    assert dev["autotermination_minutes"] <= 15 and dev["num_workers"] == 0
+
+
+def test_watermark_scenario_drops_only_the_too_late_event():
+    from datetime import datetime, timedelta
+
+    src = (DBX / "notebooks" / "28_streaming_watermarks.py").read_text()
+    assert 'withWatermark("event_ts", "30 minutes")' in src and "availableNow=True" in src
+    t = lambda h, m: datetime(2026, 12, 14, h, m)
+    latest_before_drop3 = t(11, 55)  # drop 2 runs 11:00..11:55 in 5-minute steps
+    watermark = latest_before_drop3 - timedelta(minutes=30)
+    window_end = lambda ts: ts.replace(minute=ts.minute // 15 * 15) + timedelta(minutes=15)
+    assert t(11, 40) >= watermark and window_end(t(11, 40)) > watermark  # still open: counted
+    assert t(10, 50) < watermark  # older than the watermark: dropped

@@ -875,11 +875,11 @@ function wrap(text: string, max: number, lines: number) {
 const DEEP: Record<string, { flow: { t: string; s: string; c: string }[]; chips: string[] }> = {
   "dbx-ingest": {
     flow: [{ t: "Source systems", s: "OT · AMI · OMS · files", c: C.dim }, { t: "UC Volume", s: "raw_landing", c: C.teal }, { t: "Auto Loader", s: "cloudFiles", c: C.sky }, { t: "Streaming", s: "Kafka → stream", c: C.indigo }, { t: "Bronze Delta", s: "append-only", c: C.amber }],
-    chips: ["volumes", "autoloader", "filetrigger", "streaming", "sttables", "connect", "federation", "delta", "cdf"],
+    chips: ["volumes", "autoloader", "filetrigger", "streaming", "watermark", "checkpoint", "sttables", "connect", "federation", "delta", "cdf"],
   },
   "dbx-pipeline": {
-    flow: [{ t: "Bronze", s: "raw tables", c: C.amber }, { t: "Declarative", s: "expectations", c: C.text }, { t: "Silver + SCD2", s: "AUTO CDC", c: C.dim }, { t: "Gold star", s: "dims · facts", c: C.amber }, { t: "Metric view", s: "SAIFI · SAIDI", c: C.violet }],
-    chips: ["sdp", "expect", "autocdc", "merge", "mv", "photon", "pitfeatures", "liquid", "star", "scd2dim", "constraints", "metricview"],
+    flow: [{ t: "Bronze", s: "schema enforced", c: C.amber }, { t: "Declarative", s: "expectations", c: C.text }, { t: "Silver + SCD2", s: "AUTO CDC", c: C.dim }, { t: "Gold star", s: "dims · facts", c: C.amber }, { t: "Metric view", s: "SAIFI · SAIDI", c: C.violet }],
+    chips: ["acid", "schema", "managedext", "sdp", "expect", "autocdc", "merge", "mv", "pitfeatures", "liquid", "star", "scd2dim", "constraints", "metricview"],
   },
   "dbx-ml": {
     flow: [{ t: "Feature tables", s: "FeatureLookup", c: C.indigo }, { t: "MLflow", s: "runs · tuning", c: C.emerald }, { t: "UC registry", s: "@champion", c: C.emerald }, { t: "Serving", s: "batch + real-time", c: C.sky }, { t: "Monitoring", s: "drift · quality", c: C.rose }],
@@ -891,15 +891,15 @@ const DEEP: Record<string, { flow: { t: string; s: string; c: string }[]; chips:
   },
   "dbx-consume": {
     flow: [{ t: "Gold + metric view", s: "certified", c: C.amber }, { t: "SQL warehouse", s: "serverless", c: C.sky }, { t: "AI/BI + Genie", s: "dashboards · NL", c: C.indigo }, { t: "Databricks App", s: "storm desk", c: C.violet }, { t: "Lakebase", s: "findings · approvals", c: C.rose }],
-    chips: ["warehouse", "aibi", "genie", "alerts", "sqleditor", "powerbi", "apps", "lakebase", "uniform", "dv"],
+    chips: ["lakehousevsdw", "warehouse", "aibi", "genie", "alerts", "sqleditor", "powerbi", "apps", "lakebase", "uniform", "dv"],
   },
   "dbx-govern": {
     flow: [{ t: "Catalog", s: "per environment", c: C.violet }, { t: "Schemas", s: "per layer", c: C.violet }, { t: "Masks · filters", s: "on the table", c: C.rose }, { t: "Lineage · tags", s: "automatic", c: C.teal }, { t: "System tables", s: "billing · audit", c: C.amber }],
-    chips: ["uc", "grants", "masks", "rowfilter", "tags", "lineage", "systables", "audit", "secrets", "sharing", "marketplace", "cleanroom"],
+    chips: ["uc", "grants", "masks", "rowfilter", "tags", "lineage", "systables", "audit", "secrets", "privatelink", "sharing", "marketplace", "cleanroom"],
   },
   "dbx-operate": {
     flow: [{ t: "Git + CI", s: "pytest · validate", c: C.emerald }, { t: "Bundle deploy", s: "dev · demo", c: C.sky }, { t: "Lakeflow Job", s: "if/else · for-each", c: C.teal }, { t: "Recover", s: "RESTORE · CLONE", c: C.amber }, { t: "Cost", s: "serverless · views", c: C.rose }],
-    chips: ["cicd", "dab", "gitfolders", "cli", "jobs", "ifelse", "foreach", "params", "tabletrigger", "timetravel", "clone", "optimize", "predictive", "serverless", "classic", "finops", "budgets"],
+    chips: ["cicd", "dab", "gitfolders", "cli", "jobs", "ifelse", "foreach", "params", "tabletrigger", "timetravel", "clone", "optimize", "skipping", "predictive", "classic", "finops", "budgets"],
   },
 };
 
@@ -951,9 +951,102 @@ function SceneDeep({ id, p }: { id: string; p: number }) {
   );
 }
 
+
+// ---------- dbx-engine: how Spark runs a query, and on what compute ----------
+
+const PLAN = [
+  { t: "SQL / DataFrame", s: "same query", c: C.dim },
+  { t: "Parsed", s: "unresolved", c: C.indigo },
+  { t: "Analyzed", s: "names from UC", c: C.indigo },
+  { t: "Optimized", s: "pushdown · pruning", c: C.indigo },
+  { t: "Physical", s: "join strategy", c: C.indigo },
+  { t: "AQE", s: "re-plan at shuffle", c: C.teal },
+  { t: "Photon / Tungsten", s: "vectorized · codegen", c: C.amber },
+];
+
+function SceneEngine({ p }: { p: number }) {
+  const lit = seg(p, 0.02, 0.34) * PLAN.length;
+  const bw = 118, gap = 15, x0 = (W - (PLAN.length * bw + (PLAN.length - 1) * gap)) / 2;
+  const final = seg(p, 0.3, 0.36) > 0.5;
+  const workers = 1 + Math.round(2 * ease(seg(p, 0.48, 0.66)));   // autoscale 1 -> 3
+  const tasksOn = seg(p, 0.4, 0.46);
+  const r = rng(7);
+  return (
+    <g>
+      {/* Catalyst bracket */}
+      <g opacity={seg(p, 0.05, 0.12)}>
+        <path d={`M${x0 + bw + gap - 4},28 v-6 h${4 * bw + 3 * gap + 8} v6`} fill="none" stroke={C.indigo} strokeOpacity={0.7} />
+        <T x={x0 + bw + gap + 2 * bw + 1.5 * gap} y={17} size={10.5} weight={700} anchor="middle" fill={C.indigo}>CATALYST OPTIMIZER</T>
+      </g>
+      {PLAN.map((b, i) => {
+        const x = x0 + i * (bw + gap);
+        return (
+          <g key={b.t}>
+            <Box x={x} y={34} w={bw} h={50} title={b.t} sub={i === 5 ? (final ? "isFinalPlan=true" : "isFinalPlan=false") : b.s} c={b.c}
+              hi={Math.floor(lit) === i ? 1 : 0} o={i < lit ? 1 : 0.3} size={11.5} />
+            {i < PLAN.length - 1 && <Arrow x1={x + bw + 2} y1={59} x2={x + bw + gap - 2} y2={59} c={C.sky} o={i + 1 < lit ? 1 : 0.3} />}
+          </g>
+        );
+      })}
+      {/* Driver -> workers */}
+      <g opacity={seg(p, 0.36, 0.42)}>
+        <Box x={40} y={150} w={170} h={70} title="Driver" sub="plans · schedules tasks" c={C.sky} hi={tasksOn > 0.5 ? 0.6 : 0} />
+        <T x={125} y={238} size={10} anchor="middle" fill={C.dim}>on-demand node</T>
+        <T x={560} y={122} size={11} weight={700} anchor="middle" fill={C.dim}>
+          WORKERS · autoscale 1–3 · {workers} running
+        </T>
+        {[0, 1, 2].map((k) => {
+          const on = k < workers;
+          const x = 300 + k * 205, y = 136;
+          return (
+            <g key={k} opacity={on ? 1 : 0.15}>
+              <rect x={x} y={y} width={185} height={104} rx={10} fill={C.panel} stroke={C.emerald} strokeOpacity={0.6} />
+              <T x={x + 12} y={y + 20} size={11.5} weight={700}>Worker {k + 1}</T>
+              <rect x={x + 125} y={y + 8} width={50} height={17} rx={8} fill={C.orange} opacity={0.2} />
+              <T x={x + 150} y={y + 20} size={9.5} weight={700} anchor="middle" fill={C.orange}>SPOT</T>
+              {[0, 1, 2, 3].map((c) => {
+                const t = frac(p * 6 + r() + c * 0.25);
+                return (
+                  <g key={c}>
+                    <rect x={x + 12 + c * 42} y={y + 36} width={34} height={52} rx={6} fill={C.line} />
+                    <T x={x + 29 + c * 42} y={y + 100} size={8.5} anchor="middle" fill={C.faint}>core</T>
+                    {on && tasksOn > 0.5 && <rect x={x + 15 + c * 42} y={y + 84 - 46 * t} width={28} height={8} rx={3} fill={C.emerald} opacity={0.9 - 0.5 * t} />}
+                  </g>
+                );
+              })}
+            </g>
+          );
+        })}
+        {[0, 1, 2].map((k) => k < workers && (
+          <Arrow key={k} x1={212} y1={185} x2={298 + k * 205} y2={188} c={C.sky} o={0.5} dash />
+        ))}
+      </g>
+      <g opacity={seg(p, 0.62, 0.7)}>
+        <T x={300} y={262} size={10.5} fill={C.dim}>One task per core per partition · cache() keeps a reused join in executor memory (classic only)</T>
+      </g>
+      {/* Compute choices */}
+      {[
+        { t: "Serverless", s: "every job by default · starts in seconds · nothing idles", c: C.sky, o: 0.72 },
+        { t: "Job cluster", s: "created for one run, then terminated · autoscale + spot · Jobs Compute price", c: C.emerald, o: 0.78 },
+        { t: "Interactive cluster", s: "for people exploring · single node · auto-stops after 15 idle min", c: C.violet, o: 0.84 },
+      ].map((b, i) => (
+        <g key={b.t} opacity={seg(p, b.o, b.o + 0.06)}>
+          <rect x={40 + i * 300} y={290} width={285} height={80} rx={10} fill={C.panel} stroke={b.c} strokeOpacity={0.6} />
+          <rect x={40 + i * 300} y={290} width={4} height={80} fill={b.c} />
+          <T x={56 + i * 300} y={314} size={13} weight={700} fill={b.c}>{b.t}</T>
+          {wrap(b.s, 44, 2).map((l, k) => <T key={k} x={56 + i * 300} y={336 + k * 16} size={10.5} fill={C.dim}>{l}</T>)}
+        </g>
+      ))}
+      <g opacity={seg(p, 0.9, 0.97)}>
+        <T x={W / 2} y={410} size={15} weight={700} anchor="middle">Catalyst plans from estimates. AQE corrects with real sizes. Photon executes.</T>
+      </g>
+    </g>
+  );
+}
+
 const SWAPS = [
   ["DuckDB bronze / silver / gold", "Delta tables in Unity Catalog"],
-  ["Batch load on reset", "Auto Loader + Structured Streaming + CDC"],
+  ["Batch load on reset", "Auto Loader + Structured Streaming (watermarks) + CDC"],
   ["1,200 segments", "100k+ segments, liquid clustering"],
   ["Pickled model + meta.model_runs", "MLflow, UC registry @champion"],
   ["SqliteSaver checkpoints", "Postgres / Lakebase checkpointer"],
@@ -1003,6 +1096,7 @@ export function SceneVisual({ id, p, plain, live }: { id: SceneId; p: number; pl
     case "loop": return <SceneLoop p={p} plain={plain} />;
     case "monitor": return <SceneMonitor p={p} live={live} />;
     case "databricks": return <SceneDatabricks p={p} />;
+    case "dbx-engine": return <SceneEngine p={p} />;
     case "scale": return <SceneScale p={p} />;
     default: return <SceneDeep id={id} p={p} />;
   }
