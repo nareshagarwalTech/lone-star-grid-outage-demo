@@ -82,7 +82,9 @@ def _connect() -> sqlite3.Connection:
     c.row_factory = sqlite3.Row
     c.execute("""CREATE TABLE IF NOT EXISTS answers (
         id TEXT PRIMARY KEY, ts TEXT, question TEXT, answer TEXT, source TEXT, model TEXT, latency_ms INTEGER,
-        usd REAL, citations TEXT, status TEXT, judge TEXT, note TEXT)""")
+        usd REAL, citations TEXT, status TEXT, judge TEXT, note TEXT, evidence TEXT)""")
+    if "evidence" not in {r["name"] for r in c.execute("PRAGMA table_info(answers)")}:  # a file from before this column
+        c.execute("ALTER TABLE answers ADD COLUMN evidence TEXT")
     return c
 
 
@@ -112,11 +114,12 @@ def submit(question: str, history: list[dict], result: dict[str, Any], evidence:
             if not full:
                 _waiting.add(rid)
             with closing(_connect()) as c, c:
-                c.execute("INSERT INTO answers VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", (
+                c.execute("INSERT INTO answers VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)", (
                     rid, datetime.now(timezone.utc).isoformat(timespec="seconds"), mask(question),
                     mask(result["answer"]), "data" if result.get("sql") else "docs", result["model"],
                     result["latency_ms"], result["cost"]["usd"], json.dumps(cites),
-                    "failed" if full else "checking", None, "Too many answers were waiting to be checked." if full else None))
+                    "failed" if full else "checking", None, "Too many answers were waiting to be checked." if full else None,
+                    mask(evidence[:MAX_EVIDENCE])))
                 c.execute("DELETE FROM answers WHERE id NOT IN (SELECT id FROM answers ORDER BY ts DESC, rowid DESC LIMIT ?)",
                           (KEEP,))
         if not full:
@@ -184,7 +187,7 @@ def _row(r: sqlite3.Row) -> dict[str, Any]:
 def get(rid: str) -> dict[str, Any] | None:
     with _LOCK, closing(_connect()) as c:
         r = c.execute("SELECT * FROM answers WHERE id=?", (rid,)).fetchone()
-        return _row(r) if r else None
+        return _row(r) if r else None  # with `evidence`: the text the judge compared the answer with
 
 
 def wait_idle(timeout: float = 10) -> None:
@@ -205,6 +208,7 @@ def report(limit: int = 50) -> dict[str, Any]:
         s = _ratio(sum(r["scores"][key]["num"] for r in scored), sum(r["scores"][key]["den"] for r in scored))
         kpis.append({"key": key, "basis": basis, **s, "target": TARGETS[key][1],
                      "met": None if s["value"] is None else s["value"] >= TARGETS[key][1]})
+    answers = [{k: v for k, v in r.items() if k != "evidence"} for r in rows[:limit]]  # long: get() returns it
     return {"enabled": enabled() and llm.mode() in {"live", "mock"}, "keep": KEEP,
             "judge_model": llm.model_id("fast"), "since": rows[-1]["ts"] if rows else None,
             "counts": {"answers": len(rows), "scored": len(scored),
@@ -212,4 +216,4 @@ def report(limit: int = 50) -> dict[str, Any]:
                        "failed": sum(r["status"] == "failed" for r in rows),
                        "declined": sum(r["judge"]["declined"] for r in scored)},
             "judge_usd": sum(r["judge"]["usd"] or 0 for r in scored), "answer_usd": sum(r["usd"] or 0 for r in scored),
-            "kpis": kpis, "answers": rows[:limit]}
+            "kpis": kpis, "answers": answers}

@@ -61,9 +61,14 @@ def docs_questions() -> list[dict]:
 # ------------------------------------------------------------------ retrieval
 
 
+def _as_read(chunk: dict, read_chars: int = READ_CHARS) -> str:
+    """What a chunk is checked on: its path, its section title and the part of its text the model reads."""
+    return f"{chunk['source_path']} {chunk['section']}\n{chunk['text'][:read_chars]}"
+
+
 def evidence_matrix(chunks: list[dict], questions: list[dict], read_chars: int = READ_CHARS) -> list[np.ndarray]:
     """Per question, a (facts x chunks) bool matrix: does this chunk hold this fact in the text the model reads?"""
-    seen = [f"{c['source_path']} {c['section']}\n{c['text'][:read_chars]}" for c in chunks]
+    seen = [_as_read(c, read_chars) for c in chunks]
     out = []
     for q in questions:
         rows = []
@@ -125,6 +130,15 @@ def _prepared() -> dict[str, Any]:
     return {"chunks": chunks, "questions": qs, "evidence": evidence_matrix(chunks, qs),
             "ranks": [rank_arrays(idx, q["q"]) for q in qs],
             "read": np.array([min(len(c["text"]), READ_CHARS) for c in chunks])}
+
+
+def _backed(judge: dict) -> tuple[int, int]:
+    """(claims backed, claims made) of one recorded answer."""
+    return sum(c["backed"] for c in judge["claims"]), len(judge["claims"])
+
+
+def all_backed(judge: dict) -> bool:
+    return all(c["backed"] for c in judge["claims"])
 
 
 def _score_all(p: dict, k: int, keyword_weight: float, rrf_k: int) -> tuple[list[np.ndarray], list[dict]]:
@@ -194,11 +208,10 @@ def scorecard() -> list[dict[str, Any]]:
     r = retrieval()
     s, n = r["scores"], len(docs)
     slots = n * PRODUCTION["k"]
-    claims = sum(a["judge"]["claims"] for a in docs)
-    unsupported = sum(len(a["judge"]["unsupported"]) for a in docs)
+    backed, claims = (sum(x) for x in zip(*(_backed(a["judge"]) for a in docs)))
     stated = [f for a in docs for f in a["judge"]["facts_stated"]]
     cites = [c["verified"] for a in docs for c in a["citations"]]
-    fully_correct = sum(all(a["judge"]["facts_stated"]) and not a["judge"]["unsupported"] for a in docs)
+    fully_correct = sum(all(a["judge"]["facts_stated"]) and all_backed(a["judge"]) for a in docs)
     usd, ms = sum(a["usd"] for a in docs), [a["latency_ms"] for a in docs]
     rows: list[tuple[str, str, str, dict[str, float]]] = [
         ("recall", "retrieval", "exact", _ratio(r["facts_found"], r["facts_total"])),
@@ -206,8 +219,8 @@ def scorecard() -> list[dict[str, Any]]:
         ("hit_rate", "retrieval", "exact", _ratio(round(s["hit_rate"] * n), n)),
         ("mrr", "retrieval", "exact", _ratio(s["mrr"] * n, n)),
         ("ndcg", "retrieval", "exact", _ratio(s["ndcg"] * n, n)),
-        ("faithfulness", "answer", "judged", _ratio(claims - unsupported, claims)),
-        ("groundedness", "answer", "judged", _ratio(sum(not a["judge"]["unsupported"] for a in docs), n)),
+        ("faithfulness", "answer", "judged", _ratio(backed, claims)),
+        ("groundedness", "answer", "judged", _ratio(sum(all_backed(a["judge"]) for a in docs), n)),
         ("correctness", "answer", "judged", _ratio(sum(stated), len(stated))),
         ("relevance", "answer", "judged", _ratio(sum(a["judge"]["answers_question"] for a in docs), n)),
         ("citation_accuracy", "answer", "exact", _ratio(sum(cites), len(cites))),
@@ -229,7 +242,7 @@ def diagnose(found: list[bool], judge: dict) -> list[str]:
         out.append("not_found")
     if any(missed):
         out.append("left_out")
-    if judge["unsupported"]:
+    if not all_backed(judge):
         out.append("unsupported")
     return out or ["ok"]
 
@@ -237,10 +250,19 @@ def diagnose(found: list[bool], judge: dict) -> list[str]:
 def answer_scores(a: dict) -> dict[str, float | None]:
     """One recorded answer's own scores. None when there is nothing to count, e.g. an answer with no citations."""
     j, cites = a["judge"], [c["verified"] for c in a["citations"]]
-    return {"faithfulness": 1 - len(j["unsupported"]) / j["claims"] if j["claims"] else None,
+    backed, claims = _backed(j)
+    return {"faithfulness": backed / claims if claims else None,
             "correctness": sum(j["facts_stated"]) / len(j["facts_stated"]),
             "relevance": float(j["answers_question"]),
             "citation_accuracy": sum(cites) / len(cites) if cites else None}
+
+
+def _verdict(judge: dict) -> dict[str, Any]:
+    """The judge's verdict for the main report: the claims as a count, plus the ones that failed. trace() has them all."""
+    if "claims" not in judge:
+        return judge
+    return {**judge, "claims": len(judge["claims"]),
+            "unsupported": [f"{c['claim']}. {c['why']}" for c in judge["claims"] if not c["backed"]]}
 
 
 def questions() -> list[dict[str, Any]]:
@@ -253,7 +275,7 @@ def questions() -> list[dict[str, Any]]:
     for q in labelled_set():
         a = by_id[q["id"]]
         row = {"id": q["id"], "q": q["q"], "kind": q["kind"], "answer": a["answer"], "usd": a["usd"],
-               "latency_ms": a["latency_ms"], "citations": a["citations"], "judge": a["judge"]}
+               "latency_ms": a["latency_ms"], "citations": a["citations"], "judge": _verdict(a["judge"])}
         if q["id"] in live:
             _, e, t, s = live[q["id"]]
             row["facts"] = [{"fact": f["fact"], "found": fd, "stated": st} for f, fd, st in
@@ -266,6 +288,55 @@ def questions() -> list[dict[str, Any]]:
             row["diagnosis"] = ["ok"] if a["judge"]["declined"] else ["should_decline"]
         out.append(row)
     return out
+
+
+def _marks(text: str, patterns: list[str], fact: int) -> list[dict[str, int]]:
+    """Where in the text each pattern of a fact first matches, so the page can highlight the proof."""
+    spans = [m.span() for p in patterns if (m := re.search(p, text))]
+    return [{"fact": fact, "start": a, "end": b} for a, b in spans if b > a]
+
+
+def trace(question_id: str) -> dict[str, Any] | None:
+    """Everything needed to redo one question's scores by hand: the answer key, each chunk as the model read it with
+    its ranks and value, the best possible order, and every claim. None for an id that is not a docs question."""
+    p = _prepared()
+    i = next((n for n, q in enumerate(p["questions"]) if q["id"] == question_id), None)
+    if i is None:
+        return None
+    q, evidence, (bm, sem) = p["questions"][i], p["evidence"][i], p["ranks"][i]
+    k, w, c = (PRODUCTION[x] for x in ("k", "keyword_weight", "rrf_k"))
+    order = fuse(bm, sem, w, c, len(p["chunks"]))
+    position = np.empty(len(order), dtype=int)
+    position[order] = np.arange(1, len(order) + 1)
+    top, gains = order[:k], evidence.sum(axis=0)
+    s = score_question(evidence, top)
+    judge = next(a for a in recorded_run()["answers"] if a["id"] == question_id)["judge"]
+
+    chunks = []
+    for rank, j in enumerate(top, 1):
+        chunk, facts = p["chunks"][j], np.flatnonzero(evidence[:, j]).tolist()
+        text = _as_read(chunk)
+        chunks.append({"rank": rank, "source": chunk["source_path"], "section": chunk["section"], "text": text,
+                       "cut": len(chunk["text"]) > READ_CHARS, "keyword_rank": int(bm[j]), "meaning_rank": int(sem[j]),
+                       "rrf": 1 / (c + int(bm[j])) + 1 / (c + int(sem[j])), "facts": facts,
+                       "marks": [m for f in facts for m in _marks(text, q["facts"][f]["evidence"], f)],
+                       "gain": len(facts), "discount": math.log2(rank + 1), "value": len(facts) / math.log2(rank + 1)})
+
+    facts = []
+    for n, f in enumerate(q["facts"]):
+        holders = position[evidence[n]]
+        facts.append({"fact": f["fact"], "patterns": f["evidence"], "found": s["facts_found"][n],
+                      "stated": judge["facts_stated"][n], "holders": len(holders),
+                      "best_position": int(holders.min()) if len(holders) else None})
+
+    ideal = np.lexsort((position, -gains))[:k]
+    return {"id": q["id"], "q": q["q"], "k": k, "rrf_k": c, "library": len(p["chunks"]), "read_chars": READ_CHARS,
+            "facts": facts, "chunks": chunks, "dcg": sum(x["value"] for x in chunks),
+            "ideal": [{"source": p["chunks"][j]["source_path"], "section": p["chunks"][j]["section"],
+                       "gain": int(gains[j]), "position": int(position[j]), "value": int(gains[j]) / math.log2(r + 1)}
+                      for r, j in enumerate(ideal, 1)],
+            "ideal_dcg": dcg(gains[ideal]), "claims": judge["claims"],
+            "scores": {m: s[m] for m in ("recall", "precision", "hit_rate", "mrr", "ndcg")}}
 
 
 @lru_cache(maxsize=1)
