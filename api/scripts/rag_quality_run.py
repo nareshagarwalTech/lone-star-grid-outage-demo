@@ -66,7 +66,7 @@ def ask(base_url: str, out: str) -> None:
 
     def one(q: dict) -> dict:
         r = requests.post(f"{base_url.rstrip('/')}/api/assistant/ask", timeout=170,
-                          json={"question": q["q"], "backend": "local"})
+                          json={"question": q["q"], "backend": "local", "check": False})
         r.raise_for_status()
         return {"id": q["id"], "q": q["q"], **r.json()}
 

@@ -23,6 +23,7 @@ class AskRequest(BaseModel):
     question: str = Field(min_length=2, max_length=2000)
     history: list[Turn] = Field(default_factory=list, max_length=20)
     backend: Literal["auto", "databricks", "local"] = "auto"
+    check: bool = Field(default=True, description="Store the answer and score it in the background")
 
 
 @router.get("/status")
@@ -45,7 +46,7 @@ def search(q: str, k: int = 6) -> dict:
 @router.post("/ask")
 def ask(req: AskRequest) -> dict:
     try:
-        return assistant.ask(req.question, [t.model_dump() for t in req.history], req.backend)
+        return assistant.ask(req.question, [t.model_dump() for t in req.history], req.backend, req.check)
     except RuntimeError as e:
         raise HTTPException(503, str(e)) from e
 
@@ -54,7 +55,7 @@ def ask(req: AskRequest) -> dict:
 def ask_stream(req: AskRequest) -> StreamingResponse:
     """Server-sent events: each behind-the-scenes step as it happens, the answer token by token, then `done`.
     A sync generator, so Starlette runs it in its threadpool and the event loop (and /api/live) stays free."""
-    events = assistant.ask_stream(req.question, [t.model_dump() for t in req.history], req.backend)
+    events = assistant.ask_stream(req.question, [t.model_dump() for t in req.history], req.backend, req.check)
     gen = (f"data: {json.dumps(ev, default=str)}\n\n" for ev in events)
     return StreamingResponse(gen, media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})

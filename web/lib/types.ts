@@ -464,6 +464,8 @@ export interface AssistantAnswer {
   sql?: AssistantSql | null;
   llm_calls?: LLMCallCost[];
   cost?: CostTotal;
+  /** Set when the answer is being scored in the background: read it with api.ragLiveOne. */
+  check_id?: string | null;
 }
 export interface LLMCallCost {
   model: string | null;
@@ -526,8 +528,25 @@ export interface RagQuestion {
   judge: { claims?: number; unsupported?: string[]; answers_question?: boolean; declined?: boolean };
   facts?: { fact: string; found: boolean; stated: boolean }[];
   chunks?: { rank: number; source: string; section: string; facts: number[] }[];
-  scores?: { recall: number; precision: number; mrr: number; ndcg: number };
+  scores?: { recall: number; precision: number; mrr: number; ndcg: number;
+    faithfulness: number | null; correctness: number; relevance: number; citation_accuracy: number | null };
   diagnosis: RagDiagnosis[];
+}
+export interface RagRatio { value: number | null; num: number; den: number }
+export type RagLiveKey = "faithfulness" | "groundedness" | "relevance" | "citation_accuracy";
+export interface RagLiveAnswer {
+  id: string; ts: string; question: string; answer: string; source: "docs" | "data"; model: string; latency_ms: number;
+  usd: number | null; status: "checking" | "scored" | "failed"; note: string | null;
+  citations: { citation: string; ok: boolean }[];
+  judge: { claims: { claim: string; backed: boolean }[]; answers_question: boolean; declined: boolean; model: string; usd: number | null; ms: number } | null;
+  scores: Record<RagLiveKey, RagRatio>;
+}
+export interface RagLiveReport {
+  enabled: boolean; keep: number; judge_model: string; since: string | null;
+  counts: { answers: number; scored: number; checking: number; failed: number; declined: number };
+  judge_usd: number; answer_usd: number;
+  kpis: (RagRatio & { key: RagLiveKey; basis: "judged" | "exact"; target: number; met: boolean | null })[];
+  answers: RagLiveAnswer[];
 }
 export type RagOfflineRow = RagScores & { max_chars: number; dimensions: number; chunks: number; avg_chars_read: number };
 export interface RagReport {
