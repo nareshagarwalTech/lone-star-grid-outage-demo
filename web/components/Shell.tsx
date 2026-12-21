@@ -23,6 +23,7 @@ const OPS = [
   { href: "/agents", label: "LangGraph Agents", icon: "✦" },
   { href: "/rag-quality", label: "RAG Quality", icon: "◈" },
   { href: "/drift", label: "Drift & Resilience", icon: "≈" },
+  { href: "/failures", label: "Failure Scenarios", icon: "⚠" },
   { href: "/audit", label: "Audit & Traces", icon: "☰" },
 ];
 const EXPLAIN = [

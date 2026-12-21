@@ -571,7 +571,7 @@ export interface RunTrace {
   steps: RunStep[]; cost: CostTotal;
   facts: {
     answer?: string; cache?: string | null; original_trace_id?: string | null; check_id?: string | null; fallback?: string | null; model?: string | null;
-    graph?: "briefing" | "steward"; storm_id?: string | null; retries?: number; decision?: string; waited_s?: number; first_half_missing?: boolean;
+    graph?: "briefing" | "steward"; storm_id?: string | null; retries?: number; decision?: string; waited_s?: number; first_half_missing?: boolean; planted?: boolean;
   };
 }
 

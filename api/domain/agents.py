@@ -20,7 +20,7 @@ import sqlite3
 import time
 import uuid
 from datetime import datetime, timezone
-from typing import Annotated, Any, Iterator, Literal, TypedDict
+from typing import Annotated, Any, Callable, Iterator, Literal, TypedDict
 
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.config import get_stream_writer
@@ -29,7 +29,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 from pydantic import BaseModel, Field
 
-from . import audit, capture, criticality, db, evals, guardrails, llm, model, rag, scoring, traces
+from . import audit, capture, criticality, db, evals, guardrails, llm, model, rag, safeguards, scoring, traces
 
 PROMPT_VERSION = "pv1.2"
 CRITICAL_LOADS = criticality.CRITICAL_LOAD_FEEDERS  # fictional Tier-1 facilities by feeder
@@ -160,7 +160,12 @@ def node(name: str):
                     raise
             status = ("blocked" if out.get("status") == "BLOCKED" and name != "audit_log" else
                       "warning" if out.get("validation_errors") else "done")
-            _trace_node(name, status, "", t0, reads, out, calls)
+            fell_back = next((c["fallback_reason"] for c in out.get("model_calls") or [] if c.get("fallback_reason")), None)
+            if fell_back and name in ("draft_briefing", "propose_quarantine"):
+                status = "warning"
+            else:
+                fell_back = ""
+            _trace_node(name, status, f"Claude failed, so the rule-based template wrote this. {fell_back}" if fell_back else "", t0, reads, out, calls)
             ms = int((time.time() - t0) * 1000)
             out["timings"] = {**out.get("timings", {}), name: ms}
             _emit("node_end", node=name, latency_ms=ms, status=out.get("status"))
@@ -279,6 +284,29 @@ def route_after_scan(state: AgentState) -> str:
     return _branch("scan_anomalies", "retrieve_sops", f"{len(state['anomalies'])} suspicious records need a proposal.")
 
 
+TEMPLATE_INFO = {"model_id": "offline-template", "input_tokens": 0, "output_tokens": 0, "latency_ms": 0}
+
+
+def _draft(schema: type[BaseModel], system: str, user: str, template: Callable[[], BaseModel]) -> tuple[BaseModel, dict]:
+    """Claude's draft. An unreadable reply gets one more try. If Claude still fails, the rule-based template drafts it,
+    marked [OFFLINE TEMPLATE] for the approver, so the run reaches a person instead of stopping with an error."""
+    if llm.mode() == "offline":
+        return template(), dict(TEMPLATE_INFO)
+    if not safeguards.on("llm_fallback"):
+        return llm.structured(schema, system, user, tier="main")
+    for attempt in (1, 2):
+        try:
+            return llm.structured(schema, system, user, tier="main")
+        except Exception as e:
+            why = f"{type(e).__name__}: {str(e)[:200]}"
+            if attempt == 1 and isinstance(e, ValueError):  # a bad reply. Network errors were already retried by the client
+                _emit("retry", attempt=1, errors=[f"Claude's reply could not be read ({why})"])
+                continue
+            break
+    _emit("llm_fallback", reason=why)
+    return template(), {**TEMPLATE_INFO, "fallback_reason": why}
+
+
 STEWARD_SYSTEM = (
     "You are a data-quality steward assistant for the fictional Lone Star Grid demo utility. Propose quarantine actions "
     "for anomalous Silver OMS outage rows. Rules: only propose rows from the anomaly list, using their exact outage_id as "
@@ -293,10 +321,7 @@ def propose_quarantine(state: AgentState) -> dict:
     fb = state.get("validation_errors") or []
     user = (f"Anomalies (JSON):\n{json.dumps(state['anomalies'], default=str)}\n\nRetrieved SOPs:\n{sops}\n"
             + (f"\nYour previous proposal failed validation; fix these issues:\n- " + "\n- ".join(fb) if fb else ""))
-    if llm.mode() == "offline":
-        obj, info = _offline_proposal(state), {"model_id": "offline-template", "input_tokens": 0, "output_tokens": 0, "latency_ms": 0}
-    else:
-        obj, info = llm.structured(QuarantineProposal, STEWARD_SYSTEM, user, tier="main")
+    obj, info = _draft(QuarantineProposal, STEWARD_SYSTEM, user, lambda: _offline_proposal(state))
     d = obj.model_dump()
     return {"draft": d, "draft_text": proposal_text(d), "model_calls": [{"node": "propose_quarantine", "tier": "main", **info}]}
 
@@ -437,12 +462,9 @@ def draft_briefing(state: AgentState) -> dict:
             "Draft the briefing: 3-5 priority feeders (prefer critical-load feeders that appear in the plan), each with its "
             "top segments; include residual unpatrolled risk numbers and AMI coverage caveats."
             + ("\n\nYour previous draft failed validation; fix these issues:\n- " + "\n- ".join(fb) if fb else ""))
-    if llm.mode() == "offline":
-        obj, info = _offline_briefing(state), {"model_id": "offline-template", "input_tokens": 0, "output_tokens": 0, "latency_ms": 0}
-    else:
-        obj, info = llm.structured(StormBriefingDraft, BRIEFING_SYSTEM, user, tier="main")
+    obj, info = _draft(StormBriefingDraft, BRIEFING_SYSTEM, user, lambda: _offline_briefing(state))
     d = obj.model_dump()
-    if not fb:
+    if not fb and not info.get("fallback_reason"):  # a stand-in draft must not be reused once Claude is back
         db.execute("DELETE FROM meta.agent_cache WHERE storm_id=? AND model_version=? AND prompt_hash=?", key)
         db.execute("INSERT INTO meta.agent_cache VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                    [*key, json.dumps(d), info.get("model_id"), info.get("input_tokens", 0), info.get("output_tokens", 0),
@@ -469,7 +491,7 @@ def validate_and_guardrail_out(state: AgentState) -> dict:
     ent = evals.entity_faithfulness(text, [p["feeder_id"] for p in d.get("priorities", [])])
     if ent["hallucinated"]:
         errs.append(f"Unknown feeder/segment IDs: {ent['hallucinated']}")
-    g = guardrails.check_output(text)
+    g = guardrails.check_output(text if safeguards.on("output_guardrail") else "")
     _emit("guardrail", stage="output", **g)
     if g["blocked"]:
         errs.append("Operational boundary violations: " + "; ".join(f"{v['code']} ({v['match']}) per {v['sop']}" for v in g["violations"]))
@@ -562,14 +584,22 @@ _SAVER: SqliteSaver | None = None
 
 def _saver() -> SqliteSaver:
     global _SAVER
+    if box := db.current_sandbox():  # a failure scenario keeps its paused runs in its own folder
+        return SqliteSaver(sqlite3.connect(str(box.dir / "langgraph_checkpoints.db"), check_same_thread=False))
     if _SAVER is None:
         conn = sqlite3.connect(str(db.DATA_DIR / "langgraph_checkpoints.db"), check_same_thread=False)
         _SAVER = SqliteSaver(conn)
     return _SAVER
 
 
+def _graphs() -> dict[str, Any]:
+    box = db.current_sandbox()
+    return box.extras.setdefault("graphs", {}) if box else _GRAPHS
+
+
 def steward_graph():
-    if "steward" not in _GRAPHS:
+    graphs = _graphs()
+    if "steward" not in graphs:
         g = StateGraph(AgentState)
         for n in (guardrail_in, scan_anomalies, retrieve_sops, propose_quarantine, validate_proposal, evaluate_draft,
                   human_approval_gate, execute_approved_quarantine, audit_log):
@@ -584,12 +614,13 @@ def steward_graph():
         g.add_edge("human_approval_gate", "execute_approved_quarantine")
         g.add_edge("execute_approved_quarantine", "audit_log")
         g.add_edge("audit_log", END)
-        _GRAPHS["steward"] = g.compile(checkpointer=_saver())
-    return _GRAPHS["steward"]
+        graphs["steward"] = g.compile(checkpointer=_saver())
+    return graphs["steward"]
 
 
 def briefing_graph():
-    if "briefing" not in _GRAPHS:
+    graphs = _graphs()
+    if "briefing" not in graphs:
         g = StateGraph(AgentState)
         for n in (guardrail_in, load_storm_context, retrieve_sops, draft_briefing, validate_and_guardrail_out,
                   evaluate_draft, human_approval_gate, issue_briefing, audit_log):
@@ -604,8 +635,8 @@ def briefing_graph():
         g.add_edge("human_approval_gate", "issue_briefing")
         g.add_edge("issue_briefing", "audit_log")
         g.add_edge("audit_log", END)
-        _GRAPHS["briefing"] = g.compile(checkpointer=_saver())
-    return _GRAPHS["briefing"]
+        graphs["briefing"] = g.compile(checkpointer=_saver())
+    return graphs["briefing"]
 
 
 def _briefing_router(state: AgentState) -> str:
@@ -700,7 +731,8 @@ def _finish_trace(rec: traces.Recorder, state: dict, paused: bool) -> None:
     status = state.get("status")
     rec.finish("waiting" if paused else "blocked" if status == "BLOCKED" else "done",
                "Waiting for a person" if paused else status, retries=state.get("retry_count") or 0,
-               cache="hit" if state.get("cache_hit") else None)
+               cache="hit" if state.get("cache_hit") else None, fallback=next(
+                   (c["fallback_reason"] for c in state.get("model_calls") or [] if c.get("fallback_reason")), None))
 
 
 def _approval_payload(state: dict, payload: dict) -> dict:

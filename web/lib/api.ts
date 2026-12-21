@@ -1,4 +1,5 @@
 // Typed client. Always relative /api/* paths: next.config.ts proxies them server-side.
+import type { Exam, FailureCatalogue, ScenarioRun } from "@/lib/failures";
 import type {
   AgentDesign, EvalRun, EvalHistory, Regression, PgResult, PgSegment,
   AgentEvent, AgentStatus, AnswerCacheStats, AssistantAnswer, AssistantEvent, AssistantStatus, ArchLive, DriftReport, FeedCatalog, FeedSample, TrainingOverview, WhatIfResult, AgentTrace, Approval, RagHit,
@@ -93,6 +94,9 @@ export const api = {
   trainingOverview: () => request<TrainingOverview>("/api/training/overview"),
   playgroundSegments: () => request<PgSegment[]>("/api/playground/segments"),
   playgroundRun: (segment_id: string | null, overrides: Record<string, number>) => post<PgResult>("/api/playground/run", { segment_id, overrides }),
+  failures: () => request<FailureCatalogue>("/api/failures"),
+  runFailure: (id: string) => post<ScenarioRun>(`/api/failures/${id}/run`),
+  judgeExam: () => post<Exam>("/api/failures/judge-exam"),
   ragQuality: () => request<RagReport>("/api/rag-quality"),
   ragTrace: (id: string) => request<RagTrace>(`/api/rag-quality/questions/${encodeURIComponent(id)}`),
   ragLive: () => request<RagLiveReport>("/api/rag-quality/live"),

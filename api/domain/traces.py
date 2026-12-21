@@ -10,7 +10,8 @@ cut, and environment variables are never read here. Anyone with the link can ope
 a guardrail refused, because their text is often something that should not be on show.
 
 Traces live in their own SQLite file, so "Reset Demo" keeps them. On a host with no permanent disk they are lost when the
-server restarts. A recording problem is logged and never costs anyone their answer.
+server restarts. Runs of a failure scenario (domain/failures.py) are kept apart from real ones: they are marked
+`planted`, open only by their link, and never push a real run out. A recording problem is logged and never costs anyone their answer.
 """
 from __future__ import annotations
 
@@ -42,6 +43,7 @@ CODE: dict[str, tuple[str, str]] = {
     "retrieve": ("rag", "HybridIndex"), "sql-generate": ("text_to_sql", "generate"),
     "sql-validate": ("text_to_sql", "validate"), "sql-run": ("text_to_sql", "run"), "sql": ("assistant", "_stream_sql"),
     "generate": ("llm", "stream_text"), "verify": ("assistant", "ask_stream"), "endpoint": ("assistant", "_stream_databricks"),
+    "cut-off": ("assistant", "ask_stream"), "answer-check": ("guardrails", "check_answer"),
     "tool": ("assistant", "_stream_databricks"), "llm": ("assistant", "_stream_databricks"),
     "quality": ("live_quality", "judge"),
 }
@@ -208,7 +210,8 @@ class Recorder:
         """A streamed LLM call (domain/llm.py stream_text), recorded once the text is complete."""
         self.add(step_id, calls=[{"kind": "llm", "model": usage.get("model_id"), "tier": tier, "system": system,
                                   "user": user, "output": output, "usage": dict(usage), "streamed": True,
-                                  "max_tokens": usage.get("max_tokens")}])
+                                  "max_tokens": usage.get("max_tokens"),
+                                  **({"error": usage["error"]} if usage.get("error") else {})}])
 
     def observe(self, ev: dict) -> None:
         """Follow the assistant's own step events, so the trace holds exactly the steps the chat shows."""
@@ -228,10 +231,14 @@ class Recorder:
     def save(self) -> None:
         self._saved = True
         try:
+            box = db.current_sandbox()
+            if box:
+                self.body["facts"]["planted"] = True
+                box.extras["trace_id"] = self.id
             self.body["active_ms"] = self._now()
             for s in self.body["steps"]:
                 if s["status"] == "running":
-                    s["status"] = "stopped"
+                    s["status"] = "failed" if self.body["status"] == "failed" else "stopped"
                 s["calls"] = [_priced(c) for c in s["calls"]]
             body = _private(self.body)
             costs = [c["cost"] for s in body["steps"] for c in s["calls"] if c.get("cost")]
@@ -240,12 +247,13 @@ class Recorder:
             for s in body["steps"] if len(raw) > MAX_BODY else []:
                 s.update({"input": {}, "output": {}, "calls": [], "too_large": True})
                 raw = json.dumps(body, default=str)
+            listed = int(body["status"] != "blocked" and not box)
             with _LOCK, closing(_connect()) as c, c:
                 c.execute("INSERT OR REPLACE INTO traces VALUES (?,?,?,?,?,?)",
-                          (self.id, body["kind"], body["created"], int(body["status"] != "blocked"),
+                          (self.id, body["kind"], body["created"], listed,
                            json.dumps(_summary(body)), zlib.compress(raw.encode())))
-                c.execute("DELETE FROM traces WHERE id NOT IN (SELECT id FROM traces ORDER BY created DESC, rowid DESC LIMIT ?)",
-                          (KEEP,))
+                c.execute("DELETE FROM traces WHERE listed=? AND id NOT IN (SELECT id FROM traces WHERE listed=? "
+                          "ORDER BY created DESC, rowid DESC LIMIT ?)", (listed, listed, KEEP))
         except Exception:
             log.exception("trace: could not save")
 

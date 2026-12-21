@@ -129,6 +129,21 @@ export const HOW_IT_WORKS: Record<string, HowItWorks> = {
     tryIt: "Kill the weather feed, look at the banner and the map, then restore it.",
     goodToKnow: "A storm shifts the weather facts by design, so red weather rows during a storm do not mean the model is broken.",
   },
+  "/failures": {
+    what: "Break one part of the system on purpose and see how it is noticed and fixed.",
+    steps: [
+      { title: "Plant a fault", plain: "A bad record, a blank feed, or a wrong reply that stands in for Claude's.",
+        tech: "Data faults are written to the copy. LLM faults come from a stand-in HTTP transport behind the real Anthropic client." },
+      { title: "Use a private copy", plain: "Each run gets its own copy of the data, which is thrown away afterwards.",
+        tech: "An attached in-memory DuckDB database: copied tables for writes, views for the rest, scoped to one request." },
+      { title: "Run it twice", plain: "Where there is a safeguard, you see the failure without it and then with it.",
+        tech: "Safeguards are switched off with a context variable that only works inside the private copy." },
+      { title: "Judge the ending", plain: "The result is worked out from what really happened in the run.",
+        tech: "Tests run every scenario and fail if its ending no longer matches the page." },
+    ],
+    tryIt: "Pick The weather feed goes blank before a storm, press Make it fail, and compare the two runs.",
+    goodToKnow: "Claude's replies here are written in advance, so they show what the app does with a bad reply, not how often Claude sends one. The judge test at the bottom is the exception: it calls Claude for real.",
+  },
   "/audit": {
     what: "A running record of every reset, training run, scoring run, patrol finding and agent decision.",
     steps: [

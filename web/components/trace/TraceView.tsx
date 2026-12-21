@@ -173,6 +173,7 @@ export function TraceView({ id, step }: { id: string; step?: string | null }) {
           <span>{t.cost.calls ? `${t.cost.input_tokens.toLocaleString()} tokens in, ${t.cost.output_tokens.toLocaleString()} out, ${fmtUsd(t.cost.usd)}` : "$0"}{judge?.kind === "llm" && judge.usd ? `, plus ${fmtUsd(judge.usd)} to judge the answer` : ""}</span>
         </p>
         {f.cache === "hit" && t.kind === "ask" && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-900">This answer came from the cache, so most steps did not run. {f.original_trace_id && <Link href={`/traces?id=${f.original_trace_id}`} className="font-semibold underline">Open the run that first wrote it</Link>}</p>}
+        {f.planted && <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">This run is a <Link href="/failures" className="font-semibold underline">failure scenario</Link>. The replies shown as Claude&apos;s were written in advance, and nothing was sent to Claude. The app&apos;s own steps are real.</p>}
         {f.fallback && <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">Fallback used: {f.fallback}</p>}
         {f.first_half_missing && <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">The first half of this run is no longer stored. Only the steps after the decision are shown.</p>}
         {f.decision && f.waited_s !== undefined && <p className="text-xs text-slate-600">A person decided “{f.decision}” after {wait(f.waited_s)}. That wait is not counted in the time.</p>}

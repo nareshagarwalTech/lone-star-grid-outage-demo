@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import os
 import time
+from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import Any, Callable, Iterator
 
 from pydantic import BaseModel
@@ -24,14 +26,42 @@ from . import capture
 StructuredFn = Callable[[type[BaseModel], str, str, str], tuple[BaseModel, dict[str, Any]]]
 _override: StructuredFn | None = None
 
+# A stand-in for Claude's server, seen only by the failure scenario that sets it (domain/failures.py). The app's own
+# client, retries and parsing still run; only the network is replaced.
+_stand_in: ContextVar[Any | None] = ContextVar("lsg_llm_stand_in", default=None)
+
+
+@contextmanager
+def stand_in(transport: Any) -> Iterator[None]:
+    """Send this context's Claude calls to `transport` (an httpx2 transport) instead of the network."""
+    token = _stand_in.set(transport)
+    try:
+        yield
+    finally:
+        _stand_in.reset(token)
+
+
+def _client_options() -> dict[str, Any]:
+    opts: dict[str, Any] = {"timeout": 120, "max_retries": 2}
+    if (transport := _stand_in.get()) is not None:
+        import httpx2
+
+        opts.update(api_key="stand-in", base_url="https://claude.stand-in.invalid",
+                    http_client=httpx2.Client(transport=transport))
+    return opts
+
 
 def model_id(tier: str) -> str:
+    if _stand_in.get() is not None:
+        return f"stand-in-{tier}"
     if tier == "fast":
         return os.environ.get("CLAUDE_FAST_MODEL", "claude-haiku-5-5")
     return os.environ.get("CLAUDE_MODEL", "claude-sonnet-5-5")
 
 
 def mode() -> str:
+    if _stand_in.get() is not None:
+        return "live"
     if _override is not None:
         return "mock"
     if os.environ.get("LLM_MODE", "").lower() == "offline":
@@ -67,7 +97,7 @@ def structured(schema: type[BaseModel], system: str, user: str, tier: str = "mai
 def _structured(schema: type[BaseModel], system: str, user: str, tier: str,
                 max_tokens: int) -> tuple[BaseModel, dict[str, Any]]:
     t0 = time.time()
-    if _override is not None:
+    if _override is not None and _stand_in.get() is None:
         obj, info = _override(schema, system, user, tier)
         return obj, {"model_id": f"mock:{model_id(tier)}", "input_tokens": 0, "output_tokens": 0,
                      "latency_ms": int((time.time() - t0) * 1000), **info}
@@ -75,7 +105,7 @@ def _structured(schema: type[BaseModel], system: str, user: str, tier: str,
         raise RuntimeError("ANTHROPIC_API_KEY not configured")
     from langchain_anthropic import ChatAnthropic
 
-    chat = ChatAnthropic(model=model_id(tier), max_tokens=max_tokens, timeout=120, max_retries=2)
+    chat = ChatAnthropic(model=model_id(tier), max_tokens=max_tokens, **_client_options())
     runnable = chat.with_structured_output(schema, method="json_schema", include_raw=True)
     res = runnable.invoke([("system", system), ("human", user)])
     raw = res.get("raw")
@@ -96,7 +126,7 @@ def stream_text(system: str, user: str, tier: str = "main", usage: dict | None =
     import anthropic
 
     t0 = time.time()
-    client = anthropic.Anthropic(timeout=120, max_retries=2)
+    client = anthropic.Anthropic(**_client_options())
     with client.messages.stream(model=model_id(tier), max_tokens=4000 if tier == "main" else 1024, system=system,
                                 messages=[{"role": "user", "content": user}]) as stream:
         yield from stream.text_stream
