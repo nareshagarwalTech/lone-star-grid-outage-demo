@@ -11,7 +11,7 @@ export function RiskTable({ rows, onSelect, selected }: { rows: ScoreRow[]; onSe
       <table className="w-full text-sm">
         <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
           <tr>
-            <th className="px-3 py-2">#</th><th className="px-3 py-2">Segment</th><th className="px-3 py-2">Feeder</th>
+            <th className="px-3 py-2"><Term k="Risk rank">#</Term></th><th className="px-3 py-2"><Term>Segment</Term></th><th className="px-3 py-2"><Term>Feeder</Term></th>
             <th className="px-3 py-2 text-right"><Term align="right">Prob</Term></th><th className="px-3 py-2"><Term>Band</Term></th>
             <th className="px-3 py-2 text-right"><Term align="right">Customers</Term></th><th className="px-3 py-2"><Term>Top reason</Term></th>
           </tr>

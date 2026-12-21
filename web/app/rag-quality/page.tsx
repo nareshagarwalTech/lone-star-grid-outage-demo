@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Button, Card, ErrorBox, InfoTip, LearnNote, LearnOnly, PageHeader, Refreshing, Skeleton } from "@/components/ui";
+import { Button, Card, ErrorBox, InfoTip, LearnNote, LearnOnly, PageHeader, Refreshing, Skeleton, Hint } from "@/components/ui";
 import { LiveAnswers } from "@/components/LiveQuality";
 import { api, fmtPct } from "@/lib/api";
 import { BASIS, DIAGNOSIS, GROUPS, KNOBS, KPI, SETTING_SCORES } from "@/lib/ragQuality";
@@ -49,7 +49,7 @@ function KpiRow({ k, open, onToggle }: { k: RagKpi; open: boolean; onToggle: () 
           <span className="block text-xs text-slate-500">{c.asks}</span>
         </span>
         <span className="text-right text-lg font-semibold tabular-nums text-slate-900">{fmtKpi(k, k.value)}</span>
-        <span className="text-xs tabular-nums text-slate-500">{counted(k)}<span className="block">{BASIS[k.basis].label}</span></span>
+        <span className="text-xs tabular-nums text-slate-500">{counted(k)}<Hint className="block" text={BASIS[k.basis].what}>{BASIS[k.basis].label}</Hint></span>
         <span className="text-xs tabular-nums text-slate-500">target {k.op === ">=" ? "≥" : "≤"} {fmtKpi(k, k.target, true)}</span>
         <span className="text-right"><Status met={k.met} /></span>
       </button>
@@ -120,7 +120,7 @@ function Settings({ d }: { d: RagReport }) {
   const kw = Math.round(s.keyword_weight * 100);
   return (
     <Card title="Change the search settings and re-score" subtitle="Every move searches all the labelled questions again and recalculates the scores. The model is not called, so it is free."
-      right={<Button variant="secondary" disabled={!changed} onClick={() => setS(prod)}>Back to live settings</Button>}>
+      right={<Button variant="secondary" hint="Puts the three sliders back to what the live assistant uses." disabled={!changed} onClick={() => setS(prod)}>Back to live settings</Button>}>
       {err && <ErrorBox error={err} />}
       <div className="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
         <div className="space-y-4">
@@ -140,7 +140,7 @@ function Settings({ d }: { d: RagReport }) {
                     const flat = Math.abs(delta) < 0.005;
                     return (
                       <tr key={key} className="border-t border-slate-100">
-                        <td className="py-1.5">{label}</td>
+                        <td className="py-1.5">{label}<InfoTip text={KPI[key].asks} /></td>
                         <td className="text-right text-slate-500">{fmtScore(key, base.scores[key])}</td>
                         <td className="text-right font-semibold">{fmtScore(key, r.scores[key])}</td>
                         <td className={`text-right ${flat ? "text-slate-400" : delta > 0 ? "text-emerald-700" : "text-rose-700"}`}>
@@ -184,10 +184,10 @@ function MethodChart({ d }: { d: RagReport }) {
   );
 }
 
-function OfflineTable({ rows, head, value, live }: { rows: RagOfflineRow[]; head: string; value: "max_chars" | "dimensions"; live: number }) {
+function OfflineTable({ rows, head, tip, value, live }: { rows: RagOfflineRow[]; head: string; tip: string; value: "max_chars" | "dimensions"; live: number }) {
   return (
     <table className="w-full text-sm tabular-nums">
-      <thead className="text-xs text-slate-500"><tr><th className="py-1 text-left font-medium">{head}</th><th className="text-right font-medium">Chunks</th><th className="text-right font-medium">Recall</th><th className="text-right font-medium">Precision</th><th className="text-right font-medium">MRR</th><th className="text-right font-medium">nDCG</th></tr></thead>
+      <thead className="text-xs text-slate-500"><tr><th className="py-1 text-left font-medium">{head}<InfoTip text={tip} /></th><th className="text-right font-medium">Chunks<InfoTip text="How many passages the documents are cut into at this setting." /></th><th className="text-right font-medium">Recall<InfoTip text={KPI.recall.asks} /></th><th className="text-right font-medium">Precision<InfoTip text={KPI.precision.asks} /></th><th className="text-right font-medium">MRR<InfoTip text={KPI.mrr.asks} /></th><th className="text-right font-medium">nDCG<InfoTip text={KPI.ndcg.asks} /></th></tr></thead>
       <tbody>{rows.map((r) => (
         <tr key={r[value]} className={`border-t border-slate-100 ${r[value] === live ? "bg-sky-50 font-semibold" : ""}`}>
           <td className="py-1.5">{r[value].toLocaleString()}{r[value] === live && <span className="ml-2 text-xs font-medium text-sky-700">live</span>}</td>
@@ -272,7 +272,7 @@ function QuestionDetail({ q }: { q: RagQuestion }) {
         <div className="space-y-3">
           <div>
             <div className="mb-1 font-semibold text-slate-900">Facts a full answer needs</div>
-            <table className="w-full"><thead className="text-left text-slate-500"><tr><th className="font-medium">Fact</th><th className="w-14 text-center font-medium">Found</th><th className="w-14 text-center font-medium">Stated</th></tr></thead>
+            <table className="w-full"><thead className="text-left text-slate-500"><tr><th className="font-medium">Fact</th><th className="w-16 text-center font-medium">Found<InfoTip text="Search brought back a passage that holds this fact." /></th><th className="w-16 text-center font-medium">Stated<InfoTip text="The answer gave this fact." /></th></tr></thead>
               <tbody>{q.facts.map((f, i) => (
                 <tr key={f.fact} className="border-t border-slate-200 align-top"><td className="py-1 pr-2">{i + 1}. {f.fact}</td>{[f.found, f.stated].map((v, j) => <td key={j} className={`py-1 text-center font-semibold ${v ? "text-emerald-700" : "text-rose-700"}`}>{v ? "Yes" : "No"}</td>)}</tr>))}</tbody></table>
           </div>
@@ -313,7 +313,7 @@ function Questions({ d }: { d: RagReport }) {
       </div>
       <div className="hidden items-center gap-3 px-1 pb-1 text-xs font-medium text-slate-500 lg:flex">
         <span className="flex-1">Question</span>
-        {["Recall", "MRR", "Faithful", "Correct"].map((h) => <span key={h} className="w-16 shrink-0 text-right">{h}</span>)}
+        {([["Recall", "recall"], ["MRR", "mrr"], ["Faithful", "faithfulness"], ["Correct", "correctness"]] as const).map(([h, k]) => <span key={h} className="w-20 shrink-0 text-right">{h}<InfoTip text={KPI[k].asks} /></span>)}
         <span className="w-60 shrink-0 text-right">What went wrong</span>
       </div>
       {rows.map((q) => (
@@ -322,7 +322,7 @@ function Questions({ d }: { d: RagReport }) {
             <span className="text-xs text-slate-400">{open === q.id ? "▾" : "▸"}</span>
             <span className="min-w-0 flex-1 text-slate-800">{q.q}{KIND[q.kind] && <span className="ml-2 text-xs text-slate-500">{KIND[q.kind]}</span>}</span>
             {q.scores && questionScores(q).filter((s) => ROW_SCORES.includes(s.key)).map((s) => (
-              <span key={s.key} title={s.why} className={`hidden w-16 shrink-0 text-right text-xs tabular-nums lg:block ${s.low ? "font-semibold text-amber-800" : "text-slate-600"}`}>{s.value}</span>))}
+              <span key={s.key} title={s.why} className={`hidden w-20 shrink-0 text-right text-xs tabular-nums lg:block ${s.low ? "font-semibold text-amber-800" : "text-slate-600"}`}>{s.value}</span>))}
             <span className="flex w-60 shrink-0 flex-wrap justify-end gap-1">{q.diagnosis.map((x) => <span key={x} className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${TONE[x]}`}>{x === "ok" && q.kind !== "docs" ? "Declined correctly" : DIAGNOSIS[x].label}</span>)}</span>
           </button>
           {open === q.id && <QuestionDetail q={q} />}
@@ -365,9 +365,9 @@ export default function RagQuality() {
           <div className="grid gap-4 xl:grid-cols-2">
             <MethodChart d={d} />
             <Card title="Settings that need an index rebuild" subtitle={`Measured ahead of time by rebuilding the index and scoring the same questions at ${d.sweeps.offline.k} chunks.`}>
-              <OfflineTable rows={d.sweeps.offline.by_chunk_size} head="Chunk size (max characters)" value="max_chars" live={1800} />
+              <OfflineTable rows={d.sweeps.offline.by_chunk_size} head="Chunk size (max characters)" tip="The longest a passage may be. Longer passages carry more context, but fewer of them are about one thing." value="max_chars" live={1800} />
               <div className="h-4" />
-              <OfflineTable rows={d.sweeps.offline.by_dimensions} head="Meaning detail (dimensions)" value="dimensions" live={128} />
+              <OfflineTable rows={d.sweeps.offline.by_dimensions} head="Meaning detail (dimensions)" tip="How many numbers describe the meaning of each passage in the meaning search." value="dimensions" live={128} />
               <p className="mt-2 text-xs text-slate-500">The model reads up to 1,600 characters of each chunk. That limit was raised to 2,600 for the largest size.</p>
             </Card>
           </div>

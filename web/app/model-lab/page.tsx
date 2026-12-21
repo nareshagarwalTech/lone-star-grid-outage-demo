@@ -12,7 +12,7 @@ function ModelCard({ name, kind, m, champion }: { name: string; kind: string; m:
     <div className={`rounded-xl border-2 p-4 ${champion ? "border-sky-400 bg-sky-50/50" : "border-slate-200 bg-white"}`}>
       <div className="flex items-center justify-between">
         <div>
-          <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">{champion ? "Champion" : "Challenger"}</div>
+          <div className="text-xs font-semibold uppercase tracking-wide text-slate-500"><Term>{champion ? "Champion" : "Challenger"}</Term></div>
           <div className="text-base font-semibold">{name}</div>
           <div className="text-xs text-slate-500">{kind}</div>
         </div>
@@ -101,7 +101,7 @@ export default function ModelLab() {
     <div>
       <PageHeader step="Step 2 · ML proof" title="Model Lab & ROI"
         subtitle={`Run ${run.run_id} · ${fmtNum(run.n_rows)} gold training rows (${run.date_start.slice(0, 10)} → ${run.date_end.slice(0, 10)}) · trained in ${run.train_seconds}s · ${run.feature_version}`}
-        right={<Button onClick={retrain} loading={training}>{training ? `Retraining… ${job?.progress ?? 0}%` : "Retrain models"}</Button>} />
+        right={<Button hint="Trains new models on the current data in the background, takes a few minutes on the hosted demo, then scores every segment again. The old model keeps working until it is done." onClick={retrain} loading={training}>{training ? `Retraining… ${job?.progress ?? 0}%` : "Retrain models"}</Button>} />
       {training && (
         <div className="mb-4 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3" role="status">
           <div className="flex items-center justify-between gap-3 text-sm text-sky-900">
@@ -120,7 +120,7 @@ export default function ModelLab() {
       <div className="mt-4 grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-4">
         <Card title="Decision threshold ROI" subtitle="Validation window (chronological 20% hold-out, population-weighted)">
           <div className="flex items-center gap-4">
-            <input type="range" min={0} max={curve.length - 1} value={thrIdx} onChange={(e) => setThrIdx(Number(e.target.value))} className="flex-1 accent-sky-600" />
+            <input type="range" aria-label="Threshold" min={0} max={curve.length - 1} value={thrIdx} onChange={(e) => setThrIdx(Number(e.target.value))} className="flex-1 accent-sky-600" />
             <div className="w-28 rounded-lg bg-slate-900 px-3 py-1.5 text-center text-white">
               <div className="text-[10px] uppercase tracking-wide text-slate-400"><Term>Threshold</Term></div>
               <div className="text-xl font-semibold tabular-nums">{pt.threshold.toFixed(2)}</div>
@@ -176,7 +176,7 @@ export default function ModelLab() {
       <div className="mt-4 grid grid-cols-3 gap-4">
         <Card title="Leave-One-Storm-Out backtest" subtitle="Each historical storm held out; model trained on the rest">
           <table className="w-full text-sm tabular-nums">
-            <thead className="text-left text-xs uppercase text-slate-500"><tr><th className="py-1">Storm</th><th className="text-right"><Term align="right">PR-AUC</Term></th><th className="text-right"><Term align="right">ROC</Term></th><th className="text-right"><Term align="right">P@96</Term></th><th className="text-right"><Term align="right">Base</Term></th></tr></thead>
+            <thead className="text-left text-xs uppercase text-slate-500"><tr><th className="py-1"><Term k="Held-out storm">Storm</Term></th><th className="text-right"><Term align="right">PR-AUC</Term></th><th className="text-right"><Term align="right">ROC</Term></th><th className="text-right"><Term align="right">P@96</Term></th><th className="text-right"><Term align="right">Base</Term></th></tr></thead>
             <tbody>
               {run.loso.map((l) => (
                 <tr key={l.storm_id} className="border-t border-slate-100">

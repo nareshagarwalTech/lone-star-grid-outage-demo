@@ -1,7 +1,7 @@
 "use client";
 
 import type { Band } from "@/lib/types";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { explain, type Tip } from "@/lib/glossary";
 import { TIP_DETAIL } from "@/lib/learning";
@@ -15,44 +15,105 @@ export const BAND_COLORS: Record<Band, { pill: string; hex: string }> = {
   UNSCORED: { pill: "bg-slate-100 text-slate-600 ring-slate-300", hex: "#94a3b8" },
 };
 
-export function RiskPill({ band }: { band: Band }) {
-  const c = BAND_COLORS[band] ?? BAND_COLORS.UNSCORED;
-  return (
-    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ${c.pill}`}>
-      {band}
-    </span>
-  );
+type PopPos = { x: number; y: number; up: boolean };
+
+/** Where a popover of width `w` and roughly `h` tall fits next to `el`, kept inside the window. */
+function place(el: HTMLElement, w: number, h: number, side?: "right"): PopPos {
+  const r = el.getBoundingClientRect();
+  if (side === "right") return { x: r.right + 10, y: Math.max(8, Math.min(r.top, window.innerHeight - h - 8)), up: false };
+  const up = r.bottom + h > window.innerHeight && r.top > h;
+  return { x: Math.min(Math.max(8, r.left + r.width / 2 - w / 2), window.innerWidth - w - 8), y: up ? r.top - 6 : r.bottom + 6, up };
 }
 
-/** Small ⓘ icon with a hover/focus popover. Pass a glossary term, a Tip, or plain text.
- *  The popover is portalled with fixed positioning so scrollable tables and cards never clip it. */
+/** Rough height, only used to choose between above and below. */
+const popHeight = (chars: number, w: number) => 24 + Math.ceil(chars / (w / 6)) * 17;
+
+/** Portalled with fixed positioning so scrollable tables and cards never clip it. Escape closes it. */
+function Popover({ id, pos, width, onClose, children }: { id: string; pos: PopPos; width: number; onClose: () => void; children: React.ReactNode }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", onClose, true);
+    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("scroll", onClose, true); };
+  }, [onClose]);
+  return createPortal(
+    <span id={id} role="tooltip" style={{ left: pos.x, top: pos.y, width, transform: pos.up ? "translateY(-100%)" : undefined }}
+      className="pointer-events-none fixed z-[1100] whitespace-normal rounded-lg bg-slate-900 px-3 py-2 text-left text-xs font-normal normal-case leading-snug tracking-normal text-slate-100 shadow-xl">
+      {children}
+    </span>, document.body);
+}
+
+/** Small ⓘ icon with a hover/focus popover. Pass a glossary term, a Tip, or plain text. */
 export function InfoTip({ term, tip, text }: { term?: string; tip?: Tip; text?: string; align?: "center" | "left" | "right" }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const [pos, setPos] = useState<{ x: number; y: number; up: boolean } | null>(null);
+  const id = useId();
+  const [pos, setPos] = useState<PopPos | null>(null);
+  const close = useCallback(() => setPos(null), []);
   const { learning } = useApp();
   const t = tip ?? (text ? { what: text } : explain(term));
   if (!t) return null;
   const detail = learning && typeof term === "string" ? TIP_DETAIL[term] : undefined;
   const W = detail ? 340 : 272;
   const show = () => {
-    const r = ref.current?.getBoundingClientRect();
-    if (!r) return;
-    const x = Math.min(Math.max(8, r.left + r.width / 2 - W / 2), window.innerWidth - W - 8);
-    const up = r.bottom + (detail ? 240 : 140) > window.innerHeight;
-    setPos({ x, y: up ? r.top - 6 : r.bottom + 6, up });
+    const chars = t.what.length + (learning ? t.why?.length ?? 0 : 0) + (detail?.length ?? 0);
+    if (ref.current) setPos(place(ref.current, W, popHeight(chars, W)));
   };
   return (
-    <span ref={ref} tabIndex={0} aria-label={t.what} onMouseEnter={show} onMouseLeave={() => setPos(null)} onFocus={show} onBlur={() => setPos(null)}
+    <span ref={ref} tabIndex={0} role="img" aria-label={t.what} onMouseEnter={show} onMouseLeave={close} onFocus={show} onBlur={close}
+      onClick={(e) => { e.preventDefault(); e.stopPropagation(); }} // inside a label or a clickable row, tapping the icon only explains
       className="ml-1 inline-flex h-3.5 w-3.5 shrink-0 cursor-help items-center justify-center rounded-full bg-slate-200 align-middle text-[9px] font-bold normal-case leading-none tracking-normal text-slate-600 hover:bg-sky-600 hover:text-white focus:bg-sky-600 focus:text-white focus:outline-none">
       i
-      {pos && typeof document !== "undefined" && createPortal(
-        <span role="tooltip" style={{ left: pos.x, top: pos.y, width: W, transform: pos.up ? "translateY(-100%)" : undefined }}
-          className="pointer-events-none fixed z-[1000] rounded-lg bg-slate-900 px-3 py-2 text-left text-xs font-normal normal-case leading-snug tracking-normal text-slate-100 shadow-xl">
+      {pos && (
+        <Popover id={id} pos={pos} width={W} onClose={close}>
           {t.what}
           {learning && t.why && <span className="mt-1 block text-sky-300">Why it matters: {t.why}</span>}
           {detail && <span className="mt-1.5 block border-t border-slate-700 pt-1.5 text-violet-300">Learning: {detail}</span>}
-        </span>, document.body)}
+        </Popover>
+      )}
     </span>
+  );
+}
+
+/** Tooltip on the thing itself (a button, badge or link) with no ⓘ icon. Waits a moment, so passing over it shows nothing.
+ *  Set `focusable` when the child cannot take keyboard focus on its own. */
+export function Hint({ text, term, children, side, focusable, className = "inline-flex" }: {
+  text?: string; term?: string; children: React.ReactNode; side?: "right"; focusable?: boolean; className?: string;
+}) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const id = useId();
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [pos, setPos] = useState<PopPos | null>(null);
+  const close = useCallback(() => { if (timer.current) clearTimeout(timer.current); setPos(null); }, []);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  const what = text ?? explain(term)?.what;
+  if (!what) return <>{children}</>;
+  const show = () => { if (ref.current) setPos(place(ref.current, 272, popHeight(what.length, 272), side)); };
+  return (
+    <span ref={ref} className={className} tabIndex={focusable ? 0 : undefined} aria-describedby={pos ? id : undefined}
+      onMouseEnter={() => { if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(show, 350); }} onMouseLeave={close} onMouseDown={close}
+      onFocus={(e) => { if (e.target.matches(":focus-visible")) show(); }} onBlur={close}>
+      {children}
+      {pos && <Popover id={id} pos={pos} width={272} onClose={close}>{what}</Popover>}
+    </span>
+  );
+}
+
+const BAND_TIP: Record<Band, string> = {
+  Low: "Low: less than a 12% chance of a sustained outage in the next 72 hours.",
+  Medium: "Medium: a 12% to 25% chance of a sustained outage in the next 72 hours.",
+  High: "High: a 25% to 45% chance of a sustained outage in the next 72 hours. Flagged for patrol from here up.",
+  Critical: "Critical: a 45% or higher chance of a sustained outage in the next 72 hours.",
+  UNSCORED: "Not scored: the map data does not say which feeder this segment belongs to, so the system will not guess.",
+};
+
+export function RiskPill({ band }: { band: Band }) {
+  const c = BAND_COLORS[band] ?? BAND_COLORS.UNSCORED;
+  return (
+    <Hint text={BAND_TIP[band]}>
+      <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ${c.pill}`}>
+        {band}
+      </span>
+    </Hint>
   );
 }
 
@@ -178,9 +239,11 @@ export function ProgressBar({ value, className = "" }: { value?: number; classNa
   );
 }
 
-export function Button({ children, onClick, variant = "primary", disabled, loading = false, className = "", type = "button" }: {
+export function Button({ children, onClick, variant = "primary", disabled, loading = false, className = "", type = "button", hint }: {
   children: React.ReactNode; onClick?: () => void; variant?: "primary" | "secondary" | "danger" | "ghost";
   disabled?: boolean; loading?: boolean; className?: string; type?: "button" | "submit";
+  /** What pressing it does, as a tooltip. */
+  hint?: string;
 }) {
   const v: Record<string, string> = {
     primary: "bg-slate-900 text-white hover:bg-slate-800",
@@ -188,13 +251,14 @@ export function Button({ children, onClick, variant = "primary", disabled, loadi
     danger: "bg-rose-600 text-white hover:bg-rose-500",
     ghost: "text-slate-600 hover:bg-slate-100",
   };
-  return (
+  const button = (
     <button type={type} onClick={onClick} disabled={disabled || loading} aria-busy={loading}
       className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition disabled:cursor-not-allowed ${loading ? "disabled:opacity-80" : "disabled:opacity-50"} ${v[variant]} ${className}`}>
       {loading && <Spinner className="h-3.5 w-3.5" />}
       {children}
     </button>
   );
+  return hint ? <Hint text={hint} className={className.includes("w-full") ? "flex w-full" : "inline-flex shrink-0"}>{button}</Hint> : button;
 }
 
 // Plain-English page intros used when the app is in Plain English view.

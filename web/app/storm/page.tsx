@@ -9,6 +9,7 @@ import { PatrolPlanTable } from "@/components/PatrolPlanTable";
 import { SegmentDrawer } from "@/components/SegmentDrawer";
 import { Button, Card, ErrorBox, Kpi, PageHeader, Refreshing, Skeleton, Term } from "@/components/ui";
 import { api, fmtNum } from "@/lib/api";
+import { explain } from "@/lib/glossary";
 import type { PatrolOptions, ScoreRow, ScoreSummary, StormResponse } from "@/lib/types";
 
 const SCEN = [
@@ -100,7 +101,7 @@ export default function Storm() {
     <div>
       <PageHeader step="Step 3 · Storm Mode" title="Storm Operations"
         subtitle="Forecast-only scoring: only forecast_* columns from the scenario feed reach the model — observed weather is excluded and enforced by automated leakage tests."
-        right={health?.mode.startsWith("storm:") ? <Button variant="secondary" loading={leaving} onClick={backToNormal}>Back to Normal Day</Button> : undefined} />
+        right={health?.mode.startsWith("storm:") ? <Button variant="secondary" hint="Every page goes back to the everyday forecast scores." loading={leaving} onClick={backToNormal}>Back to Normal Day</Button> : undefined} />
       {err && <ErrorBox error={err} />}
       <div className="grid grid-cols-[minmax(0,1fr)_320px] gap-4">
         <div className="grid grid-cols-3 gap-3">
@@ -115,15 +116,15 @@ export default function Storm() {
         </div>
         <Card title="Crew capacity">
           <div className="grid grid-cols-2 gap-2 text-sm">
-            <label className="text-xs text-slate-500">Crews
+            <label className="text-xs text-slate-500"><Term>Crews</Term>
               <input type="number" min={1} max={60} value={crews} onChange={(e) => setCrews(Number(e.target.value))} className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1 tabular-nums" />
             </label>
-            <label className="text-xs text-slate-500">Segments / crew
+            <label className="text-xs text-slate-500"><Term>Segments / crew</Term>
               <input type="number" min={1} max={30} value={spc} onChange={(e) => setSpc(Number(e.target.value))} className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1 tabular-nums" />
             </label>
           </div>
           <div className="mt-2 text-xs text-slate-500">Capacity: <b className="tabular-nums">{crews * spc}</b> segments</div>
-          <Button className="mt-3 w-full" variant="danger" loading={scoring} onClick={run}>{scoring ? "Scoring forecast…" : <>Trigger {SCEN.find((x) => x.id === storm)?.name}</>}</Button>
+          <Button className="mt-3 w-full" variant="danger" hint="Scores all 1,200 segments with this storm's forecast and builds the patrol plan. The whole app then shows this storm." loading={scoring} onClick={run}>{scoring ? "Scoring forecast…" : <>Trigger {SCEN.find((x) => x.id === storm)?.name}</>}</Button>
         </Card>
       </div>
 
@@ -157,7 +158,7 @@ export default function Storm() {
               </Card>
               <Card title="Forecast feed by zone (72h)" subtitle="The only weather inputs the model sees">
                 <table className="w-full text-xs tabular-nums">
-                  <thead className="text-left uppercase text-slate-500"><tr><th>Zone</th><th className="text-right"><Term align="right">Max gust</Term></th><th className="text-right"><Term align="right">Rain</Term></th><th className="text-right"><Term align="right">Lightning</Term></th></tr></thead>
+                  <thead className="text-left uppercase text-slate-500"><tr><th><Term>Zone</Term></th><th className="text-right"><Term align="right">Max gust</Term></th><th className="text-right"><Term align="right">Rain</Term></th><th className="text-right"><Term align="right">Lightning</Term></th></tr></thead>
                   <tbody>
                     {res.forecast_by_zone.map((z) => (
                       <tr key={z.zone} className="border-t border-slate-100">
@@ -174,7 +175,7 @@ export default function Storm() {
           </div>
           <CriticalPriorityCard plan={plan} reserved={crit.reserved_crews} onChange={replan} busy={replanning} onSelect={setSel} />
           <Refreshing active={replanning} label="Re-ranking patrol plan…">
-          <Card className="mt-4" title={`Capacity-bounded patrol plan · ${plan.assigned} segments`}
+          <Card className="mt-4" tip={explain("Patrol plan")?.what} title={`Capacity-bounded patrol plan · ${plan.assigned} segments`}
             subtitle={plan.critical?.enabled
               ? "Ranked by priority = calibrated prob × customers × criticality weight, grouped by zone/feeder into crews"
               : "Ranked by expected customer impact = calibrated prob × customers, grouped by zone/feeder into crews"}

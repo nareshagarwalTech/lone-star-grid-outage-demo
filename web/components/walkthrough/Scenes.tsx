@@ -719,7 +719,7 @@ function SceneLoop({ p, plain }: { p: number; plain: boolean }) {
         return <Box key={i} x={x - 78} y={y - 22} w={156} h={44} title={s.t} sub={s.s} c={s.c} hi={on ? 1 : 0} size={11.5} />;
       })}
       <Dot x={cx + Math.cos(ta) * R} y={cy + Math.sin(ta) * R} r={6} c={C.amber} />
-      <T x={cx} y={cy + 5} size={14} weight={700} anchor="middle" fill={C.dim}>{plain ? "learns every patrol" : "closed loop"}</T>
+      <T x={cx} y={cy + 5} size={14} weight={700} anchor="middle" fill={C.dim}>{plain ? "updates every patrol" : "closed loop"}</T>
       <g opacity={seg(p, 0.35, 0.45)}>
         <rect x={590} y={70} width={350} height={230} rx={12} fill={C.panel} stroke={C.sky} strokeOpacity={0.5} />
         <T x={606} y={96} size={12} weight={700} fill={C.dim}>EXAMPLE · Quick Finding on the #1 segment</T>

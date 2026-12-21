@@ -247,7 +247,7 @@ export default function SystemMap() {
                     className={`whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-semibold transition ${view === id ? "bg-white text-slate-900 shadow" : "text-slate-500"}`}>{l}</button>
                 ))}
               </div>
-              <Button className="whitespace-nowrap" variant={step === null ? "primary" : "secondary"} onClick={() => { setStep(step === null ? 0 : null); setHover(null); }}>
+              <Button hint="Follows one request through the diagram, step by step." className="whitespace-nowrap" variant={step === null ? "primary" : "secondary"} onClick={() => { setStep(step === null ? 0 : null); setHover(null); }}>
                 {step === null ? (view === "app" ? "▶ Trace a storm briefing" : "▶ Trace a forecast") : "■ Stop"}
               </Button>
             </div>

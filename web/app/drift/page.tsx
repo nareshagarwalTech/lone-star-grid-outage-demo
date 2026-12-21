@@ -24,7 +24,7 @@ function ChampChall({ champ, chall }: { champ: Metrics; chall: Metrics }) {
   return (
     <table className="w-full text-sm tabular-nums">
       <thead className="text-left text-xs uppercase text-slate-500">
-        <tr><th className="py-1">Metric</th><th className="text-right">Champion · LightGBM</th><th className="text-right">Challenger · LogReg</th></tr>
+        <tr><th className="py-1"><Term>Metric</Term></th><th className="text-right"><Term k="Champion">Champion · LightGBM</Term></th><th className="text-right"><Term k="Challenger">Challenger · LogReg</Term></th></tr>
       </thead>
       <tbody>
         {rows.map(([label, k, f, higher]) => {
@@ -50,7 +50,7 @@ function Toggle({ title, desc, on, onLabel, offLabel, busy, onClick }: {
     <div className={`rounded-xl border-2 p-4 ${on ? "border-amber-400 bg-amber-50" : "border-slate-200 bg-white"}`}>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <div className="text-sm font-semibold">{title}</div>
+          <div className="text-sm font-semibold"><Term>{title}</Term></div>
           <div className="mt-0.5 text-xs text-slate-600">{desc}</div>
         </div>
         <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${on ? "bg-amber-500 text-white" : "bg-emerald-100 text-emerald-800"}`}>
@@ -106,7 +106,7 @@ export default function Drift() {
             <Kpi label="Features drifting (PSI > 0.2)" value={String(d.retraining_drivers.length)} hint={`of ${d.features.length} model features`} />
             <Kpi label="Score PSI" value={d.score_shift.psi.toFixed(3)} hint={`mean ${fmtPct(d.score_shift.baseline_mean, 1)} → ${fmtPct(d.score_shift.current_mean, 1)}`} />
             <div className={`rounded-xl border-2 p-4 ${d.retraining_recommended ? "border-rose-400 bg-rose-50" : "border-emerald-300 bg-emerald-50"}`}>
-              <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Retraining monitor</div>
+              <div className="text-xs font-semibold uppercase tracking-wide text-slate-500"><Term>Retraining monitor</Term></div>
               <div className={`mt-1 text-lg font-bold ${d.retraining_recommended ? "text-rose-700" : "text-emerald-700"}`}>
                 {d.retraining_recommended ? "Retraining Recommended" : "Stable"}
               </div>
@@ -128,7 +128,7 @@ export default function Drift() {
               <div className="max-h-[460px] overflow-auto">
                 <table className="w-full text-xs tabular-nums">
                   <thead className="sticky top-0 bg-white text-left uppercase text-slate-500">
-                    <tr><th className="py-1">Feature</th><th>Group</th><th className="text-right"><Term align="right">Baseline μ</Term></th><th className="text-right"><Term align="right">Current μ</Term></th><th className="text-right"><Term align="right">PSI</Term></th><th className="text-right"><Term align="right">KS</Term></th><th className="pl-3">Status</th></tr>
+                    <tr><th className="py-1"><Term>Feature</Term></th><th><Term>Group</Term></th><th className="text-right"><Term align="right">Baseline μ</Term></th><th className="text-right"><Term align="right">Current μ</Term></th><th className="text-right"><Term align="right">PSI</Term></th><th className="text-right"><Term align="right">KS</Term></th><th className="pl-3"><Term k="Drift status">Status</Term></th></tr>
                   </thead>
                   <tbody>
                     {d.features.map((f) => (

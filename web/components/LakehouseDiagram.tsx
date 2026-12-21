@@ -208,7 +208,7 @@ export default function LakehouseDiagram() {
                 <input type="checkbox" checked={showDemo} onChange={(e) => setShowDemo(e.target.checked)} />
                 Show this demo&apos;s equivalent
               </label>
-              <Button variant={step === null ? "primary" : "secondary"} onClick={() => setStep(step === null ? 0 : null)}>
+              <Button hint="Lights up the boxes in the order the data moves." variant={step === null ? "primary" : "secondary"} onClick={() => setStep(step === null ? 0 : null)}>
                 {step === null ? "▶ Follow one SCADA event" : "■ Stop"}
               </Button>
             </div>

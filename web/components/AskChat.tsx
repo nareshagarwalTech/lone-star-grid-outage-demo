@@ -5,7 +5,7 @@
 import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { CacheBadge, CacheLine } from "@/components/AnswerCache";
 import { AnswerQuality } from "@/components/LiveQuality";
-import { Button, ErrorBox, LearnNote } from "@/components/ui";
+import { Button, ErrorBox, LearnNote, Hint, Term } from "@/components/ui";
 import { api, fmtUsd } from "@/lib/api";
 import type { AssistantAnswer, AssistantHit, AssistantStatus, AssistantStep, LLMCallCost, SqlTable } from "@/lib/types";
 
@@ -272,7 +272,7 @@ function Steps({ steps, live, compact, defaultOpen = false }:
                     {(st.data.sql || st.data.table) && <SqlBlock sql={st.data.sql} table={st.data.table} compact={compact} max={8} />}
                     {st.data.hits && st.data.hits.length > 0 && (
                       <table className="mt-1 w-full text-[10px] text-slate-500">
-                        <thead><tr className="text-left text-slate-400"><th className="font-normal">chunk</th><th className="font-normal">BM25</th><th className="font-normal">semantic</th><th className="font-normal">RRF</th></tr></thead>
+                        <thead><tr className="text-left text-slate-400"><th className="font-normal">chunk</th><th className="font-normal"><Term k="BM25 rank">BM25</Term></th><th className="font-normal"><Term k="Semantic rank">semantic</Term></th><th className="font-normal"><Term k="RRF score">RRF</Term></th></tr></thead>
                         <tbody>
                           {st.data.hits.map((h) => (
                             <tr key={h.citation}>
@@ -519,9 +519,11 @@ export function AskChat({ compact = false }: { compact?: boolean }) {
           <div key={i} className={`rounded-2xl rounded-bl-sm bg-white ring-1 ring-slate-200 ${compact ? "p-3" : "p-4"}`}>
             {t.meta && (
               <div className="mb-2 flex flex-wrap items-center gap-2 text-[11px]">
-                <span className={`rounded-full px-2 py-0.5 font-semibold ring-1 ${BACKEND_LABEL[t.meta.backend].tone}`}>
-                  {t.meta.backend === "local" && t.meta.sql ? "API text-to-SQL" : BACKEND_LABEL[t.meta.backend].text}
-                </span>
+                <Hint focusable term={t.meta.backend === "local" && t.meta.sql ? "Text-to-SQL" : BACKEND_LABEL[t.meta.backend].text}>
+                  <span className={`rounded-full px-2 py-0.5 font-semibold ring-1 ${BACKEND_LABEL[t.meta.backend].tone}`}>
+                    {t.meta.backend === "local" && t.meta.sql ? "API text-to-SQL" : BACKEND_LABEL[t.meta.backend].text}
+                  </span>
+                </Hint>
                 {!compact && t.meta.model && <span className="text-slate-400">{t.meta.model}</span>}
                 {t.meta.tools_used.length > 0 && <span className="text-slate-400">tools: {[...new Set(t.meta.tools_used)].join(", ")}</span>}
                 {t.meta.cache && <CacheBadge c={t.meta.cache} />}

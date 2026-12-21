@@ -1,0 +1,226 @@
+// What each page does, for the collapsible "How this page works" panel (Learning mode) and the sidebar tooltips (both modes).
+// Steps follow the Plain English / Technical switch. Interview coaching belongs in PAGE_NOTES (lib/learning.ts), not here.
+
+export type HowStep = { title: string; plain: string; tech: string };
+export type HowItWorks = {
+  /** One sentence, also the sidebar tooltip, so keep it neutral: Demo mode shows it. */
+  what: string;
+  steps: HowStep[];
+  tryIt: string;
+  goodToKnow: string;
+};
+
+export const HOW_IT_WORKS: Record<string, HowItWorks> = {
+  "/": {
+    what: "A map of every power line segment, coloured by its chance of an outage in the next 72 hours.",
+    steps: [
+      { title: "Collect the facts", plain: "Each of the 1,200 segments has 26 facts: age, trees, past faults, sensors and the forecast.",
+        tech: "26 point-in-time features per segment from Gold, plus the 72h forecast_* columns." },
+      { title: "Score", plain: "The trained model turns those facts into a chance of an outage.",
+        tech: "LightGBM champion score, then the isotonic calibrator gives calibrated_prob." },
+      { title: "Set the level", plain: "45% or more is Critical, 25% High, 12% Medium, and the rest Low.",
+        tech: "Bands cut at 0.45, 0.25 and 0.12. Flagged means calibrated_prob ≥ 0.25." },
+      { title: "Explain", plain: "For any segment, the model shows which facts raised or lowered its risk.",
+        tech: "shap.TreeExplainer on the LightGBM booster, in log-odds." },
+    ],
+    tryIt: "Click a line on the map, or a row in the table, to open its details and reasons.",
+    goodToKnow: "The map shows whichever scoring mode is active. After a storm run it shows storm scores until you return to Normal Day.",
+  },
+  "/data-hub": {
+    what: "How raw data is cleaned in three layers, with every rejected row counted and explained.",
+    steps: [
+      { title: "Bronze", plain: "Data is stored exactly as it arrived, mistakes included.",
+        tech: "Append-only raw payloads with ingested_at and source_system." },
+      { title: "Silver", plain: "Duplicates, impossible values and unknown segments are set aside with a reason.",
+        tech: "Rules write failures to silver_quarantine with a reason_code. Late and unknown-cause rows are kept and marked." },
+      { title: "Gold", plain: "Clean data becomes the facts the model reads, using only what was known at the time.",
+        tech: "Point-in-time features: only events strictly before date t." },
+    ],
+    tryIt: "Click any table name to see its first 25 rows. Rebuild hub runs all three layers again and gives the same counts.",
+    goodToKnow: "The mistakes were planted on purpose, so the page can compare how many were injected with how many were caught.",
+  },
+  "/model-lab": {
+    what: "How good the model is, tested on data it was not trained on.",
+    steps: [
+      { title: "Train on the past", plain: "The model learns from older dates and is tested on the newest 20%.",
+        tech: "Chronological 80/20 split. The isotonic calibrator is fitted on the validation slice." },
+      { title: "Compare", plain: "It has to beat a simpler model trained on the same data.",
+        tech: "LightGBM champion against a scaled logistic regression, with the same split and features." },
+      { title: "Test on unseen storms", plain: "Each past storm is hidden from training, then predicted.",
+        tech: "3-fold Leave-One-Storm-Out, with a 3-day buffer around the held-out storm." },
+      { title: "Pick a cut-off", plain: "A lower cut-off catches more outages but sends crews to more healthy lines.",
+        tech: "Threshold sweep on the population-weighted validation window." },
+    ],
+    tryIt: "Move the threshold slider and watch precision, recall and flagged segments change together.",
+    goodToKnow: "The slider is for exploring: the app itself always flags at 25%. The calibration chart uses the same data the calibrator was fitted on, so it looks better than it would on new data.",
+  },
+  "/storm": {
+    what: "Score every segment for a forecast storm and turn the result into a crew patrol plan.",
+    steps: [
+      { title: "Load the forecast", plain: "Only the forecast is used, never the weather that actually happened.",
+        tech: "Only forecast_* columns are allowed. An observed-weather column raises LeakageError." },
+      { title: "Score again", plain: "The same trained model scores all 1,200 segments with the storm forecast.",
+        tech: "Champion and calibrator on scenario features. Nothing is retrained." },
+      { title: "Rank", plain: "Priority = chance of an outage × customers × how critical the site is.",
+        tech: "calibrated_prob × customers × criticality_weight. Critical sites join from 0.10, others from 0.25." },
+      { title: "Fit to crews", plain: "The list stops at what crews can cover, then nearby segments are grouped per crew.",
+        tech: "Cut at crews × segments per crew, then grouped by zone and feeder." },
+    ],
+    tryIt: "Trigger a storm, then turn critical-load priority off and on to see hospital and water lines move.",
+    goodToKnow: "Changing critical-site settings only re-orders the list. The probabilities stay the same.",
+  },
+  "/patrol": {
+    what: "Report what a crew found and see that segment's risk recalculated straight away.",
+    steps: [
+      { title: "Report", plain: "Pick a segment, what the crew saw, and how serious it is.",
+        tech: "POST /api/patrol/findings with a finding_type and a severity from 1 to 5." },
+      { title: "Update the facts", plain: "Trees raise tree cover, damage worsens condition, and a clean check resets the days since a clean patrol.",
+        tech: "Changes that segment's canopy, trim, condition or clean-patrol features." },
+      { title: "Score again", plain: "The same model scores that one segment and shows before and after.",
+        tech: "Single-segment rescore with a before and after TreeSHAP comparison." },
+      { title: "Keep a record", plain: "The finding is saved and added to the audit log.",
+        tech: "Row in gold_patrol_labels plus a PATROL_FINDING audit entry." },
+    ],
+    tryIt: "Select a row in the patrol plan, then report trees too close, and compare the two sets of reasons.",
+    goodToKnow: "The saved findings are not used by Retrain in this demo. A production system would add them to the training data.",
+  },
+  "/agents": {
+    what: "Two AI assistants that draft a storm briefing or a data clean-up, and wait for a person to approve.",
+    steps: [
+      { title: "Check the request", plain: "Forbidden requests are stopped before any draft is written.",
+        tech: "Deterministic input rules, plus fast-model triage when a model is configured." },
+      { title: "Gather facts", plain: "The assistant reads this system's own numbers and the company procedures.",
+        tech: "Storm context or an anomaly scan from DuckDB, then hybrid search over the SOPs." },
+      { title: "Draft and check", plain: "The AI writes a draft. Automatic checks can send it back to be fixed.",
+        tech: "Structured output, validator and output guardrail. At most 1 retry for a briefing, 2 for the steward." },
+      { title: "Wait for a person", plain: "Nothing takes effect until someone approves.",
+        tech: "LangGraph interrupt() saved by SqliteSaver. Writes happen only in the later commit node." },
+    ],
+    tryIt: "Run Storm Briefing and follow the steps, or press the forbidden-request button to see a refusal.",
+    goodToKnow: "The assistants cannot dispatch crews or switch equipment. For the clean-up assistant, press Inject bad data first or it may find nothing to fix.",
+  },
+  "/rag-quality": {
+    what: "Scores for how well the Ask assistant finds the right text and sticks to it.",
+    steps: [
+      { title: "Known questions", plain: "A fixed set of questions, each with the facts a full answer needs.",
+        tech: "Labelled questions with required facts and the patterns that prove a chunk holds them." },
+      { title: "Score the search", plain: "The search runs again now and is scored on whether it brought those facts back.",
+        tech: "Recall, precision, MRR and nDCG recomputed live. No model call." },
+      { title: "Score the answers", plain: "Recorded answers were read by an AI judge, which checked them against the sources.",
+        tech: "One recorded run, judged once by Claude. Not human-reviewed." },
+      { title: "Watch new answers", plain: "Real Ask answers are checked in the background as they arrive.",
+        tech: "One pass by the fast model. The newest 200 are kept." },
+    ],
+    tryIt: "Click any score to see its formula, or change the search settings and watch the search scores move.",
+    goodToKnow: "The setting sliders affect this page only. The live assistant keeps its own settings.",
+  },
+  "/drift": {
+    what: "Checks whether today's data still looks like the training data, and lets you simulate broken feeds.",
+    steps: [
+      { title: "Compare inputs", plain: "Each fact is compared with how it looked in the training data.",
+        tech: "PSI per feature, plus a KS statistic on a 6,000-row weighted baseline sample." },
+      { title: "Compare scores", plain: "The spread of risk scores is compared in the same way.",
+        tech: "Score PSI on calibrated probabilities." },
+      { title: "Recommend", plain: "A large shift recommends retraining, and a person decides.",
+        tech: "Recommended when any feature PSI or the score PSI is above 0.2." },
+      { title: "Fail safely", plain: "If a feed breaks, a backup model takes over or the segment is left unscored.",
+        tech: "No-weather model, or 40 detached segments marked UNSCORED and left out of the plan." },
+    ],
+    tryIt: "Kill the weather feed, look at the banner and the map, then restore it.",
+    goodToKnow: "A storm shifts the weather facts by design, so red weather rows during a storm do not mean the model is broken.",
+  },
+  "/audit": {
+    what: "A running record of every reset, training run, scoring run, patrol finding and agent decision.",
+    steps: [
+      { title: "Something happens", plain: "A person, a crew, an agent or the system does something.",
+        tech: "Each write path calls audit.write(kind, summary, payload, actor)." },
+      { title: "It is recorded", plain: "The time, who did it and what changed are saved.",
+        tech: "One row in meta.audit_log with a JSON payload." },
+      { title: "It stays", plain: "Reset Demo keeps the history too.",
+        tech: "The reset copies the audit rows across when it restores the baseline snapshot." },
+    ],
+    tryIt: "Filter by kind, then open a payload to see the full details of one event.",
+    goodToKnow: "The page shows the newest 300 entries. On the hosted demo, the log goes back to its deployed copy when the server restarts or sleeps.",
+  },
+  "/walkthrough": {
+    what: "An animated tour from raw data to an approved storm plan.",
+    steps: [
+      { title: "Watch", plain: "Short scenes follow the data from the grid to a decision.", tech: "SVG scenes driven by one timeline. Some use live numbers from the API." },
+      { title: "Explore", plain: "The architecture tab shows every part and what it talks to.", tech: "Component graph with request traces." },
+      { title: "Look up", plain: "The Databricks tab explains each idea and whether it is built.", tech: "Concepts with a build status and the code location." },
+    ],
+    tryIt: "Press play, or use the arrow keys to step through the scenes.",
+    goodToKnow: "The caption wording follows the Plain English / Technical setting.",
+  },
+  "/architecture": {
+    what: "The parts of the system, how data moves between them, and who acts at each step.",
+    steps: [
+      { title: "Sources to scores", plain: "Data flows from the feeds, through cleaning, to the model.", tech: "Bronze → Silver → Gold in DuckDB, then LightGBM scoring." },
+      { title: "Scores to decisions", plain: "Scores become a patrol plan, and people approve the actions.", tech: "Patrol ranking, LangGraph agents and a human approval gate." },
+      { title: "Same design elsewhere", plain: "Switch platform to see which cloud service would do each job.", tech: "The same components mapped to Azure, AWS and Databricks." },
+    ],
+    tryIt: "Click any box for details, or play a storm through the diagram.",
+    goodToKnow: "The website runs the Demo version. The Azure and AWS views are designs, not running systems.",
+  },
+  "/data-feeds": {
+    what: "Every data source the model uses, what it adds, and how a real utility would bring it in.",
+    steps: [
+      { title: "A feed arrives", plain: "Each feed has its own raw table.", tech: "One or more Bronze tables per feed, as delivered." },
+      { title: "It is checked", plain: "Bad rows are set aside with a reason.", tech: "Silver rules, with quarantined examples shown under Sample data." },
+      { title: "It becomes facts", plain: "Clean rows are turned into facts the model can read.", tech: "Point-in-time features. The map below shows which feed supplies which." },
+    ],
+    tryIt: "Pick a feed, open Sample data, and follow one row from raw to model feature.",
+    goodToKnow: "All rows here are synthetic. The ingestion tools describe how it could be done on each platform.",
+  },
+  "/training": {
+    what: "Ten steps from raw records to a trained model, with live numbers.",
+    steps: [
+      { title: "Prepare", plain: "Decide what to predict, choose which days to learn from, and build the facts.", tech: "72h label, stratified sampling with weights, point-in-time features." },
+      { title: "Learn and correct", plain: "Train the model, then adjust its scores so the percentages are honest.", tech: "LightGBM, then isotonic calibration on the validation slice." },
+      { title: "Prove and use", plain: "Test it, explain it, publish it, and keep watching it.", tech: "Metrics and Leave-One-Storm-Out, TreeSHAP, registry, PSI and KS monitoring." },
+    ],
+    tryIt: "Click a step on the left, or use Next to go through them in order.",
+    goodToKnow: "This page only explains. To train a new model, use Retrain models in Model Lab.",
+  },
+  "/playground": {
+    what: "Change one power line's conditions and watch the real model recalculate its risk.",
+    steps: [
+      { title: "Start from real values", plain: "The sliders begin at this line's current facts.", tech: "Baseline frame from Gold plus the active forecast." },
+      { title: "Check and score", plain: "Your values are checked, then go through the same model as everywhere else.", tech: "Quality gates → 26 features → LightGBM → isotonic calibration." },
+      { title: "Explain and place", plain: "You see the reasons, and where the line would rank for crews.", tech: "TreeSHAP and the rank by probability × customers, against a capacity of 96." },
+    ],
+    tryIt: "Press Trim the trees, then Storm intensifies, and compare the reasons.",
+    goodToKnow: "Nothing is saved. The rank here leaves out critical-site weights, so it can differ from the storm patrol plan.",
+  },
+  "/what-if": {
+    what: "Try a made-up forecast and see how many segments would be flagged.",
+    steps: [
+      { title: "Set the weather", plain: "Choose wind, rain and lightning for one zone or all of them.", tech: "Overrides the three forecast features. Every other feature keeps its value." },
+      { title: "Score again", plain: "The real model scores all 1,200 segments.", tech: "Same champion and calibrator as Storm Operations." },
+      { title: "Compare", plain: "Results are shown next to a normal day and your crew capacity.", tech: "Baseline comes from the normal-day scores. Capacity is crews × 8." },
+    ],
+    tryIt: "Pick a preset, then raise the gust by 10 mph and watch the flagged count.",
+    goodToKnow: "Nothing is saved, and the top list leaves out critical-site weights.",
+  },
+  "/agent-evals": {
+    what: "How the AI agents are built, and the test each stage has to pass.",
+    steps: [
+      { title: "Design", plain: "Click a step to see what it does and which test guards it.", tech: "LangGraph nodes for both graphs, with the eval mapped to each." },
+      { title: "Test", plain: "Every stage is scored on examples with known right answers.", tech: "Deterministic evals against golden sets, each with a pass threshold." },
+      { title: "Improve", plain: "Rejected drafts and new attacks become tests that later versions must pass.", tech: "Promoted cases join the regression set and run every time." },
+    ],
+    tryIt: "Press Run evals, then open a stage to see the cases behind its score.",
+    goodToKnow: "These evals make no AI model calls. They test the rules, the search and stored drafts.",
+  },
+  "/ask": {
+    what: "Ask a question about this app and get an answer with its sources.",
+    steps: [
+      { title: "Safety check", plain: "Requests for secrets or grid commands are refused.", tech: "Deterministic input guardrail, before any model call." },
+      { title: "Look for a stored answer", plain: "If the same question was answered recently, that answer is reused.", tech: "Exact key first, then a semantic match confirmed by a strict detail check." },
+      { title: "Find the evidence", plain: "Questions about numbers query the database. Others search the documents.", tech: "Router to text-to-SQL, or to BM25 + TF-IDF/SVD with RRF, top 6 chunks." },
+      { title: "Write and check", plain: "Claude answers from that evidence, and every source is checked.", tech: "Citations are verified, then a fast-model judge scores the answer in the background." },
+    ],
+    tryIt: "Ask a question twice to see a cache miss, then a hit. Open Behind the scenes to follow each step.",
+    goodToKnow: "The formulas behind the quality scores are on the RAG Quality page.",
+  },
+};

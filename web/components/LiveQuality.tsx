@@ -4,7 +4,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Button, Card, ErrorBox, LearnNote, Skeleton } from "@/components/ui";
+import { Button, Card, ErrorBox, LearnNote, Skeleton, Term, InfoTip } from "@/components/ui";
 import { api, fmtPct } from "@/lib/api";
 import { BASIS, KPI } from "@/lib/ragQuality";
 import type { RagLiveAnswer, RagLiveReport } from "@/lib/types";
@@ -43,7 +43,7 @@ export function AnswerQuality({ id, reusedFrom }: { id: string; reusedFrom?: str
   }
   return (
     <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-slate-100 pt-2 text-[11px] text-slate-500" aria-live="polite">
-      <span className="font-semibold text-slate-600">Quality check</span>
+      <span className="font-semibold text-slate-600"><Term>Quality check</Term></span>
       {(!a || a.status === "checking") && <span>Checking the answer against its sources…</span>}
       {a?.status === "failed" && <span>Not scored. {a.note}</span>}
       {parts.map((p) => <span key={p.text} className={p.ok ? "text-emerald-700" : "font-medium text-amber-800"}>{p.ok ? "✓" : "!"} {p.text}</span>)}
@@ -108,7 +108,7 @@ export function LiveAnswers() {
   return (
     <div id="live" className="scroll-mt-20">
       <Card title="New answers from Ask, checked as they come in" subtitle="Real questions have no answer key, so recall, ranking and correctness cannot be calculated here. These four scores can."
-        right={<Button variant="secondary" onClick={load}>Refresh</Button>}>
+        right={<Button variant="secondary" hint="Loads the latest checked answers." onClick={load}>Refresh</Button>}>
         {err && <ErrorBox error={err} />}
         {!d ? (!err && <Skeleton className="h-32" label="Loading checked answers…" />) : (
           <>
@@ -116,7 +116,7 @@ export function LiveAnswers() {
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               {d.kpis.map((k) => (
                 <div key={k.key} className="rounded-lg p-3 ring-1 ring-slate-200">
-                  <div className="text-xs font-semibold text-slate-700">{KPI[k.key].label}</div>
+                  <div className="text-xs font-semibold text-slate-700">{KPI[k.key].label}<InfoTip text={KPI[k.key].asks} /></div>
                   <div className="text-xl font-semibold tabular-nums text-slate-900">{k.value === null ? "–" : fmtPct(k.value, 0)}</div>
                   <div className="text-xs tabular-nums text-slate-500">{k.den ? `${k.num} of ${k.den}` : "Nothing to score yet"} · {BASIS[k.basis].label}</div>
                   {k.met !== null && <div className={`text-xs font-semibold ${k.met ? "text-emerald-700" : "text-amber-800"}`}>{k.met ? "✓ On target" : "! Below target"} (≥ {fmtPct(k.target, 0)})</div>}

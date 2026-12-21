@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { api, modeLabel } from "@/lib/api";
 import { useApp } from "./AppState";
 import { PAGE_NOTES } from "@/lib/learning";
-import { Spinner } from "./ui";
+import { HOW_IT_WORKS } from "@/lib/howItWorks";
+import { Hint, Spinner } from "./ui";
 import { AskWidget } from "./AskWidget";
 
 export const BANNER = "Synthetic demo data — fictional utility. Not an EY or Eversource system.";
@@ -94,18 +95,21 @@ function Sidebar() {
         {NAV.map((n, i) => {
           const active = n.href === "/" ? path === "/" : path.startsWith(n.href);
           return (
-            <Link key={n.href} href={n.href}
+            <Hint key={n.href} text={HOW_IT_WORKS[n.href].what} side="right" className="block">
+            <Link href={n.href}
               className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${active ? "bg-slate-800 text-white" : "hover:bg-slate-900 hover:text-white"}`}>
               <span className={`grid h-5 w-5 place-items-center rounded text-[11px] font-semibold tabular-nums ${active ? "bg-sky-500 text-white" : "bg-slate-800 text-slate-400"}`}>{i + 1}</span>
               <span className="flex-1">{n.label}</span>
             </Link>
+            </Hint>
           );
         })}
         <div className="px-3 pb-1 pt-4 text-[10px] font-semibold uppercase tracking-wider text-slate-500">AI Agents &amp; Ops</div>
         {OPS.map((n) => {
           const active = path.startsWith(n.href);
           return (
-            <Link key={n.href} href={n.href}
+            <Hint key={n.href} text={HOW_IT_WORKS[n.href].what} side="right" className="block">
+            <Link href={n.href}
               className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${active ? "bg-slate-800 text-white" : "hover:bg-slate-900 hover:text-white"}`}>
               <span className={`grid h-5 w-5 place-items-center rounded text-[11px] ${active ? "bg-emerald-400 text-slate-950" : "bg-slate-800 text-slate-400"}`}>{n.icon}</span>
               <span className="flex-1">{n.label}</span>
@@ -113,17 +117,20 @@ function Sidebar() {
                 <span className="rounded-full bg-amber-400 px-1.5 text-[11px] font-bold text-slate-950">{health?.pending_approvals}</span>
               )}
             </Link>
+            </Hint>
           );
         })}
         <div className="px-3 pb-1 pt-4 text-[10px] font-semibold uppercase tracking-wider text-slate-500">How it works</div>
         {EXPLAIN.map((n) => {
           const active = path.startsWith(n.href);
           return (
-            <Link key={n.href} href={n.href}
+            <Hint key={n.href} text={HOW_IT_WORKS[n.href].what} side="right" className="block">
+            <Link href={n.href}
               className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${active ? "bg-slate-800 text-white" : "hover:bg-slate-900 hover:text-white"}`}>
               <span className={`grid h-5 w-5 place-items-center rounded text-[11px] ${active ? "bg-amber-400 text-slate-950" : "bg-slate-800 text-slate-400"}`}>{n.icon}</span>
               <span className="flex-1">{n.label}</span>
             </Link>
+            </Hint>
           );
         })}
         {learning && (
@@ -171,11 +178,13 @@ function ResetButton({ compact = false }: { compact?: boolean }) {
   };
   return (
     <div className="relative">
+      <Hint text="Back to the normal-day baseline in about a second: baseline model and scores, failure drills off, patrol findings and approvals cleared. It asks first.">
       <button onClick={() => setOpen((o) => !o)} disabled={!!busy}
         className={`inline-flex items-center gap-1.5 rounded-lg font-medium ring-1 ring-slate-300 hover:bg-slate-50 disabled:opacity-50 ${compact ? "px-2 py-0.5 text-xs" : "px-3 py-1.5 text-sm"}`}>
         {resetting && <Spinner className={compact ? "h-3 w-3" : "h-3.5 w-3.5"} />}
         {resetting ? "Resetting…" : "Reset Demo"}
       </button>
+      </Hint>
       {open && (
         <div className={`absolute right-0 z-50 w-72 rounded-xl border border-slate-200 bg-white p-3 text-sm shadow-lg ${compact ? "bottom-8" : "top-10"}`}>
           <div className="font-semibold text-slate-900">Reset the demo?</div>
@@ -194,12 +203,20 @@ function ModeBadge() {
   const { health } = useApp();
   if (!health) return <span className="h-6 w-24 animate-pulse rounded-full bg-slate-200" />;
   if (health.weather_degraded)
-    return <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800 ring-1 ring-amber-300">DEGRADED</span>;
+    return (
+      <Hint focusable text="The weather feed is switched off, so scores come from the backup model that uses no weather. Restore the feed on Drift & Resilience.">
+        <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800 ring-1 ring-amber-300">DEGRADED</span>
+      </Hint>
+    );
   const storm = health.mode.startsWith("storm:");
   return (
-    <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${storm ? "bg-rose-50 text-rose-700 ring-rose-300" : "bg-emerald-50 text-emerald-700 ring-emerald-200"}`}>
-      {modeLabel(health.mode)}
-    </span>
+    <Hint focusable text={storm
+      ? "Every page is showing scores for this storm's forecast. Use Back to Normal Day on Storm Operations to leave."
+      : "Every page is showing scores for the everyday forecast. Trigger a storm on Storm Operations to change it."}>
+      <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${storm ? "bg-rose-50 text-rose-700 ring-rose-300" : "bg-emerald-50 text-emerald-700 ring-emerald-200"}`}>
+        {modeLabel(health.mode)}
+      </span>
+    </Hint>
   );
 }
 
@@ -232,9 +249,9 @@ function Footer() {
   return (
     <footer className="flex items-center justify-between gap-4 border-t border-slate-200 bg-white px-6 py-2 text-xs text-slate-500">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1 tabular-nums">
-        <span>SEED <b className="text-slate-800">{health?.active_seed ?? "—"}</b></span>
-        <span>Model <b className="text-slate-800">{health?.active_model_version ?? "—"}</b></span>
-        <span>Scoring mode <b className="text-slate-800">{health ? modeLabel(health.mode) : "—"}{health?.weather_degraded ? " (no-weather fallback)" : ""}</b></span>
+        <Hint focusable text="The number that generates the synthetic data. The same seed always gives the same data."><span>SEED <b className="text-slate-800">{health?.active_seed ?? "—"}</b></span></Hint>
+        <Hint focusable text="Id of the trained model that produced the scores you see. It changes after a retrain."><span>Model <b className="text-slate-800">{health?.active_model_version ?? "—"}</b></span></Hint>
+        <Hint focusable text="Which forecast the scores are for: a normal day or one of the storms."><span>Scoring mode <b className="text-slate-800">{health ? modeLabel(health.mode) : "—"}{health?.weather_degraded ? " (no-weather fallback)" : ""}</b></span></Hint>
         <span className="text-slate-400">{BANNER}</span>
       </div>
       <ResetButton compact />
@@ -281,28 +298,71 @@ function DemoGuideDock() {
   );
 }
 
-function PageNotes() {
-  const { learning } = useApp();
+const PANEL_KEY = "howItWorksOpen";
+const PANEL_EVENT = "lsg-how-panel";
+const panelOpen = () => { try { return localStorage.getItem(PANEL_KEY) !== "0"; } catch { return true; } };
+const subscribePanel = (cb: () => void) => {
+  window.addEventListener(PANEL_EVENT, cb);
+  return () => window.removeEventListener(PANEL_EVENT, cb);
+};
+
+/** Learning mode only: what the page does, step by step, with the interview notes folded inside.
+ *  Open or closed is remembered across pages and visits. */
+function HowItWorksPanel() {
+  const { learning, plain } = useApp();
   const path = usePathname();
-  const [open, setOpen] = useState(true);
+  const open = useSyncExternalStore(subscribePanel, panelOpen, () => true);
+  const [notes, setNotes] = useState(false);
+  const h = HOW_IT_WORKS[path];
   const n = PAGE_NOTES[path];
-  if (!learning || !n) return null;
+  if (!learning || !h) return null;
+  const toggle = () => {
+    try { localStorage.setItem(PANEL_KEY, open ? "0" : "1"); } catch { /* private window: the choice is not kept */ }
+    window.dispatchEvent(new Event(PANEL_EVENT));
+  };
   return (
-    <div className="mb-4 rounded-xl border border-violet-200 bg-violet-50/70 text-sm text-slate-700">
-      <button onClick={() => setOpen((o) => !o)} className="flex w-full items-center justify-between px-4 py-2 text-left">
-        <span className="text-xs font-bold uppercase tracking-wide text-violet-700">Learning notes · {n.title}</span>
-        <span className="text-xs text-violet-600">{open ? "Hide ▴" : "Show ▾"}</span>
+    <section className="mb-4 rounded-xl border border-violet-200 bg-violet-50/70 text-sm text-slate-700">
+      <button onClick={toggle} aria-expanded={open} aria-controls="how-it-works" className="flex w-full items-baseline justify-between gap-4 px-4 py-2.5 text-left">
+        <span className="min-w-0">
+          <span className="font-semibold text-violet-900">How this page works</span>
+          <span className="ml-2 text-[13px] text-slate-600">{h.what}</span>
+        </span>
+        <span className="shrink-0 text-xs font-medium text-violet-700">{open ? "Hide ▴" : "Show ▾"}</span>
       </button>
       {open && (
-        <div className="px-4 pb-3">
-          <ul className="list-disc space-y-1 pl-5 text-[13px] leading-relaxed">
-            {n.points.map((p) => <li key={p}>{p}</li>)}
-          </ul>
-          {n.say && <p className="mt-2 text-[13px] italic text-violet-900">Say it like this: &ldquo;{n.say}&rdquo;</p>}
-          <Link href="/interview-prep" className="mt-2 inline-block text-xs font-semibold text-violet-700 hover:underline">Open the full interview Q&amp;A →</Link>
+        <div id="how-it-works" className="px-4 pb-3">
+          <ol className="grid gap-x-5 gap-y-3 sm:grid-cols-2 xl:grid-cols-4">
+            {h.steps.map((s, i) => (
+              <li key={s.title} className="flex gap-2 text-[13px] leading-relaxed">
+                <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-violet-600 text-[11px] font-semibold text-white">{i + 1}</span>
+                <span className="min-w-0"><b className="text-slate-900">{s.title}</b><br />{plain ? s.plain : s.tech}</span>
+              </li>
+            ))}
+          </ol>
+          <div className="mt-3 grid gap-x-5 gap-y-1 border-t border-violet-200 pt-2.5 text-[13px] leading-relaxed sm:grid-cols-2">
+            <p><b className="text-slate-900">Try it:</b> {h.tryIt}</p>
+            <p><b className="text-slate-900">Good to know:</b> {h.goodToKnow}</p>
+          </div>
+          {n && (
+            <div className="mt-2.5 border-t border-violet-200 pt-2">
+              <button onClick={() => setNotes((v) => !v)} aria-expanded={notes} className="text-xs font-semibold text-violet-700 hover:underline">
+                {notes ? "▾ Hide interview notes" : "▸ Show interview notes"}
+              </button>
+              {notes && (
+                <div className="mt-1.5">
+                  <div className="text-[13px] font-semibold text-slate-900">{n.title}</div>
+                  <ul className="mt-1 list-disc space-y-1 pl-5 text-[13px] leading-relaxed">
+                    {n.points.map((p) => <li key={p}>{p}</li>)}
+                  </ul>
+                  {n.say && <p className="mt-2 text-[13px] italic text-violet-900">Say it like this: &ldquo;{n.say}&rdquo;</p>}
+                  <Link href="/interview-prep" className="mt-2 inline-block text-xs font-semibold text-violet-700 hover:underline">Open the full interview Q&amp;A →</Link>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -341,7 +401,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <div className="ml-60 flex min-h-screen flex-col">
         <TopBar />
         <DegradedBanner />
-        <main className="flex-1 px-6 py-5"><PageNotes />{children}</main>
+        <main className="flex-1 px-6 py-5"><HowItWorksPanel />{children}</main>
         <Footer />
       </div>
       <GuideIfLearning />

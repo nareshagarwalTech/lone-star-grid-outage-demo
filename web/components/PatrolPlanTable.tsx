@@ -26,14 +26,14 @@ export function PatrolPlanTable({ plan, onSelect, maxRows }: { plan: PatrolPlan;
     <div className="max-h-[460px] overflow-auto rounded-lg border border-slate-200">
       <table className="w-full text-sm">
         <thead className="sticky top-0 z-10 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
-          <tr><th className="px-2 py-2">Rank</th><th>Crew</th><th>Segment</th><th>Feeder</th><th>Zone</th><th className="text-right"><Term align="right">Prob</Term></th><th><Term>Band</Term></th><th className="text-right"><Term align="right">Cust.</Term></th><th className="text-right"><Term align="right">Prob×Cust</Term></th><th className="px-2 text-right"><Term align="right">Priority</Term></th></tr>
+          <tr><th className="px-2 py-2"><Term>Rank</Term></th><th><Term>Crew</Term></th><th><Term>Segment</Term></th><th><Term>Feeder</Term></th><th><Term>Zone</Term></th><th className="text-right"><Term align="right">Prob</Term></th><th className="pl-3"><Term>Band</Term></th><th className="text-right"><Term align="right">Cust.</Term></th><th className="text-right"><Term align="right">Prob×Cust</Term></th><th className="px-2 text-right"><Term align="right">Priority</Term></th></tr>
         </thead>
         <tbody className="tabular-nums">
           {rows.map((s) => (
             <tr key={s.segment_id} onClick={() => onSelect?.(s.segment_id)}
               className={`cursor-pointer border-t border-slate-100 hover:bg-sky-50 ${s.is_critical && s.criticality_weight > 1 ? "bg-violet-50/50" : ""}`}>
               <td className="px-2 py-1.5 align-top text-slate-400">{s.rank}</td>
-              <td className="align-top font-medium text-sky-700">{s.crew_id}{s.reserved_slot && <div className="text-[10px] font-normal text-violet-700">reserved</div>}</td>
+              <td className="align-top font-medium text-sky-700">{s.crew_id}{s.reserved_slot && <div className="text-[10px] font-normal text-violet-700" title="A slot from the crews kept for critical sites">reserved</div>}</td>
               <td className="align-top">
                 <div className="font-medium">{s.segment_id}</div>
                 {s.critical_type && s.criticality_weight > 1 && (
@@ -51,7 +51,7 @@ export function PatrolPlanTable({ plan, onSelect, maxRows }: { plan: PatrolPlan;
                   <div className="text-[10px] font-normal text-violet-700" title={s.boost_reason ?? undefined}>below {fmtPct(flagThreshold, 0)} bar</div>
                 )}
               </td>
-              <td className="align-top"><RiskPill band={s.band} /></td>
+              <td className="pl-3 align-top"><RiskPill band={s.band} /></td>
               <td className="text-right align-top">{fmtNum(s.customers)}</td>
               <td className="text-right align-top">{fmtNum(s.expected_customer_impact, 1)}</td>
               <td className="px-2 text-right align-top font-semibold">

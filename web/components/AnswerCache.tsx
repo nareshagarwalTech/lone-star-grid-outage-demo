@@ -4,7 +4,7 @@
 
 import { useEffect, useState } from "react";
 import { useAskedQuestions } from "@/components/AskChat";
-import { Button, Card, ErrorBox, Kpi, LearnNote } from "@/components/ui";
+import { Button, Card, ErrorBox, Kpi, LearnNote, Hint, Term } from "@/components/ui";
 import { api, fmtUsd } from "@/lib/api";
 import type { AnswerCacheInfo, AnswerCacheStats, CacheMissReason } from "@/lib/types";
 
@@ -19,10 +19,14 @@ export function CacheBadge({ c }: { c: AnswerCacheInfo }) {
   if (c.status === "off") return null;
   const hit = c.status === "hit";
   return (
-    <span className={`rounded-full px-2 py-0.5 font-semibold ring-1 ${hit
-      ? "bg-emerald-50 text-emerald-800 ring-emerald-200" : "bg-slate-50 text-slate-600 ring-slate-300"}`}>
-      {!hit ? "Cache miss" : c.match === "exact" ? "Cache hit: same question" : "Cache hit: same meaning"}
-    </span>
+    <Hint focusable text={!hit ? "No stored answer could be reused, so this one was written fresh."
+      : c.match === "exact" ? "The same question was answered before, so its stored answer was reused. No AI model was called."
+        : "A question with the same meaning was answered before, so its stored answer was reused. No AI model was called."}>
+      <span className={`rounded-full px-2 py-0.5 font-semibold ring-1 ${hit
+        ? "bg-emerald-50 text-emerald-800 ring-emerald-200" : "bg-slate-50 text-slate-600 ring-slate-300"}`}>
+        {!hit ? "Cache miss" : c.match === "exact" ? "Cache hit: same question" : "Cache hit: same meaning"}
+      </span>
+    </Hint>
   );
 }
 
@@ -74,15 +78,15 @@ export function AnswerCacheCard() {
   return (
     <Card className="mt-4" title="Answer cache"
       subtitle="Asking a question again, in the same or other words, returns the stored answer without calling the AI model, as long as the documents and data behind it have not changed."
-      right={s && <Button variant="secondary" className="shrink-0 whitespace-nowrap" onClick={() => load(api.clearAnswerCache())}>Clear cache</Button>}>
+      right={s && <Button variant="secondary" className="shrink-0 whitespace-nowrap" hint="Deletes every stored answer. The next time any question is asked, it goes to the model." onClick={() => load(api.clearAnswerCache())}>Clear cache</Button>}>
       {err && <ErrorBox error={err} />}
       {s && (
         <>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <Kpi label="Hit rate" value={s.hit_rate === null ? "—" : `${Math.round(s.hit_rate * 100)}%`} hint={`${s.hits - s.similar_hits} same question, ${s.similar_hits} same meaning, of ${s.hits + s.misses}`} />
-            <Kpi label="Misses" value={s.misses} hint={reasons.map(([r, n]) => `${n} ${REASON[r]}`).join(", ") || "none yet"} />
-            <Kpi label="Time saved" value={secs(s.saved_ms)} hint="against the first answer" />
-            <Kpi label="Cost saved" value={fmtUsd(s.saved_usd)} hint="estimated, list prices" />
+            <Kpi label="Hit rate" tip="Share of questions answered from the cache, out of all that looked in it." value={s.hit_rate === null ? "—" : `${Math.round(s.hit_rate * 100)}%`} hint={`${s.hits - s.similar_hits} same question, ${s.similar_hits} same meaning, of ${s.hits + s.misses}`} />
+            <Kpi label="Misses" tip="Questions that found no reusable answer and went to the model, with the reasons." value={s.misses} hint={reasons.map(([r, n]) => `${n} ${REASON[r]}`).join(", ") || "none yet"} />
+            <Kpi label="Time saved" tip="For each hit: how long the answer first took to write, minus how long the reuse took, added up." value={secs(s.saved_ms)} hint="against the first answer" />
+            <Kpi label="Cost saved" tip="What the reused answers cost in AI model calls when they were first written. Estimated from list prices." value={fmtUsd(s.saved_usd)} hint="estimated, list prices" />
           </div>
           {s.entries.length === 0 ? (
             <p className="mt-4 text-sm text-slate-500">Nothing is stored. Ask a question twice to see a miss, then a hit.</p>
@@ -91,7 +95,7 @@ export function AnswerCacheCard() {
               <table className="w-full text-xs tabular-nums">
                 <thead className="sticky top-0 bg-white">
                   <tr className="border-b border-slate-200 text-left text-slate-500">
-                    {["Key", "Question", "Dropped when", "Age", "Hits", "Saved"].map((h) => <th key={h} className="px-2 py-1.5 font-medium">{h}</th>)}
+                    {[["Key", "Cache key"], ["Question"], ["Dropped when"], ["Age"], ["Hits", "Cache hits"], ["Saved"]].map(([h, k]) => <th key={h} className="px-2 py-1.5 font-medium">{h === "Question" ? h : <Term k={k}>{h}</Term>}</th>)}
                   </tr>
                 </thead>
                 <tbody>

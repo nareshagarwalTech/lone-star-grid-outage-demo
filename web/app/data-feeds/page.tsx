@@ -93,9 +93,9 @@ function FeedDetail({ f }: { f: Feed }) {
               <p className="mt-0.5 text-sm text-slate-800">{f.value}</p>
             </div>
             <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-lg border border-slate-200 p-2"><div className="text-lg font-bold tabular-nums">{fmtNum(f.bronze_rows)}</div><div className="text-[11px] text-slate-500">Bronze rows</div></div>
-              <div className="rounded-lg border border-slate-200 p-2"><div className={`text-lg font-bold tabular-nums ${f.quarantined ? "text-rose-600" : "text-emerald-600"}`}>{f.quarantined}</div><div className="text-[11px] text-slate-500">Quarantined</div></div>
-              <div className="rounded-lg border border-slate-200 p-2"><div className="text-lg font-bold tabular-nums">{f.features.length}</div><div className="text-[11px] text-slate-500">Model features</div></div>
+              <div className="rounded-lg border border-slate-200 p-2"><div className="text-lg font-bold tabular-nums">{fmtNum(f.bronze_rows)}</div><div className="text-[11px] text-slate-500"><Term>Bronze rows</Term></div></div>
+              <div className="rounded-lg border border-slate-200 p-2"><div className={`text-lg font-bold tabular-nums ${f.quarantined ? "text-rose-600" : "text-emerald-600"}`}>{f.quarantined}</div><div className="text-[11px] text-slate-500"><Term>Quarantined</Term></div></div>
+              <div className="rounded-lg border border-slate-200 p-2"><div className="text-lg font-bold tabular-nums">{f.features.length}</div><div className="text-[11px] text-slate-500"><Term>Model features</Term></div></div>
             </div>
             {f.quarantine_reasons.length > 0 && (
               <div className="mt-2 flex flex-wrap gap-1">
@@ -104,7 +104,7 @@ function FeedDetail({ f }: { f: Feed }) {
             )}
           </div>
           <div>
-            <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Model features (point-in-time rule)</div>
+            <div className="text-xs font-semibold uppercase tracking-wide text-slate-500"><Term>Model features (point-in-time rule)</Term></div>
             {f.feature_details.length === 0 ? (
               <p className="mt-1 text-xs text-slate-500">No direct feature: this feed is the join key / topology for everything else.</p>
             ) : (
@@ -116,7 +116,7 @@ function FeedDetail({ f }: { f: Feed }) {
                 </tbody>
               </table>
             )}
-            <div className="mt-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Raw fields</div>
+            <div className="mt-3 text-xs font-semibold uppercase tracking-wide text-slate-500"><Term>Raw fields</Term></div>
             <div className="mt-1 flex flex-wrap gap-1">{f.fields.map((x) => <span key={x} className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px]">{x}</span>)}</div>
             <p className="mt-3 rounded-lg bg-slate-50 p-2 text-xs text-slate-600"><b>Role in the model:</b> {f.role}</p>
           </div>
@@ -215,7 +215,7 @@ export default function DataFeeds() {
           <Card className="mt-4" title="Ingestion tools at a glance" subtitle="How each feed would be brought in on each platform (click a row for details)">
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
-                <thead className="text-left uppercase text-slate-500"><tr><th className="py-1 pr-2">Feed</th><th className="pr-2">Pattern</th><th className="pr-2">Azure</th><th className="pr-2">AWS</th><th>Databricks</th></tr></thead>
+                <thead className="text-left uppercase text-slate-500"><tr><th className="py-1 pr-2">Feed</th><th className="pr-2"><Term k="Ingestion pattern">Pattern</Term></th><th className="pr-2">Azure</th><th className="pr-2">AWS</th><th>Databricks</th></tr></thead>
                 <tbody>
                   {d.feeds.map((f) => (
                     <tr key={f.id} className="cursor-pointer border-t border-slate-100 align-top hover:bg-slate-50" onClick={() => setSel(f.id)}>

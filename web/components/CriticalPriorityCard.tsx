@@ -2,8 +2,9 @@
 
 import { useApp } from "@/components/AppState";
 import { CriticalBadge } from "@/components/PatrolPlanTable";
-import { Card, LearnNote } from "@/components/ui";
+import { Card, LearnNote, Term, Hint } from "@/components/ui";
 import { fmtNum, fmtPct } from "@/lib/api";
+import { explain } from "@/lib/glossary";
 import type { PatrolPlan } from "@/lib/types";
 
 const WEIGHT_LABEL: Record<string, string> = {
@@ -24,21 +25,23 @@ export function CriticalPriorityCard({ plan, reserved, onChange, busy, onSelect 
   const on = c.enabled;
   const lf = c.leapfrogs[0];
   return (
-    <Card className="mt-4" title={plain ? "Critical sites: risk vs consequence" : "Critical-load priority (business layer after the model)"}
+    <Card className="mt-4" tip={explain("Critical sites")?.what} title={plain ? "Critical sites: risk vs consequence" : "Critical-load priority (business layer after the model)"}
       subtitle={plain
         ? "The model says how likely a line is to fail. This rule adds how bad it would be: hospitals, life-support customers, 911 centres and water pumps go up the list."
         : "priority = calibrated_prob × customers × criticality_weight · critical loads join at a lower bar · optional reserved crews. The model and its probabilities are unchanged."}
       right={
         <div className="flex items-center gap-2 text-xs">
-          <span className="text-slate-500">Reserved crews</span>
-          <select disabled={!on || busy} value={reserved} onChange={(e) => onChange({ critical_priority: on, reserved_crews: Number(e.target.value) })}
+          <span className="whitespace-nowrap text-slate-500"><Term>Reserved crews</Term></span>
+          <select aria-label="Reserved crews" disabled={!on || busy} value={reserved} onChange={(e) => onChange({ critical_priority: on, reserved_crews: Number(e.target.value) })}
             className="rounded-md border border-slate-300 px-1.5 py-1 tabular-nums disabled:opacity-50">
             {[0, 1, 2].map((n) => <option key={n} value={n}>{n}</option>)}
           </select>
+          <Hint text="Turns the critical-site rule on or off. Only the order of the patrol list changes, not the risk scores.">
           <button disabled={busy} onClick={() => onChange({ critical_priority: !on, reserved_crews: reserved })}
-            className={`rounded-full px-3 py-1 font-semibold ring-1 transition disabled:opacity-50 ${on ? "bg-violet-600 text-white ring-violet-600" : "bg-white text-slate-600 ring-slate-300"}`}>
+            className={`whitespace-nowrap rounded-full px-3 py-1 font-semibold ring-1 transition disabled:opacity-50 ${on ? "bg-violet-600 text-white ring-violet-600" : "bg-white text-slate-600 ring-slate-300"}`}>
             Critical-load priority: {on ? "ON" : "OFF"}
           </button>
+          </Hint>
         </div>
       }>
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] gap-4 text-sm">
@@ -46,15 +49,15 @@ export function CriticalPriorityCard({ plan, reserved, onChange, busy, onSelect 
           <div className="grid grid-cols-3 gap-2 text-center">
             <div className="rounded-lg bg-violet-50 p-2 ring-1 ring-violet-200">
               <div className="text-2xl font-semibold tabular-nums text-violet-800">{c.assigned}</div>
-              <div className="text-[11px] text-slate-600">critical segments on the plan</div>
+              <div className="text-[11px] text-slate-600"><Term k="Critical on plan">critical segments on the plan</Term></div>
             </div>
             <div className="rounded-lg bg-violet-50 p-2 ring-1 ring-violet-200">
               <div className="text-2xl font-semibold tabular-nums text-violet-800">{c.added_below_threshold}</div>
-              <div className="text-[11px] text-slate-600">added below the {fmtPct(c.flag_threshold, 0)} bar</div>
+              <div className="text-[11px] text-slate-600"><Term k="Critical added">{`added below the ${fmtPct(c.flag_threshold, 0)} bar`}</Term></div>
             </div>
             <div className={`rounded-lg p-2 ring-1 ${c.unpatrolled ? "bg-rose-50 ring-rose-200" : "bg-emerald-50 ring-emerald-200"}`}>
               <div className={`text-2xl font-semibold tabular-nums ${c.unpatrolled ? "text-rose-700" : "text-emerald-700"}`}>{c.unpatrolled}</div>
-              <div className="text-[11px] text-slate-600">critical segments left unpatrolled</div>
+              <div className="text-[11px] text-slate-600"><Term k="Critical unpatrolled">critical segments left unpatrolled</Term></div>
             </div>
           </div>
           <div className="mt-3 flex flex-wrap gap-1.5 text-xs">
