@@ -268,6 +268,7 @@ const PLAIN_INTRO: Record<string, string> = {
   "Model Lab & ROI": "How good the prediction model is, and how many customers it helps protect per day depending on how many lines we choose to flag.",
   "Storm Operations": "Before a storm arrives, the model uses only the forecast (never hindsight) to rank which lines crews should check first.",
   "Drift & Resilience": "Watches whether today's conditions look different from what the model learned, and shows the system keeps working when a data feed fails.",
+  "Failure Scenarios": "Break one part of the system on purpose and see where it fails, who notices, and how it is fixed. The fault is planted, but the app's response to it is real.",
   "Append-only audit log": "A permanent record of everything that happened in the system and who did it. Nothing here can be edited or deleted.",
   "What-If Storm Simulator": "Move the sliders to imagine a storm and see instantly which areas would be at risk. Nothing is saved.",
 }

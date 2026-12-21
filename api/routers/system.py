@@ -46,16 +46,25 @@ def health() -> HealthResponse:
     return value
 
 
+def _weather_degraded(mode: str) -> bool:
+    """The feed was switched off by hand, or the scores on screen were made while the forecast was blank."""
+    if db.get_state("weather_degraded", "false") == "true":
+        return True
+    return db.table_exists("gold", "gold_scores") and bool(
+        db.scalar("SELECT bool_or(degraded_no_weather) FROM gold.gold_scores WHERE mode=?", [mode]))
+
+
 def _compute_health() -> HealthResponse:
     seeded = db.table_exists("gold", "gold_segment_features")
+    mode = db.get_state("mode", "normal") or "normal"
     return HealthResponse(
         status="ok",
         seeded=seeded,
         model_ready=model.artifacts_present(),
         active_seed=pipeline.active_seed() if seeded else None,
         active_model_version=model.active_run_id(),
-        mode=db.get_state("mode", "normal") or "normal",
-        weather_degraded=db.get_state("weather_degraded", "false") == "true",
+        mode=mode,
+        weather_degraded=_weather_degraded(mode),
         gis_corrupted=db.get_state("gis_corrupted", "false") == "true",
         pending_approvals=pending_approvals(),
         llm_configured=bool(os.environ.get("ANTHROPIC_API_KEY")),

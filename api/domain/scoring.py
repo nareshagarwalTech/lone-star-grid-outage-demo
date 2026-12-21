@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 import numpy as np
 import pandas as pd
 
-from . import criticality, db, model
+from . import criticality, db, model, safeguards
 from .features import ESCALATION_FEATURES, FEATURE_NAMES, FORECAST_COLUMNS, NO_WEATHER_FEATURES, OBSERVED_WEATHER_COLUMNS
 from .generators import SCENARIOS
 
@@ -62,6 +62,8 @@ def _score_frame(frame: pd.DataFrame, storm_id: str, run_id: str, explain: bool 
     degraded = db.get_state("weather_degraded", "false") == "true"
     X = frame[FEATURE_NAMES].astype(float)
     assert_no_leakage(X)
+    if safeguards.on("missing_feed_check"):  # LightGBM scores blanks without complaint, so a silent feed must be caught
+        degraded = degraded or bool(X[FORECAST_COLUMNS].isna().any(axis=None))
     if degraded:
         Xm = X[NO_WEATHER_FEATURES]
         raw = art["no_weather"].predict(Xm)

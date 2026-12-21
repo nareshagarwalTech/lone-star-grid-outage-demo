@@ -214,6 +214,7 @@ export default function Agents() {
           setStates((s) => ({ ...s, [graph === "steward" ? "validate_proposal" : "validate_and_guardrail_out"]: "retried" }));
         }
         if (e.event === "interrupted_for_approval") setStates((s) => ({ ...s, human_approval_gate: "paused" }));
+        if (e.event === "llm_fallback") toast("Claude could not write this draft, so the rule-based template did", "info");
         if (e.event === "done" && e.status === "BLOCKED") toast("Guardrail blocked the run", "error");
         if (e.event === "done" && e.status === "CLEAN") toast("No bad outage records found. Nothing to approve.", "success");
       });

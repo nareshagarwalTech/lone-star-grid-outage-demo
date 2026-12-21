@@ -23,7 +23,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from . import db, llm
+from . import db, llm, safeguards
 
 ROW_CAP = 200
 TIMEOUT_S = 10.0
@@ -82,7 +82,7 @@ def schema_prompt() -> str:
     lines = []
     for (schema, table), desc in ALLOWED.items():
         cols = db.query_rows("SELECT column_name, data_type FROM information_schema.columns WHERE table_schema=? "
-                             "AND table_name=? ORDER BY ordinal_position", [schema, table])
+                             "AND table_name=? AND table_catalog=current_database() ORDER BY ordinal_position", [schema, table])
         if not cols:
             continue
         lines.append(f"{schema}.{table} -- {desc}\n  " + ", ".join(f"{c['column_name']} {c['data_type']}"
@@ -118,6 +118,8 @@ def validate(sql: str) -> str:
     sql = (sql or "").strip().rstrip(";").strip()
     if not sql:
         raise SQLRejected("empty SQL")
+    if not safeguards.on("sql_validator"):
+        return sql
     if ";" in sql:
         raise SQLRejected("only one statement is allowed")
     with db.locked() as c:
@@ -151,7 +153,7 @@ def run(sql: str) -> dict:
     """Execute a validated SELECT: separate cursor, rolled-back transaction, 10 s interrupt, 200-row cap."""
     t0 = time.time()
     with db.locked() as conn:
-        cur = conn.cursor()
+        cur = db.cursor(conn)
         timer = threading.Timer(TIMEOUT_S, cur.interrupt)
         try:
             timer.start()

@@ -8,8 +8,13 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
+import tempfile
 import threading
+import uuid
 from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterator
 
@@ -63,10 +68,84 @@ def db_exists() -> bool:
     return DB_PATH.exists()
 
 
+@dataclass
+class Sandbox:
+    """A throwaway copy of the hub. Code running inside `sandbox()` reads and writes this copy, nobody else sees it."""
+    conn: duckdb.DuckDBPyConnection
+    name: str
+    dir: Path  # files the run writes, such as agent checkpoints
+    extras: dict[str, Any] = field(default_factory=dict)  # per-run objects, such as compiled agent graphs
+
+
+_sandbox: ContextVar[Sandbox | None] = ContextVar("lsg_sandbox", default=None)
+_open_sandboxes: dict[str, Sandbox] = {}
+
+
+def current_sandbox() -> Sandbox | None:
+    return _sandbox.get()
+
+
+@contextmanager
+def sandbox(copy: tuple[str, ...] = ()) -> Iterator[Sandbox]:
+    """Run the enclosed code against a private in-memory copy of the hub, then throw it away.
+
+    Tables named in `copy` are copied, so they can be changed. The other data tables are read-only views of the real
+    ones. Meta tables start fresh with the current app state. Only this context sees the copy; every statement still
+    goes through the one lock."""
+    name = f"sandbox_{uuid.uuid4().hex[:8]}"
+    with WRITE_LOCK:
+        base = _connect()
+        hub = base.execute("SELECT current_database()").fetchone()[0]
+        tables = base.execute("SELECT schema_name, table_name FROM duckdb_tables() WHERE database_name=? "
+                              "AND schema_name IN ('bronze', 'silver', 'gold')", [hub]).fetchall()
+        conn = base.cursor()
+        box = Sandbox(conn, name, Path(tempfile.mkdtemp(prefix="lsg-sandbox-")))
+        _open_sandboxes[name] = box
+        try:
+            conn.execute(f"ATTACH ':memory:' AS {name}")
+            for schema in ("bronze", "silver", "gold", "meta"):
+                conn.execute(f"CREATE SCHEMA {name}.{schema}")
+            for schema, table in tables:
+                kind = "TABLE" if f"{schema}.{table}" in copy else "VIEW"
+                conn.execute(f"CREATE {kind} {name}.{schema}.{table} AS SELECT * FROM {hub}.{schema}.{table}")
+            conn.execute(f"USE {name}")
+            _ensure_meta_tables(conn)
+            for table in ("app_state", "model_runs"):
+                conn.execute(f"INSERT INTO meta.{table} SELECT * FROM {hub}.meta.{table}")
+        except Exception:
+            _drop_sandbox(box)
+            raise
+    token = _sandbox.set(box)
+    try:
+        yield box
+    finally:
+        _sandbox.reset(token)
+        with WRITE_LOCK:
+            _drop_sandbox(box)
+
+
+def _drop_sandbox(box: Sandbox) -> None:
+    if _open_sandboxes.pop(box.name, None) is not None:
+        box.conn.close()
+        if _conn is not None:  # detach frees the copied tables
+            _conn.execute(f"DETACH DATABASE IF EXISTS {box.name}")
+    shutil.rmtree(box.dir, ignore_errors=True)
+
+
 @contextmanager
 def locked() -> Iterator[duckdb.DuckDBPyConnection]:
     with WRITE_LOCK:
-        yield _connect()
+        box = _sandbox.get()
+        yield box.conn if box else _connect()
+
+
+def cursor(conn: duckdb.DuckDBPyConnection) -> duckdb.DuckDBPyConnection:
+    """A second connection to the same data. A plain cursor would forget that it belongs to a sandbox."""
+    cur = conn.cursor()
+    box = _sandbox.get()
+    if box:
+        cur.execute(f"USE {box.name}")
+    return cur
 
 
 def execute(sql: str, params: list[Any] | None = None) -> None:
@@ -86,14 +165,15 @@ def query_rows(sql: str, params: list[Any] | None = None) -> list[dict[str, Any]
 
 def scalar(sql: str, params: list[Any] | None = None) -> Any:
     with locked() as c:
-        row = c.execute(sql, params or []).fetchone()
-        return row[0] if row else None
+        rows = c.execute(sql, params or []).fetchall()  # read to the end: an unread result blocks the next register()
+        return rows[0][0] if rows else None
 
 
 def table_exists(schema: str, table: str) -> bool:
     return bool(
         scalar(
-            "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=? AND table_name=?",
+            "SELECT COUNT(*) FROM information_schema.tables WHERE table_catalog=current_database() "
+            "AND table_schema=? AND table_name=?",
             [schema, table],
         )
     )
@@ -137,6 +217,9 @@ def drop_data_schemas() -> None:
 def close() -> None:
     global _conn
     with WRITE_LOCK:
+        for box in list(_open_sandboxes.values()):  # an open copy would keep the old hub file loaded after a reset
+            _open_sandboxes.pop(box.name)
+            box.conn.close()
         if _conn is not None:
             _conn.close()
             _conn = None

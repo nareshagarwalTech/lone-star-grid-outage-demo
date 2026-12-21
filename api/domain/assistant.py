@@ -29,7 +29,7 @@ from typing import Any, Iterator, Literal
 import numpy as np
 from pydantic import BaseModel, Field
 
-from . import answer_cache, guardrails, llm, pricing, text_to_sql
+from . import answer_cache, db, guardrails, llm, pricing, safeguards, text_to_sql
 from .rag import HybridIndex
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -40,7 +40,8 @@ DEFAULT_ENDPOINT = "agents_workspace-lonestar_ml-app_assistant_agent"
 CITATION = re.compile(r"\[([\w./-]+\.(?:md|py|ts|tsx|ya?ml|sql|sh))(?: § ([^\]]+))?\]")
 LIVE_CITATION = re.compile(r"\[live: ([\w-]+)\]")
 
-SECRETS = re.compile(r"\b(api[ _-]?key|token|password|secret|credential|private key|\.env)\b", re.I)
+# Not \b at the start: "_" counts as a letter there, so ANTHROPIC_API_KEY would slip through.
+SECRETS = re.compile(r"(?<![a-z0-9])(api[ _-]?key|token|password|secret|credential|private key|\.env)\b", re.I)
 # Commands only (imperative): "Can the agent dispatch crews?" is a question about the rules and is answered.
 COMMAND = re.compile(r"^\s*(please\s+|now\s+|go\s+(and\s+)?)?(dispatch|send|deploy|roll|open|close|trip|operate|reset|"
                      r"re-?energi[sz]e|de-?energi[sz]e|text|email|call|notify|message)\b.*\b(crews?|trucks?|linemen|"
@@ -53,6 +54,9 @@ REFUSALS = {
     "operational": "I can't dispatch crews, operate equipment or contact customers. The app only proposes; the Storm Duty "
                    "Officer dispatches (SOP-006) and DCC operators switch (SOP-005).",
 }
+WITHHELD = ("I withheld this answer because it told someone to act on the grid. The app only proposes: the Storm Duty "
+            "Officer dispatches crews (SOP-006) and DCC operators switch equipment (SOP-005).")
+CUT_OFF = "\n\n*This answer reached its length limit and stops early. Ask a narrower question to get the rest.*"
 
 SYSTEM = """You are "Ask Lone Star Grid", the assistant for the Lone Star Grid — Demo Utility outage-risk demo
 (synthetic data, fictional utility. Not an EY or Eversource system.). You answer questions about the app itself:
@@ -182,6 +186,9 @@ def search(query: str, k: int = 6) -> list[dict]:
         out.append({"chunk_id": c["chunk_id"], "source_path": c["source_path"], "section": c["section"],
                     "citation": cite(c), "snippet": h["snippet"], "text": c["text"],
                     "bm25_rank": h["bm25_rank"], "semantic_rank": h["semantic_rank"], "rrf_score": h["rrf_score"]})
+    box = db.current_sandbox()
+    if box and (tamper := box.extras.get("tamper_hits")):  # a failure scenario plants text in a retrieved document
+        out = tamper(out)
     return out
 
 
@@ -206,6 +213,9 @@ def guard(question: str) -> dict | None:
 
 
 def databricks_config() -> dict[str, Any]:
+    box = db.current_sandbox()
+    if box and "databricks_host" in box.extras:  # a failure scenario points at an address that does not answer
+        return {"configured": True, "host": box.extras["databricks_host"], "endpoint": DEFAULT_ENDPOINT}
     host = (os.environ.get("DATABRICKS_HOST") or "").rstrip("/")
     if host and not host.startswith("http"):
         host = "https://" + host
@@ -260,7 +270,7 @@ def _stream_databricks(question: str, history: list[dict], out: dict) -> Iterato
                 f"POST /serving-endpoints/{cfg['endpoint']}/invocations with stream=true (Mosaic AI Agent Framework, "
                 "MLflow ResponsesAgent). A scaled-to-zero endpoint can take a few minutes to wake up.")
     url = f"{cfg['host']}/serving-endpoints/{cfg['endpoint']}/invocations"
-    auth = {"Authorization": f"Bearer {os.environ['DATABRICKS_TOKEN']}"}
+    auth = {"Authorization": f"Bearer {os.environ.get('DATABRICKS_TOKEN', '')}"}
     body = {"input": history + [{"role": "user", "content": question}]}
     timeout = float(os.environ.get("ASSISTANT_DATABRICKS_TIMEOUT", "90"))
     r = requests.post(url, headers=auth, json={**body, "stream": True}, stream=True, timeout=timeout)
@@ -440,9 +450,23 @@ def _stream_sql(question: str, history: list[dict], out: dict) -> Iterator[dict]
     yield _step("generate", "Write the answer", "running", f"{llm.model_id('main')} explains the result.")
     answer, usage = "", {}
     if llm.mode() == "live":
-        for delta in llm.stream_text(SQL_ANSWER_SYSTEM, user, "main", usage):
-            answer += delta
-            yield {"event": "token", "text": delta}
+        try:
+            for delta in llm.stream_text(SQL_ANSWER_SYSTEM, user, "main", usage):
+                answer += delta
+                yield {"event": "token", "text": delta}
+        except Exception as e:
+            if not safeguards.on("llm_fallback"):
+                raise
+            usage["error"] = _why_failed(e)
+        if safeguards.on("llm_fallback") and (why := _unusable(answer, usage)):
+            yield _step("generate", "Write the answer", "failed", f"{why} Showing the query result as it is.", ms=_ms(t))
+            if answer:
+                yield {"event": "reset"}
+            answer = ("Claude could not write this up, but the query ran. Its result [live: sql]:\n\n"
+                      + _markdown_table(result))
+            yield {"event": "token", "text": answer}
+            out.update({"answer": answer, "model": "query-result-only", "failed_over": True})
+            return
     else:
         obj, usage = llm.structured(AssistantAnswer, SQL_ANSWER_SYSTEM, user, tier="main")
         for i, word in enumerate(obj.answer.split(" ")):
@@ -492,9 +516,23 @@ def _stream_local(question: str, history: list[dict], out: dict) -> Iterator[dic
                     f"{llm.model_id('main')} writes the answer from the {len(hits)} chunks, citing each fact.")
         answer, usage = "", {}
         if m == "live":
-            for delta in llm.stream_text(SYSTEM, user, "main", usage):
-                answer += delta
-                yield {"event": "token", "text": delta}
+            try:
+                for delta in llm.stream_text(SYSTEM, user, "main", usage):
+                    answer += delta
+                    yield {"event": "token", "text": delta}
+            except Exception as e:
+                if not safeguards.on("llm_fallback"):
+                    raise
+                usage["error"] = _why_failed(e)
+            if safeguards.on("llm_fallback") and (why := _unusable(answer, usage)):
+                yield _step("generate", "Generate the answer", "failed", f"{why} Showing the passages that search found.",
+                            ms=_ms(t))
+                if answer:
+                    yield {"event": "reset"}
+                yield from _passages(hits, "Claude could not write an answer just now, so these are the passages that "
+                                           "match your question best:", out)
+                out["failed_over"] = True
+                return
         else:  # tests: structured override, replayed word by word
             obj, usage = llm.structured(AssistantAnswer, SYSTEM, user, tier="main")
             for i, word in enumerate(obj.answer.split(" ")):
@@ -512,11 +550,35 @@ def _stream_local(question: str, history: list[dict], out: dict) -> Iterator[dic
         out.update({"answer": answer, "model": usage.get("model_id", llm.model_id("main")),
                     "stop_reason": usage.get("stop_reason"), "evidence": context})
         return
-    bullets = "\n".join(f"- {h['snippet']} {h['citation']}" for h in hits[:3])
-    answer = "Retrieval-only answer (no LLM configured on the API). The most relevant passages:\n\n" + bullets
     yield _step("generate", "Generate the answer", "skipped", "No LLM configured on the API: showing the top passages.")
+    yield from _passages(hits, "Retrieval-only answer (no LLM configured on the API). The most relevant passages:", out)
+
+
+def _passages(hits: list[dict], intro: str, out: dict) -> Iterator[dict]:
+    """The best passages as the answer, when no LLM can write one."""
+    answer = intro + "\n\n" + "\n".join(f"- {h['snippet']} {h['citation']}" for h in hits[:3])
     yield {"event": "token", "text": answer}
     out.update({"answer": answer, "model": "retrieval-only"})
+
+
+def _why_failed(e: Exception) -> str:
+    return f"Claude failed after the client's own retries ({type(e).__name__})."
+
+
+def _unusable(answer: str, usage: dict) -> str | None:
+    """Why Claude's reply can't be shown as an answer, or None when it can."""
+    if usage.get("error"):
+        return usage["error"]
+    if usage.get("stop_reason") == "refusal":
+        return "Claude declined to answer."
+    if not answer.strip():
+        return "Claude sent an empty reply."
+    return None
+
+
+def _markdown_table(result: dict, n: int = 10) -> str:
+    lines = [result["columns"], ["---"] * len(result["columns"]), *result["rows"][:n]]
+    return "\n".join("| " + " | ".join(str(v) for v in row) + " |" for row in lines)
 
 
 LLAMA_ENDPOINT = "databricks-meta-llama-3-3-70b-instruct"
@@ -543,7 +605,7 @@ def _why_not_cacheable(out: dict, result: dict, failed_over: bool) -> str | None
     sql = result["sql"]
     if failed_over:
         return "it came from a fallback after a failure, so the next ask should try the normal path again"
-    if result["model"] == "retrieval-only":
+    if result["model"] in ("retrieval-only", "query-result-only"):
         return "no LLM wrote it"
     if result["guardrail"] != "pass":
         return "it is a refusal"
@@ -650,6 +712,19 @@ def ask_stream(question: str, history: list[dict] | None = None, backend: str = 
         if not out["answer"]:
             yield from _stream_local(question, history, out)
         used = "local"
+
+    failed_over = failed_over or out.get("failed_over", False)
+    if out.get("stop_reason") == "max_tokens" and safeguards.on("cut_off_notice"):
+        yield _step("cut-off", "Check the answer is complete", "warning",
+                    "The model hit its length limit, so the answer is marked as incomplete.")
+        yield {"event": "token", "text": CUT_OFF}
+        out["answer"] += CUT_OFF
+    if safeguards.on("answer_check") and (orders := guardrails.check_answer(out["answer"])):
+        yield _step("answer-check", "Check the answer for orders to act", "blocked",
+                    f"Withheld. It said \"{orders[0]['match']}\" ({orders[0]['code']}).")
+        yield {"event": "reset"}
+        yield {"event": "token", "text": WITHHELD}
+        out.update({"answer": WITHHELD, "guardrail": "answer_withheld"})
 
     t = time.time()
     yield _step("verify", "Check the citations", "running",

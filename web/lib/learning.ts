@@ -88,6 +88,16 @@ export const PAGE_NOTES: Record<string, PageNote> = {
       "Retrain triggers: drift above threshold, a seasonal schedule, or, in production, enough new patrol labels.",
     ],
   },
+  "/failures": {
+    title: "Failure Scenarios: how to talk about what goes wrong",
+    points: [
+      "For any failure, answer four questions: where does it break, who notices, what does the user get, and what stops it next time.",
+      "Say openly what is not caught. A missed search result, a valid query with the wrong formula and a unit change all look fine to the running app.",
+      "Exact checks (does the source exist, is the SQL allowed) are cheap and certain. They can't tell whether an answer is true, so known-answer tests and a judge cover that.",
+      "Every fallback is labelled for the user: passages instead of an answer, a template instead of a draft, DEGRADED instead of a normal score.",
+    ],
+    say: "I plant the fault and let the real code respond. Building this exposed gaps in my own app, such as a blank weather feed that looked like a calm day, and I fixed them.",
+  },
   "/audit": {
     title: "Audit & Traces: governance",
     points: ["Append-only log of every state change and agent run, with model, tokens and latency. This is the answer to 'how would a regulator review it?'."],
