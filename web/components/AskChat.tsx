@@ -437,7 +437,8 @@ export function useAskedQuestions(): Map<string, string> {
     const out = new Map<string, string>();
     turns.forEach((t, i) => {
       const c = t.meta?.cache;
-      if (c && c.status !== "off" && c.key && turns[i - 1]?.role === "user") out.set(c.key, turns[i - 1].content);
+      if (c?.status === "hit") out.set(c.key, c.matched_question);
+      else if (c?.status === "miss" && c.key && turns[i - 1]?.role === "user") out.set(c.key, turns[i - 1].content);
     });
     return out;
   }, [turns]);
@@ -524,7 +525,7 @@ export function AskChat({ compact = false }: { compact?: boolean }) {
                 {!compact && t.meta.model && <span className="text-slate-400">{t.meta.model}</span>}
                 {t.meta.tools_used.length > 0 && <span className="text-slate-400">tools: {[...new Set(t.meta.tools_used)].join(", ")}</span>}
                 {t.meta.cache && <CacheBadge c={t.meta.cache} />}
-                <span className="text-slate-400">{(t.meta.latency_ms / 1000).toFixed(1)} s</span>
+                <span className="text-slate-400">{t.meta.latency_ms < 100 ? `${t.meta.latency_ms} ms` : `${(t.meta.latency_ms / 1000).toFixed(1)} s`}</span>
                 {t.meta.cost && (
                   <span className="rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-900 ring-1 ring-amber-200"
                     title={`Estimated at list prices as of ${t.meta.cost.as_of} (Databricks at $${t.meta.cost.dbu_usd}/DBU); not a bill. ${t.meta.cost.input_tokens.toLocaleString()} input + ${t.meta.cost.output_tokens.toLocaleString()} output tokens over ${t.meta.cost.calls} LLM call(s).`}>

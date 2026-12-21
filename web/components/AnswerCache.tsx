@@ -74,7 +74,7 @@ export function AnswerCacheCard() {
   return (
     <Card className="mt-4" title="Answer cache"
       subtitle="Asking a question again, in the same or other words, returns the stored answer without calling the AI model, as long as the documents and data behind it have not changed."
-      right={s && <Button variant="secondary" onClick={() => load(api.clearAnswerCache())}>Clear cache</Button>}>
+      right={s && <Button variant="secondary" className="shrink-0 whitespace-nowrap" onClick={() => load(api.clearAnswerCache())}>Clear cache</Button>}>
       {err && <ErrorBox error={err} />}
       {s && (
         <>
@@ -103,7 +103,7 @@ export function AnswerCacheCard() {
                         {e.scope === "conversation" && <span className="ml-1 text-slate-500">(this conversation only)</span>}
                       </td>
                       <td className="px-2 py-1.5 text-slate-600">
-                        {e.tables.length ? <>{e.tables.map((t) => <code key={t} className="mr-1 text-[11px]">{t}</code>)}changes</> : "documents, prompt or model change"}
+                        {e.tables.length ? <>{e.tables.map((t, i) => <span key={t}>{i > 0 && " or "}<code className="text-[11px]">{t}</code></span>)} changes</> : "documents, prompt or model change"}
                       </td>
                       <td className="whitespace-nowrap px-2 py-1.5 text-slate-600">{ago(e.age_s)}</td>
                       <td className="px-2 py-1.5 text-slate-600">{e.hits}</td>
