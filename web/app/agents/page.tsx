@@ -1,14 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useApp } from "@/components/AppState";
 import { Button, Card, ErrorBox, PageHeader, ProgressBar, Skeleton, Spinner, Term, InfoTip, fmtElapsed, useElapsed } from "@/components/ui";
-import { api, fmtUsd, fmtNum, fmtPct } from "@/lib/api";
+import { api, ApiError, fmtUsd, fmtNum, fmtPct } from "@/lib/api";
 import { explain } from "@/lib/glossary";
 import type { AgentEvent, AgentStatus, AgentTrace, Approval, RagHit } from "@/lib/types";
 import { BOUNDARY, STEPS, narrate, plainReasons } from "@/lib/agentNarration";
 
-type NodeState = "idle" | "running" | "passed" | "retried" | "paused" | "blocked";
+type NodeState = "idle" | "running" | "passed" | "retried" | "paused" | "blocked" | "skipped";
 
 const LABELS: Record<string, string> = {
   guardrail_in: "Guardrail In", scan_anomalies: "Scan Anomalies", load_storm_context: "Load Context",
@@ -24,10 +24,11 @@ const NODE_STYLE: Record<NodeState, string> = {
   retried: "border-amber-400 bg-amber-50 text-amber-800",
   paused: "border-violet-500 bg-violet-50 text-violet-800",
   blocked: "border-rose-500 bg-rose-50 text-rose-800",
+  skipped: "border-slate-300 bg-slate-100 text-slate-500",
 };
 
 const PLAIN_STATE: Record<NodeState, string> = {
-  idle: "not started", running: "working…", passed: "done ✓", retried: "fixed after a retry", paused: "needs your decision", blocked: "stopped",
+  idle: "not started", running: "working…", passed: "done ✓", retried: "fixed after a retry", paused: "needs your decision", blocked: "stopped", skipped: "skipped",
 };
 
 function Pipeline({ nodes, states, latencies, plain }: { nodes: string[]; states: Record<string, NodeState>; latencies: Record<string, number>; plain: boolean }) {
@@ -71,22 +72,21 @@ function EvalBadges({ e }: { e?: Partial<AgentTrace["eval_scores"]> | null }) {
 const tierName = (id?: string | null) =>
   !id ? "—" : id.includes("sonnet") ? "Sonnet 5.5" : id.includes("haiku") ? "Haiku 5.5" : id.includes("offline") ? "Offline template" : id;
 
-function ApprovalCard({ a, onDone, plain }: { a: Approval; onDone: () => void; plain: boolean }) {
-  const { toast, bump } = useApp();
+type Decision = "approve" | "reject" | "edit";
+type DecisionOutcome = { status: string; written?: number };
+
+function ApprovalCard({ a, onDecide, plain, shownRun }: {
+  a: Approval; onDecide: (a: Approval, d: Decision, editedText?: string) => Promise<void>; plain: boolean; shownRun: string | null;
+}) {
   const [text, setText] = useState(a.payload.draft_text);
   const [busy, setBusy] = useState<"approve" | "reject" | null>(null);
   const main = a.payload.model_calls?.filter((c) => c.tier === "main").slice(-1)[0];
   const fast = a.payload.model_calls?.find((c) => c.tier === "fast");
   const go = async (d: "approve" | "reject") => {
     setBusy(d);
+    const edited = text !== a.payload.draft_text;
     try {
-      const edited = text !== a.payload.draft_text;
-      const r = await api.decide(a.thread_id, d === "approve" && edited ? "edit" : d, edited ? text : undefined);
-      toast(`${a.graph_name === "steward" ? "Steward proposal" : "Storm briefing"} ${r.status}${r.result?.written !== undefined ? ` · ${r.result.written} rows quarantined` : ""}`);
-      bump();
-      onDone();
-    } catch (e) {
-      toast(String(e), "error");
+      await onDecide(a, d === "approve" && edited ? "edit" : d, d === "approve" && edited ? text : undefined);
     } finally {
       setBusy(null);
     }
@@ -119,7 +119,10 @@ function ApprovalCard({ a, onDone, plain }: { a: Approval; onDone: () => void; p
         <div>
           <div className="text-xs font-semibold uppercase tracking-wide text-violet-700">{plain ? "Draft for review" : "Pending human approval · LangGraph interrupt()"}</div>
           <div className="text-sm font-semibold">{a.graph_name === "steward" ? "Data-Quality Steward proposal" : `Storm briefing · ${a.payload.context?.scenario_name ?? ""}`}</div>
-          <div className="font-mono text-[11px] text-slate-400">{a.thread_id}</div>
+          <div className="font-mono text-[11px] text-slate-400">{a.thread_id}
+            {shownRun && <span className={`ml-2 rounded px-1.5 py-0.5 font-sans font-semibold ${a.thread_id === shownRun ? "bg-violet-100 text-violet-800" : "bg-slate-100 text-slate-600"}`}>
+              {a.thread_id === shownRun ? "The run shown above" : "From an earlier run"}</span>}
+          </div>
         </div>
         <div className="flex flex-col items-end gap-1 text-[11px]">
           <span className="rounded bg-slate-900 px-1.5 py-0.5 font-semibold text-white">Draft: {tierName(main?.model_id)}</span>
@@ -171,6 +174,13 @@ export default function Agents() {
   const [showTech, setShowTech] = useState(false);
   const [action, setAction] = useState<"inject" | "guardrail" | "rag" | null>(null);
   const elapsed = useElapsed(running);
+  // The run the step boxes describe. The ref lets a late reply check that its run is still the one on screen.
+  const [shownRun, setShownRun] = useState<string | null>(null);
+  const shownRunRef = useRef<string | null>(null);
+  const runningRef = useRef(false);
+  const stepsRef = useRef<HTMLDivElement>(null);
+  const showRun = (id: string | null) => { shownRunRef.current = id; setShownRun(id); };
+  const clearSteps = () => { showRun(null); setLog([]); setStates({}); setLat({}); };
 
   const reload = useCallback(() => {
     api.approvals("PENDING").then(setApprovals).catch(() => setApprovals([]));
@@ -188,13 +198,13 @@ export default function Agents() {
   const nodes = status?.nodes[graph] ?? [];
   const run = async () => {
     setRunning(true);
-    setLog([]);
-    setStates({});
-    setLat({});
+    runningRef.current = true;
+    clearSteps();
     try {
       await api.streamAgent(graph, { storm_id: storm, bypass_cache: bypass }, (e) => {
         setLog((l) => [...l, e]);
         const n = e.node as string | undefined;
+        if (e.event === "run_start") showRun(e.thread_id as string);
         if (e.event === "node_start" && n) setStates((s) => ({ ...s, [n]: "running" }));
         if (e.event === "node_end" && n) {
           setStates((s) => ({ ...s, [n]: e.status === "BLOCKED" ? "blocked" : s[n] === "retried" ? "retried" : "passed" }));
@@ -212,8 +222,59 @@ export default function Agents() {
     } catch (e) {
       toast(String(e instanceof Error ? e.message : e), "error");
     } finally {
+      runningRef.current = false;
       setRunning(false);
     }
+  };
+
+  /** Send a decision and carry the step boxes through to the end of that run. */
+  const decide = async (a: Approval, decision: Decision, editedText?: string) => {
+    const id = a.thread_id;
+    const ids = status?.nodes[a.graph_name] ?? [];
+    const gate = ids.indexOf("human_approval_gate");
+    const commit = ids[gate + 1];
+    const label = a.graph_name === "steward" ? "Steward proposal" : "Storm briefing";
+    const onScreen = () => shownRunRef.current === id;
+    const add = (...events: AgentEvent[]) => { if (onScreen()) setLog((l) => [...l, ...events]); };
+    const mark = (next: Record<string, NodeState>) => { if (onScreen()) setStates((s) => ({ ...s, ...next })); };
+    const finish = (o: DecisionOutcome) => {
+      const rejected = o.status === "REJECTED";
+      mark({ human_approval_gate: "passed", [commit]: rejected ? "skipped" : "passed", audit_log: "passed" });
+      add({ event: "decision_done", thread_id: id, ...o }, { event: "decision_recorded", thread_id: id });
+      toast(`${label} ${o.status}${o.written !== undefined ? ` · ${o.written} rows quarantined` : ""}`);
+    };
+
+    if (!onScreen() && !runningRef.current) {
+      // The card belongs to another run (or the page was reloaded), so show that run's steps instead.
+      setGraph(a.graph_name);
+      showRun(id);
+      setLat(a.payload.timings ?? {});
+      setStates(Object.fromEntries(ids.slice(0, gate).map((n) =>
+        [n, n.startsWith("validate_") && a.payload.retry_count > 0 ? "retried" : "passed"])));
+      setLog([{ event: "run_reopened", thread_id: id }]);
+    }
+    mark({ human_approval_gate: "passed", [commit]: decision === "reject" ? "skipped" : "running" });
+    add({ event: "decision_sent", decision, thread_id: id });
+    if (onScreen()) stepsRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+
+    try {
+      const r = await api.decide(id, decision, editedText);
+      finish({ status: r.status, written: r.result?.written as number | undefined });
+    } catch (e) {
+      // The reply can be lost after the server acted, so ask the server where the run stands before reporting a failure.
+      const message = String(e instanceof Error ? e.message : e);
+      const row = await api.approvals().then((rows) => rows.find((x) => x.thread_id === id) ?? null).catch(() => undefined);
+      if (row && row.status !== "PENDING") {
+        finish({ status: row.status });
+      } else {
+        const lost = row === null || (e instanceof ApiError && e.status === 404);
+        mark({ human_approval_gate: lost ? "blocked" : "paused", [commit]: "idle" });
+        add({ event: "decision_failed", thread_id: id, lost, message });
+        toast(lost ? "That run is no longer saved. Run it again." : `Decision not saved: ${message}`, "error");
+      }
+    }
+    reload();
+    bump();
   };
   const inject = async () => {
     setAction("inject");
@@ -283,7 +344,7 @@ export default function Agents() {
         subtitle={plain ? "Pick an assistant and press Run. The steps light up as it works." : status ? `Routing: drafts → ${status.models.main} · guardrail triage → ${status.models.fast}` : ""}
         right={
           <div className="flex items-center gap-2">
-            <select value={graph} onChange={(e) => setGraph(e.target.value as "briefing" | "steward")} className="rounded-md border border-slate-300 px-2 py-1 text-sm">
+            <select value={graph} disabled={running} onChange={(e) => { setGraph(e.target.value as "briefing" | "steward"); clearSteps(); }} className="rounded-md border border-slate-300 px-2 py-1 text-sm">
               <option value="briefing">{plain ? "Storm briefing assistant" : "Storm-Briefing Graph"}</option>
               <option value="steward">{plain ? "Data clean-up assistant" : "Data-Quality Steward Graph"}</option>
             </select>
@@ -305,7 +366,7 @@ export default function Agents() {
             ? "The AI assistant prepares a storm briefing for the duty officer. It reads only the system's own facts and the company procedures, checks its own work, and then waits for a person to approve. It never sends crews or touches the grid."
             : "The AI assistant looks for bad outage records, proposes setting them aside, checks its own proposal, and then waits for a person to approve. Nothing changes until someone says yes."}</p>
         )}
-        {nodes.length ? <Pipeline nodes={nodes} states={states} latencies={lat} plain={plain} /> : <Skeleton className="h-14" />}
+        <div ref={stepsRef}>{nodes.length ? <Pipeline nodes={nodes} states={states} latencies={lat} plain={plain} /> : <Skeleton className="h-14" />}</div>
         {running && (
           <div className="mt-3 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2">
             <div className="flex items-center justify-between gap-3 text-xs text-sky-900">
@@ -339,7 +400,7 @@ export default function Agents() {
         <div className="space-y-4">
           <Card tip={explain("Approval queue")?.what} title={`${plain ? "Waiting for your decision" : "Approval Queue"}${approvals ? ` · ${approvals.length} pending` : ""}`} subtitle={plain ? "Each item is paused until a person approves, edits or rejects it. Nothing takes effect before that." : "Graphs are paused at human_approval_gate; decisions resume them via Command(resume=…)"}>
             {!approvals ? <Skeleton className="h-32" label="Loading approval queue…" /> : approvals.length === 0 ? <p className="text-sm text-slate-500">Nothing pending. Run a workflow above.</p> : (
-              <div className="space-y-3">{approvals.map((a) => <ApprovalCard key={a.thread_id} a={a} onDone={reload} plain={plain} />)}</div>
+              <div className="space-y-3">{approvals.map((a) => <ApprovalCard key={a.thread_id} a={a} onDecide={decide} plain={plain} shownRun={shownRun} />)}</div>
             )}
           </Card>
           <Card tip="One row per phase of each run: the model used, tokens, estimated cost, retries and the outcome." title={plain ? "Activity log" : "Agent traces"} subtitle={plain ? "Every run is recorded: which AI model, how long, retries, and what was decided." : "Persisted to DuckDB agent_traces (LangSmith tracing also enabled when configured)"}>
