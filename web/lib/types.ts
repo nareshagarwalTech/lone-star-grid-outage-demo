@@ -465,6 +465,8 @@ export interface AssistantAnswer {
   sql?: AssistantSql | null;
   llm_calls?: LLMCallCost[];
   cost?: CostTotal;
+  /** Opens the step-by-step record of this answer: /traces?id= */
+  trace_id?: string | null;
   cache?: AnswerCacheInfo;
   /** Set when the answer is being scored in the background: read it with api.ragLiveOne. */
   check_id?: string | null;
@@ -527,6 +529,50 @@ export type AssistantEvent =
 export interface AssistantStatus {
   chunks: number; files: number; corpus_source: string; llm_mode: string;
   databricks_configured: boolean; databricks_endpoint: string;
+}
+
+// ---------- Step-by-step traces of Ask questions and agent runs
+export type RunMark = "failed" | "blocked" | "warning" | "retried" | "fallback" | "call failed";
+export type RunStatus = "running" | "done" | "blocked" | "failed" | "waiting" | "stopped";
+export interface RunRow {
+  id: string; kind: "ask" | "agent"; title: string; created: string; status: RunStatus; outcome: string | null;
+  active_ms: number; steps: number; llm_calls: number; usd: number; cache: string | null;
+  /** What did not go straight through, with the first step where it happened. */
+  marks: Partial<Record<RunMark, number>>;
+}
+export interface RunLLMCall {
+  kind: "llm"; model: string; tier: string; system: string; user: string; output?: unknown; error?: string; streamed?: boolean;
+  max_tokens?: number | null; output_schema?: unknown; usage?: { latency_ms?: number; stop_reason?: string | null }; cost?: LLMCallCost; usd?: number | null;
+}
+export interface RunSqlCall { kind: "sql"; sql: string; params: unknown[]; columns: string[] | null; rows: unknown[][] | null; row_count: number | null; ms: number }
+export interface RunCandidate {
+  rank: number; chosen: boolean; id: string; title: string; words: number; bm25: number; bm25_rank: number; cosine: number;
+  semantic_rank: number; rrf: number; terms: { word: string; count: number; idf: number; score: number }[];
+}
+export interface RunSearchCall {
+  kind: "search"; query: string; k: number; searched: number; rrf_k: number; bm25_k1: number; bm25_b: number; average_words: number; dimensions: number;
+  query_words: { word: string; times: number; documents: number; idf: number }[]; query_terms: { term: string; weight: number }[]; candidates: RunCandidate[];
+}
+export interface RunRulesCall { kind: "rules"; name: string; version: string | null; text: string | null; checks: { rule: string; pattern: string; matched: string | null }[] }
+export interface RunChecksCall { kind: "checks"; name: string; checks: { check: string; ok: boolean }[] }
+export interface RunMathCall { kind: "math"; name: string; formula: string; working: string; parts: Record<string, string[]> }
+export interface RunLookupCall {
+  kind: "lookup"; name: string; key?: string; normalised?: string; found?: boolean; stored_answers?: number; compared?: number; min_similarity?: number;
+  key_words?: string[]; candidates?: { question: string; similarity: number; same: boolean; only_new: string[]; only_stored: string[] }[];
+}
+export type RunCall = RunLLMCall | RunSqlCall | RunSearchCall | RunRulesCall | RunChecksCall | RunMathCall | RunLookupCall;
+export interface RunStep {
+  n: number; id: string; attempt: number; label: string; status: AssistantStep["status"] | "paused" | "stopped"; summary: string;
+  at_ms: number | null; ms: number | null; code: string | null; input: Record<string, unknown>; output: Record<string, unknown>;
+  calls: RunCall[]; next: { to: string; why: string } | null; background?: boolean; too_large?: boolean;
+}
+export interface RunTrace {
+  id: string; kind: "ask" | "agent"; title: string; created: string; status: RunStatus; outcome: string | null; active_ms: number;
+  steps: RunStep[]; cost: CostTotal;
+  facts: {
+    answer?: string; cache?: string | null; original_trace_id?: string | null; check_id?: string | null; fallback?: string | null; model?: string | null;
+    graph?: "briefing" | "steward"; storm_id?: string | null; retries?: number; decision?: string; waited_s?: number; first_half_missing?: boolean; planted?: boolean;
+  };
 }
 
 // ---------- RAG quality

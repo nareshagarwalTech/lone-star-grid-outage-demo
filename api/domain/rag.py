@@ -14,6 +14,8 @@ from sklearn.decomposition import TruncatedSVD
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.preprocessing import normalize
 
+from . import capture
+
 RRF_K = 60
 
 SOPS: list[dict[str, str]] = [
@@ -111,7 +113,10 @@ class HybridIndex:
         bm_rank = {i: r + 1 for r, i in enumerate(np.argsort(-bm, kind="stable"))}
         sem_rank = {i: r + 1 for r, i in enumerate(np.argsort(-sem, kind="stable"))}
         rrf = {i: 1.0 / (RRF_K + bm_rank[i]) + 1.0 / (RRF_K + sem_rank[i]) for i in range(len(self.docs))}
-        order = sorted(rrf, key=lambda i: (-rrf[i], i))[:k]
+        ranked = sorted(rrf, key=lambda i: (-rrf[i], i))
+        order = ranked[:k]
+        if capture.active():
+            self._capture(query, k, ranked, bm, sem, bm_rank, sem_rank, rrf)
         out = []
         for i in order:
             d = self.docs[i]
@@ -124,6 +129,36 @@ class HybridIndex:
                 "rrf_score": round(float(rrf[i]), 6),
             })
         return out
+
+    def _capture(self, query: str, k: int, ranked: list, bm, sem, bm_rank: dict, sem_rank: dict, rrf: dict) -> None:
+        """Every number behind the ranking: the chosen documents and the next six that missed the cut."""
+        b = self.bm25
+        words = list(dict.fromkeys(_tok(query)))
+        repeats = {w: _tok(query).count(w) for w in words}
+        candidates = []
+        for pos, i in enumerate(ranked[:k + 6]):
+            length, terms = int(b.doc_len[i]), []
+            for w in words:
+                n = b.doc_freqs[i].get(w, 0)
+                if not n:
+                    continue
+                idf = b.idf.get(w, 0.0)
+                one = idf * n * (b.k1 + 1) / (n + b.k1 * (1 - b.b + b.b * length / b.avgdl))
+                terms.append({"word": w, "count": int(n), "idf": round(float(idf), 4),
+                              "score": round(float(one) * repeats[w], 4)})
+            candidates.append({
+                "rank": pos + 1, "chosen": pos < k, "id": self.docs[i]["doc_id"], "title": self.docs[i]["title"],
+                "words": length, "bm25": round(float(bm[i]), 4), "bm25_rank": int(bm_rank[i]),
+                "cosine": round(float(sem[i]), 4), "semantic_rank": int(sem_rank[i]), "rrf": round(float(rrf[i]), 6),
+                "terms": sorted(terms, key=lambda t: -t["score"])})
+        row = self.tfidf.transform([query])
+        names = self.tfidf.get_feature_names_out()
+        weights = sorted(((names[j], round(float(v), 4)) for j, v in zip(row.indices, row.data)), key=lambda x: -x[1])
+        capture.record("search", query=query, k=k, searched=len(self.docs), rrf_k=RRF_K, bm25_k1=b.k1, bm25_b=b.b,
+                       average_words=round(float(b.avgdl), 1), dimensions=int(self.svd.n_components),
+                       query_words=[{"word": w, "times": repeats[w], "documents": sum(w in d for d in b.doc_freqs),
+                                     "idf": round(float(b.idf.get(w, 0.0)), 4)} for w in words],
+                       query_terms=[{"term": t, "weight": w} for t, w in weights[:20]], candidates=candidates)
 
 
 @lru_cache(maxsize=1)

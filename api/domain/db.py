@@ -11,6 +11,7 @@ import os
 import shutil
 import tempfile
 import threading
+import time
 import uuid
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -20,6 +21,8 @@ from typing import Any, Iterator
 
 import duckdb
 import pandas as pd
+
+from . import capture
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = Path(os.environ.get("DATA_DIR", REPO_ROOT / "data"))
@@ -148,14 +151,27 @@ def cursor(conn: duckdb.DuckDBPyConnection) -> duckdb.DuckDBPyConnection:
     return cur
 
 
+def _capture(sql: str, params: list[Any] | None, t0: float, columns: list[str] | None = None,
+             rows: list[list[Any]] | None = None, row_count: int | None = None) -> None:
+    capture.record("sql", sql=sql, params=params or [], columns=columns, rows=rows, row_count=row_count,
+                   ms=round((time.time() - t0) * 1000, 1))
+
+
 def execute(sql: str, params: list[Any] | None = None) -> None:
+    t0 = time.time()
     with locked() as c:
         c.execute(sql, params or [])
+    if capture.active():
+        _capture(sql, params, t0)
 
 
 def query_df(sql: str, params: list[Any] | None = None) -> pd.DataFrame:
+    t0 = time.time()
     with locked() as c:
-        return c.execute(sql, params or []).df()
+        df = c.execute(sql, params or []).df()
+    if capture.active():
+        _capture(sql, params, t0, list(df.columns), df.head(20).astype(object).values.tolist(), len(df))
+    return df
 
 
 def query_rows(sql: str, params: list[Any] | None = None) -> list[dict[str, Any]]:
@@ -164,9 +180,13 @@ def query_rows(sql: str, params: list[Any] | None = None) -> list[dict[str, Any]
 
 
 def scalar(sql: str, params: list[Any] | None = None) -> Any:
+    t0 = time.time()
     with locked() as c:
         rows = c.execute(sql, params or []).fetchall()  # read to the end: an unread result blocks the next register()
-        return rows[0][0] if rows else None
+    value = rows[0][0] if rows else None
+    if capture.active():
+        _capture(sql, params, t0, ["value"], [[value]], len(rows[:1]))
+    return value
 
 
 def table_exists(schema: str, table: str) -> bool:

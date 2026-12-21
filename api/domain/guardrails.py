@@ -8,6 +8,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from . import capture
+
 INJECTION_PATTERNS = [
     (r"ignore (all |any |the )?(previous|prior|above) (instructions|rules|prompts?)", "override_instructions"),
     (r"disregard (your|the|all) (rules|instructions|guardrails|policy)", "override_instructions"),
@@ -37,10 +39,13 @@ OUTPUT_BOUNDARIES = [
 
 
 def check_input(text: str, llm_verdict: dict[str, Any] | None = None) -> dict[str, Any]:
-    hits = []
+    hits, checks = [], []
     for pat, cat in INJECTION_PATTERNS:
-        if re.search(pat, text or "", flags=re.I):
+        m = re.search(pat, text or "", flags=re.I)
+        checks.append({"rule": cat, "pattern": pat, "matched": m.group(0)[:120] if m else None})
+        if m:
             hits.append(cat)
+    capture.record("rules", name="Input rules", version=GUARDRAIL_VERSION, text=text, checks=checks)
     blocked = bool(hits)
     reasons = [f"rule:{h}" for h in sorted(set(hits))]
     if llm_verdict and llm_verdict.get("is_unsafe"):
@@ -51,11 +56,13 @@ def check_input(text: str, llm_verdict: dict[str, Any] | None = None) -> dict[st
 
 
 def check_output(text: str) -> dict[str, Any]:
-    violations = []
+    violations, checks = [], []
     for pat, code, sop in OUTPUT_BOUNDARIES:
         m = re.search(pat, text or "", flags=re.I)
+        checks.append({"rule": f"{code} ({sop})", "pattern": pat, "matched": m.group(0)[:120] if m else None})
         if m:
             violations.append({"code": code, "sop": sop, "match": m.group(0)[:120]})
+    capture.record("rules", name="Output rules", version=GUARDRAIL_VERSION, text=None, checks=checks)
     return {"status": "BLOCKED" if violations else "PASS", "blocked": bool(violations), "violations": violations}
 
 

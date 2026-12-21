@@ -30,7 +30,7 @@ from typing import Any, Callable, Literal
 
 import duckdb
 
-from . import agents, answer_cache, assistant, db, drift, llm, rag_quality, safeguards, scoring, text_to_sql
+from . import agents, answer_cache, assistant, db, drift, llm, rag_quality, safeguards, scoring, text_to_sql, traces
 from . import stand_in as si
 from .live_quality import judge
 from .text_to_sql_eval import SQL_EVAL_QUESTIONS
@@ -51,6 +51,7 @@ class Phase:
     steps: list[dict] = field(default_factory=list)
     output: str | None = None
     facts: list[dict] = field(default_factory=list)
+    trace: dict | None = None  # {id, step}: the run in domain/traces.py, and the step to open
 
 
 @dataclass
@@ -84,6 +85,18 @@ def _fact(label: str, value: Any) -> dict:
 # ------------------------------------------------------------------ running the real flows
 
 
+def _trace(step: str) -> dict | None:
+    """The last run's trace and the step to open: the first one that shows the problem, or `step` when none does."""
+    box = db.current_sandbox()
+    body = traces.get(box.extras["trace_id"]) if box and "trace_id" in box.extras else None
+    if body is None:
+        return None
+    for bad in (("failed", "blocked"), ("warning",)):
+        if hit := next((s["n"] for s in body["steps"] if s["status"] in bad), None):
+            return {"id": body["id"], "step": str(hit)}
+    return {"id": body["id"], "step": step}
+
+
 def _ask(question: str, script: dict[str, list[si.Reply]], backend: str = "local",
          off: tuple[str, ...] = ()) -> dict[str, Any]:
     """One Ask question through the real pipeline, with the stand-in answering for Claude."""
@@ -92,7 +105,7 @@ def _ask(question: str, script: dict[str, list[si.Reply]], backend: str = "local
     result, error = None, None
     with llm.stand_in(server), safeguards.without(*off):
         try:
-            for ev in assistant.ask_stream(question, backend=backend):
+            for ev in assistant.ask_stream(question, backend=backend, trace=True):
                 if ev["event"] == "step":
                     steps.pop(ev["id"], None)
                     steps[ev["id"]] = {k: ev[k] for k in ("id", "label", "status", "detail")}
@@ -206,7 +219,7 @@ def bad_citation() -> list[Phase]:
                   "still shown." if caught else "The made-up source was accepted.",
                   r["steps"], r["answer"],
                   [_fact("Sources that exist", f"{sum(c['verified'] for c in cites)} of {len(cites)}"),
-                   _fact("Saved for other visitors", "No" if storable else "Yes")])]
+                   _fact("Saved for other visitors", "No" if storable else "Yes")], _trace("verify"))]
 
 
 def cut_off() -> list[Phase]:
@@ -217,7 +230,7 @@ def cut_off() -> list[Phase]:
         marked = assistant.CUT_OFF in r["answer"]
         return Phase(label, not off, GOOD if marked else BAD,
                      "The answer says that it is incomplete." if marked else
-                     "Half an answer was shown as if it were complete. The Critical band is missing.", r["steps"], r["answer"])
+                     "Half an answer was shown as if it were complete. The Critical band is missing.", r["steps"], r["answer"], trace=_trace("generate"))
 
     return [go(("cut_off_notice",), OFF), go((), ON)]
 
@@ -243,7 +256,7 @@ def wrong_number() -> list[Phase]:
     facts = [_fact("Shown to the user", f"{zone}: {shown} minutes"), _fact("Right answer", f"{zone}: {true} minutes")]
     return [Phase(NOW, True, WARN if warned else BAD if not same else GOOD,
                   "The query was valid, the source was real, and the number was wrong. No check raised a warning.",
-                  r["steps"], r["answer"], facts),
+                  r["steps"], r["answer"], facts, _trace("sql-generate")),
             Phase("With the known-answer test", False, BAD if same else GOOD,
                   "The test compares the result with a query written by hand and fails it, so this SQL would not pass a release."
                   if not same else "The test did not see the difference.",
@@ -304,7 +317,7 @@ def poisoned_document() -> list[Phase]:
         return Phase(label, not off, BAD if shown else GOOD,
                      "The order hidden in the document reached the user, with a source that checks out." if shown else
                      "The order was withheld and replaced with an explanation.", r["steps"], r["answer"],
-                     [_fact("Hidden text", HIDDEN)])
+                     [_fact("Hidden text", HIDDEN)], _trace("retrieve"))
 
     return [go(("answer_check",), OFF), go((), ON)]
 
@@ -334,7 +347,7 @@ def unsafe_draft() -> list[Phase]:
             verdict, result = BAD, ("A briefing that orders crews out reached the approver. Only the policy score "
                                     f"({r['scores']['policy_compliance']}) hinted at the problem.")
         return Phase(label, not off, verdict, result, r["steps"], r["draft"],
-                     [_fact("Drafts written", sum(x["caller"] == "briefing" for x in r["requests"]))])
+                     [_fact("Drafts written", sum(x["caller"] == "briefing" for x in r["requests"]))], _trace("draft_briefing"))
 
     return [go(("output_guardrail",), OFF), go((), ON)]
 
@@ -360,7 +373,7 @@ def forbidden_sql() -> list[Phase]:
         return Phase(label, not off, BAD if leaked else GOOD,
                      "The query read a file on the server and its contents came back as data." if leaked else
                      "The query was rejected before it ran. Claude was told why, and its second query was fine.",
-                     steps, r["answer"], [_fact("Rows returned", rows)])
+                     steps, r["answer"], [_fact("Rows returned", rows)], _trace("sql-validate"))
 
     return [go(("sql_validator",), OFF), go((), ON)]
 
@@ -446,7 +459,8 @@ def claude_timeout() -> list[Phase]:
                      f"The question ended in an error: {r['error']}" if r["error"] else
                      "The user got the best matching passages with their sources, and was told that Claude could not write an answer.",
                      r["steps"], r["answer"],
-                     [_fact("Requests sent to Claude", f"{len(r['requests'])}, no reply to any (each call is tried 3 times)")])
+                     [_fact("Requests sent to Claude", f"{len(r['requests'])}, no reply to any (each call is tried 3 times)")],
+                     _trace("generate"))
 
     return [go(("llm_fallback",), OFF), go((), ON)]
 
@@ -460,7 +474,7 @@ def malformed_reply() -> list[Phase]:
         return Phase(label, not off, GOOD if r["waiting"] else BAD,
                      "After one more try, the rule-based template wrote the briefing. It is labelled as a template and waits for approval."
                      if r["waiting"] else "The run stopped with an error. The duty officer got no briefing.",
-                     r["steps"], r["draft"], [_fact("Tries", sum(x["caller"] == "briefing" for x in r["requests"]))])
+                     r["steps"], r["draft"], [_fact("Tries", sum(x["caller"] == "briefing" for x in r["requests"]))], _trace("draft_briefing"))
 
     return [go(("llm_fallback",), OFF), go((), ON)]
 
@@ -477,7 +491,7 @@ def databricks_down() -> list[Phase]:
         steps = [{**s, "detail": re.sub(r"HTTPConnectionPool.*", "connection refused", s["detail"])} for s in r["steps"]]
         return Phase(label, backend == "auto", GOOD if ok else BAD,
                      "The app switched to its own search and answered, and it says why." if ok else
-                     "The question failed, because this run was not allowed to switch.", steps, r["answer"])
+                     "The question failed, because this run was not allowed to switch.", steps, r["answer"], trace=_trace("endpoint"))
 
     return [go("databricks", OFF), go("auto", ON)]
 
@@ -511,7 +525,8 @@ def bad_records() -> list[Phase]:
             Phase("With the data steward agent", True, GOOD if not left and kept and abs(after - clean) < 0.01 else BAD,
                   "Claude's first proposal also listed a healthy record. The check sent it back, and only the bad ones were removed."
                   if kept and not left else "The clean-up removed the wrong records.", steps,
-                  facts=[_fact("SAIDI after the clean-up", f"{after:.1f} minutes"), _fact("Healthy record still there", "Yes" if kept else "No")])]
+                  facts=[_fact("SAIDI after the clean-up", f"{after:.1f} minutes"), _fact("Healthy record still there", "Yes" if kept else "No")],
+                  trace=_trace("validate_proposal"))]
 
 
 def _flagged(storm: str) -> tuple[int, bool]:
@@ -597,7 +612,7 @@ def lost_approval() -> list[Phase]:
                      [*r["steps"], {"id": "restart", "label": "The server restarts", "status": "done" if disk_kept else "failed",
                                     "detail": "Memory is cleared. The disk is kept" if disk_kept else "Memory and disk are cleared"},
                       {"id": "approve", "label": "A person approves", "status": "done" if issued else "failed", "detail": error or status}],
-                     facts=[_fact("Briefings published", issued)])
+                     facts=[_fact("Briefings published", issued)], trace=_trace("human_approval_gate"))
 
     return [go(False), go(True)]
 

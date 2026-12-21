@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from domain import answer_cache, assistant, db, failures, guardrails, llm, rag_quality, safeguards, scoring
+from domain import answer_cache, assistant, db, failures, guardrails, llm, rag_quality, safeguards, scoring, traces
 from domain import stand_in as si
 
 
@@ -12,7 +12,7 @@ def _live_state() -> dict:
         "SELECT schema_name, table_name FROM duckdb_tables() WHERE database_name=current_database() "
         "AND schema_name IN ('silver', 'gold', 'meta')")]
     return {**answer_cache.fingerprint(tables), "databases": db.scalar("SELECT COUNT(*) FROM duckdb_databases()"),
-            "cache": answer_cache.stats()["entries"]}
+            "cache": answer_cache.stats()["entries"], "listed traces": [t["id"] for t in traces.recent()["traces"]]}
 
 
 @pytest.mark.parametrize("scenario_id", list(failures.BY_ID))
@@ -28,6 +28,20 @@ def test_scenario_ends_as_described_and_leaves_no_trace(client, scenario_id):
         a, b = body["phases"]
         assert a["verdict"] != b["verdict"], body["phases"]
     assert _live_state() == before
+    for p in body["phases"]:
+        if p["trace"]:
+            t = client.get(f"/api/traces/{p['trace']['id']}").json()
+            assert t["facts"]["planted"] and not t["cost"]["usd"]
+            step = next(s for s in t["steps"] if p["trace"]["step"] in (s["id"], str(s["n"])))
+            assert step["status"] in ("failed", "blocked", "warning") or p["verdict"] != "warn", (p["label"], step["status"])
+
+
+def test_planted_runs_never_push_out_real_traces(client, monkeypatch):
+    monkeypatch.setattr(traces, "KEEP", 2)
+    real = assistant.ask("What are the risk bands?", backend="local", trace=True)["trace_id"]
+    for _ in range(2):
+        failures.run("claude-timeout")
+    assert traces.get(real) and real in [t["id"] for t in traces.recent()["traces"]]
 
 
 def test_catalogue_has_plain_text_for_every_scenario(client):

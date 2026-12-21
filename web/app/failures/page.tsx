@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useApp } from "@/components/AppState";
-import { Button, Card, ErrorBox, Hint, LearnNote, PageHeader, Skeleton, fmtElapsed, useElapsed } from "@/components/ui";
+import { Button, Card, ErrorBox, Hint, LearnNote, LearnOnly, PageHeader, Skeleton, fmtElapsed, useElapsed } from "@/components/ui";
 import { api, fmtUsd } from "@/lib/api";
 import { OUTCOME, OUTCOMES, STEP, VERDICT, type Exam, type FailureCatalogue, type Outcome, type Phase, type Scenario, type ScenarioRun } from "@/lib/failures";
 
@@ -49,6 +50,12 @@ function PhaseCard({ p }: { p: Phase }) {
                 );
               })}
             </ol>
+            {p.trace && (
+              <LearnOnly>
+                <Link href={`/traces?id=${encodeURIComponent(p.trace.id)}&step=${encodeURIComponent(p.trace.step)}`}
+                  className="mt-2 inline-block text-xs font-semibold text-sky-800 hover:underline">Open this step in the full trace</Link>
+              </LearnOnly>
+            )}
           </div>
         )}
       </div>

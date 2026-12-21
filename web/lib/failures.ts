@@ -10,7 +10,7 @@ export type Scenario = {
 export type RunStep = { id: string; label: string; status: string; detail: string };
 export type Phase = {
   label: string; today: boolean; verdict: Verdict; result: string; steps: RunStep[]; output: string | null;
-  facts: { label: string; value: string }[];
+  facts: { label: string; value: string }[]; trace: { id: string; step: string } | null;
 };
 export type ScenarioRun = { id: string; phases: Phase[]; as_expected: boolean; ms: number; ran_at: string };
 export type ExamRow = {

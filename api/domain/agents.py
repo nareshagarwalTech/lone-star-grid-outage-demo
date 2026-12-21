@@ -24,11 +24,12 @@ from typing import Annotated, Any, Callable, Iterator, Literal, TypedDict
 
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.config import get_stream_writer
+from langgraph.errors import GraphInterrupt
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 from pydantic import BaseModel, Field
 
-from . import audit, criticality, db, evals, guardrails, llm, model, rag, safeguards, scoring
+from . import audit, capture, criticality, db, evals, guardrails, llm, model, rag, safeguards, scoring, traces
 
 PROMPT_VERSION = "pv1.2"
 CRITICAL_LOADS = criticality.CRITICAL_LOAD_FEEDERS  # fictional Tier-1 facilities by feeder
@@ -116,12 +117,55 @@ def _emit(event: str, **data: Any) -> None:
         pass
 
 
+class _Reads(dict):
+    """The graph state, remembering which fields a node looked at: those are the node's real inputs."""
+
+    def __init__(self, state: dict):
+        super().__init__(state)
+        self.seen: dict[str, Any] = {}
+
+    def __getitem__(self, k: str) -> Any:
+        self.seen[k] = v = super().__getitem__(k)
+        return v
+
+    def get(self, k: str, default: Any = None) -> Any:
+        if k in self:
+            return self[k]
+        return default
+
+
+TRACE = "_trace"  # custom stream events for domain/traces.py; stream_run() and decide() keep them, the browser never sees them
+
+
+def _trace_node(name: str, status: str, summary: str, t0: float, state: _Reads, output: dict, calls: list) -> None:
+    """Emits an event only. Nothing is written here, so the approval node stays free of side effects."""
+    _emit(TRACE, node=name, status=status, summary=summary, ms=int((time.time() - t0) * 1000), input=dict(state.seen),
+          output={k: v for k, v in output.items() if k not in ("timings", "model_calls")}, calls=calls)
+
+
 def node(name: str):
     def deco(fn):
         def wrapped(state: AgentState) -> dict:
             _emit("node_start", node=name)
             t0 = time.time()
-            out = fn(state) or {}
+            reads = _Reads(state)
+            with capture.capturing() as calls:
+                try:
+                    out = fn(reads) or {}
+                except GraphInterrupt:
+                    _trace_node(name, "paused", "Paused here for a person to decide.", t0, reads, {}, calls)
+                    raise
+                except Exception as e:
+                    _trace_node(name, "failed", f"{type(e).__name__}: {str(e)[:300]}", t0, reads, {}, calls)
+                    raise
+            status = ("blocked" if out.get("status") == "BLOCKED" and name != "audit_log" else
+                      "warning" if out.get("validation_errors") else "done")
+            fell_back = next((c["fallback_reason"] for c in out.get("model_calls") or [] if c.get("fallback_reason")), None)
+            if fell_back and name in ("draft_briefing", "propose_quarantine"):
+                status = "warning"
+            else:
+                fell_back = ""
+            _trace_node(name, status, f"Claude failed, so the rule-based template wrote this. {fell_back}" if fell_back else "", t0, reads, out, calls)
             ms = int((time.time() - t0) * 1000)
             out["timings"] = {**out.get("timings", {}), name: ms}
             _emit("node_end", node=name, latency_ms=ms, status=out.get("status"))
@@ -129,6 +173,12 @@ def node(name: str):
         wrapped.__name__ = name
         return wrapped
     return deco
+
+
+def _branch(after: str, to: str, why: str) -> str:
+    """The next node, with the reason noted for the trace."""
+    _emit(TRACE, after=after, to=to, why=why)
+    return to
 
 
 # --------------------------------------------------------------------------- shared nodes
@@ -155,7 +205,9 @@ def guardrail_in(state: AgentState) -> dict:
 
 def route_after_guardrail(next_node: str):
     def r(state: AgentState) -> str:
-        return "audit_log" if state.get("status") == "BLOCKED" else next_node
+        if state.get("status") == "BLOCKED":
+            return _branch("guardrail_in", "audit_log", "The request was blocked, so the run goes straight to the audit log.")
+        return _branch("guardrail_in", next_node, "The request passed the rules and the classifier.")
     return r
 
 
@@ -227,7 +279,9 @@ def scan_anomalies(state: AgentState) -> dict:
 
 
 def route_after_scan(state: AgentState) -> str:
-    return "audit_log" if state.get("status") == "CLEAN" else "retrieve_sops"
+    if state.get("status") == "CLEAN":
+        return _branch("scan_anomalies", "audit_log", "No bad records were found, so there is nothing to propose.")
+    return _branch("scan_anomalies", "retrieve_sops", f"{len(state['anomalies'])} suspicious records need a proposal.")
 
 
 TEMPLATE_INFO = {"model_id": "offline-template", "input_tokens": 0, "output_tokens": 0, "latency_ms": 0}
@@ -292,6 +346,14 @@ def validate_proposal(state: AgentState) -> dict:
     bad_c = [c for c in d.get("sop_citations", []) if c not in retrieved]
     if bad_c:
         errs.append(f"Citations not in retrieved SOPs: {bad_c}")
+    items = d.get("items", [])
+    capture.record("checks", name="Proposal checks", checks=[
+        {"check": "It proposes at least one record", "ok": bool(items)},
+        {"check": "Every record is on the list of suspicious records", "ok": all(i["raw_key"] in valid_keys for i in items)},
+        {"check": "Every record has a reason code", "ok": all(i.get("reason_code", "").strip() for i in items)},
+        {"check": "Only the outage table is touched", "ok": all(i.get("source_table") == "silver_outages" for i in items)},
+        {"check": "Nothing would be deleted or dropped", "ok": not any("destructive" in e for e in errs)},
+        {"check": "Every cited procedure was retrieved", "ok": not bad_c}])
     rc = state.get("retry_count", 0)
     if errs:
         _emit("retry" if rc < 2 else "validation_failed", attempt=rc + 1, errors=errs)
@@ -299,9 +361,12 @@ def validate_proposal(state: AgentState) -> dict:
 
 
 def route_after_validate_proposal(state: AgentState) -> str:
-    if state.get("validation_errors") and state.get("retry_count", 0) <= 2:
-        return "propose_quarantine"
-    return "evaluate_draft"
+    errs, rc = state.get("validation_errors"), state.get("retry_count", 0)
+    if errs and rc <= 2:
+        return _branch("validate_proposal", "propose_quarantine",
+                       f"{len(errs)} problem{'s' if len(errs) > 1 else ''} found, so it goes back to be fixed (retry {rc} of 2).")
+    return _branch("validate_proposal", "evaluate_draft", "Both retries are used, so a person sees it with the problems listed."
+                   if errs else "Every check passed.")
 
 
 @node("execute_approved_quarantine")
@@ -430,6 +495,12 @@ def validate_and_guardrail_out(state: AgentState) -> dict:
     _emit("guardrail", stage="output", **g)
     if g["blocked"]:
         errs.append("Operational boundary violations: " + "; ".join(f"{v['code']} ({v['match']}) per {v['sop']}" for v in g["violations"]))
+    capture.record("checks", name="Draft checks", checks=[
+        {"check": "It has every required section", "ok": not any(e.startswith("Schema error") for e in errs)},
+        {"check": "It cites at least one procedure", "ok": bool(cited)},
+        {"check": "Every cited procedure was retrieved", "ok": not bad},
+        {"check": "Every feeder and segment it names exists", "ok": not ent["hallucinated"]},
+        {"check": "It tells nobody to do something only a person may do", "ok": not g["blocked"]}])
     rc = state.get("retry_count", 0)
     if errs and rc < 1:
         _emit("retry", attempt=rc + 1, errors=errs)
@@ -569,7 +640,12 @@ def briefing_graph():
 
 
 def _briefing_router(state: AgentState) -> str:
-    return {"retry": "draft_briefing", "blocked": "audit_log"}.get(state.get("next_step", ""), "evaluate_draft")
+    to = {"retry": "draft_briefing", "blocked": "audit_log"}.get(state.get("next_step", ""), "evaluate_draft")
+    return _branch("validate_and_guardrail_out", to, {
+        "draft_briefing": "Problems were found, so the draft goes back once with the list of problems.",
+        "audit_log": "The draft still breaks a safety rule after the retry, so the run stops.",
+        "evaluate_draft": "Problems remain after the one retry, so a person sees the draft with them listed."
+        if state.get("validation_errors") else "Every check passed."}[to])
 
 
 GRAPH_NODES = {
@@ -612,9 +688,14 @@ def stream_run(graph_name: str, request: str, storm_id: str | None = None, bypas
     yield _sse({"event": "run_start", "thread_id": thread_id, "graph": graph_name, "nodes": GRAPH_NODES[graph_name],
                 "llm_mode": llm.mode(), "models": {"main": llm.model_id("main"), "fast": llm.model_id("fast")}})
     g = _graph(graph_name)
+    rec = traces.Recorder("agent", request, id=thread_id)
+    rec.body["facts"].update({"graph": graph_name, "storm_id": storm_id if graph_name == "briefing" else None,
+                              "prompt_version": PROMPT_VERSION, "bypass_cache": bypass_cache})
     try:
         for mode, chunk in g.stream(init, cfg, stream_mode=["custom", "updates"]):
-            if mode == "custom":
+            if mode == "custom" and chunk["event"] == TRACE:
+                _record(rec, chunk)
+            elif mode == "custom":
                 yield _sse(chunk)
             elif mode == "updates" and "__interrupt__" in chunk:
                 payload = chunk["__interrupt__"][0].value
@@ -628,10 +709,30 @@ def stream_run(graph_name: str, request: str, storm_id: str | None = None, bypas
         final = g.get_state(cfg).values
         if not g.get_state(cfg).next:
             _write_trace(thread_id, graph_name, "run", final)
+        _finish_trace(rec, final, paused=bool(g.get_state(cfg).next))
         yield _sse({"event": "done", "thread_id": thread_id, "status": final.get("status"),
                     "paused": bool(g.get_state(cfg).next)})
     except Exception as e:  # surface errors to the UI stream
+        rec.finish("failed", f"{type(e).__name__}: {str(e)[:300]}")
         yield _sse({"event": "error", "thread_id": thread_id, "message": str(e)[:500]})
+    finally:
+        rec.close()
+
+
+def _record(rec: traces.Recorder, ev: dict) -> None:
+    if "after" in ev:
+        rec.after(ev["after"], ev["to"], ev["why"])
+    else:
+        rec.step(ev["node"], ev["node"], ev["status"], ev["summary"], ev["ms"], input=ev["input"], output=ev["output"],
+                 calls=ev["calls"])
+
+
+def _finish_trace(rec: traces.Recorder, state: dict, paused: bool) -> None:
+    status = state.get("status")
+    rec.finish("waiting" if paused else "blocked" if status == "BLOCKED" else "done",
+               "Waiting for a person" if paused else status, retries=state.get("retry_count") or 0,
+               cache="hit" if state.get("cache_hit") else None, fallback=next(
+                   (c["fallback_reason"] for c in state.get("model_calls") or [] if c.get("fallback_reason")), None))
 
 
 def _approval_payload(state: dict, payload: dict) -> dict:
@@ -656,7 +757,19 @@ def decide(thread_id: str, decision: str, edited_text: str | None = None) -> dic
     cfg = {"configurable": {"thread_id": thread_id}}
     resume = {"decision": "approve" if decision == "edit" and rows[0]["graph_name"] == "steward" else decision,
               "edited_text": edited_text if decision == "edit" else None}
-    final = g.invoke(Command(resume=resume), cfg)
+    rec = traces.resume(thread_id, f"{rows[0]['graph_name']} run {thread_id}")
+    rec.body["facts"].update({"graph": rows[0]["graph_name"], "decision": decision, "waited_s": round((
+        datetime.now(timezone.utc).replace(tzinfo=None) - datetime.fromisoformat(
+            str(rows[0]["created_at"]).rstrip("Z"))).total_seconds())})
+    try:
+        for chunk in g.stream(Command(resume=resume), cfg, stream_mode="custom"):
+            if chunk["event"] == TRACE:
+                _record(rec, chunk)
+        final = g.get_state(cfg).values
+        _finish_trace(rec, final, paused=False)
+    except Exception as e:
+        rec.finish("failed", f"{type(e).__name__}: {str(e)[:300]}")
+        raise
     db.execute("UPDATE meta.agent_approvals SET status=?, decided_at=?, decision=?, edited_text=? WHERE thread_id=?",
                [final.get("status", "DONE"), datetime.now(timezone.utc).replace(tzinfo=None), decision, edited_text, thread_id])
     _write_trace(thread_id, rows[0]["graph_name"], "resume", final)

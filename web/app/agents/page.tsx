@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useApp } from "@/components/AppState";
-import { Button, Card, ErrorBox, PageHeader, ProgressBar, Skeleton, Spinner, Term, InfoTip, fmtElapsed, useElapsed } from "@/components/ui";
+import { Button, Card, ErrorBox, LearnOnly, PageHeader, ProgressBar, Skeleton, Spinner, Term, InfoTip, fmtElapsed, useElapsed } from "@/components/ui";
 import { api, ApiError, fmtUsd, fmtNum, fmtPct } from "@/lib/api";
 import { explain } from "@/lib/glossary";
 import type { AgentEvent, AgentStatus, AgentTrace, Approval, RagHit } from "@/lib/types";
@@ -368,6 +369,11 @@ export default function Agents() {
             : "The AI assistant looks for bad outage records, proposes setting them aside, checks its own proposal, and then waits for a person to approve. Nothing changes until someone says yes."}</p>
         )}
         <div ref={stepsRef}>{nodes.length ? <Pipeline nodes={nodes} states={states} latencies={lat} plain={plain} /> : <Skeleton className="h-14" />}</div>
+        {shownRun && !running && (
+          <LearnOnly>
+            <Link href={`/traces?id=${shownRun}`} className="mt-3 inline-block text-xs font-semibold text-violet-700 hover:underline">Full trace: what went in and out of every step →</Link>
+          </LearnOnly>
+        )}
         {running && (
           <div className="mt-3 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2">
             <div className="flex items-center justify-between gap-3 text-xs text-sky-900">

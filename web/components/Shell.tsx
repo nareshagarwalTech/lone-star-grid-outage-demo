@@ -137,6 +137,13 @@ function Sidebar() {
         {learning && (
           <>
             <div className="px-3 pb-1 pt-4 text-[10px] font-semibold uppercase tracking-wider text-violet-400">Learning</div>
+            <Hint text={HOW_IT_WORKS["/traces"].what} side="right" className="block">
+            <Link href="/traces"
+              className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${path.startsWith("/traces") ? "bg-slate-800 text-white" : "hover:bg-slate-900 hover:text-white"}`}>
+              <span className={`grid h-5 w-5 place-items-center rounded text-[11px] ${path.startsWith("/traces") ? "bg-violet-400 text-slate-950" : "bg-slate-800 text-violet-300"}`}>⇣</span>
+              <span className="flex-1">Step-by-Step Traces</span>
+            </Link>
+            </Hint>
             <Link href="/interview-prep"
               className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${path.startsWith("/interview-prep") ? "bg-slate-800 text-white" : "hover:bg-slate-900 hover:text-white"}`}>
               <span className={`grid h-5 w-5 place-items-center rounded text-[11px] ${path.startsWith("/interview-prep") ? "bg-violet-400 text-slate-950" : "bg-slate-800 text-violet-300"}`}>?</span>
@@ -262,7 +269,8 @@ function Footer() {
 
 function GuideIfLearning() {
   const { learning } = useApp();
-  return learning ? <DemoGuideDock /> : null;
+  const path = usePathname();
+  return learning && path !== "/traces" ? <DemoGuideDock /> : null; // it would cover the values on a trace
 }
 
 function DemoGuideDock() {

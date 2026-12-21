@@ -21,6 +21,8 @@ from typing import Any, Callable, Iterator
 
 from pydantic import BaseModel
 
+from . import capture
+
 StructuredFn = Callable[[type[BaseModel], str, str, str], tuple[BaseModel, dict[str, Any]]]
 _override: StructuredFn | None = None
 
@@ -79,6 +81,21 @@ def set_override(fn: StructuredFn | None) -> None:
 def structured(schema: type[BaseModel], system: str, user: str, tier: str = "main",
                max_tokens: int | None = None) -> tuple[BaseModel, dict[str, Any]]:
     """Return (parsed object, usage info) for a structured call on the given tier."""
+    call = {"model": model_id(tier), "tier": tier, "system": system, "user": user, "mode": mode(),
+            "max_tokens": max_tokens or (8000 if tier == "main" else 1024),
+            "output_schema": schema.model_json_schema() if capture.active() else None}
+    try:
+        obj, info = _structured(schema, system, user, tier, call["max_tokens"])
+    except Exception as e:
+        capture.record("llm", **call, error=f"{type(e).__name__}: {str(e)[:500]}")
+        raise
+    if capture.active():
+        capture.record("llm", **call, output=obj.model_dump(), usage=info)
+    return obj, info
+
+
+def _structured(schema: type[BaseModel], system: str, user: str, tier: str,
+                max_tokens: int) -> tuple[BaseModel, dict[str, Any]]:
     t0 = time.time()
     if _override is not None and _stand_in.get() is None:
         obj, info = _override(schema, system, user, tier)
@@ -88,8 +105,7 @@ def structured(schema: type[BaseModel], system: str, user: str, tier: str = "mai
         raise RuntimeError("ANTHROPIC_API_KEY not configured")
     from langchain_anthropic import ChatAnthropic
 
-    chat = ChatAnthropic(model=model_id(tier), max_tokens=max_tokens or (8000 if tier == "main" else 1024),
-                         **_client_options())
+    chat = ChatAnthropic(model=model_id(tier), max_tokens=max_tokens, **_client_options())
     runnable = chat.with_structured_output(schema, method="json_schema", include_raw=True)
     res = runnable.invoke([("system", system), ("human", user)])
     raw = res.get("raw")
@@ -116,6 +132,7 @@ def stream_text(system: str, user: str, tier: str = "main", usage: dict | None =
         yield from stream.text_stream
         final = stream.get_final_message()
     if usage is not None:
-        usage.update({"model_id": model_id(tier), "input_tokens": final.usage.input_tokens,
+        usage.update({"model_id": model_id(tier), "max_tokens": 4000 if tier == "main" else 1024,
+                      "input_tokens": final.usage.input_tokens,
                       "output_tokens": final.usage.output_tokens, "stop_reason": final.stop_reason,
                       "latency_ms": int((time.time() - t0) * 1000)})
