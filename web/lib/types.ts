@@ -464,6 +464,22 @@ export interface AssistantAnswer {
   sql?: AssistantSql | null;
   llm_calls?: LLMCallCost[];
   cost?: CostTotal;
+  cache?: AnswerCacheInfo;
+}
+export type CacheMissReason = "not_stored" | "data_changed" | "expired" | "refresh";
+type CacheScope = "everyone" | "conversation";
+/** How the answer cache treated one question ("off": refused by the guardrail, or the caller did not ask for it). */
+export type AnswerCacheInfo =
+  | { status: "off" }
+  | { status: "hit"; key: string; scope: CacheScope; detail: string; age_s: number; hits: number;
+      saved_usd: number; saved_ms: number; original_latency_ms: number }
+  | { status: "miss"; reason: CacheMissReason; detail: string; stored: boolean; not_stored_because: string | null;
+      key?: string; scope?: CacheScope };
+export interface AnswerCacheStats {
+  hits: number; misses: number; hit_rate: number | null; miss_reasons: Partial<Record<CacheMissReason, number>>;
+  saved_usd: number; saved_ms: number; since_s: number; max_entries: number; ttl_hours: number;
+  entries: { key: string; route: "data" | "docs" | null; scope: CacheScope; tables: string[]; age_s: number;
+    hits: number; saved_usd: number; saved_ms: number }[];
 }
 export interface LLMCallCost {
   model: string | null;

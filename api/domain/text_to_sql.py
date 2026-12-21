@@ -104,6 +104,15 @@ def _walk(node: Any):
             yield from _walk(v)
 
 
+def tables_used(sql: str) -> list[str]:
+    """The allow-listed tables a validated SELECT reads, as schema.table."""
+    with db.locked() as c:
+        tree = json.loads(c.execute("SELECT json_serialize_sql(?)", [sql]).fetchone()[0])
+    refs = {((n.get("schema_name") or "").lower(), (n.get("table_name") or "").lower())
+            for n in _walk(tree) if n.get("type") == "BASE_TABLE"}
+    return sorted(f"{s}.{t}" for s, t in refs & set(ALLOWED))
+
+
 def validate(sql: str) -> str:
     """The statement to run, or SQLRejected. Parsed by DuckDB itself: only SELECT serialises to JSON."""
     sql = (sql or "").strip().rstrip(";").strip()

@@ -3,6 +3,7 @@
 // Ask Lone Star Grid chat: used by the floating panel (AskWidget) and the /ask page.
 
 import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { CacheBadge, CacheLine } from "@/components/AnswerCache";
 import { Button, ErrorBox, LearnNote } from "@/components/ui";
 import { api, fmtUsd } from "@/lib/api";
 import type { AssistantAnswer, AssistantHit, AssistantStatus, AssistantStep, LLMCallCost, SqlTable } from "@/lib/types";
@@ -428,6 +429,19 @@ function useTurns(): [Turn[], (f: (t: Turn[]) => Turn[]) => void] {
   return [turns, update];
 }
 
+/** Cache key -> question, for the questions asked in this browser tab (the API never returns other people's). */
+export function useAskedQuestions(): Map<string, string> {
+  const [turns] = useTurns();
+  return useMemo(() => {
+    const out = new Map<string, string>();
+    turns.forEach((t, i) => {
+      const c = t.meta?.cache;
+      if (c && c.status !== "off" && c.key && turns[i - 1]?.role === "user") out.set(c.key, turns[i - 1].content);
+    });
+    return out;
+  }, [turns]);
+}
+
 export function useAssistantStatus() {
   const [status, setStatus] = useState<AssistantStatus | null>(null);
   useEffect(() => { api.assistantStatus().then(setStatus).catch(() => setStatus(null)); }, []);
@@ -446,12 +460,12 @@ export function AskChat({ compact = false }: { compact?: boolean }) {
 
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [turns, busy, live]);
 
-  const send = async (text: string) => {
+  const send = async (text: string, cacheMode: "use" | "refresh" = "use") => {
     const question = text.trim();
     if (!question || busy) return;
     setErr(null);
     setQ("");
-    const history = turns.map(({ role, content }) => ({ role, content }));
+    const history = turns.map(({ role, content }) => ({ role, content })).slice(-20); // the API accepts 20 turns
     setTurns((t) => [...t, { role: "user", content: question }]);
     setBusy(true);
     let steps: AssistantStep[] = [];
@@ -469,7 +483,7 @@ export function AskChat({ compact = false }: { compact?: boolean }) {
         else if (e.event === "error") throw new Error(e.message);
         else if (e.event === "done") result = e.result;
         setLive({ steps, text: answer });
-      });
+      }, cacheMode);
       const final = result as AssistantAnswer | null;
       if (!final) throw new Error("The answer stream ended early. Please ask again.");
       setTurns((t) => [...t, { role: "assistant", content: final.answer, meta: final, steps }]);
@@ -508,6 +522,7 @@ export function AskChat({ compact = false }: { compact?: boolean }) {
                 </span>
                 {!compact && t.meta.model && <span className="text-slate-400">{t.meta.model}</span>}
                 {t.meta.tools_used.length > 0 && <span className="text-slate-400">tools: {[...new Set(t.meta.tools_used)].join(", ")}</span>}
+                {t.meta.cache && <CacheBadge c={t.meta.cache} />}
                 <span className="text-slate-400">{(t.meta.latency_ms / 1000).toFixed(1)} s</span>
                 {t.meta.cost && (
                   <span className="rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-900 ring-1 ring-amber-200"
@@ -516,6 +531,10 @@ export function AskChat({ compact = false }: { compact?: boolean }) {
                   </span>
                 )}
               </div>
+            )}
+            {t.meta?.cache && (
+              <CacheLine c={t.meta.cache} onFresh={busy || turns[i - 1]?.role !== "user" ? undefined
+                : () => send(turns[i - 1].content, "refresh")} />
             )}
             {t.steps && t.steps.length > 0 && <Steps steps={t.steps} live={false} compact={compact} defaultOpen={i === turns.length - 1} />}
             <Answer text={t.content} meta={t.meta} />

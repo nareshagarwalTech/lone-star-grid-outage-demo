@@ -86,4 +86,5 @@ def stream_text(system: str, user: str, tier: str = "main", usage: dict | None =
         final = stream.get_final_message()
     if usage is not None:
         usage.update({"model_id": model_id(tier), "input_tokens": final.usage.input_tokens,
-                      "output_tokens": final.usage.output_tokens, "latency_ms": int((time.time() - t0) * 1000)})
+                      "output_tokens": final.usage.output_tokens, "stop_reason": final.stop_reason,
+                      "latency_ms": int((time.time() - t0) * 1000)})

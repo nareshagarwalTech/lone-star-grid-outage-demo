@@ -15,6 +15,7 @@ how / why questions go to RAG over the docs.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import pathlib
@@ -27,7 +28,7 @@ from typing import Any, Iterator, Literal
 
 from pydantic import BaseModel, Field
 
-from . import guardrails, llm, pricing, text_to_sql
+from . import answer_cache, guardrails, llm, pricing, text_to_sql
 from .rag import HybridIndex
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -68,7 +69,11 @@ ROUTER_SYSTEM = """Route a question for the Lone Star Grid demo assistant.
   SAIDI / SAIFI / CAIDI, causes, feeders, segments, zones, storms, weather, today's risk scores. E.g. "which zones had
   the worst SAIDI in 2026?", "how many vegetation outages last summer?", "top 10 riskiest segments".
 - docs: how the application works: architecture, rules, guardrails, code, pages, models, the Databricks build,
-  definitions and thresholds (even numeric ones such as risk-band cut-offs or how many segments a patrol plan holds)."""
+  definitions and thresholds (even numeric ones such as risk-band cut-offs or how many segments a patrol plan holds).
+
+Also say whether the question is standalone: true when it has one clear meaning on its own, false when it leans on
+earlier messages. False: "what about last summer?", "and by zone?", "why is that?", "how many customers were affected?"
+(affected by what?). True: "how many customers were affected by outages in 2026?"."""
 
 SQL_ANSWER_SYSTEM = """You are "Ask Lone Star Grid". Answer the question from the SQL result only (synthetic demo data,
 fictional utility). Lead with the direct answer, then a short markdown table or bullets with the key rows. Say what was
@@ -89,12 +94,23 @@ DOCS_ASK = re.compile(r"\b(how does|how do(es)? (the|it|we)|why|explain|rules?|a
 class Route(BaseModel):
     route: Literal["data", "docs"] = Field(description="data: compute from the tables; docs: answer from the docs")
     reason: str = Field(description="A few words on why")
+    standalone: bool = Field(description="True when the question is clear without any earlier message")
 
 
 def heuristic_route(question: str) -> str:
     """Keyword router, used when no LLM is configured (and in tests)."""
     q = question or ""
     return "data" if DATA_ASK.search(q) and DATA_WORDS.search(q) and not DOCS_ASK.search(q) else "docs"
+
+
+LEANS_ON_CHAT = re.compile(r"^(and|but|so|also|then|why|what about|how about|ok|yes|no)\b|"
+                           r"\b(it|its|that|this|these|those|they|them|their|he|she|same|one|ones|instead|above|previous|"
+                           r"earlier|again|more|else|other|others)\b", re.I)
+
+
+def heuristic_standalone(question: str) -> bool:
+    """Used when the router LLM did not judge the question. Errs towards "leans on the chat"."""
+    return len(question.split()) >= 4 and not LEANS_ON_CHAT.search(question)
 
 
 class AssistantAnswer(BaseModel):
@@ -335,7 +351,7 @@ def _route(question: str, out: dict) -> Iterator[dict]:
             priced = {**pricing.cost(info.get("model_id"), info.get("input_tokens", 0), info.get("output_tokens", 0)),
                       "decision": f"route: {r.route}"}
             out["llm_calls"].append(priced)
-            out["route"] = r.route
+            out["route"], out["standalone"] = r.route, r.standalone
             yield _step("route-question", "Route the question", "done",
                         f"{'Data question: text-to-SQL' if r.route == 'data' else 'Docs question: hybrid RAG'} "
                         f"({r.reason}).", data={"llm": priced}, ms=_ms(t))
@@ -393,6 +409,8 @@ def _stream_sql(question: str, history: list[dict], out: dict) -> Iterator[dict]
         yield _step(f"sql-run{sfx}", "Run the query", "running",
                     "Read-only: separate cursor, transaction rolled back, 10 s limit, 200-row cap.")
         try:
+            # Fingerprint before the read: a write in between makes the cached answer look stale, never fresh.
+            out["table_versions"] = answer_cache.fingerprint(text_to_sql.tables_used(safe))
             result = text_to_sql.run(safe)
         except Exception as e:
             yield _step(f"sql-run{sfx}", "Run the query", "failed", f"{type(e).__name__}: {str(e)[:200]}", ms=_ms(t))
@@ -431,7 +449,7 @@ def _stream_sql(question: str, history: list[dict], out: dict) -> Iterator[dict]
     out["llm_calls"].append(priced)
     yield _step("generate", "Write the answer", "done", f"{len(answer.split())} words.", data={"llm": priced},
                 ms=_ms(t))
-    out.update({"answer": answer, "model": model})
+    out.update({"answer": answer, "model": model, "stop_reason": usage.get("stop_reason")})
 
 
 def _stream_local(question: str, history: list[dict], out: dict) -> Iterator[dict]:
@@ -481,7 +499,8 @@ def _stream_local(question: str, history: list[dict], out: dict) -> Iterator[dic
         out["llm_calls"].append(priced)
         yield _step("generate", "Generate the answer", "done", f"{len(answer.split())} words.", data={"llm": priced},
                     ms=_ms(t))
-        out.update({"answer": answer, "model": usage.get("model_id", llm.model_id("main"))})
+        out.update({"answer": answer, "model": usage.get("model_id", llm.model_id("main")),
+                    "stop_reason": usage.get("stop_reason")})
         return
     bullets = "\n".join(f"- {h['snippet']} {h['citation']}" for h in hits[:3])
     answer = "Retrieval-only answer (no LLM configured on the API). The most relevant passages:\n\n" + bullets
@@ -502,9 +521,40 @@ def _ms(t0: float) -> int:
     return int((time.time() - t0) * 1000)
 
 
-def ask_stream(question: str, history: list[dict] | None = None, backend: str = "auto") -> Iterator[dict]:
+def _cache_version() -> str:
+    """Changes whenever the corpus, a prompt, a model or the backend setup does, so old answers stop matching."""
+    parts = [corpus()["source"], SYSTEM, ROUTER_SYSTEM, SQL_ANSWER_SYSTEM, text_to_sql.SYSTEM, text_to_sql.NOTES,
+             llm.mode(), llm.model_id("main"), llm.model_id("fast"), databricks_config()]
+    return hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()
+
+
+def _why_not_cacheable(out: dict, result: dict, failed_over: bool) -> str | None:
+    """The reason an answer must not be reused, or None when it is safe to store."""
+    sql = result["sql"]
+    if failed_over:
+        return "it came from a fallback after a failure, so the next ask should try the normal path again"
+    if result["model"] == "retrieval-only":
+        return "no LLM wrote it"
+    if result["guardrail"] != "pass":
+        return "it is a refusal"
+    if out.get("stop_reason") not in (None, "end_turn"):
+        return f"the model stopped early ({out['stop_reason']})"
+    if not result["citations"] or not all(c["verified"] for c in result["citations"]):
+        return "not every source in it could be verified"
+    if result["backend"] == "databricks" and set(result["tools_used"]) != {"search_app_docs"}:
+        return "it used live Databricks data, and this API can't see when that changes"
+    if sql and answer_cache.VOLATILE_SQL.search(sql["query"]):
+        return "its SQL depends on the current time or on chance"
+    return None
+
+
+def ask_stream(question: str, history: list[dict] | None = None, backend: str = "auto",
+               cache: Literal["off", "use", "refresh"] = "off") -> Iterator[dict]:
     """Every behind-the-scenes step as it happens, the answer token by token, then one `done` event with the
-    same payload as ask(). Events: step | token | reset | error | done."""
+    same payload as ask(). Events: step | token | reset | error | done.
+
+    cache: "off" (default, so evals always measure a real answer), "use" the answer cache, or "refresh" to skip the
+    stored answer and replace it."""
     t0 = time.time()
     question = (question or "").strip()[:2000]
     history = [{"role": m["role"], "content": str(m["content"])[:4000]} for m in (history or [])
@@ -519,13 +569,30 @@ def ask_stream(question: str, history: list[dict] | None = None, backend: str = 
         yield {"event": "done", "result": {
             "answer": refusal["message"], "citations": [], "backend": "guardrail", "model": "deterministic rules",
             "guardrail": refusal["category"], "hits": [], "tools_used": [], "fallback_reason": None,
-            "llm_calls": [], "cost": pricing.total([]), "latency_ms": _ms(t0)}}
+            "llm_calls": [], "cost": pricing.total([]), "latency_ms": _ms(t0), "cache": {"status": "off"}}}
         return
     yield _step("guardrail", "Guardrail check", "done",
                 "Passed: no secrets, injection or operational command. Regex rules, no LLM call: $0.",
                 ms=_ms(t0))
 
+    look = None
+    if cache != "off":
+        t = time.time()
+        yield _step("cache", "Look in the answer cache", "running", "Has this exact question been answered already?")
+        look = answer_cache.lookup(question, history, backend, _cache_version(), refresh=cache == "refresh")
+        if look.entry:
+            stored = look.entry.result
+            hit = answer_cache.record_hit(look.entry, _ms(t0))
+            yield _step("cache", "Look in the answer cache", "done",
+                        f"Hit. {look.detail} Search, SQL and the LLM were skipped: $0.", ms=_ms(t))
+            yield {"event": "token", "text": stored["answer"]}
+            yield {"event": "done", "result": {**stored, "llm_calls": [], "cost": pricing.total([]),
+                                               "latency_ms": _ms(t0), "cache": {**hit, "detail": look.detail}}}
+            return
+        yield _step("cache", "Look in the answer cache", "done", f"Miss. {look.detail}", ms=_ms(t))
+
     out: dict[str, Any] = {"answer": "", "hits": [], "tools_used": [], "guardrail": "pass", "llm_calls": []}
+    failed_over = False
     cfg, fallback, used = databricks_config(), None, None
     if backend in ("auto", "databricks"):
         if not cfg["configured"]:
@@ -540,6 +607,7 @@ def ask_stream(question: str, history: list[dict] | None = None, backend: str = 
                     yield ev
                 used = "databricks"
             except Exception as e:  # endpoint torn down, scaled to zero and cold, or network
+                failed_over = True
                 fallback = f"Databricks endpoint unavailable: {type(e).__name__}: {str(e)[:160]}"
                 yield _step("endpoint", "Call the Databricks agent endpoint", "failed", fallback)
                 if sent:
@@ -553,12 +621,15 @@ def ask_stream(question: str, history: list[dict] | None = None, backend: str = 
         yield _step("route", "Choose the backend", "done",
                     "Local hybrid RAG on the API" + (f" (fallback: {fallback})" if fallback else "") + ".")
         yield from _route(question, out)
+        if look and out.get("standalone"):
+            history = []  # clear on its own: answered without the chat, so the stored answer fits every visitor
         if out.get("route") == "data":
             try:
                 yield from _stream_sql(question, history, out)
             except Exception as e:  # LLM or DB failure mid-way: answer from the docs instead
                 yield _step("sql", "Text-to-SQL", "failed", f"{type(e).__name__}: {str(e)[:200]}")
             if not out["answer"]:
+                failed_over = True
                 yield _step("route-question", "Route the question", "warning",
                             "No valid SQL after one retry: answering from the docs instead.")
                 yield {"event": "reset"}
@@ -584,18 +655,35 @@ def ask_stream(question: str, history: list[dict] | None = None, backend: str = 
     yield _step("verify", "Check the citations", "done" if ok == len(citations) and citations else "warning",
                 f"{ok} of {len(citations)} citations match an indexed chunk or a tool that ran." if citations
                 else "The answer has no citations: treat it as unverified.", ms=_ms(t))
-    yield {"event": "done", "result": {
+    result = {
         "answer": out["answer"], "citations": citations, "backend": used, "model": out.get("model"),
         "guardrail": out.get("guardrail", "pass"), "tools_used": out.get("tools_used", []),
         "route": out.get("route"), "sql": out.get("sql"),
         "hits": [{k: v for k, v in h.items() if k != "text"} for h in out.get("hits", [])],
         "fallback_reason": fallback if used == "local" else None, "llm_calls": out["llm_calls"],
-        "cost": pricing.total(out["llm_calls"]), "latency_ms": _ms(t0)}}
+        "cost": pricing.total(out["llm_calls"]), "latency_ms": _ms(t0)}
+    info: dict[str, Any] = {"status": "off"}
+    if look:
+        why_not = _why_not_cacheable(out, result, failed_over)
+        info = {"status": "miss", "reason": look.reason, "detail": look.detail, "stored": why_not is None,
+                "not_stored_because": why_not}
+        if why_not:
+            yield _step("cache-save", "Save to the answer cache", "skipped", f"Not saved: {why_not}.")
+        else:
+            shared = out.get("standalone", heuristic_standalone(question))
+            entry = answer_cache.store(look, result, shared, out.get("table_versions", {}))
+            info.update({"key": entry.key, "scope": "everyone" if shared else "conversation"})
+            who = ("The same question from anyone is now a hit" if shared else
+                   "It leans on earlier messages, so it is only reused at the same point of the same conversation")
+            yield _step("cache-save", "Save to the answer cache", "done",
+                        who + (f", until {', '.join(entry.tables)} changes." if entry.tables else "."))
+    yield {"event": "done", "result": {**result, "cache": info}}
 
 
-def ask(question: str, history: list[dict] | None = None, backend: str = "auto") -> dict:
+def ask(question: str, history: list[dict] | None = None, backend: str = "auto",
+        cache: Literal["off", "use", "refresh"] = "off") -> dict:
     """Non-streaming: the `done` payload of ask_stream()."""
-    for ev in ask_stream(question, history, backend):
+    for ev in ask_stream(question, history, backend, cache):
         if ev["event"] == "error":
             raise RuntimeError(ev["message"])
         if ev["event"] == "done":
