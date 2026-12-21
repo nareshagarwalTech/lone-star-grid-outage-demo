@@ -1,7 +1,7 @@
 // Typed client. Always relative /api/* paths: next.config.ts proxies them server-side.
 import type {
   AgentDesign, EvalRun, EvalHistory, Regression, PgResult, PgSegment,
-  AgentEvent, AgentStatus, AssistantAnswer, AssistantEvent, AssistantStatus, ArchLive, DriftReport, FeedCatalog, FeedSample, TrainingOverview, WhatIfResult, AgentTrace, Approval, RagHit,
+  AgentEvent, AgentStatus, AnswerCacheStats, AssistantAnswer, AssistantEvent, AssistantStatus, ArchLive, DriftReport, FeedCatalog, FeedSample, TrainingOverview, WhatIfResult, AgentTrace, Approval, RagHit,
   AuditEntry, FindingResult, GeoResponse, Health, HubTables, ModelRun, PatrolLabel, PatrolOptions, PatrolPlan,
   RagLiveAnswer, RagLiveReport, RagReport, RagRetrieval, RagSettings, ScoresResponse, SegmentDetail, StormResponse,
 } from "./types";
@@ -164,12 +164,14 @@ export const api = {
     await readSSE(res.body, (e) => onEvent(e as AgentEvent));
   },
   assistantStatus: () => request<AssistantStatus>("/api/assistant/status"),
+  answerCache: () => request<AnswerCacheStats>("/api/assistant/cache"),
+  clearAnswerCache: () => request<AnswerCacheStats>("/api/assistant/cache/clear", { method: "POST" }),
   /** Server-sent events: each behind-the-scenes step, the answer token by token, then `done`. */
   assistantStream: async (question: string, history: { role: "user" | "assistant"; content: string }[],
-    onEvent: (e: AssistantEvent) => void, signal?: AbortSignal) => {
+    onEvent: (e: AssistantEvent) => void, cache: "use" | "refresh" = "use", signal?: AbortSignal) => {
     const res = await fetch("/api/assistant/ask/stream", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question, history, backend: "auto" }), signal,
+      body: JSON.stringify({ question, history, backend: "auto", cache }), signal,
     });
     if (!res.ok || !res.body) {
       let msg = `${res.status}`;

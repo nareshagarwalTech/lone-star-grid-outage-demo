@@ -12,8 +12,8 @@ import type { RagLiveAnswer, RagLiveReport } from "@/lib/types";
 const POLL_MS = 2500;
 const POLLS = 24; // about a minute
 
-/** Under a chat answer: "checking", then its scores. Shows nothing if the check is gone (server restarted). */
-export function AnswerQuality({ id }: { id: string }) {
+/** Under a chat answer (`reusedFrom`: the question it was first written for, when the cache reused it): "checking", then its scores. Shows nothing if the check is gone (server restarted). */
+export function AnswerQuality({ id, reusedFrom }: { id: string; reusedFrom?: string }) {
   const [a, setA] = useState<RagLiveAnswer | null>(null);
   const [gone, setGone] = useState(false);
   useEffect(() => {
@@ -47,6 +47,7 @@ export function AnswerQuality({ id }: { id: string }) {
       {(!a || a.status === "checking") && <span>Checking the answer against its sources…</span>}
       {a?.status === "failed" && <span>Not scored. {a.note}</span>}
       {parts.map((p) => <span key={p.text} className={p.ok ? "text-emerald-700" : "font-medium text-amber-800"}>{p.ok ? "✓" : "!"} {p.text}</span>)}
+      {reusedFrom && a?.status === "scored" && <span>Scored when it answered &ldquo;{reusedFrom}&rdquo;</span>}
       {a?.status === "scored" && <Link href="/rag-quality#live" className="underline">Details</Link>}
     </div>
   );

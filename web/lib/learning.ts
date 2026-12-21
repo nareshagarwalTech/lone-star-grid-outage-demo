@@ -164,6 +164,7 @@ export const PAGE_NOTES: Record<string, PageNote> = {
       "Local path (when the endpoint is torn down): the same chunker feeding the API's zero-PyTorch hybrid RAG (BM25 + TF-IDF/SVD + RRF) and CLAUDE_MODEL. Guardrails refuse secrets, prompt injection and operational commands before retrieval.",
       "Text-to-SQL for data questions (supervisor pattern): a router sends \"how many / which / SAIDI by zone\" questions to SQL and how / why questions to the docs. On Databricks the agent calls the Genie space through the Genie Conversation API, with a governed run_sql tool (validated SELECT over the Genie tables, UC grants as the final control) as fallback. Locally Claude writes one DuckDB SELECT from a schema-grounded prompt; DuckDB's own parser rejects anything but a SELECT on allow-listed tables, the read is rolled back and capped at 200 rows, and one retry feeds the error back.",
       "Evaluated on 38 labelled questions: recall@k by source file first, then groundedness, sufficiency, correctness, safety, citations, refusals, tool choice, and execution accuracy for the text-to-SQL questions (the SQL it ran returns the same rows as a reference query).",
+      "Answer cache: a key-value store in front of all of this. The key is a hash of the normalised question plus the version of the corpus, prompts and models; the value is the finished answer. If the exact key is missing, a semantic lookup tries stored questions with the same meaning. The guardrail still runs first, and evals never read the cache.",
       "Each answer streams over server-sent events: the panel shows every step live (guardrail, backend choice, retrieval with BM25 / semantic / RRF ranks, each tool call on Databricks, generation, citation check), then the answer token by token.",
     ],
     say: "Same pattern as the crew assistant, pointed at the system itself: retrieval is measured on its own before any judge looks at answers, and live numbers come from governed UC functions, not from the LLM.",
@@ -246,6 +247,12 @@ export const QA_BANK: QASection[] = [
   {
     title: "Platform and integration",
     items: [
+      { q: "How do you cache AI answers without serving stale or wrong ones?", a: [
+        "A key-value cache sits in front of the assistant. The key is the question plus the version of the documents, prompts and models, so changing any of those retires old answers automatically.",
+        "Data answers carry a fingerprint of each table they read, checked on every lookup. If the data changed, it is a miss.",
+        "It has two layers: an exact match, then a semantic match for rewordings. Similarity only nominates a stored question; a detail check must agree on every zone, number, metric and negation, because look-alike questions can need opposite answers. Safety checks run before the lookup, and evals skip the cache.",
+        "Today it is in one server's memory. With several servers I would move it to a shared store such as Redis, keeping the same keys.",
+      ], href: "/ask", link: "Ask Lone Star Grid" },
       { q: "How does this fit on Databricks?", a: [
         "Bronze/Silver/Gold Delta tables with Delta Live Tables expectations for the quarantine rules, Unity Catalog for lineage and access, Feature Store for point-in-time features, MLflow for experiment tracking and the model registry, Workflows for daily scoring and retraining, Model Serving for on-demand rescoring, and Lakehouse Monitoring for drift.",
         "This demo uses DuckDB locally as a stand-in for the same medallion pattern.",

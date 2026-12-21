@@ -9,7 +9,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from domain import assistant, pricing
+from domain import answer_cache, assistant, pricing
 
 router = APIRouter(prefix="/api/assistant", tags=["assistant"])
 
@@ -23,6 +23,8 @@ class AskRequest(BaseModel):
     question: str = Field(min_length=2, max_length=2000)
     history: list[Turn] = Field(default_factory=list, max_length=20)
     backend: Literal["auto", "databricks", "local"] = "auto"
+    # Opt-in: only the chat sends "use" or "refresh". Eval scripts leave it off, so they measure real answers.
+    cache: Literal["off", "use", "refresh"] = "off"
     check: bool = Field(default=True, description="Store the answer and score it in the background")
 
 
@@ -38,6 +40,17 @@ def prices() -> dict:
             "note": "Estimates from list prices; not a bill. Cache and batch discounts are ignored."}
 
 
+@router.get("/cache")
+def cache_stats() -> dict:
+    return answer_cache.stats()
+
+
+@router.post("/cache/clear")
+def cache_clear() -> dict:
+    answer_cache.clear()
+    return answer_cache.stats()
+
+
 @router.get("/search")
 def search(q: str, k: int = 6) -> dict:
     return {"query": q, "hits": [{kk: v for kk, v in h.items() if kk != "text"} for h in assistant.search(q, k)]}
@@ -46,7 +59,7 @@ def search(q: str, k: int = 6) -> dict:
 @router.post("/ask")
 def ask(req: AskRequest) -> dict:
     try:
-        return assistant.ask(req.question, [t.model_dump() for t in req.history], req.backend, req.check)
+        return assistant.ask(req.question, [t.model_dump() for t in req.history], req.backend, req.check, req.cache)
     except RuntimeError as e:
         raise HTTPException(503, str(e)) from e
 
@@ -55,7 +68,7 @@ def ask(req: AskRequest) -> dict:
 def ask_stream(req: AskRequest) -> StreamingResponse:
     """Server-sent events: each behind-the-scenes step as it happens, the answer token by token, then `done`.
     A sync generator, so Starlette runs it in its threadpool and the event loop (and /api/live) stays free."""
-    events = assistant.ask_stream(req.question, [t.model_dump() for t in req.history], req.backend, req.check)
+    events = assistant.ask_stream(req.question, [t.model_dump() for t in req.history], req.backend, req.check, req.cache)
     gen = (f"data: {json.dumps(ev, default=str)}\n\n" for ev in events)
     return StreamingResponse(gen, media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})

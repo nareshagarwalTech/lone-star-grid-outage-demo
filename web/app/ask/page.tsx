@@ -1,5 +1,6 @@
 "use client";
 
+import { AnswerCacheCard } from "@/components/AnswerCache";
 import { AskChat, useAssistantStatus } from "@/components/AskChat";
 import { Card, LearnNote, PageHeader } from "@/components/ui";
 
@@ -30,6 +31,8 @@ export default function AskPage() {
       <Card className="min-h-[24rem]">
         <AskChat />
       </Card>
+
+      <AnswerCacheCard />
     </div>
   );
 }
