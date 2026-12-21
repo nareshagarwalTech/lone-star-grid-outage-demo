@@ -3,9 +3,10 @@
 // Ask Lone Star Grid chat: used by the floating panel (AskWidget) and the /ask page.
 
 import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
 import { CacheBadge, CacheLine } from "@/components/AnswerCache";
 import { AnswerQuality } from "@/components/LiveQuality";
-import { Button, ErrorBox, LearnNote, Hint, Term } from "@/components/ui";
+import { Button, ErrorBox, LearnNote, LearnOnly, Hint, Term } from "@/components/ui";
 import { api, fmtUsd } from "@/lib/api";
 import type { AssistantAnswer, AssistantHit, AssistantStatus, AssistantStep, LLMCallCost, SqlTable } from "@/lib/types";
 
@@ -543,6 +544,11 @@ export function AskChat({ compact = false }: { compact?: boolean }) {
             {t.steps && t.steps.length > 0 && <Steps steps={t.steps} live={false} compact={compact} defaultOpen={i === turns.length - 1} />}
             <Answer text={t.content} meta={t.meta} />
             {t.meta?.check_id && <AnswerQuality id={t.meta.check_id} reusedFrom={t.meta.cache?.status === "hit" ? t.meta.cache.matched_question : undefined} />}
+            {t.meta?.trace_id && (
+              <LearnOnly>
+                <Link href={`/traces?id=${t.meta.trace_id}`} className="mt-2 inline-block text-xs font-semibold text-violet-700 hover:underline">Full trace: what went in and out of every step →</Link>
+              </LearnOnly>
+            )}
             {t.meta?.fallback_reason && (
               <LearnNote title="Fallback" className="mt-2">{t.meta.fallback_reason}. Answered by the API&apos;s hybrid RAG over the same corpus.</LearnNote>
             )}

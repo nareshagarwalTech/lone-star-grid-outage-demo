@@ -92,6 +92,15 @@ export const PAGE_NOTES: Record<string, PageNote> = {
     title: "Audit & Traces: governance",
     points: ["Append-only log of every state change and agent run, with model, tokens and latency. This is the answer to 'how would a regulator review it?'."],
   },
+  "/traces": {
+    title: "Traces: how you would debug an AI system",
+    points: [
+      "Ordinary logs say a request took 8 seconds. A trace says which step took it, what that step was given and what it returned. In an AI system the usual question is 'did it get the wrong evidence, or did it misread good evidence?', and only the step inputs answer that.",
+      "Read a bad answer backwards: were the claims backed, was the evidence in the prompt, did the search find the right chunk, was the question sent to the right place?",
+      "Production tools do the same job: LangSmith, MLflow Tracing on Databricks, or OpenTelemetry. Here it is small and built in, so every value can be opened on the page.",
+      "Traces hold prompts and user text, so they need masking, a size limit, a retention limit and access control. This demo does the first three. A real one would also restrict who can open them.",
+    ],
+  },
   "/architecture": {
     title: "Architecture: how to walk it",
     points: [

@@ -32,8 +32,8 @@ from typing import Any, Callable
 
 import numpy as np
 
-from . import db
-from .question_match import same_question
+from . import capture, db
+from .question_match import details, same_question
 
 MAX_ENTRIES = 200
 MIN_SIMILARITY = 0.6  # below this a stored question is not even considered
@@ -117,6 +117,13 @@ def _similar(question: str, vector: np.ndarray | None, scope_key: str) -> tuple[
         pool = [e for e in _entries.values() if e.shared and e.scope_key == scope_key and e.vector is not None]
     ranked = sorted(((float(vector @ e.vector), e) for e in pool), key=lambda x: -x[0])
     ranked = [(s, e) for s, e in ranked if s >= MIN_SIMILARITY]
+    if capture.active():
+        mine = details(question)
+        capture.record("lookup", name="Stored questions with a close meaning", compared=len(pool),
+                       min_similarity=MIN_SIMILARITY, key_words=mine, candidates=[
+                           {"question": e.question, "similarity": round(s, 3), "same": same_question(question, e.question),
+                            "only_new": sorted(set(mine) - set(details(e.question))),
+                            "only_stored": sorted(set(details(e.question)) - set(mine))} for s, e in ranked[:5]])
     same = [(s, e) for s, e in ranked if same_question(question, e.question)]
     other = next(((s, e) for s, e in ranked if not same_question(question, e.question)), None)
     return same, {"key": other[1].key, "similarity": round(other[0], 3)} if other else None
@@ -134,6 +141,8 @@ def lookup(question: str, history: list[dict], backend: str, version: str, refre
     if refresh:
         miss = ("refresh", "You asked for a fresh answer, so the stored one was skipped.")
     else:
+        capture.record("lookup", name="Exact key", normalised=q, key=shared_key, conversation_key=chat_key,
+                       found=shared_key in _entries or chat_key in _entries, stored_answers=len(_entries))
         with _lock:
             found = [("exact", None, _entries[k]) for k in dict.fromkeys((shared_key, chat_key)) if k in _entries]
         if not found:

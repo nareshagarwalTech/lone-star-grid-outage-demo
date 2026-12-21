@@ -3,7 +3,7 @@ import type {
   AgentDesign, EvalRun, EvalHistory, Regression, PgResult, PgSegment,
   AgentEvent, AgentStatus, AnswerCacheStats, AssistantAnswer, AssistantEvent, AssistantStatus, ArchLive, DriftReport, FeedCatalog, FeedSample, TrainingOverview, WhatIfResult, AgentTrace, Approval, RagHit,
   AuditEntry, FindingResult, GeoResponse, Health, HubTables, ModelRun, PatrolLabel, PatrolOptions, PatrolPlan,
-  RagLiveAnswer, RagLiveReport, RagReport, RagRetrieval, RagSettings, RagTrace, ScoresResponse, SegmentDetail, StormResponse,
+  RagLiveAnswer, RagLiveReport, RagReport, RagRetrieval, RagSettings, RagTrace, RunRow, RunTrace, ScoresResponse, SegmentDetail, StormResponse,
 } from "./types";
 
 export class ApiError extends Error {
@@ -164,6 +164,8 @@ export const api = {
     }
     await readSSE(res.body, (e) => onEvent(e as AgentEvent));
   },
+  runTraces: (kind?: "ask" | "agent") => request<{ keep: number; traces: RunRow[] }>(`/api/traces${kind ? `?kind=${kind}` : ""}`),
+  runTrace: (id: string) => request<RunTrace>(`/api/traces/${encodeURIComponent(id)}`),
   assistantStatus: () => request<AssistantStatus>("/api/assistant/status"),
   answerCache: () => request<AnswerCacheStats>("/api/assistant/cache"),
   clearAnswerCache: () => request<AnswerCacheStats>("/api/assistant/cache/clear", { method: "POST" }),

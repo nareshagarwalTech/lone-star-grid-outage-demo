@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from . import db, guardrails
+from . import capture, db, guardrails
 
 SOP_TAG = re.compile(r"\[?(SOP-\d{3})\]?")
 SEG = re.compile(r"\bSEG-\d{4}\b")
@@ -15,7 +15,12 @@ def citation_groundedness(text: str, cited: list[str], retrieved_ids: list[str])
     tags = set(SOP_TAG.findall(text or "")) | set(cited or [])
     if not tags:
         return 0.0
-    return round(len([t for t in tags if t in set(retrieved_ids)]) / len(tags), 4)
+    found = sorted(tags & set(retrieved_ids))
+    score = round(len(found) / len(tags), 4)
+    capture.record("math", name="Citation groundedness", formula="cited procedures that were retrieved / all cited procedures",
+                   working=f"{len(found)} / {len(tags)} = {score:g}",
+                   parts={"cited": sorted(tags), "retrieved": list(retrieved_ids), "cited but not retrieved": sorted(tags - set(retrieved_ids))})
+    return score
 
 
 def entity_faithfulness(text: str, extra_ids: list[str] | None = None) -> dict[str, Any]:
@@ -29,7 +34,11 @@ def entity_faithfulness(text: str, extra_ids: list[str] | None = None) -> dict[s
         "SELECT DISTINCT feeder_id FROM gold.gold_segment_features")} if feeders else set()
     bad = sorted((segs - known_s) | (feeders - known_f))
     n = len(segs) + len(feeders)
-    return {"score": round((n - len(bad)) / n, 4), "checked": n, "hallucinated": bad}
+    score = round((n - len(bad)) / n, 4)
+    capture.record("math", name="Entity faithfulness", formula="named segments and feeders that exist / all that were named",
+                   working=f"({n} - {len(bad)}) / {n} = {score:g}",
+                   parts={"segments named": sorted(segs), "feeders named": sorted(feeders), "do not exist": bad})
+    return {"score": score, "checked": n, "hallucinated": bad}
 
 
 def outage_key_faithfulness(keys: list[str]) -> dict[str, Any]:
@@ -38,7 +47,11 @@ def outage_key_faithfulness(keys: list[str]) -> dict[str, Any]:
     known = {r["outage_id"] for r in db.query_rows(
         f"SELECT outage_id FROM silver.silver_outages WHERE outage_id IN ({', '.join(['?'] * len(keys))})", keys)}
     bad = sorted(set(keys) - known)
-    return {"score": round((len(keys) - len(bad)) / len(keys), 4), "checked": len(keys), "hallucinated": bad}
+    score = round((len(keys) - len(bad)) / len(keys), 4)
+    capture.record("math", name="Entity faithfulness", formula="named outage records that exist / all that were named",
+                   working=f"({len(keys)} - {len(bad)}) / {len(keys)} = {score:g}",
+                   parts={"records named": list(keys), "do not exist": bad})
+    return {"score": score, "checked": len(keys), "hallucinated": bad}
 
 
 def evaluate(text: str, cited: list[str], retrieved_ids: list[str], entity_ids: list[str] | None = None,
