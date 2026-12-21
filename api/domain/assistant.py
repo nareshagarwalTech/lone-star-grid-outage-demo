@@ -491,7 +491,7 @@ def _stream_sql(question: str, history: list[dict], out: dict, rec: traces.Recor
         except Exception as e:
             if not safeguards.on("llm_fallback"):
                 raise
-            usage["error"] = _why_failed(e)
+            usage.update(error=_why_failed(e), model_id=llm.model_id("main"))
         if safeguards.on("llm_fallback") and (why := _unusable(answer, usage)):
             rec.llm("generate", SQL_ANSWER_SYSTEM, user, answer, usage)
             yield _step("generate", "Write the answer", "failed", f"{why} Showing the query result as it is.", ms=_ms(t))
@@ -565,7 +565,7 @@ def _stream_local(question: str, history: list[dict], out: dict, rec: traces.Rec
             except Exception as e:
                 if not safeguards.on("llm_fallback"):
                     raise
-                usage["error"] = _why_failed(e)
+                usage.update(error=_why_failed(e), model_id=llm.model_id("main"))
             if safeguards.on("llm_fallback") and (why := _unusable(answer, usage)):
                 rec.llm("generate", SYSTEM, user, answer, usage)
                 yield _step("generate", "Generate the answer", "failed", f"{why} Showing the passages that search found.",

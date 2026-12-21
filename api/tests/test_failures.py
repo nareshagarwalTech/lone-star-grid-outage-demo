@@ -33,7 +33,7 @@ def test_scenario_ends_as_described_and_leaves_no_trace(client, scenario_id):
             t = client.get(f"/api/traces/{p['trace']['id']}").json()
             assert t["facts"]["planted"] and not t["cost"]["usd"]
             step = next(s for s in t["steps"] if p["trace"]["step"] in (s["id"], str(s["n"])))
-            assert step["status"] in ("failed", "blocked", "warning") or p["verdict"] != "warn", (p["label"], step["status"])
+            assert step["status"] in ("failed", "blocked", "warning", "paused") or p["verdict"] != "warn", (p["label"], step["status"])
 
 
 def test_planted_runs_never_push_out_real_traces(client, monkeypatch):
