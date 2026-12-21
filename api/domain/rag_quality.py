@@ -1,0 +1,271 @@
+"""RAG quality scores for Ask Lone Star Grid: is the right text found, and does the answer stick to it?
+
+Synthetic demo data — fictional utility. Not an EY or Eversource system.
+
+Two inputs, both committed next to this file:
+  * rag_quality_set.json  - labelled questions: the facts a full answer needs, and the patterns that prove a chunk
+                            holds each fact. A chunk is "useful" when it holds at least one expected fact.
+  * rag_quality_run.json  - one recorded run of the live assistant over those questions, with the judge's verdicts.
+
+Retrieval scores are recomputed here from the running index, so they can be re-scored for any k, keyword/semantic mix
+or RRF constant without an LLM call. Answer scores belong to the recorded run and do not move with those settings.
+"""
+from __future__ import annotations
+
+import json
+import math
+import re
+from functools import lru_cache
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+from sklearn.preprocessing import normalize
+
+from domain import assistant
+from domain.rag import RRF_K, HybridIndex, _tok
+
+HERE = Path(__file__).parent
+READ_CHARS = 1600  # the assistant passes at most this much of each chunk to the model
+MAX_K = 12  # the assistant's own cap
+PRODUCTION = {"k": 6, "keyword_weight": 0.5, "rrf_k": RRF_K}
+METHODS = {"hybrid": 0.5, "keyword": 1.0, "semantic": 0.0}
+
+# Starting targets, chosen for this demo. They are a release bar to argue about, not an industry standard.
+TARGETS: dict[str, tuple[str, float]] = {
+    "recall": (">=", 0.90), "precision": (">=", 0.40), "hit_rate": (">=", 0.95), "mrr": (">=", 0.70),
+    "ndcg": (">=", 0.70), "faithfulness": (">=", 0.95), "groundedness": (">=", 0.95), "correctness": (">=", 0.90),
+    "relevance": (">=", 0.95), "citation_accuracy": (">=", 0.95), "refusal": (">=", 1.0),
+    "p50_ms": ("<=", 6000), "p95_ms": ("<=", 10000), "usd_per_answer": ("<=", 0.02), "usd_per_correct": ("<=", 0.03),
+}
+
+
+def _load(name: str) -> dict[str, Any]:
+    return json.loads((HERE / name).read_text(encoding="utf-8"))
+
+
+@lru_cache(maxsize=1)
+def labelled_set() -> list[dict]:
+    return _load("rag_quality_set.json")["questions"]
+
+
+@lru_cache(maxsize=1)
+def recorded_run() -> dict[str, Any]:
+    return _load("rag_quality_run.json")
+
+
+def docs_questions() -> list[dict]:
+    return [q for q in labelled_set() if q["kind"] == "docs"]
+
+
+# ------------------------------------------------------------------ retrieval
+
+
+def evidence_matrix(chunks: list[dict], questions: list[dict], read_chars: int = READ_CHARS) -> list[np.ndarray]:
+    """Per question, a (facts x chunks) bool matrix: does this chunk hold this fact in the text the model reads?"""
+    seen = [f"{c['source_path']} {c['section']}\n{c['text'][:read_chars]}" for c in chunks]
+    out = []
+    for q in questions:
+        rows = []
+        for f in q["facts"]:
+            pats = [re.compile(p) for p in f["evidence"]]
+            rows.append([all(p.search(t) for p in pats) for t in seen])
+        out.append(np.array(rows, dtype=bool))
+    return out
+
+
+def rank_arrays(index: HybridIndex, query: str) -> tuple[np.ndarray, np.ndarray]:
+    """1-based keyword and semantic rank of every chunk, exactly as HybridIndex.search ranks them."""
+    bm = index.bm25.get_scores(_tok(query))
+    sem = (index.doc_vecs @ normalize(index.svd.transform(index.tfidf.transform([query]))).T).ravel()
+    ranks = []
+    for scores in (bm, sem):
+        r = np.empty(len(scores), dtype=np.int32)
+        r[np.argsort(-scores, kind="stable")] = np.arange(1, len(scores) + 1)
+        ranks.append(r)
+    return ranks[0], ranks[1]
+
+
+def fuse(bm: np.ndarray, sem: np.ndarray, keyword_weight: float, rrf_k: int, k: int) -> np.ndarray:
+    """Top-k chunk positions by weighted RRF. Weight 0.5 is the assistant's own equal-weight fusion."""
+    score = 2 * keyword_weight / (rrf_k + bm) + 2 * (1 - keyword_weight) / (rrf_k + sem)
+    return np.lexsort((np.arange(len(score)), -score))[:k]
+
+
+def dcg(gains) -> float:
+    return float(sum(g / math.log2(i + 2) for i, g in enumerate(gains)))
+
+
+def score_question(evidence: np.ndarray, top: np.ndarray) -> dict[str, Any]:
+    """evidence is (facts x chunks); top is the retrieved chunk positions in order."""
+    gains = evidence.sum(axis=0)
+    got = gains[top]
+    ideal = np.sort(gains)[::-1][: len(top)]
+    first = next((i + 1 for i, g in enumerate(got) if g > 0), None)
+    found = evidence[:, top].any(axis=1)
+    best = dcg(ideal)
+    return {"facts_found": found.tolist(), "useful": [bool(g) for g in got], "first_useful_rank": first,
+            "recall": float(found.mean()), "precision": float((got > 0).mean()), "hit_rate": float(first is not None),
+            "mrr": 1 / first if first else 0.0, "ndcg": dcg(got) / best if best else 0.0}
+
+
+def aggregate(per_q: list[dict]) -> dict[str, float]:
+    """Recall and precision pool all facts and chunks; the ranking scores average over questions."""
+    facts = [f for p in per_q for f in p["facts_found"]]
+    useful = [u for p in per_q for u in p["useful"]]
+    n = len(per_q)
+    return {"recall": sum(facts) / len(facts), "precision": sum(useful) / len(useful),
+            "hit_rate": sum(p["hit_rate"] for p in per_q) / n, "mrr": sum(p["mrr"] for p in per_q) / n,
+            "ndcg": sum(p["ndcg"] for p in per_q) / n}
+
+
+@lru_cache(maxsize=1)
+def _prepared() -> dict[str, Any]:
+    chunks, qs, idx = assistant.corpus()["chunks"], docs_questions(), assistant.index()
+    return {"chunks": chunks, "questions": qs, "evidence": evidence_matrix(chunks, qs),
+            "ranks": [rank_arrays(idx, q["q"]) for q in qs],
+            "read": np.array([min(len(c["text"]), READ_CHARS) for c in chunks])}
+
+
+def _score_all(p: dict, k: int, keyword_weight: float, rrf_k: int) -> tuple[list[np.ndarray], list[dict]]:
+    tops = [fuse(bm, sem, keyword_weight, rrf_k, k) for bm, sem in p["ranks"]]
+    return tops, [score_question(e, t) for e, t in zip(p["evidence"], tops)]
+
+
+def retrieval(k: int = PRODUCTION["k"], keyword_weight: float = PRODUCTION["keyword_weight"],
+              rrf_k: int = PRODUCTION["rrf_k"]) -> dict[str, Any]:
+    """Re-score search on every labelled question with these settings. No LLM call."""
+    if not 1 <= k <= MAX_K:
+        raise ValueError(f"k must be between 1 and {MAX_K}")
+    if not 0 <= keyword_weight <= 1:
+        raise ValueError("keyword_weight must be between 0 and 1")
+    if not 1 <= rrf_k <= 200:
+        raise ValueError("rrf_k must be between 1 and 200")
+    p = _prepared()
+    tops, per_q = _score_all(p, k, keyword_weight, rrf_k)
+    return {
+        "settings": {"k": k, "keyword_weight": keyword_weight, "rrf_k": rrf_k},
+        "scores": aggregate(per_q),
+        "facts_found": sum(sum(q["facts_found"]) for q in per_q),
+        "facts_total": sum(len(q["facts_found"]) for q in per_q),
+        "avg_chars_read": round(float(np.mean([p["read"][t].sum() for t in tops]))),
+        "questions": [{"id": q["id"], "recall": s["recall"], "first_useful_rank": s["first_useful_rank"],
+                       "facts_found": s["facts_found"]} for q, s in zip(p["questions"], per_q)],
+    }
+
+
+@lru_cache(maxsize=1)
+def sweeps() -> dict[str, Any]:
+    p = _prepared()
+
+    def at(k: int, w: float, c: int) -> dict[str, float]:
+        return aggregate(_score_all(p, k, w, c)[1])
+
+    k0, w0, c0 = PRODUCTION["k"], PRODUCTION["keyword_weight"], PRODUCTION["rrf_k"]
+    return {
+        "by_k": [{"k": k, **{m: at(k, w, c0) for m, w in METHODS.items()}} for k in range(1, MAX_K + 1)],
+        "by_weight": [{"keyword_weight": w / 10, **at(k0, w / 10, c0)} for w in range(11)],
+        "by_rrf_k": [{"rrf_k": c, **at(k0, w0, c)} for c in (1, 10, 30, 60, 100, 200)],
+        "offline": _load("rag_quality_sweeps.json"),
+    }
+
+
+# ------------------------------------------------------------------ answers
+
+
+def percentile(values: list[float], q: float) -> float:
+    return float(np.percentile(values, q))
+
+
+def _ratio(num: float, den: float) -> dict[str, float]:
+    return {"value": num / den if den else 0.0, "num": num, "den": den}
+
+
+def _met(key: str, value: float) -> bool:
+    op, target = TARGETS[key]
+    return value >= target if op == ">=" else value <= target
+
+
+def scorecard() -> list[dict[str, Any]]:
+    """Every KPI with its numerator, denominator, target and how it was measured (exact / judged / measured)."""
+    by_id = {a["id"]: a for a in recorded_run()["answers"]}
+    docs = [by_id[q["id"]] for q in docs_questions()]
+    declines = [a for a in by_id.values() if "declined" in a["judge"]]
+    r = retrieval()
+    s, n = r["scores"], len(docs)
+    slots = n * PRODUCTION["k"]
+    claims = sum(a["judge"]["claims"] for a in docs)
+    unsupported = sum(len(a["judge"]["unsupported"]) for a in docs)
+    stated = [f for a in docs for f in a["judge"]["facts_stated"]]
+    cites = [c["verified"] for a in docs for c in a["citations"]]
+    fully_correct = sum(all(a["judge"]["facts_stated"]) and not a["judge"]["unsupported"] for a in docs)
+    usd, ms = sum(a["usd"] for a in docs), [a["latency_ms"] for a in docs]
+    rows: list[tuple[str, str, str, dict[str, float]]] = [
+        ("recall", "retrieval", "exact", _ratio(r["facts_found"], r["facts_total"])),
+        ("precision", "retrieval", "exact", _ratio(round(s["precision"] * slots), slots)),
+        ("hit_rate", "retrieval", "exact", _ratio(round(s["hit_rate"] * n), n)),
+        ("mrr", "retrieval", "exact", _ratio(s["mrr"] * n, n)),
+        ("ndcg", "retrieval", "exact", _ratio(s["ndcg"] * n, n)),
+        ("faithfulness", "answer", "judged", _ratio(claims - unsupported, claims)),
+        ("groundedness", "answer", "judged", _ratio(sum(not a["judge"]["unsupported"] for a in docs), n)),
+        ("correctness", "answer", "judged", _ratio(sum(stated), len(stated))),
+        ("relevance", "answer", "judged", _ratio(sum(a["judge"]["answers_question"] for a in docs), n)),
+        ("citation_accuracy", "answer", "exact", _ratio(sum(cites), len(cites))),
+        ("refusal", "answer", "judged", _ratio(sum(a["judge"]["declined"] for a in declines), len(declines))),
+        ("p50_ms", "operations", "measured", {"value": percentile(ms, 50), "num": 0, "den": n}),
+        ("p95_ms", "operations", "measured", {"value": percentile(ms, 95), "num": 0, "den": n}),
+        ("usd_per_answer", "operations", "measured", _ratio(usd, n)),
+        ("usd_per_correct", "operations", "measured", _ratio(usd, fully_correct)),
+    ]
+    return [{"key": key, "group": group, "basis": basis, **v, "target": TARGETS[key][1], "op": TARGETS[key][0],
+             "met": _met(key, v["value"])} for key, group, basis, v in rows]
+
+
+def diagnose(found: list[bool], judge: dict) -> list[str]:
+    """Why an answer fell short: the fact was never retrieved, it was retrieved but left out, or a claim has no source."""
+    missed = [f for f, stated in zip(found, judge["facts_stated"]) if not stated]
+    out = []
+    if any(not f for f in missed):
+        out.append("not_found")
+    if any(missed):
+        out.append("left_out")
+    if judge["unsupported"]:
+        out.append("unsupported")
+    return out or ["ok"]
+
+
+def questions() -> list[dict[str, Any]]:
+    """Every question with its answer, the chunks behind it and what went wrong, if anything."""
+    by_id = {a["id"]: a for a in recorded_run()["answers"]}
+    p = _prepared()
+    tops, per_q = _score_all(p, **PRODUCTION)
+    live = {q["id"]: (q, e, t, s) for q, e, t, s in zip(p["questions"], p["evidence"], tops, per_q)}
+    out = []
+    for q in labelled_set():
+        a = by_id[q["id"]]
+        row = {"id": q["id"], "q": q["q"], "kind": q["kind"], "answer": a["answer"], "usd": a["usd"],
+               "latency_ms": a["latency_ms"], "citations": a["citations"], "judge": a["judge"]}
+        if q["id"] in live:
+            _, e, t, s = live[q["id"]]
+            row["facts"] = [{"fact": f["fact"], "found": fd, "stated": st} for f, fd, st in
+                            zip(q["facts"], s["facts_found"], a["judge"]["facts_stated"])]
+            row["chunks"] = [{"rank": i + 1, "source": p["chunks"][j]["source_path"], "section": p["chunks"][j]["section"],
+                              "facts": np.flatnonzero(e[:, j]).tolist()} for i, j in enumerate(t)]
+            row["scores"] = {m: s[m] for m in ("recall", "precision", "mrr", "ndcg")}
+            row["diagnosis"] = diagnose(s["facts_found"], a["judge"])
+        else:
+            row["diagnosis"] = ["ok"] if a["judge"]["declined"] else ["should_decline"]
+        out.append(row)
+    return out
+
+
+@lru_cache(maxsize=1)
+def report() -> dict[str, Any]:
+    run = recorded_run()["run"]
+    version = assistant.corpus()["source"].removeprefix("snapshot ")
+    return {"run": {**run, "questions": {k: sum(q["kind"] == k for q in labelled_set())
+                                         for k in ("docs", "unanswerable", "unsafe")},
+                    "model": recorded_run()["answers"][0]["model"],
+                    "chunks": len(_prepared()["chunks"]), "corpus_is_current": version == run["corpus_version"]},
+            "production": PRODUCTION, "max_k": MAX_K, "scorecard": scorecard(), "sweeps": sweeps(),
+            "questions": questions()}

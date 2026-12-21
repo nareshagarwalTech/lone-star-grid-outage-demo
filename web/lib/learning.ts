@@ -145,6 +145,16 @@ export const PAGE_NOTES: Record<string, PageNote> = {
     title: "How the agents are evaluated",
     points: ["Each agent stage has an eval with a threshold: retrieval recall, guardrail block and false-positive rates, validator accuracy, groundedness, and a briefing rubric."],
   },
+  "/rag-quality": {
+    title: "RAG Quality: how to explain it",
+    points: [
+      "Score search and the answer separately. A wrong answer is either a search miss (the right text never reached the model) or an answer miss (it did, and the model left it out or added to it). The fix is different for each.",
+      "Search scores are exact: every labelled question lists the facts it needs and the patterns that prove a chunk holds them. Answer scores need a judge, so each one carries a 'judged' badge.",
+      "Faithfulness is not correctness. An answer can stick perfectly to the retrieved text and still be incomplete, because the text was incomplete.",
+      "27 answerable questions is a small set: one question is worth about 4 points. Treat small gaps between settings as noise.",
+    ],
+    say: "Our weak spot is ranking, not hallucination. Nearly every claim is backed by the documents, and when an answer falls short it is usually because search did not bring back the right passage.",
+  },
   "/ask": {
     title: "Ask Lone Star Grid: a knowledge assistant over the app itself",
     points: [

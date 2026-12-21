@@ -3,7 +3,7 @@ import type {
   AgentDesign, EvalRun, EvalHistory, Regression, PgResult, PgSegment,
   AgentEvent, AgentStatus, AssistantAnswer, AssistantEvent, AssistantStatus, ArchLive, DriftReport, FeedCatalog, FeedSample, TrainingOverview, WhatIfResult, AgentTrace, Approval, RagHit,
   AuditEntry, FindingResult, GeoResponse, Health, HubTables, ModelRun, PatrolLabel, PatrolOptions, PatrolPlan,
-  ScoresResponse, SegmentDetail, StormResponse,
+  RagReport, RagRetrieval, RagSettings, ScoresResponse, SegmentDetail, StormResponse,
 } from "./types";
 
 export class ApiError extends Error {
@@ -93,6 +93,8 @@ export const api = {
   trainingOverview: () => request<TrainingOverview>("/api/training/overview"),
   playgroundSegments: () => request<PgSegment[]>("/api/playground/segments"),
   playgroundRun: (segment_id: string | null, overrides: Record<string, number>) => post<PgResult>("/api/playground/run", { segment_id, overrides }),
+  ragQuality: () => request<RagReport>("/api/rag-quality"),
+  ragRetrieval: (s: RagSettings) => request<RagRetrieval>(`/api/rag-quality/retrieval?k=${s.k}&keyword_weight=${s.keyword_weight}&rrf_k=${s.rrf_k}`),
   agentDesign: () => request<AgentDesign>("/api/agent-evals/design"),
   runAgentEvals: () => post<EvalRun>("/api/agent-evals/run"),
   agentEvalRuns: () => request<EvalHistory[]>("/api/agent-evals/runs"),

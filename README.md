@@ -35,6 +35,10 @@ An end-to-end AI/ML capability demo for a fictional distribution utility:
   Mosaic AI agent over the repo indexed in Vector Search, with UC SQL function tools for live numbers
   (`databricks bundle run app_assistant`); when that endpoint is off, the API answers from the same chunks with its
   zero-PyTorch hybrid RAG. See [databricks/README.md](databricks/README.md#ask-lone-star-grid-app_assistant-job-on-demand).
+- **RAG Quality (`/rag-quality`):** recall, precision, MRR, nDCG, faithfulness, groundedness, correctness, refusals, speed
+  and cost for the assistant, over 36 labelled questions. Search is re-scored live for any k, keyword/meaning mix or RRF
+  constant. Answer scores come from a recorded run (`api/domain/rag_quality_run.json`), so after rebuilding the corpus
+  re-run `api/scripts/rag_quality_run.py` and judge the answers again. A test fails until that is done.
 - **Feature set fv2.0:** three new synthetic feeds, LiDAR vegetation clearance, line-sensor anomalies (55% of feeders),
   and pole inspections, each with seeded defects that land in quarantine. Champion PR-AUC 0.53 → 0.65.
 

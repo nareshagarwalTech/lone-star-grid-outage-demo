@@ -39,10 +39,11 @@ async def lifespan(app: FastAPI):
 
 
 def _warm_assistant() -> None:
-    from domain import assistant as ask_lone_star_grid
+    from domain import assistant as ask_lone_star_grid, rag_quality as rag_scores
 
     try:
         ask_lone_star_grid.warm()
+        rag_scores.report()  # scoring every labelled question takes seconds on a small instance; the result is cached
     except Exception:  # the first question builds it instead
         log.exception("Ask Lone Star Grid warm-up failed")
 
@@ -60,10 +61,11 @@ async def value_error_handler(_: Request, exc: ValueError):
 for r in (system, hub, model, scoring, patrol, audit):
     app.include_router(r.router)
 
-from routers import agent_evals, agents, assistant, drift, insights  # noqa: E402
+from routers import agent_evals, agents, assistant, drift, insights, rag_quality  # noqa: E402
 
 app.include_router(agents.router)
 app.include_router(drift.router)
 app.include_router(insights.router)
 app.include_router(agent_evals.router)
 app.include_router(assistant.router)
+app.include_router(rag_quality.router)
