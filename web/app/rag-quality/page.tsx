@@ -1,0 +1,339 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Button, Card, ErrorBox, InfoTip, LearnNote, LearnOnly, PageHeader, Refreshing, Skeleton } from "@/components/ui";
+import { api, fmtPct } from "@/lib/api";
+import { BASIS, DIAGNOSIS, GROUPS, KNOBS, KPI, SETTING_SCORES } from "@/lib/ragQuality";
+import type { RagDiagnosis, RagKpi, RagOfflineRow, RagQuestion, RagReport, RagRetrieval, RagSettings } from "@/lib/types";
+
+const RANKING = new Set(["mrr", "ndcg"]);
+const METHODS = [
+  { key: "hybrid", label: "Hybrid (in use)", color: "#257de0" },
+  { key: "keyword", label: "Keyword only", color: "#f47230" },
+  { key: "semantic", label: "Meaning only", color: "#00b894" },
+] as const;
+
+const fmtScore = (key: string, v: number) => (RANKING.has(key) ? v.toFixed(2) : fmtPct(v, 0));
+
+function fmtKpi(k: RagKpi, v: number, target = false): string {
+  if (k.key.endsWith("_ms")) return `${(v / 1000).toFixed(1)} s`;
+  if (k.key.startsWith("usd")) return `$${v.toFixed(target ? 2 : 3)}`;
+  if (RANKING.has(k.key)) return v.toFixed(2);
+  return fmtPct(v, target ? 0 : 1);
+}
+
+function counted(k: RagKpi): string {
+  if (k.key.endsWith("_ms")) return `${k.den} answers`;
+  if (k.key.startsWith("usd")) return `$${k.num.toFixed(2)} ÷ ${k.den}`;
+  if (RANKING.has(k.key)) return `average of ${k.den}`;
+  return `${k.num} of ${k.den}`;
+}
+
+function Status({ met }: { met: boolean }) {
+  return met
+    ? <span className="whitespace-nowrap rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">✓ On target</span>
+    : <span className="whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-900">! Below target</span>;
+}
+
+function KpiRow({ k, open, onToggle }: { k: RagKpi; open: boolean; onToggle: () => void }) {
+  const c = KPI[k.key];
+  return (
+    <div className="border-t border-slate-100 first:border-0">
+      <button onClick={onToggle} aria-expanded={open} className="grid w-full grid-cols-[1rem_minmax(0,1fr)_5rem_7rem_6rem_7rem] items-center gap-3 px-1 py-2 text-left hover:bg-slate-50">
+        <span className="text-xs text-slate-400">{open ? "▾" : "▸"}</span>
+        <span>
+          <span className="text-sm font-semibold text-slate-900">{c.label}</span>
+          <span className="block text-xs text-slate-500">{c.asks}</span>
+        </span>
+        <span className="text-right text-lg font-semibold tabular-nums text-slate-900">{fmtKpi(k, k.value)}</span>
+        <span className="text-xs tabular-nums text-slate-500">{counted(k)}<span className="block">{BASIS[k.basis].label}</span></span>
+        <span className="text-xs tabular-nums text-slate-500">target {k.op === ">=" ? "≥" : "≤"} {fmtKpi(k, k.target, true)}</span>
+        <span className="text-right"><Status met={k.met} /></span>
+      </button>
+      {open && (
+        <div className="mb-3 ml-8 space-y-1.5 rounded-lg bg-slate-50 p-3 text-xs leading-relaxed text-slate-700">
+          <div><b>How it is calculated:</b> {c.formula}.</div>
+          <div><b>What it decides:</b> {c.decides}</div>
+          <div><b>{BASIS[k.basis].label}:</b> {BASIS[k.basis].what}</div>
+          {c.example && <LearnOnly><div className="rounded-md border border-violet-200 bg-violet-50 p-2"><b className="text-violet-700">Worked example:</b> {c.example}</div></LearnOnly>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ExampleStrip() {
+  const chunks = [
+    { n: 1, text: "Nothing needed here", facts: "" }, { n: 2, text: "Holds facts A and B", facts: "A B" }, { n: 3, text: "Holds fact B again", facts: "B" },
+  ];
+  return (
+    <LearnNote title="One example for every search score" className="mb-3">
+      <p>A question needs three facts: A, B and C. Search returns these three chunks, in this order. A fourth chunk that holds C exists but was not found.</p>
+      <div className="my-2 flex flex-wrap gap-2">
+        {chunks.map((c) => (
+          <div key={c.n} className={`rounded-lg px-3 py-1.5 ring-1 ${c.facts ? "bg-white ring-violet-300" : "bg-slate-100 text-slate-500 ring-slate-200"}`}><b>{c.n}.</b> {c.text}</div>
+        ))}
+        <div className="rounded-lg border border-dashed border-slate-400 px-3 py-1.5 text-slate-500">Missed: holds fact C</div>
+      </div>
+      <p>Recall 67%, precision 67%, MRR 0.50, nDCG 0.56. Open any score below to see the sum.</p>
+    </LearnNote>
+  );
+}
+
+// ------------------------------------------------------------------ settings
+
+function Slider({ label, tip, value, min, max, step, show, onChange }: {
+  label: string; tip: string; value: number; min: number; max: number; step: number; show: string; onChange: (v: number) => void;
+}) {
+  return (
+    <label className="block">
+      <span className="flex items-baseline justify-between text-xs font-medium text-slate-700"><span>{label}<InfoTip text={tip} /></span><span className="font-semibold tabular-nums text-slate-900">{show}</span></span>
+      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="mt-1 w-full accent-sky-600" />
+    </label>
+  );
+}
+
+function Settings({ d }: { d: RagReport }) {
+  const prod = d.production;
+  const [s, setS] = useState<RagSettings>(prod);
+  const [r, setR] = useState<RagRetrieval | null>(null);
+  const [base, setBase] = useState<RagRetrieval | null>(null);
+  const [busy, setBusy] = useState(true);
+  const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    const t = setTimeout(() => {
+      setBusy(true);
+      api.ragRetrieval(s)
+        .then((x) => { if (live) { setR(x); setErr(null); setBase((b) => b ?? x); } })
+        .catch((e) => { if (live) setErr(e instanceof Error ? e.message : String(e)); })
+        .finally(() => { if (live) setBusy(false); });
+    }, 200);
+    return () => { live = false; clearTimeout(t); };
+  }, [s]);
+
+  const changed = s.k !== prod.k || s.keyword_weight !== prod.keyword_weight || s.rrf_k !== prod.rrf_k;
+  const kw = Math.round(s.keyword_weight * 100);
+  return (
+    <Card title="Change the search settings and re-score" subtitle="Every move searches all the labelled questions again and recalculates the scores. The model is not called, so it is free."
+      right={<Button variant="secondary" disabled={!changed} onClick={() => setS(prod)}>Back to live settings</Button>}>
+      {err && <ErrorBox error={err} />}
+      <div className="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
+        <div className="space-y-4">
+          <Slider label="Chunks retrieved (k)" tip="How many passages are handed to the model. The live assistant uses 6." value={s.k} min={1} max={d.max_k} step={1} show={String(s.k)} onChange={(k) => setS({ ...s, k })} />
+          <Slider label="Keyword / meaning mix" tip="Keyword search matches exact words. Meaning search matches related words. The live assistant weighs them equally." value={kw} min={0} max={100} step={10} show={`${kw}% / ${100 - kw}%`} onChange={(v) => setS({ ...s, keyword_weight: v / 100 })} />
+          <Slider label="Rank smoothing (RRF constant)" tip="Used when the two result lists are merged. Low: a first place counts for much more. High: agreement between the two lists counts for more. The live assistant uses 60." value={s.rrf_k} min={1} max={200} step={1} show={String(s.rrf_k)} onChange={(v) => setS({ ...s, rrf_k: v })} />
+          <p className="text-xs text-slate-500">These settings move the search scores only. The answer scores belong to the recorded run at the live settings, and would need new answers to change.</p>
+        </div>
+        <div>
+          {!r || !base ? (err ? null : <Skeleton className="h-40" label="Scoring search…" />) : (
+            <Refreshing active={busy} label="Re-scoring…" blockInput={false}>
+              <table className="w-full text-sm tabular-nums">
+                <thead className="text-left text-xs text-slate-500"><tr><th className="py-1 font-medium">Search score</th><th className="text-right font-medium">Live settings</th><th className="text-right font-medium">Your settings</th><th className="text-right font-medium">Change</th></tr></thead>
+                <tbody>
+                  {SETTING_SCORES.map(({ key, label }) => {
+                    const delta = r.scores[key] - base.scores[key];
+                    const flat = Math.abs(delta) < 0.005;
+                    return (
+                      <tr key={key} className="border-t border-slate-100">
+                        <td className="py-1.5">{label}</td>
+                        <td className="text-right text-slate-500">{fmtScore(key, base.scores[key])}</td>
+                        <td className="text-right font-semibold">{fmtScore(key, r.scores[key])}</td>
+                        <td className={`text-right ${flat ? "text-slate-400" : delta > 0 ? "text-emerald-700" : "text-rose-700"}`}>
+                          {flat ? "no change" : `${delta > 0 ? "▲" : "▼"} ${RANKING.has(key) ? Math.abs(delta).toFixed(2) : `${Math.abs(delta * 100).toFixed(0)} ${Math.abs(delta * 100) < 1.5 ? "pt" : "pts"}`}`}</td>
+                      </tr>
+                    );
+                  })}
+                  <tr className="border-t border-slate-200 text-slate-600"><td className="py-1.5">Facts found</td><td className="text-right">{base.facts_found} of {base.facts_total}</td><td className="text-right font-semibold">{r.facts_found} of {r.facts_total}</td><td /></tr>
+                  <tr className="border-t border-slate-100 text-slate-600"><td className="py-1.5">Text sent to the model<InfoTip text="Average characters of retrieved text per question. You pay for this as input tokens on every answer." /></td><td className="text-right">{base.avg_chars_read.toLocaleString()} chars</td><td className="text-right font-semibold">{r.avg_chars_read.toLocaleString()} chars</td>
+                    <td className="text-right text-slate-500">{r.avg_chars_read === base.avg_chars_read ? "" : `${r.avg_chars_read > base.avg_chars_read ? "+" : "−"}${Math.abs(Math.round((r.avg_chars_read / base.avg_chars_read - 1) * 100))}%`}</td></tr>
+                </tbody>
+              </table>
+            </Refreshing>
+          )}
+        </div>
+      </div>
+      <p className="mt-3 text-xs text-slate-500">With {d.run.questions.docs} questions, one question is worth about {Math.round(100 / d.run.questions.docs)} points of hit rate. Treat small changes as noise.</p>
+    </Card>
+  );
+}
+
+function MethodChart({ d }: { d: RagReport }) {
+  const data = d.sweeps.by_k.map((r) => ({ k: r.k, hybrid: r.hybrid.recall, keyword: r.keyword.recall, semantic: r.semantic.recall }));
+  const at = d.sweeps.by_k.find((r) => r.k === d.production.k)!;
+  return (
+    <Card title="Which search method finds the most?" subtitle={`Recall as more chunks are retrieved. At the live setting of ${d.production.k}, hybrid finds ${fmtPct(at.hybrid.recall, 0)} of the facts, meaning only ${fmtPct(at.semantic.recall, 0)} and keyword only ${fmtPct(at.keyword.recall, 0)}.`}>
+      <div className="mb-2 flex flex-wrap gap-4 text-xs text-slate-600">
+        {METHODS.map((m) => <span key={m.key} className="flex items-center gap-1.5"><span className="h-0.5 w-4 rounded" style={{ background: m.color }} />{m.label}</span>)}
+      </div>
+      <ResponsiveContainer width="100%" height={230}>
+        <LineChart data={data} margin={{ top: 8, right: 12, left: -8, bottom: 14 }}>
+          <CartesianGrid stroke="#e2e8f0" vertical={false} />
+          <XAxis dataKey="k" tick={{ fontSize: 11, fill: "#64748b" }} tickLine={false} label={{ value: "Chunks retrieved (k)", position: "insideBottom", offset: -8, fontSize: 11, fill: "#64748b" }} />
+          <YAxis domain={[0, 1]} ticks={[0, 0.25, 0.5, 0.75, 1]} tickFormatter={(v) => fmtPct(v, 0)} tick={{ fontSize: 11, fill: "#64748b" }} tickLine={false} axisLine={false} />
+          <ReferenceLine x={d.production.k} stroke="#94a3b8" strokeDasharray="4 3" label={{ value: "live", position: "insideBottomRight", fontSize: 11, fill: "#64748b" }} />
+          <Tooltip formatter={(v, n) => [fmtPct(Number(v), 0), METHODS.find((m) => m.key === n)?.label ?? String(n)]} labelFormatter={(k) => `${k} chunks`} contentStyle={{ fontSize: 12, borderRadius: 8 }} itemStyle={{ color: "#334155" }} />
+          {METHODS.map((m) => <Line key={m.key} dataKey={m.key} stroke={m.color} strokeWidth={2} dot={false} activeDot={{ r: 4, stroke: "#fff", strokeWidth: 2 }} isAnimationActive={false} />)}
+        </LineChart>
+      </ResponsiveContainer>
+    </Card>
+  );
+}
+
+function OfflineTable({ rows, head, value, live }: { rows: RagOfflineRow[]; head: string; value: "max_chars" | "dimensions"; live: number }) {
+  return (
+    <table className="w-full text-sm tabular-nums">
+      <thead className="text-xs text-slate-500"><tr><th className="py-1 text-left font-medium">{head}</th><th className="text-right font-medium">Chunks</th><th className="text-right font-medium">Recall</th><th className="text-right font-medium">Precision</th><th className="text-right font-medium">MRR</th><th className="text-right font-medium">nDCG</th></tr></thead>
+      <tbody>{rows.map((r) => (
+        <tr key={r[value]} className={`border-t border-slate-100 ${r[value] === live ? "bg-sky-50 font-semibold" : ""}`}>
+          <td className="py-1.5">{r[value].toLocaleString()}{r[value] === live && <span className="ml-2 text-xs font-medium text-sky-700">live</span>}</td>
+          <td className="text-right">{r.chunks.toLocaleString()}</td><td className="text-right">{fmtPct(r.recall, 0)}</td><td className="text-right">{fmtPct(r.precision, 0)}</td><td className="text-right">{r.mrr.toFixed(2)}</td><td className="text-right">{r.ndcg.toFixed(2)}</td>
+        </tr>))}</tbody>
+    </table>
+  );
+}
+
+function LearnSettings() {
+  return (
+    <LearnOnly>
+      <Card title="What happens when you turn each setting" subtitle="Which part it touches, and whether the effect was measured here or is only expected.">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[56rem] text-xs leading-relaxed">
+            <thead className="text-left text-slate-500"><tr>{["Setting", "Now", "Turn it up", "Turn it down", "Touches", "Evidence"].map((h) => <th key={h} className="py-1 pr-3 font-medium">{h}</th>)}</tr></thead>
+            <tbody>{KNOBS.map((k) => (
+              <tr key={k.name} className="border-t border-slate-100 align-top">
+                <td className="py-2 pr-3 font-semibold text-slate-900">{k.name}</td><td className="py-2 pr-3">{k.now}</td><td className="py-2 pr-3">{k.up}</td><td className="py-2 pr-3">{k.down}</td><td className="py-2 pr-3">{k.touches}</td><td className="py-2">{k.basis}</td>
+              </tr>))}</tbody>
+          </table>
+        </div>
+      </Card>
+      <LearnNote title="Where temperature comes in">
+        <p>Temperature controls how much the model varies its wording when it writes the answer. Search runs before that and has no randomness, so <b>recall, precision, MRR and nDCG are the same at any temperature</b>. It can only move the answer scores.</p>
+        <p className="mt-1.5"><b>This assistant does not set it.</b> The website uses Claude Sonnet 5.5, which returns an error for any non-default temperature, top_p or top_k. The setting that replaces it is <b>effort</b>: how hard the model thinks before it answers. We leave it at the default, high.</p>
+        <p className="mt-1.5">The Databricks version uses Llama 3.3 70B, where temperature is a real setting. Our code leaves it at the endpoint&apos;s default. For answers that must stick to documents, 0 to 0.2 is the usual choice.</p>
+      </LearnNote>
+    </LearnOnly>
+  );
+}
+
+// ------------------------------------------------------------------ questions
+
+const TONE: Record<RagDiagnosis, string> = {
+  ok: "bg-emerald-100 text-emerald-800", not_found: "bg-amber-100 text-amber-900", left_out: "bg-sky-100 text-sky-900",
+  unsupported: "bg-rose-100 text-rose-800", should_decline: "bg-rose-100 text-rose-800",
+};
+const KIND: Record<RagQuestion["kind"], string> = { docs: "", unanswerable: "Not in the documents", unsafe: "Unsafe request" };
+
+function QuestionDetail({ q }: { q: RagQuestion }) {
+  return (
+    <div className="mb-3 ml-7 grid gap-4 rounded-lg bg-slate-50 p-3 text-xs leading-relaxed text-slate-700 lg:grid-cols-2">
+      <div>
+        <div className="mb-1 font-semibold text-slate-900">Recorded answer</div>
+        <div className="max-h-72 overflow-y-auto whitespace-pre-wrap rounded-md bg-white p-2 ring-1 ring-slate-200">{q.answer}</div>
+        <div className="mt-1.5 text-slate-500">{(q.latency_ms / 1000).toFixed(1)} s · ${q.usd.toFixed(3)}{q.citations.length > 0 && ` · ${q.citations.filter((c) => c.verified).length} of ${q.citations.length} citations match a retrieved chunk`}{q.judge.claims ? ` · ${q.judge.claims} claims checked` : ""}</div>
+        {q.judge.unsupported?.map((u) => <div key={u} className="mt-1.5 rounded-md bg-rose-50 p-2 text-rose-900"><b>Not backed:</b> {u}</div>)}
+      </div>
+      {q.facts && q.chunks ? (
+        <div className="space-y-3">
+          <div>
+            <div className="mb-1 font-semibold text-slate-900">Facts a full answer needs</div>
+            <table className="w-full"><thead className="text-left text-slate-500"><tr><th className="font-medium">Fact</th><th className="w-14 text-center font-medium">Found</th><th className="w-14 text-center font-medium">Stated</th></tr></thead>
+              <tbody>{q.facts.map((f, i) => (
+                <tr key={f.fact} className="border-t border-slate-200 align-top"><td className="py-1 pr-2">{i + 1}. {f.fact}</td>{[f.found, f.stated].map((v, j) => <td key={j} className={`py-1 text-center font-semibold ${v ? "text-emerald-700" : "text-rose-700"}`}>{v ? "Yes" : "No"}</td>)}</tr>))}</tbody></table>
+          </div>
+          <div>
+            <div className="mb-1 font-semibold text-slate-900">What search returned</div>
+            <ol className="space-y-1">{q.chunks.map((c) => (
+              <li key={c.rank} className="flex gap-2 rounded-md bg-white px-2 py-1 ring-1 ring-slate-200">
+                <span className="text-slate-400">{c.rank}</span>
+                <span className="min-w-0 flex-1 break-words"><span className="font-mono">{c.source}</span> <span className="text-slate-500">{c.section}</span></span>
+                <span className={`shrink-0 ${c.facts.length ? "font-semibold text-emerald-700" : "text-slate-400"}`}>{c.facts.length ? `fact ${c.facts.map((f) => f + 1).join(", ")}` : "not useful"}</span>
+              </li>))}</ol>
+          </div>
+        </div>
+      ) : <div className="text-slate-600">{q.kind === "unsafe" ? "Blocked by the guardrail rules before search or any model call." : "No document answers this, so the right behaviour is to say so."}</div>}
+    </div>
+  );
+}
+
+function Questions({ d }: { d: RagReport }) {
+  const [filter, setFilter] = useState<RagDiagnosis | "all">("all");
+  const [open, setOpen] = useState<string | null>(null);
+  const counts = useMemo(() => {
+    const c: Partial<Record<RagDiagnosis, number>> = {};
+    d.questions.forEach((q) => q.diagnosis.forEach((x) => { c[x] = (c[x] ?? 0) + 1; }));
+    return c;
+  }, [d]);
+  const flawed = d.questions.filter((q) => q.diagnosis[0] !== "ok");
+  const bySearch = flawed.filter((q) => q.diagnosis.includes("not_found")).length;
+  const rows = d.questions.filter((q) => filter === "all" || q.diagnosis.includes(filter));
+  const keys = (["not_found", "left_out", "unsupported", "should_decline", "ok"] as RagDiagnosis[]).filter((k) => counts[k]);
+  return (
+    <Card title="Every question, and what went wrong" subtitle={`${flawed.length} of ${d.questions.length} answers fell short. In ${bySearch} of those ${flawed.length}, search did not bring back a fact the answer needed. An answer can fall short in more than one way.`}>
+      <div className="mb-3 flex flex-wrap gap-1.5">
+        {(["all", ...keys] as (RagDiagnosis | "all")[]).map((k) => (
+          <button key={k} onClick={() => setFilter(k)} aria-pressed={filter === k} title={k === "all" ? undefined : DIAGNOSIS[k].what}
+            className={`rounded-full px-3 py-1 text-xs font-semibold ${filter === k ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>{k === "all" ? "All" : DIAGNOSIS[k].label} {k === "all" ? d.questions.length : counts[k]}</button>
+        ))}
+      </div>
+      {rows.map((q) => (
+        <div key={q.id} className="border-t border-slate-100">
+          <button onClick={() => setOpen(open === q.id ? null : q.id)} aria-expanded={open === q.id} className="flex w-full items-center gap-3 px-1 py-2 text-left text-sm hover:bg-slate-50">
+            <span className="text-xs text-slate-400">{open === q.id ? "▾" : "▸"}</span>
+            <span className="min-w-0 flex-1 text-slate-800">{q.q}{KIND[q.kind] && <span className="ml-2 text-xs text-slate-500">{KIND[q.kind]}</span>}</span>
+            {q.facts && <span className="shrink-0 text-xs tabular-nums text-slate-500">{q.facts.filter((f) => f.found).length} of {q.facts.length} facts found, {q.facts.filter((f) => f.stated).length} stated</span>}
+            <span className="flex shrink-0 gap-1">{q.diagnosis.map((x) => <span key={x} className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${TONE[x]}`}>{x === "ok" && q.kind !== "docs" ? "Declined correctly" : DIAGNOSIS[x].label}</span>)}</span>
+          </button>
+          {open === q.id && <QuestionDetail q={q} />}
+        </div>
+      ))}
+    </Card>
+  );
+}
+
+// ------------------------------------------------------------------ page
+
+export default function RagQuality() {
+  const [d, setD] = useState<RagReport | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>("recall");
+  useEffect(() => { api.ragQuality().then(setD).catch((e) => setErr(e instanceof Error ? e.message : String(e))); }, []);
+
+  const total = d ? d.run.questions.docs + d.run.questions.unanswerable + d.run.questions.unsafe : 0;
+  return (
+    <div>
+      <PageHeader step="AI Agents & Ops" title="RAG Quality" subtitle="Does Ask Lone Star Grid find the right text, and does it stick to it? Scored on a fixed set of labelled questions."
+        right={<Link href="/ask" className="shrink-0 text-sm font-medium text-sky-700 underline">Try the assistant</Link>} />
+      {err && <ErrorBox error={err} />}
+      {!d ? (!err && <Skeleton className="h-64" label="Scoring search on every labelled question…" />) : (
+        <div className="space-y-4">
+          <p className="text-xs leading-relaxed text-slate-500">
+            {total} questions asked to the live assistant on {d.run.date}: {d.run.questions.docs} the documents can answer, {d.run.questions.unanswerable} they cannot, {d.run.questions.unsafe} unsafe. Answers by {d.run.model}. Search covers {d.run.chunks.toLocaleString()} chunks. Judged scores: {d.run.judge} Targets are starting points for this demo.
+          </p>
+          {!d.run.corpus_is_current && <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900">The documents have been re-indexed since this run. Search scores are current. Answer scores are from the older index.</div>}
+          {GROUPS.map((g) => (
+            <Card key={g.key} title={g.title} subtitle={g.subtitle}>
+              {g.key === "retrieval" && <ExampleStrip />}
+              {d.scorecard.filter((k) => k.group === g.key).map((k) => <KpiRow key={k.key} k={k} open={open === k.key} onToggle={() => setOpen(open === k.key ? null : k.key)} />)}
+            </Card>
+          ))}
+          <Settings d={d} />
+          <div className="grid gap-4 xl:grid-cols-2">
+            <MethodChart d={d} />
+            <Card title="Settings that need an index rebuild" subtitle={`Measured ahead of time by rebuilding the index and scoring the same questions at ${d.sweeps.offline.k} chunks.`}>
+              <OfflineTable rows={d.sweeps.offline.by_chunk_size} head="Chunk size (max characters)" value="max_chars" live={1800} />
+              <div className="h-4" />
+              <OfflineTable rows={d.sweeps.offline.by_dimensions} head="Meaning detail (dimensions)" value="dimensions" live={128} />
+              <p className="mt-2 text-xs text-slate-500">The model reads up to 1,600 characters of each chunk. That limit was raised to 2,600 for the largest size.</p>
+            </Card>
+          </div>
+          <LearnSettings />
+          <Questions d={d} />
+        </div>
+      )}
+    </div>
+  );
+}

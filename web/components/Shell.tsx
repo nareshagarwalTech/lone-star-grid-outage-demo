@@ -20,6 +20,7 @@ const NAV = [
 ];
 const OPS = [
   { href: "/agents", label: "LangGraph Agents", icon: "✦" },
+  { href: "/rag-quality", label: "RAG Quality", icon: "◈" },
   { href: "/drift", label: "Drift & Resilience", icon: "≈" },
   { href: "/audit", label: "Audit & Traces", icon: "☰" },
 ];

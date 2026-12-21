@@ -1,0 +1,95 @@
+{
+ "k": 6,
+ "by_chunk_size": [
+  {
+   "max_chars": 600,
+   "dimensions": 128,
+   "chunks": 1865,
+   "avg_chars_read": 2533,
+   "recall": 0.8125,
+   "precision": 0.4321,
+   "hit_rate": 0.8889,
+   "mrr": 0.6321,
+   "ndcg": 0.354
+  },
+  {
+   "max_chars": 1000,
+   "dimensions": 128,
+   "chunks": 1319,
+   "avg_chars_read": 3783,
+   "recall": 0.875,
+   "precision": 0.4568,
+   "hit_rate": 0.963,
+   "mrr": 0.6741,
+   "ndcg": 0.3939
+  },
+  {
+   "max_chars": 1800,
+   "dimensions": 128,
+   "chunks": 1003,
+   "avg_chars_read": 5065,
+   "recall": 0.9125,
+   "precision": 0.4877,
+   "hit_rate": 0.963,
+   "mrr": 0.6321,
+   "ndcg": 0.4002
+  },
+  {
+   "max_chars": 2600,
+   "dimensions": 128,
+   "chunks": 889,
+   "avg_chars_read": 5982,
+   "recall": 0.875,
+   "precision": 0.4506,
+   "hit_rate": 0.8889,
+   "mrr": 0.6142,
+   "ndcg": 0.382
+  }
+ ],
+ "by_dimensions": [
+  {
+   "max_chars": 1800,
+   "dimensions": 32,
+   "chunks": 1003,
+   "avg_chars_read": 5346,
+   "recall": 0.8625,
+   "precision": 0.4506,
+   "hit_rate": 0.9259,
+   "mrr": 0.6605,
+   "ndcg": 0.4033
+  },
+  {
+   "max_chars": 1800,
+   "dimensions": 64,
+   "chunks": 1003,
+   "avg_chars_read": 5237,
+   "recall": 0.8875,
+   "precision": 0.4568,
+   "hit_rate": 0.9259,
+   "mrr": 0.6093,
+   "ndcg": 0.3829
+  },
+  {
+   "max_chars": 1800,
+   "dimensions": 128,
+   "chunks": 1003,
+   "avg_chars_read": 5065,
+   "recall": 0.9125,
+   "precision": 0.4877,
+   "hit_rate": 0.963,
+   "mrr": 0.6321,
+   "ndcg": 0.4002
+  },
+  {
+   "max_chars": 1800,
+   "dimensions": 256,
+   "chunks": 1003,
+   "avg_chars_read": 4892,
+   "recall": 0.875,
+   "precision": 0.4259,
+   "hit_rate": 0.9259,
+   "mrr": 0.6185,
+   "ndcg": 0.3666
+  }
+ ]
+}

@@ -506,3 +506,37 @@ export interface AssistantStatus {
   chunks: number; files: number; corpus_source: string; llm_mode: string;
   databricks_configured: boolean; databricks_endpoint: string;
 }
+
+// ---------- RAG quality
+export type RagMetric = "recall" | "precision" | "hit_rate" | "mrr" | "ndcg";
+export type RagScores = Record<RagMetric, number>;
+export interface RagKpi {
+  key: string; group: "retrieval" | "answer" | "operations"; basis: "exact" | "judged" | "measured";
+  value: number; num: number; den: number; target: number; op: ">=" | "<="; met: boolean;
+}
+export type RagDiagnosis = "ok" | "not_found" | "left_out" | "unsupported" | "should_decline";
+export interface RagSettings { k: number; keyword_weight: number; rrf_k: number }
+export interface RagRetrieval {
+  settings: RagSettings; scores: RagScores; facts_found: number; facts_total: number; avg_chars_read: number;
+  questions: { id: string; recall: number; first_useful_rank: number | null; facts_found: boolean[] }[];
+}
+export interface RagQuestion {
+  id: string; q: string; kind: "docs" | "unanswerable" | "unsafe"; answer: string; usd: number; latency_ms: number;
+  citations: { citation: string; verified: boolean }[];
+  judge: { claims?: number; unsupported?: string[]; answers_question?: boolean; declined?: boolean };
+  facts?: { fact: string; found: boolean; stated: boolean }[];
+  chunks?: { rank: number; source: string; section: string; facts: number[] }[];
+  scores?: { recall: number; precision: number; mrr: number; ndcg: number };
+  diagnosis: RagDiagnosis[];
+}
+export type RagOfflineRow = RagScores & { max_chars: number; dimensions: number; chunks: number; avg_chars_read: number };
+export interface RagReport {
+  run: { date: string; source: string; judge: string; model: string; chunks: number; k: number; corpus_is_current: boolean;
+    questions: { docs: number; unanswerable: number; unsafe: number } };
+  production: RagSettings; max_k: number; scorecard: RagKpi[];
+  sweeps: {
+    by_k: { k: number; hybrid: RagScores; keyword: RagScores; semantic: RagScores }[];
+    offline: { k: number; by_chunk_size: RagOfflineRow[]; by_dimensions: RagOfflineRow[] };
+  };
+  questions: RagQuestion[];
+}
