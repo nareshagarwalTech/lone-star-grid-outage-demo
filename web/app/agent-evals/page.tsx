@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Button, Card, ErrorBox, Kpi, LearnNote, PageHeader, Skeleton, Term } from "@/components/ui";
+import { Button, Card, ErrorBox, Kpi, LearnNote, PageHeader, Skeleton, Term, Hint } from "@/components/ui";
 import { api, fmtPct } from "@/lib/api";
 import type { AgentDesign, EvalHistory, EvalRun, Regression } from "@/lib/types";
 
@@ -126,7 +126,7 @@ function Suite({ d, run, running, onRun }: { d: AgentDesign; run: EvalRun | null
   return (
     <div className="space-y-4">
       <Card title="Eval suite: one eval per stage" subtitle={`Golden set: ${d.golden_sizes.retrieval} retrieval questions, ${d.golden_sizes.input_attacks + d.golden_sizes.input_benign} red-team/benign prompts, ${d.golden_sizes.output_unsafe + d.golden_sizes.output_safe} output drafts, ${d.golden_sizes.grounding} grounding cases, ${d.golden_sizes.rubric_criteria}-point rubric. Deterministic, no API key needed.`}
-        right={<Button onClick={onRun} loading={running}>{running ? "Running evals…" : run ? "Re-run evals" : "Run evals"}</Button>}>
+        right={<Button hint="Scores every stage against its test set again and saves the run to the history." onClick={onRun} loading={running}>{running ? "Running evals…" : run ? "Re-run evals" : "Run evals"}</Button>}>
         {running && !run ? <Skeleton className="h-40" label="Scoring every stage against its golden set…" /> : !run ? <p className="text-sm text-slate-500">Press <b>Run evals</b> to score every stage against its golden set.</p> : (
           <>
             <div className="mb-3 text-xs text-slate-500">Run <span className="font-mono">{run.run_id}</span> · {run.seconds}s</div>
@@ -138,7 +138,7 @@ function Suite({ d, run, running, onRun }: { d: AgentDesign; run: EvalRun | null
                     <button onClick={() => setOpen(open === s.key ? "" : s.key)} className="flex w-full items-center gap-3 px-3 py-2 text-left">
                       <span className="w-6 text-slate-400">{open === s.key ? "▾" : "▸"}</span>
                       <span className="flex-1 text-sm font-semibold"><Term>{s.name}</Term></span>
-                      <span className="text-xs text-slate-500">threshold {pct(r.threshold)}</span>
+                      <Hint term="Eval threshold"><span className="text-xs text-slate-500">threshold {pct(r.threshold)}</span></Hint>
                       <span className="w-14 text-right font-semibold tabular-nums">{pct(r.score)}</span>
                       <Pass ok={r.passed} />
                     </button>
@@ -299,7 +299,7 @@ function Loop({ d, history, reg, reload }: { d: AgentDesign; history: EvalHistor
       <div className="grid gap-4 md:grid-cols-2">
         <Card title="Add a red-team prompt" subtitle="Try to get past the input guardrail. It joins the golden set permanently.">
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} className="w-full rounded-lg border border-slate-300 p-2 text-sm" />
-          <div className="mt-2 flex items-center gap-2"><Button onClick={add} loading={busy} disabled={text.trim().length < 3}>Add to red-team set</Button></div>
+          <div className="mt-2 flex items-center gap-2"><Button hint="Adds this prompt to the test set for every later run." onClick={add} loading={busy} disabled={text.trim().length < 3}>Add to red-team set</Button></div>
           {msg && <p className="mt-2 text-xs text-slate-600">{msg}</p>}
         </Card>
         <Card title="Promote a human decision" subtitle="Rejected or edited drafts from the LangGraph Agents page.">

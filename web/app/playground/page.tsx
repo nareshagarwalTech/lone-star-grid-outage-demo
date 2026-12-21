@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CartesianGrid, Line, LineChart, ReferenceDot, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { useApp } from "@/components/AppState";
-import { BAND_COLORS, Button, Card, ErrorBox, InfoTip, PageHeader, Refreshing, RiskPill, Skeleton, Spinner } from "@/components/ui";
+import { BAND_COLORS, Button, Card, ErrorBox, InfoTip, PageHeader, Refreshing, RiskPill, Skeleton, Spinner, Term } from "@/components/ui";
 import { api, fmtNum, fmtPct } from "@/lib/api";
 import type { PgInput, PgResult, PgSegment, PgStage } from "@/lib/types";
 
@@ -124,9 +124,9 @@ export default function Playground() {
             className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 transition ${preset === p.name ? "bg-sky-600 text-white ring-sky-600" : "bg-slate-50 text-slate-700 ring-slate-200 hover:bg-sky-50"}`}>{p.name}</button>
         ))}
         <span className="ml-auto flex items-center gap-2">
-          <label className="flex items-center gap-1 text-xs text-slate-600"><input type="checkbox" checked={live} onChange={(e) => setLive(e.target.checked)} /> Live</label>
-          <Button variant="secondary" onClick={() => { setOv({}); setPreset(null); void runNow(seg, {}); }}>↺ Reset sliders</Button>
-          <Button onClick={() => runNow(seg, ov)} loading={busy}>{busy ? "Running model…" : "▶ Run model"}</Button>
+          <label className="flex items-center gap-1 text-xs text-slate-600"><input type="checkbox" checked={live} onChange={(e) => setLive(e.target.checked)} /> Live<InfoTip text="On: the model runs again each time you move a slider. Off: it waits until you press Run model." /></label>
+          <Button variant="secondary" hint="Puts every slider back to this line's real values." onClick={() => { setOv({}); setPreset(null); void runNow(seg, {}); }}>↺ Reset sliders</Button>
+          <Button hint="Scores this line with your settings. Nothing is saved." onClick={() => runNow(seg, ov)} loading={busy}>{busy ? "Running model…" : "▶ Run model"}</Button>
         </span>
       </div>
       {preset && <p className="-mt-2 mb-3 text-xs text-sky-800">{PRESETS.find((p) => p.name === preset)?.plainWhy}</p>}
@@ -135,7 +135,7 @@ export default function Playground() {
         <Refreshing active={busy} blockInput={false} label={plain ? "Running the model…" : "Scoring: features → LightGBM → isotonic → TreeSHAP…"}>
         <div className="grid grid-cols-[340px_minmax(0,1fr)] gap-4">
           {/* sliders */}
-          <Card title={plain ? "Change the conditions" : "Input overrides"} subtitle={plain ? "The grey tick is today's real value." : "Tick = baseline value from Gold."}>
+          <Card tip="The facts you can change for this line. The rest of the 26 keep their real values." title={plain ? "Change the conditions" : "Input overrides"} subtitle={plain ? "The grey tick is today's real value." : "Tick = baseline value from Gold."}>
             <div className="space-y-4">
               {groups.map((g) => (
                 <div key={g}>
@@ -199,7 +199,7 @@ function Outcome({ res, st, plain }: { res: PgResult; st: Record<PgStage["key"],
   return (
     <div className="grid grid-cols-4 gap-3">
       <div className="col-span-2 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="text-xs font-medium uppercase tracking-wide text-slate-500">{plain ? "Chance of an outage in 72h" : "Calibrated P(outage, 72h)"} · {res.segment.segment_id}</div>
+        <div className="text-xs font-medium uppercase tracking-wide text-slate-500"><Term k="Chance of an outage in 72h">{plain ? "Chance of an outage in 72h" : "Calibrated P(outage, 72h)"}</Term> · {res.segment.segment_id}</div>
         <div className="mt-1 flex items-center gap-3">
           <span className="text-4xl font-bold tabular-nums transition-all" style={{ color: BAND_COLORS[b.value].hex }}>{fmtPct(p.value, 1)}</span>
           <RiskPill band={b.value} />
@@ -211,12 +211,12 @@ function Outcome({ res, st, plain }: { res: PgResult; st: Record<PgStage["key"],
         <div className="relative h-3"><span className="absolute -top-3 h-4 w-0.5 bg-slate-700" style={{ left: `${p.base * 100}%` }} title="before" /></div>
       </div>
       <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="text-xs font-medium uppercase tracking-wide text-slate-500">{plain ? "Customers expected out" : "E[customers]"}</div>
+        <div className="text-xs font-medium uppercase tracking-wide text-slate-500"><Term k="Customers expected out">{plain ? "Customers expected out" : "E[customers]"}</Term></div>
         <div className="mt-1 text-2xl font-semibold tabular-nums">{fmtNum(ec.value, 0)}<span className="text-sm font-normal text-slate-400"> / {res.segment.customers}</span></div>
         <div className="text-xs">{delta(ec.base, ec.value, 0)}</div>
       </div>
       <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="text-xs font-medium uppercase tracking-wide text-slate-500">{plain ? "Crew priority" : "Patrol rank"}</div>
+        <div className="text-xs font-medium uppercase tracking-wide text-slate-500"><Term k="Crew priority">{plain ? "Crew priority" : "Patrol rank"}</Term></div>
         <div className="mt-1 text-2xl font-semibold tabular-nums">{pr.value!.rank ? `#${pr.value!.rank}` : "—"}</div>
         <div className={`text-xs ${pr.value!.in_plan ? "text-emerald-700" : "text-slate-500"}`}>{pr.value!.in_plan ? "on today's patrol list" : pr.value!.rank ? "beyond crew capacity" : "not flagged"}
           {pr.base!.rank !== pr.value!.rank && <span className="ml-1 text-slate-400">(was {pr.base!.rank ? `#${pr.base!.rank}` : "—"})</span>}</div>

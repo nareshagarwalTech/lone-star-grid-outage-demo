@@ -5,6 +5,7 @@ import { useApp } from "@/components/AppState";
 import { PatrolPlanTable } from "@/components/PatrolPlanTable";
 import { Button, Card, ErrorBox, PageHeader, RiskPill, ShapBars, Skeleton, Term } from "@/components/ui";
 import { api, fmtPct, modeLabel } from "@/lib/api";
+import { explain } from "@/lib/glossary";
 import type { FindingResult, PatrolLabel, PatrolPlan } from "@/lib/types";
 
 const TYPES = ["VEGETATION_ENCROACHMENT", "DAMAGED_EQUIPMENT", "ANIMAL_GUARD_MISSING", "NO_ISSUE_FOUND", "OTHER"];
@@ -29,9 +30,9 @@ function explainChange(r: FindingResult): { headline: string; body: string; tone
   if (d < -0.005) return { tone: "bg-emerald-50 text-emerald-900", headline: `Risk went down from ${fmtPct(r.before_score)} to ${fmtPct(r.after_score)}.`,
     body: `The crew's check lowers the chance of an outage here. ${f.next}` };
   if (r.finding_type === "NO_ISSUE_FOUND") return { tone: "bg-slate-50 text-slate-800", headline: `Risk stayed at ${fmtPct(r.after_score)}.`,
-    body: "Nothing was wrong on the ground, but the main driver here is the storm forecast (wind, lightning), which a patrol can't change. The finding is still saved and teaches the model for next time." };
+    body: "Nothing was wrong on the ground, but the main driver here is the storm forecast (wind, lightning), which a patrol can't change. The finding is still saved." };
   return { tone: "bg-amber-50 text-amber-900", headline: `Risk stays ${r.after_band} at ${fmtPct(r.after_score)}. The crew confirmed what the model expected.`,
-    body: `This segment was already rated ${r.before_band.toLowerCase()} (near the top of the scale), so the finding confirms the risk rather than raising it further. The segment's details were updated (see below) and the finding is saved for retraining. Next step: ${f.next}` };
+    body: `This segment was already rated ${r.before_band.toLowerCase()} (near the top of the scale), so the finding confirms the risk rather than raising it further. The segment's details were updated (see below) and the finding is saved. Next step: ${f.next}` };
 }
 
 export default function Patrol() {
@@ -80,8 +81,8 @@ export default function Patrol() {
     <div>
       <PageHeader step="Step 4 · Feedback loop" title="Patrol Feedback"
         subtitle={plain
-          ? "When a crew checks a line, they report what they found. The system updates that segment's details straight away, re-scores its risk, and saves the finding so the model learns from the field, including when nothing was wrong."
-          : "Field findings — including NO_ISSUE_FOUND negatives — become labels in gold_patrol_labels, update the segment's real model features, and trigger an immediate LightGBM rescore."}
+          ? "When a crew checks a line, they report what they found. The system updates that segment's details straight away, re-scores its risk, and saves the finding, including when nothing was wrong."
+          : "Field findings — including NO_ISSUE_FOUND negatives — are stored in gold_patrol_labels, update the segment's real model features, and trigger an immediate LightGBM rescore."}
         right={<span className="text-xs text-slate-500">Active mode: <b>{health ? modeLabel(health.mode) : "—"}</b></span>} />
       {err && <ErrorBox error={err} />}
       <div className="grid grid-cols-[380px_minmax(0,1fr)] gap-4">
@@ -106,23 +107,23 @@ export default function Patrol() {
           </Card>
           <Card title="Log a patrol finding">
             <div className="space-y-2 text-sm">
-              <label className="block text-xs text-slate-500">Segment ID
+              <label className="block text-xs text-slate-500"><Term>Segment ID</Term>
                 <input value={form.segment_id} onChange={(e) => setForm({ ...form, segment_id: e.target.value.toUpperCase() })} className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1" />
               </label>
-              <label className="block text-xs text-slate-500">Finding type
+              <label className="block text-xs text-slate-500"><Term>Finding type</Term>
                 <select value={form.finding_type} onChange={(e) => setForm({ ...form, finding_type: e.target.value })} className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1">
                   {TYPES.map((t) => <option key={t} value={t}>{plain ? FINDING[t].label : t}</option>)}
                 </select>
               </label>
               <div className="grid grid-cols-2 gap-2">
-                <label className="block text-xs text-slate-500">{plain ? "How serious (1 minor – 5 urgent)" : "Severity (1–5)"}
+                <label className="block text-xs text-slate-500"><Term k="Severity">{plain ? "How serious (1 minor – 5 urgent)" : "Severity (1–5)"}</Term>
                   <input type="number" min={1} max={5} value={form.severity} onChange={(e) => setForm({ ...form, severity: Number(e.target.value) })} className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1" />
                 </label>
-                <label className="block text-xs text-slate-500">Crew
+                <label className="block text-xs text-slate-500"><Term k="Patrol crew">Crew</Term>
                   <input value={form.crew_id} onChange={(e) => setForm({ ...form, crew_id: e.target.value })} className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1" />
                 </label>
               </div>
-              <label className="block text-xs text-slate-500">Notes
+              <label className="block text-xs text-slate-500"><Term>Notes</Term>
                 <textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} rows={2} className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1" />
               </label>
               <Button className="w-full" disabled={!!submitting || !form.segment_id} loading={submitting === "form"} onClick={() => submit()}>{submitting === "form" ? (plain ? "Saving and updating risk…" : "Rescoring…") : plain ? "Save finding and update risk" : "Submit finding & rescore"}</Button>
@@ -133,20 +134,20 @@ export default function Patrol() {
           {submitting ? (
             <Skeleton className="h-64" label={plain ? "Saving the finding and recalculating risk…" : "Appending label, rebuilding features and rescoring (TreeSHAP)…"} />
           ) : result ? (
-            <Card title={plain ? `Result for ${result.segment_id}: ${FINDING[result.finding_type]?.label ?? result.finding_type}` : `Live rescore · ${result.segment_id} · ${result.finding_type}`}
-              subtitle={plain ? "The finding is saved and will be used the next time the model is trained." : `Label ${result.label_id} appended to gold_patrol_labels`}>
+            <Card tip={explain("Live rescore")?.what} title={plain ? `Result for ${result.segment_id}: ${FINDING[result.finding_type]?.label ?? result.finding_type}` : `Live rescore · ${result.segment_id} · ${result.finding_type}`}
+              subtitle={plain ? "The finding is saved, and the segment's details and risk are updated." : `Label ${result.label_id} appended to gold_patrol_labels`}>
               {(() => { const x = explainChange(result); return (
                 <div className={`mb-3 rounded-lg p-3 text-sm ${x.tone}`}><div className="font-semibold">{x.headline}</div><div className="mt-0.5">{x.body}</div></div>
               ); })()}
               <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4">
                 <div className="rounded-lg bg-slate-50 p-3 text-center">
-                  <div className="text-xs text-slate-500">Before</div>
+                  <div className="text-xs text-slate-500"><Term>Before</Term></div>
                   <div className="text-3xl font-semibold tabular-nums">{fmtPct(result.before_score)}</div>
                   <RiskPill band={result.before_band} />
                 </div>
                 <div className="text-2xl text-slate-400">→</div>
                 <div className={`rounded-lg p-3 text-center ${result.after_score > result.before_score ? "bg-rose-50" : "bg-emerald-50"}`}>
-                  <div className="text-xs text-slate-500">After</div>
+                  <div className="text-xs text-slate-500"><Term>After</Term></div>
                   <div className="text-3xl font-semibold tabular-nums">{fmtPct(result.after_score)}</div>
                   <RiskPill band={result.after_band} />
                 </div>
@@ -169,10 +170,10 @@ export default function Patrol() {
           <Card title="Current patrol plan" subtitle={plan ? `${plan.assigned} of ${plan.flagged_total} flagged segments assigned · ${modeLabel(plan.mode)}` : ""}>
             {plan ? <PatrolPlanTable plan={plan} onSelect={(id) => setForm((f) => ({ ...f, segment_id: id }))} maxRows={30} /> : <Skeleton className="h-40" label="Building patrol plan…" />}
           </Card>
-          <Card title={plain ? "Findings reported so far" : "Patrol labels (gold_patrol_labels)"} tip="What crews actually found on patrol. These become new training labels, so the model learns from the field.">
+          <Card title={plain ? "Findings reported so far" : "Patrol labels (gold_patrol_labels)"} tip={explain("Patrol labels (gold_patrol_labels)")?.what}>
             {labels.length === 0 ? <p className="text-sm text-slate-500">No findings logged yet.</p> : (
               <table className="w-full text-sm tabular-nums">
-                <thead className="text-left text-xs uppercase text-slate-500"><tr><th className="py-1">Segment</th><th>Finding</th><th>Sev</th><th>Crew</th><th className="text-right">Before</th><th className="text-right">After</th></tr></thead>
+                <thead className="text-left text-xs uppercase text-slate-500"><tr><th className="py-1"><Term>Segment</Term></th><th><Term>Finding</Term></th><th><Term>Sev</Term></th><th><Term k="Patrol crew">Crew</Term></th><th className="text-right"><Term>Before</Term></th><th className="text-right"><Term>After</Term></th></tr></thead>
                 <tbody>
                   {labels.map((l) => (
                     <tr key={l.label_id} className="border-t border-slate-100">

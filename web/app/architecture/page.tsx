@@ -83,7 +83,7 @@ const FLOW = [
   { t: "T-70h", lane: "AI agents", title: "Briefing drafted", detail: "The briefing agent pulls SOPs, drafts with citations, passes guardrails and evals, then pauses for a human.", kpi: "Groundedness, policy PASS", href: "/agents" },
   { t: "T-68h", lane: "Storm duty officer", title: "Human approves", detail: "Duty officer reviews the plan and briefing, edits if needed, approves. No system dispatches crews by itself.", kpi: "Approval time; edits made", href: "/agents" },
   { t: "T-66h → T-12h", lane: "Field crews", title: "Pre-storm patrols", detail: "Crews patrol the ranked segments and log findings (vegetation, damaged equipment, no issue).", kpi: "Patrol hit rate (findings / patrols)", href: "/patrol" },
-  { t: "continuous", lane: "Model & data platform", title: "Findings → rescore", detail: "Each finding becomes a label, updates features and rescores the segment live; the plan adjusts.", kpi: "Risk removed before landfall", href: "/patrol" },
+  { t: "continuous", lane: "Model & data platform", title: "Findings → rescore", detail: "Each finding is stored as a label, updates features and rescores the segment live; the plan adjusts.", kpi: "Risk removed before landfall", href: "/patrol" },
   { t: "T-12h", lane: "Leadership", title: "Residual-risk briefing", detail: "Leadership sees unpatrolled flagged segments and customers at risk, to request mutual aid early.", kpi: "Unpatrolled customers at risk", href: "/storm" },
   { t: "T+0 → T+72h", lane: "Weather vendor / System", title: "Storm hits, restore", detail: "Outages land in OMS; actual outcomes are captured. If feeds fail, the system falls back safely.", kpi: "SAIDI / CMI avoided", href: "/drift" },
   { t: "After action", lane: "Model risk / MLOps", title: "Learn & retrain gate", detail: "Outcomes become labels; drift and calibration are checked; a new model is promoted only if it beats the champion and is signed off.", kpi: "PR-AUC, calibration, hit-rate trend", href: "/model-lab" },
@@ -115,7 +115,7 @@ function Architecture({ live }: { live: ArchLive | null }) {
                   className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${platform === p.id ? "bg-white text-slate-900 shadow" : "text-slate-500"}`}>{p.label}</button>
               ))}
             </div>
-            <Button variant={step === null ? "primary" : "secondary"} onClick={() => setStep(step === null ? 0 : null)}>
+            <Button hint="Lights up the boxes in the order a storm passes through them." variant={step === null ? "primary" : "secondary"} onClick={() => setStep(step === null ? 0 : null)}>
               {step === null ? "▶ Play a storm through it" : "■ Stop"}
             </Button>
           </div>
@@ -144,7 +144,7 @@ function Architecture({ live }: { live: ArchLive | null }) {
             </div>
           ))}
           <div className="flex items-center gap-2 rounded-lg border border-dashed border-amber-400 bg-amber-50 px-3 py-1.5 text-xs text-amber-900">
-            <span className="font-bold">↺ Feedback loop:</span> Field findings → Gold labels → features updated → segment rescored → patrol plan adjusts → outcomes retrain the next model.
+            <span className="font-bold">↺ Feedback loop:</span> Field findings → Gold labels → features updated → segment rescored → patrol plan adjusts. In production, the labels would also train the next model.
           </div>
         </div>
       </Card>
@@ -188,7 +188,7 @@ function BusinessFlow() {
   return (
     <div className="space-y-4">
       <Card title="Storm-day business flow" subtitle="Who does what, when. Click a step, or play it."
-        right={<Button variant={playing ? "secondary" : "primary"} onClick={() => { if (!playing) setSel(0); setPlaying(!playing); }}>{playing ? "■ Stop" : "▶ Play the storm day"}</Button>}>
+        right={<Button hint="Steps through the storm day from the forecast to the review." variant={playing ? "secondary" : "primary"} onClick={() => { if (!playing) setSel(0); setPlaying(!playing); }}>{playing ? "■ Stop" : "▶ Play the storm day"}</Button>}>
         <div className="overflow-x-auto">
           <div className="min-w-[1000px]">
             <div className="grid grid-cols-[150px_repeat(9,minmax(0,1fr))] gap-1 text-center text-[10px] font-semibold text-slate-500">

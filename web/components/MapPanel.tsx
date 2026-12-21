@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import type { GeoResponse, ScoreRow } from "@/lib/types";
-import { BAND_COLORS, Skeleton } from "./ui";
+import { BAND_COLORS, Skeleton, Term } from "./ui";
 import type { SegScore } from "./FeederMap";
 
 // Leaflet touches `window` on import, so it is loaded client-only.
@@ -37,7 +37,7 @@ export function MapPanel({ scores, selected, onSelect, height = 560 }: {
         {hovered && <span className="rounded-md bg-slate-900/85 px-2 py-1 text-xs text-white">Feeder {hovered}</span>}
       </div>
       <div className="absolute bottom-3 left-3 z-[500] rounded-lg bg-white/95 px-3 py-2 text-xs shadow">
-        <div className="mb-1 font-semibold text-slate-700">72h outage risk</div>
+        <div className="mb-1 font-semibold text-slate-700"><Term k="Risk colours">72h outage risk</Term></div>
         {(["Critical", "High", "Medium", "Low"] as const).map((b) => (
           <div key={b} className="flex items-center gap-2">
             <span className="inline-block h-1.5 w-5 rounded" style={{ background: BAND_COLORS[b].hex }} />

@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useState } from "react";
 import { useApp } from "@/components/AppState";
-import { Card, ErrorBox, PageHeader, Skeleton } from "@/components/ui";
+import { Card, ErrorBox, PageHeader, Skeleton, Term } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { AuditEntry } from "@/lib/types";
 
@@ -28,13 +28,13 @@ export default function Audit() {
         subtitle="Every reset, rebuild, training run, scoring run, patrol finding and agent decision is recorded in DuckDB. Rows are never updated or deleted." />
       {err && <ErrorBox error={err} />}
       <Card title="Audit log" right={
-        <select value={kind} onChange={(e) => setKind(e.target.value)} className="rounded-md border border-slate-300 px-2 py-1 text-xs">
+        <select aria-label="Filter by kind" value={kind} onChange={(e) => setKind(e.target.value)} className="rounded-md border border-slate-300 px-2 py-1 text-xs">
           {kinds.map((k) => <option key={k} value={k}>{k || "All kinds"}</option>)}
         </select>}>
         {!rows ? <Skeleton className="h-64" label="Loading audit log…" /> : (
           <table className="w-full text-sm">
             <thead className="text-left text-xs uppercase text-slate-500">
-              <tr><th className="py-1">#</th><th>Time (UTC)</th><th>Kind</th><th>Actor</th><th>Summary</th><th></th></tr>
+              <tr><th className="py-1">#</th><th>Time (UTC)</th><th><Term>Kind</Term></th><th><Term>Actor</Term></th><th>Summary</th><th><Term>Payload</Term></th></tr>
             </thead>
             <tbody>
               {rows.map((r) => (
@@ -45,7 +45,7 @@ export default function Audit() {
                     <td><span className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${KIND_STYLE[r.kind] ?? "bg-slate-100 text-slate-700"}`}>{r.kind}</span></td>
                     <td className="text-xs">{r.actor}</td>
                     <td className="text-sm">{r.summary}</td>
-                    <td><button className="text-xs text-sky-700 hover:underline" onClick={() => setOpen(open === r.audit_id ? null : r.audit_id)}>{open === r.audit_id ? "Hide" : "Payload"}</button></td>
+                    <td><button className="text-xs text-sky-700 hover:underline" onClick={() => setOpen(open === r.audit_id ? null : r.audit_id)}>{open === r.audit_id ? "Hide" : "Show"}</button></td>
                   </tr>
                   {open === r.audit_id && (
                     <tr key={`${r.audit_id}-p`}><td colSpan={6}><pre className="max-h-72 overflow-auto rounded bg-slate-950 p-3 text-[11px] text-slate-200">{JSON.stringify(r.payload, null, 2)}</pre></td></tr>

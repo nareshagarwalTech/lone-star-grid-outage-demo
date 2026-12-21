@@ -141,7 +141,7 @@ const STEPS: Step[] = [
         </table>
         <div className="mt-3 text-xs font-semibold text-slate-600">Leave-One-Storm-Out backtest</div>
         <table className="mt-1 w-full text-xs tabular-nums">
-          <thead className="text-left uppercase text-slate-500"><tr><th>Held-out storm</th><th className="text-right">Rows</th><th className="text-right">Outages</th><th className="text-right"><Term align="right">PR-AUC</Term></th><th className="text-right"><Term align="right">Prec @ capacity</Term></th></tr></thead>
+          <thead className="text-left uppercase text-slate-500"><tr><th><Term>Held-out storm</Term></th><th className="text-right"><Term>Rows</Term></th><th className="text-right"><Term>Outages</Term></th><th className="text-right"><Term align="right">PR-AUC</Term></th><th className="text-right"><Term align="right">Prec @ capacity</Term></th></tr></thead>
           <tbody>
             {o.loso.map((l) => (
               <tr key={l.storm_id} className="border-t border-slate-100"><td className="py-1">{l.storm_id}</td><td className="text-right">{fmtNum(l.n)}</td><td className="text-right">{l.positives}</td><td className="text-right font-semibold">{l.pr_auc.toFixed(3)}</td><td className="text-right">{fmtPct(l.precision_at_capacity, 1)}</td></tr>
@@ -194,8 +194,8 @@ const STEPS: Step[] = [
     body: () => (
       <>
         <p>Feature <b>PSI/KS</b> versus the training baseline, score-distribution shift, and calibration on realised outages are watched
-          continuously. Retraining is recommended when PSI &gt; 0.2, after a major storm, or when the patrol hit-rate drops. Every crew finding
-          (including &quot;no issue&quot;) becomes a label for the next run.</p>
+          continuously. Retraining is recommended when PSI &gt; 0.2, after a major storm, or when the patrol hit-rate drops. Crew findings
+          (including &quot;no issue&quot;) are stored as labels. This demo does not read them when it retrains; a production pipeline would.</p>
         <ul className="mt-2 list-disc pl-5 text-sm text-slate-700">
           <li>Scheduled: quarterly retrain on the latest 2 years</li>
           <li>Triggered: drift, new storm season, feed changes (e.g. a new LiDAR flight)</li>

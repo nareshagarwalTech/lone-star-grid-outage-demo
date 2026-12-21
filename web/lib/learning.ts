@@ -69,7 +69,7 @@ export const PAGE_NOTES: Record<string, PageNote> = {
     title: "Patrol Feedback: closing the loop",
     points: [
       "A crew finding is written to gold_patrol_labels and the segment is rescored live, with a before/after SHAP diff.",
-      "Those labels feed the next retrain: the model gets better from field truth, not just outage tickets.",
+      "Be precise if asked: the finding changes the segment's features and score now. The demo's retrain does not read the label table yet; in production those labels would join the training set.",
     ],
   },
   "/agents": {
@@ -85,7 +85,7 @@ export const PAGE_NOTES: Record<string, PageNote> = {
     points: [
       "PSI and KS per feature plus score PSI tell you when the world no longer matches training.",
       "Kill the weather feed and the system falls back to a no-weather model and says DEGRADED, instead of failing or guessing.",
-      "Retrain triggers: drift above threshold, a seasonal schedule, or enough new patrol labels.",
+      "Retrain triggers: drift above threshold, a seasonal schedule, or, in production, enough new patrol labels.",
     ],
   },
   "/audit": {
@@ -185,7 +185,7 @@ export const QA_BANK: QASection[] = [
       { q: "When is it used, and by whom?", a: [
         "Daily, for blue-sky planning: vegetation trims, inspections and asset replacement priorities (asset management, reliability engineers).",
         "Before a storm (24–72 hours out): pre-staging crews and mutual aid, scored from the forecast only (storm/emergency operations).",
-        "During and after a storm: patrol ordering by probability × customers, and field findings feed back into the model (distribution operations, crews).",
+        "During and after a storm: patrol ordering by probability × customers, and field findings update the segment and its score (distribution operations, crews).",
       ], href: "/storm", link: "Storm Operations" },
       { q: "A line has a low chance of failing but serves a hospital. How does the model handle that?", a: [
         "I don't change the model. The model answers 'how likely is this line to fail?' from physics and data; a hospital doesn't make a pole weaker, and putting criticality into the features would bias the probabilities and break calibration.",
@@ -209,7 +209,7 @@ export const QA_BANK: QASection[] = [
         "Model: LightGBM with monotone constraints on weather, a logistic-regression challenger, isotonic calibration on a later time slice, TreeSHAP for explanations.",
       ], href: "/training", link: "How We Train" },
       { q: "Is the model static or continuously retrained?", a: [
-        "Neither extreme. Scoring runs continuously (daily, and on every new forecast during a storm). Retraining is triggered: on a schedule (e.g. monthly or seasonally), when drift crosses a threshold (PSI > 0.2), or when enough new labels arrive from storms and patrols.",
+        "Neither extreme. Scoring runs continuously (daily, and on every new forecast during a storm). Retraining is triggered: on a schedule (e.g. monthly or seasonally), when drift crosses a threshold (PSI > 0.2), or when enough new outage labels arrive from storms.",
         "Every retrain goes through the same gate: beat the champion on PR-AUC and Precision@capacity, keep calibration, pass the leave-one-storm-out backtest, then register and promote. Rollback is one click to the previous version.",
         "Labels lag (outage tickets close days later), so we never retrain on the fly from today's scores.",
       ], href: "/drift", link: "Drift & Resilience" },

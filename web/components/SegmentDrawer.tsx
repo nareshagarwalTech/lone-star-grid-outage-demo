@@ -31,7 +31,7 @@ export function SegmentDrawer({ segmentId, onClose }: { segmentId: string | null
           <div className="text-xs uppercase tracking-wide text-slate-500">Segment detail</div>
           <div className="text-lg font-semibold">{segmentId}</div>
         </div>
-        <button onClick={onClose} className="rounded-md px-2 py-1 text-slate-500 hover:bg-slate-100">✕</button>
+        <button onClick={onClose} aria-label="Close" className="rounded-md px-2 py-1 text-slate-500 hover:bg-slate-100">✕</button>
       </div>
       <div className="h-[calc(100%-64px)] overflow-y-auto px-5 py-4">
         {err && <div className="text-sm text-rose-600">{err}</div>}
@@ -63,7 +63,7 @@ export function SegmentDrawer({ segmentId, onClose }: { segmentId: string | null
               </div>
             </div>
             <div>
-              <div className="mb-2 text-sm font-semibold">Top reasons</div>
+              <div className="mb-2 text-sm font-semibold"><Term k="Top reason">Top reasons</Term></div>
               <ol className="list-decimal space-y-1 pl-5 text-sm text-slate-700">
                 {d.top_reasons.map((r) => <li key={r}>{r}</li>)}
               </ol>
@@ -94,7 +94,7 @@ export function SegmentDrawer({ segmentId, onClose }: { segmentId: string | null
             </div>
             {d.labels.length > 0 && (
               <div>
-                <div className="mb-1 text-sm font-semibold">Patrol findings</div>
+                <div className="mb-1 text-sm font-semibold"><Term>Patrol findings</Term></div>
                 {d.labels.map((l) => (
                   <div key={l.label_id} className="text-xs text-slate-600">
                     {l.finding_type} (sev {l.severity}) · {fmtPct(l.before_score)} → {fmtPct(l.after_score)}

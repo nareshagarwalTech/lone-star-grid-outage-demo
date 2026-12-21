@@ -20,7 +20,7 @@ function Slider({ label, value, min, max, step, unit, onChange }: {
 }) {
   return (
     <label className="block">
-      <div className="flex justify-between text-xs font-semibold text-slate-600"><span>{label}</span><span className="tabular-nums text-slate-900">{value} {unit}</span></div>
+      <div className="flex justify-between text-xs font-semibold text-slate-600"><span><Term>{label}</Term></span><span className="tabular-nums text-slate-900">{value} {unit}</span></div>
       <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="mt-1 w-full accent-sky-600" />
     </label>
   );
@@ -59,7 +59,7 @@ export default function WhatIf() {
           <Card title="Forecast inputs" subtitle="72h max gust, total rain, peak lightning"
             right={loading ? <span className="flex items-center gap-1.5 text-xs font-medium text-sky-700"><Spinner className="h-3 w-3" /> Scoring…</span> : r ? <span className="text-xs text-emerald-700">✓ Up to date</span> : undefined}>
             <div className="space-y-4">
-              <label className="block text-xs font-semibold text-slate-600">Apply to zone
+              <label className="block text-xs font-semibold text-slate-600"><Term>Apply to zone</Term>
                 <select value={zone} onChange={(e) => setZone(e.target.value)} className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1 text-sm font-normal">
                   {ZONES.map((z) => <option key={z} value={z}>{z === "ALL" ? "All 8 zones" : z}</option>)}
                 </select>
@@ -112,7 +112,7 @@ export default function WhatIf() {
               <Card title="Top segments to patrol" subtitle="Ranked by probability × customers, with the model's own reasons">
                 {r.top.length === 0 ? <p className="text-sm text-slate-500">No segment crosses the 25% flag threshold under this forecast.</p> : (
                   <table className="w-full text-xs tabular-nums">
-                    <thead className="text-left uppercase text-slate-500"><tr><th className="py-1">Segment</th><th>Zone</th><th className="text-right">Normal</th><th className="text-right">What-if</th><th className="pl-2"><Term>Band</Term></th><th className="text-right"><Term align="right">Cust.</Term></th><th className="pl-3"><Term>Top reasons (TreeSHAP)</Term></th></tr></thead>
+                    <thead className="text-left uppercase text-slate-500"><tr><th className="py-1"><Term>Segment</Term></th><th><Term>Zone</Term></th><th className="text-right"><Term>Normal</Term></th><th className="text-right"><Term>What-if</Term></th><th className="pl-2"><Term>Band</Term></th><th className="text-right"><Term align="right">Cust.</Term></th><th className="pl-3"><Term>Top reasons (TreeSHAP)</Term></th></tr></thead>
                     <tbody>
                       {r.top.map((s) => (
                         <tr key={s.segment_id} className="border-t border-slate-100 align-top">

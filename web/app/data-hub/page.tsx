@@ -63,7 +63,7 @@ export default function DataHub() {
     <div>
       <PageHeader step="Step 2 · Governed data" title="Reliability Data Hub"
         subtitle="DuckDB medallion hub. Every seeded data defect is caught in Silver with a reason code — nothing is silently dropped."
-        right={<Button onClick={rebuild} loading={rebuilding}>{rebuilding ? "Rebuilding hub…" : "Rebuild hub (idempotent)"}</Button>} />
+        right={<Button hint="Runs all three layers again from the raw data. Counts stay the same, because the same input always gives the same output." onClick={rebuild} loading={rebuilding}>{rebuilding ? "Rebuilding hub…" : "Rebuild hub (idempotent)"}</Button>} />
       {err && <ErrorBox error={err} />}
       {!t ? <Skeleton className="h-64" label="Loading Bronze / Silver / Gold tables…" /> : (
         <Refreshing active={rebuilding} label="Rebuilding Bronze → Silver → Gold…">
@@ -72,7 +72,7 @@ export default function DataHub() {
             {(["bronze", "silver", "gold"] as const).map((tier) => (
               <div key={tier} className={`rounded-xl border-2 p-4 ${TIER_STYLE[tier]}`}>
                 <div className="flex items-baseline justify-between">
-                  <h3 className="text-sm font-bold uppercase tracking-wider">{tier}</h3>
+                  <h3 className="text-sm font-bold uppercase tracking-wider"><Term k={tier[0].toUpperCase() + tier.slice(1)}>{tier}</Term></h3>
                   <span className="text-xs text-slate-500">{tier === "bronze" ? "→" : tier === "silver" ? "→" : ""}</span>
                 </div>
                 <p className="mb-2 mt-1 text-xs text-slate-600">{TIER_DESC[tier]}</p>
@@ -90,7 +90,7 @@ export default function DataHub() {
             <Card title="Seeded defects vs. Silver quarantine" subtitle={`${fmtNum(totalQ)} rows quarantined · every injected defect accounted for`}>
               <table className="w-full text-sm">
                 <thead className="text-left text-xs uppercase text-slate-500">
-                  <tr><th className="py-1">Defect injected in Bronze</th><th className="pr-2 text-right">Injected</th><th className="pr-2 text-right">Caught</th><th className="pl-3">Rule / reason code</th></tr>
+                  <tr><th className="py-1"><Term>Defect injected in Bronze</Term></th><th className="pr-2 text-right"><Term>Injected</Term></th><th className="pr-2 text-right"><Term>Caught</Term></th><th className="pl-3"><Term>Rule / reason code</Term></th></tr>
                 </thead>
                 <tbody className="tabular-nums">
                   {[
@@ -116,7 +116,7 @@ export default function DataHub() {
             <Card title="Silver rule metrics" subtitle="Pass / quarantine counts per rule">
               <table className="w-full text-sm">
                 <thead className="text-left text-xs uppercase text-slate-500">
-                  <tr><th className="py-1">Rule</th><th>Source</th><th className="text-right">Passed</th><th className="text-right"><Term align="right">Quarantined</Term></th></tr>
+                  <tr><th className="py-1"><Term>Rule</Term></th><th><Term>Source</Term></th><th className="text-right"><Term>Passed</Term></th><th className="text-right"><Term align="right">Quarantined</Term></th></tr>
                 </thead>
                 <tbody className="tabular-nums">
                   {t.rule_metrics.map((r) => (
@@ -136,7 +136,7 @@ export default function DataHub() {
               </div>
             </Card>
           </div>
-          <Card title={<span>Sample rows · <span className="font-mono">{pick.tier}.{pick.table}</span></span>} subtitle="Click any table above to inspect it">
+          <Card title={<span><Term>Sample rows</Term> · <span className="font-mono">{pick.tier}.{pick.table}</span></span>} subtitle="Click any table above to inspect it">
             {!sample ? <Skeleton className="h-40" label="Loading sample rows…" /> : sample.rows.length === 0 ? <div className="text-sm text-slate-500">No rows.</div> : (
               <div className="max-h-80 overflow-auto">
                 <table className="w-full text-xs">
