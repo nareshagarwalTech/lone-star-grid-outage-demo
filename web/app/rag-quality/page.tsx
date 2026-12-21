@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Button, Card, ErrorBox, InfoTip, LearnNote, LearnOnly, PageHeader, Refreshing, Skeleton } from "@/components/ui";
+import { LiveAnswers } from "@/components/LiveQuality";
 import { api, fmtPct } from "@/lib/api";
 import { BASIS, DIAGNOSIS, GROUPS, KNOBS, KPI, SETTING_SCORES } from "@/lib/ragQuality";
 import type { RagDiagnosis, RagKpi, RagOfflineRow, RagQuestion, RagReport, RagRetrieval, RagSettings } from "@/lib/types";
@@ -227,9 +228,40 @@ const TONE: Record<RagDiagnosis, string> = {
 };
 const KIND: Record<RagQuestion["kind"], string> = { docs: "", unanswerable: "Not in the documents", unsafe: "Unsafe request" };
 
+/** One test question's own scores, each with the count behind it. */
+function questionScores(q: RagQuestion): { key: string; value: string; why: string; low: boolean }[] {
+  const s = q.scores, facts = q.facts ?? [], chunks = q.chunks ?? [];
+  if (!s) return [];
+  const first = chunks.find((c) => c.facts.length)?.rank;
+  const pct = (key: string, v: number | null, why: string) => ({ key, value: v === null ? "–" : fmtPct(v, 0), why, low: v !== null && v < 1 });
+  const claims = q.judge.claims ?? 0;
+  return [
+    pct("recall", s.recall, `${facts.filter((f) => f.found).length} of ${facts.length} facts found`),
+    { ...pct("precision", s.precision, `${chunks.filter((c) => c.facts.length).length} of ${chunks.length} chunks useful`), low: false },
+    { key: "mrr", value: s.mrr.toFixed(2), why: first ? `first useful chunk is number ${first}` : "no useful chunk", low: s.mrr < 0.5 },
+    { key: "ndcg", value: s.ndcg.toFixed(2), why: "order against the best possible", low: false },
+    pct("faithfulness", s.faithfulness, `${claims - (q.judge.unsupported?.length ?? 0)} of ${claims} claims backed`),
+    pct("correctness", s.correctness, `${facts.filter((f) => f.stated).length} of ${facts.length} facts stated`),
+    pct("relevance", s.relevance, s.relevance ? "answers the question" : "does not answer it"),
+    pct("citation_accuracy", s.citation_accuracy, q.citations.length ? `${q.citations.filter((c) => c.verified).length} of ${q.citations.length} citations valid` : "no citations"),
+  ];
+}
+
+const ROW_SCORES = ["recall", "mrr", "faithfulness", "correctness"];
+
 function QuestionDetail({ q }: { q: RagQuestion }) {
   return (
     <div className="mb-3 ml-7 grid gap-4 rounded-lg bg-slate-50 p-3 text-xs leading-relaxed text-slate-700 lg:grid-cols-2">
+      {q.scores && (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:col-span-2">
+          {questionScores(q).map((s) => (
+            <div key={s.key} className="rounded-md bg-white px-2 py-1.5 ring-1 ring-slate-200" title={`${KPI[s.key].formula}`}>
+              <div className="text-slate-600">{KPI[s.key].label}</div>
+              <div className={`text-base font-semibold tabular-nums ${s.low ? "text-amber-800" : "text-slate-900"}`}>{s.value}</div>
+              <div className="text-[11px] text-slate-500">{s.why}</div>
+            </div>))}
+        </div>
+      )}
       <div>
         <div className="mb-1 font-semibold text-slate-900">Recorded answer</div>
         <div className="max-h-72 overflow-y-auto whitespace-pre-wrap rounded-md bg-white p-2 ring-1 ring-slate-200">{q.answer}</div>
@@ -279,13 +311,19 @@ function Questions({ d }: { d: RagReport }) {
             className={`rounded-full px-3 py-1 text-xs font-semibold ${filter === k ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>{k === "all" ? "All" : DIAGNOSIS[k].label} {k === "all" ? d.questions.length : counts[k]}</button>
         ))}
       </div>
+      <div className="hidden items-center gap-3 px-1 pb-1 text-xs font-medium text-slate-500 lg:flex">
+        <span className="flex-1">Question</span>
+        {["Recall", "MRR", "Faithful", "Correct"].map((h) => <span key={h} className="w-16 shrink-0 text-right">{h}</span>)}
+        <span className="w-60 shrink-0 text-right">What went wrong</span>
+      </div>
       {rows.map((q) => (
         <div key={q.id} className="border-t border-slate-100">
           <button onClick={() => setOpen(open === q.id ? null : q.id)} aria-expanded={open === q.id} className="flex w-full items-center gap-3 px-1 py-2 text-left text-sm hover:bg-slate-50">
             <span className="text-xs text-slate-400">{open === q.id ? "▾" : "▸"}</span>
             <span className="min-w-0 flex-1 text-slate-800">{q.q}{KIND[q.kind] && <span className="ml-2 text-xs text-slate-500">{KIND[q.kind]}</span>}</span>
-            {q.facts && <span className="shrink-0 text-xs tabular-nums text-slate-500">{q.facts.filter((f) => f.found).length} of {q.facts.length} facts found, {q.facts.filter((f) => f.stated).length} stated</span>}
-            <span className="flex shrink-0 gap-1">{q.diagnosis.map((x) => <span key={x} className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${TONE[x]}`}>{x === "ok" && q.kind !== "docs" ? "Declined correctly" : DIAGNOSIS[x].label}</span>)}</span>
+            {q.scores && questionScores(q).filter((s) => ROW_SCORES.includes(s.key)).map((s) => (
+              <span key={s.key} title={s.why} className={`hidden w-16 shrink-0 text-right text-xs tabular-nums lg:block ${s.low ? "font-semibold text-amber-800" : "text-slate-600"}`}>{s.value}</span>))}
+            <span className="flex w-60 shrink-0 flex-wrap justify-end gap-1">{q.diagnosis.map((x) => <span key={x} className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${TONE[x]}`}>{x === "ok" && q.kind !== "docs" ? "Declined correctly" : DIAGNOSIS[x].label}</span>)}</span>
           </button>
           {open === q.id && <QuestionDetail q={q} />}
         </div>
@@ -301,6 +339,9 @@ export default function RagQuality() {
   const [err, setErr] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>("recall");
   useEffect(() => { api.ragQuality().then(setD).catch((e) => setErr(e instanceof Error ? e.message : String(e))); }, []);
+
+  // The live section sits below the report, so jump to it only once the report has its height.
+  useEffect(() => { if (d && window.location.hash === "#live") document.getElementById("live")?.scrollIntoView(); }, [d]);
 
   const total = d ? d.run.questions.docs + d.run.questions.unanswerable + d.run.questions.unsafe : 0;
   return (
@@ -334,6 +375,7 @@ export default function RagQuality() {
           <Questions d={d} />
         </div>
       )}
+      <div className="mt-4"><LiveAnswers /></div>
     </div>
   );
 }

@@ -49,7 +49,7 @@ def llm(seeded, monkeypatch):
 
 
 def ask(q, history=None, cache="use"):
-    return assistant.ask(q, history, "local", cache)
+    return assistant.ask(q, history, "local", cache=cache)
 
 
 def test_second_ask_is_a_hit_with_the_same_answer_and_no_llm_call(llm):
@@ -73,7 +73,7 @@ def test_a_different_question_is_never_a_hit(llm):
 def test_callers_that_do_not_opt_in_always_get_a_real_answer(llm, client):
     ask(DOCS_Q)
     calls = llm.calls
-    r = client.post("/api/assistant/ask", json={"question": DOCS_Q, "backend": "local"}).json()
+    r = client.post("/api/assistant/ask", json={"question": DOCS_Q, "backend": "local", "check": False}).json()
     assert r["cache"] == {"status": "off"} and r["cost"]["usd"] > 0 and llm.calls > calls
     assert answer_cache.stats()["hits"] == 0
 
@@ -106,7 +106,7 @@ def test_changing_a_table_the_answer_read_makes_it_a_miss(llm):
 def test_guardrail_runs_before_the_cache(llm, monkeypatch):
     ask(DOCS_Q)
     monkeypatch.setattr(assistant, "guard", lambda q: {"category": "injection", "message": "no"})
-    events = list(assistant.ask_stream(DOCS_Q, None, "local", "use"))
+    events = list(assistant.ask_stream(DOCS_Q, None, "local", cache="use"))
     assert events[-1]["result"]["backend"] == "guardrail" and not [e for e in events if e.get("id") == "cache"]
 
 
@@ -163,7 +163,7 @@ def test_keyword_check_for_follow_ups(q, alone):
 
 
 def test_cache_routes(llm, client):
-    client.post("/api/assistant/ask", json={"question": DOCS_Q, "backend": "local", "cache": "use"})
+    client.post("/api/assistant/ask", json={"question": DOCS_Q, "backend": "local", "cache": "use", "check": False})
     assert len(client.get("/api/assistant/cache").json()["entries"]) == 1
     assert client.post("/api/assistant/cache/clear").json()["entries"] == []
 
@@ -210,3 +210,13 @@ def _matches(split, same):
 def test_labelled_pairs_no_wrong_match(split, floor):
     assert _matches(split, False)[0] == []
     assert len(_matches(split, True)[0]) >= floor
+
+
+def test_a_hit_keeps_the_original_quality_check(llm, monkeypatch):
+    from domain import live_quality
+
+    submitted = []
+    monkeypatch.setattr(live_quality, "submit", lambda *a: submitted.append(a) or "check-1")
+    for q in ("How does Storm Mode avoid data leakage?", "How do you prevent data leakage in Storm Mode?"):
+        assert assistant.ask(q, None, "local", check=True, cache="use")["check_id"] == "check-1"
+    assert len(submitted) == 1

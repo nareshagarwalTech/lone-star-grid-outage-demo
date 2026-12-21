@@ -465,19 +465,23 @@ export interface AssistantAnswer {
   llm_calls?: LLMCallCost[];
   cost?: CostTotal;
   cache?: AnswerCacheInfo;
+  /** Set when the answer is being scored in the background: read it with api.ragLiveOne. */
+  check_id?: string | null;
 }
 export type CacheMissReason = "not_stored" | "data_changed" | "expired" | "refresh";
 type CacheScope = "everyone" | "conversation";
 /** How the answer cache treated one question ("off": refused by the guardrail, or the caller did not ask for it). */
 export type AnswerCacheInfo =
   | { status: "off" }
-  | { status: "hit"; match: "exact" | "similar"; matched_question: string; similarity: number | null; key: string; scope: CacheScope; detail: string; age_s: number; hits: number;
+  | { status: "hit"; match: "exact" | "similar"; matched_question: string; similarity: number | null; key: string;
+      scope: CacheScope; detail: string; age_s: number; hits: number;
       saved_usd: number; saved_ms: number; original_latency_ms: number }
   | { status: "miss"; reason: CacheMissReason; detail: string; stored: boolean; not_stored_because: string | null;
       near_miss: { key: string; similarity: number } | null;
       key?: string; scope?: CacheScope };
 export interface AnswerCacheStats {
-  hits: number; similar_hits: number; misses: number; hit_rate: number | null; miss_reasons: Partial<Record<CacheMissReason, number>>;
+  hits: number; similar_hits: number; misses: number; hit_rate: number | null;
+  miss_reasons: Partial<Record<CacheMissReason, number>>;
   saved_usd: number; saved_ms: number; since_s: number; max_entries: number; ttl_hours: number;
   entries: { key: string; route: "data" | "docs" | null; scope: CacheScope; tables: string[]; age_s: number;
     hits: number; saved_usd: number; saved_ms: number }[];
@@ -543,8 +547,25 @@ export interface RagQuestion {
   judge: { claims?: number; unsupported?: string[]; answers_question?: boolean; declined?: boolean };
   facts?: { fact: string; found: boolean; stated: boolean }[];
   chunks?: { rank: number; source: string; section: string; facts: number[] }[];
-  scores?: { recall: number; precision: number; mrr: number; ndcg: number };
+  scores?: { recall: number; precision: number; mrr: number; ndcg: number;
+    faithfulness: number | null; correctness: number; relevance: number; citation_accuracy: number | null };
   diagnosis: RagDiagnosis[];
+}
+export interface RagRatio { value: number | null; num: number; den: number }
+export type RagLiveKey = "faithfulness" | "groundedness" | "relevance" | "citation_accuracy";
+export interface RagLiveAnswer {
+  id: string; ts: string; question: string; answer: string; source: "docs" | "data"; model: string; latency_ms: number;
+  usd: number | null; status: "checking" | "scored" | "failed"; note: string | null;
+  citations: { citation: string; ok: boolean }[];
+  judge: { claims: { claim: string; backed: boolean }[]; answers_question: boolean; declined: boolean; model: string; usd: number | null; ms: number } | null;
+  scores: Record<RagLiveKey, RagRatio>;
+}
+export interface RagLiveReport {
+  enabled: boolean; keep: number; judge_model: string; since: string | null;
+  counts: { answers: number; scored: number; checking: number; failed: number; declined: number };
+  judge_usd: number; answer_usd: number;
+  kpis: (RagRatio & { key: RagLiveKey; basis: "judged" | "exact"; target: number; met: boolean | null })[];
+  answers: RagLiveAnswer[];
 }
 export type RagOfflineRow = RagScores & { max_chars: number; dimensions: number; chunks: number; avg_chars_read: number };
 export interface RagReport {

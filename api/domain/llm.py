@@ -46,7 +46,8 @@ def set_override(fn: StructuredFn | None) -> None:
     _override = fn
 
 
-def structured(schema: type[BaseModel], system: str, user: str, tier: str = "main") -> tuple[BaseModel, dict[str, Any]]:
+def structured(schema: type[BaseModel], system: str, user: str, tier: str = "main",
+               max_tokens: int | None = None) -> tuple[BaseModel, dict[str, Any]]:
     """Return (parsed object, usage info) for a structured call on the given tier."""
     t0 = time.time()
     if _override is not None:
@@ -57,7 +58,7 @@ def structured(schema: type[BaseModel], system: str, user: str, tier: str = "mai
         raise RuntimeError("ANTHROPIC_API_KEY not configured")
     from langchain_anthropic import ChatAnthropic
 
-    chat = ChatAnthropic(model=model_id(tier), max_tokens=8000 if tier == "main" else 1024,
+    chat = ChatAnthropic(model=model_id(tier), max_tokens=max_tokens or (8000 if tier == "main" else 1024),
                          timeout=120, max_retries=2)
     runnable = chat.with_structured_output(schema, method="json_schema", include_raw=True)
     res = runnable.invoke([("system", system), ("human", user)])

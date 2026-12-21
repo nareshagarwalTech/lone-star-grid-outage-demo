@@ -152,6 +152,7 @@ export const PAGE_NOTES: Record<string, PageNote> = {
       "Search scores are exact: every labelled question lists the facts it needs and the patterns that prove a chunk holds them. Answer scores need a judge, so each one carries a 'judged' badge.",
       "Faithfulness is not correctness. An answer can stick perfectly to the retrieved text and still be incomplete, because the text was incomplete.",
       "27 answerable questions is a small set: one question is worth about 4 points. Treat small gaps between settings as noise.",
+      "Two loops: offline (test questions with an answer key, every score) decides what ships; online (new Ask answers, no answer key) gives faithfulness, groundedness, relevance and citation accuracy only, judged in the background by a smaller, different model.",
     ],
     say: "Our weak spot is ranking, not hallucination. Nearly every claim is backed by the documents, and when an answer falls short it is usually because search did not bring back the right passage.",
   },

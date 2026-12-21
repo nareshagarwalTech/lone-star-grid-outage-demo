@@ -234,6 +234,15 @@ def diagnose(found: list[bool], judge: dict) -> list[str]:
     return out or ["ok"]
 
 
+def answer_scores(a: dict) -> dict[str, float | None]:
+    """One recorded answer's own scores. None when there is nothing to count, e.g. an answer with no citations."""
+    j, cites = a["judge"], [c["verified"] for c in a["citations"]]
+    return {"faithfulness": 1 - len(j["unsupported"]) / j["claims"] if j["claims"] else None,
+            "correctness": sum(j["facts_stated"]) / len(j["facts_stated"]),
+            "relevance": float(j["answers_question"]),
+            "citation_accuracy": sum(cites) / len(cites) if cites else None}
+
+
 def questions() -> list[dict[str, Any]]:
     """Every question with its answer, the chunks behind it and what went wrong, if anything."""
     by_id = {a["id"]: a for a in recorded_run()["answers"]}
@@ -251,7 +260,7 @@ def questions() -> list[dict[str, Any]]:
                             zip(q["facts"], s["facts_found"], a["judge"]["facts_stated"])]
             row["chunks"] = [{"rank": i + 1, "source": p["chunks"][j]["source_path"], "section": p["chunks"][j]["section"],
                               "facts": np.flatnonzero(e[:, j]).tolist()} for i, j in enumerate(t)]
-            row["scores"] = {m: s[m] for m in ("recall", "precision", "mrr", "ndcg")}
+            row["scores"] = {**{m: s[m] for m in ("recall", "precision", "mrr", "ndcg")}, **answer_scores(a)}
             row["diagnosis"] = diagnose(s["facts_found"], a["judge"])
         else:
             row["diagnosis"] = ["ok"] if a["judge"]["declined"] else ["should_decline"]

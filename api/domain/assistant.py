@@ -346,7 +346,7 @@ def _stream_databricks(question: str, history: list[dict], out: dict) -> Iterato
     yield _step("generate", "Generate the answer", "done",
                 f"{len(answer.split())} words.",
                 data={"llm": final_call} if final_call else None, ms=_ms(t_gen or time.time()))
-    out.update({"answer": answer, "model": f"databricks:{cfg['endpoint']}"})
+    out.update({"answer": answer, "model": f"databricks:{cfg['endpoint']}", "evidence": tool_text})
 
 
 def _route(question: str, out: dict) -> Iterator[dict]:
@@ -458,7 +458,8 @@ def _stream_sql(question: str, history: list[dict], out: dict) -> Iterator[dict]
     out["llm_calls"].append(priced)
     yield _step("generate", "Write the answer", "done", f"{len(answer.split())} words.", data={"llm": priced},
                 ms=_ms(t))
-    out.update({"answer": answer, "model": model, "stop_reason": usage.get("stop_reason")})
+    out.update({"answer": answer, "model": model, "stop_reason": usage.get("stop_reason"),
+                "evidence": f"SQL:\n{sql}\n\nRESULT:\n{text_to_sql.result_preview(result)}"})
 
 
 def _stream_local(question: str, history: list[dict], out: dict) -> Iterator[dict]:
@@ -509,7 +510,7 @@ def _stream_local(question: str, history: list[dict], out: dict) -> Iterator[dic
         yield _step("generate", "Generate the answer", "done", f"{len(answer.split())} words.", data={"llm": priced},
                     ms=_ms(t))
         out.update({"answer": answer, "model": usage.get("model_id", llm.model_id("main")),
-                    "stop_reason": usage.get("stop_reason")})
+                    "stop_reason": usage.get("stop_reason"), "evidence": context})
         return
     bullets = "\n".join(f"- {h['snippet']} {h['citation']}" for h in hits[:3])
     answer = "Retrieval-only answer (no LLM configured on the API). The most relevant passages:\n\n" + bullets
@@ -558,9 +559,11 @@ def _why_not_cacheable(out: dict, result: dict, failed_over: bool) -> str | None
 
 
 def ask_stream(question: str, history: list[dict] | None = None, backend: str = "auto",
-               cache: Literal["off", "use", "refresh"] = "off") -> Iterator[dict]:
+               check: bool = False, cache: Literal["off", "use", "refresh"] = "off") -> Iterator[dict]:
     """Every behind-the-scenes step as it happens, the answer token by token, then one `done` event with the
     same payload as ask(). Events: step | token | reset | error | done.
+
+    check=True also queues the answer for the live quality check (domain/live_quality.py) and returns its `check_id`.
 
     cache: "off" (default, so evals always measure a real answer), "use" the answer cache, or "refresh" to skip the
     stored answer and replace it."""
@@ -671,7 +674,11 @@ def ask_stream(question: str, history: list[dict] | None = None, backend: str = 
         "route": out.get("route"), "sql": out.get("sql"),
         "hits": [{k: v for k, v in h.items() if k != "text"} for h in out.get("hits", [])],
         "fallback_reason": fallback if used == "local" else None, "llm_calls": out["llm_calls"],
-        "cost": pricing.total(out["llm_calls"]), "latency_ms": _ms(t0)}
+        "cost": pricing.total(out["llm_calls"]), "latency_ms": _ms(t0), "check_id": None}
+    if check and result["guardrail"] == "pass":
+        from . import live_quality  # imports the scoring code, which imports this module
+
+        result["check_id"] = live_quality.submit(question, history, result, out.get("evidence", ""))
     info: dict[str, Any] = {"status": "off"}
     if look:
         why_not = _why_not_cacheable(out, result, failed_over)
@@ -691,10 +698,10 @@ def ask_stream(question: str, history: list[dict] | None = None, backend: str = 
     yield {"event": "done", "result": {**result, "cache": info}}
 
 
-def ask(question: str, history: list[dict] | None = None, backend: str = "auto",
+def ask(question: str, history: list[dict] | None = None, backend: str = "auto", check: bool = False,
         cache: Literal["off", "use", "refresh"] = "off") -> dict:
     """Non-streaming: the `done` payload of ask_stream()."""
-    for ev in ask_stream(question, history, backend, cache):
+    for ev in ask_stream(question, history, backend, check, cache):
         if ev["event"] == "error":
             raise RuntimeError(ev["message"])
         if ev["event"] == "done":
