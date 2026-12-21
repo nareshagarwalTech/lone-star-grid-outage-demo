@@ -26,6 +26,7 @@ from functools import lru_cache
 import threading
 from typing import Any, Iterator, Literal
 
+import numpy as np
 from pydantic import BaseModel, Field
 
 from . import answer_cache, guardrails, llm, pricing, text_to_sql
@@ -159,6 +160,14 @@ def _build_index() -> HybridIndex:
     docs = [{"doc_id": c["chunk_id"], "title": f"{c['source_path']} {c['section']}", "text": c["text"]}
             for c in corpus()["chunks"]]
     return HybridIndex(docs, n_components=128, min_df=2, algorithm="arpack")
+
+
+def embed(text: str) -> np.ndarray | None:
+    """The text's unit vector in the semantic half of the index (LSA), or None when no word of it is indexed."""
+    ix = index()
+    v = ix.svd.transform(ix.tfidf.transform([text]))[0]
+    norm = float(np.linalg.norm(v))
+    return v / norm if norm > 1e-6 else None
 
 
 def cite(c: dict) -> str:
@@ -578,13 +587,14 @@ def ask_stream(question: str, history: list[dict] | None = None, backend: str = 
     look = None
     if cache != "off":
         t = time.time()
-        yield _step("cache", "Look in the answer cache", "running", "Has this exact question been answered already?")
-        look = answer_cache.lookup(question, history, backend, _cache_version(), refresh=cache == "refresh")
+        yield _step("cache", "Look in the answer cache", "running", "Has this question been answered already, in these or other words?")
+        look = answer_cache.lookup(question, history, backend, _cache_version(), refresh=cache == "refresh",
+                                   embed=embed if heuristic_standalone(question) else None)
         if look.entry:
             stored = look.entry.result
-            hit = answer_cache.record_hit(look.entry, _ms(t0))
+            hit = answer_cache.record_hit(look, _ms(t0))
             yield _step("cache", "Look in the answer cache", "done",
-                        f"Hit. {look.detail} Search, SQL and the LLM were skipped: $0.", ms=_ms(t))
+                        f"{'Exact' if look.match == 'exact' else 'Similar-meaning'} hit. {look.detail} Search, SQL and the LLM were skipped: $0.", ms=_ms(t))
             yield {"event": "token", "text": stored["answer"]}
             yield {"event": "done", "result": {**stored, "llm_calls": [], "cost": pricing.total([]),
                                                "latency_ms": _ms(t0), "cache": {**hit, "detail": look.detail}}}
@@ -666,14 +676,15 @@ def ask_stream(question: str, history: list[dict] | None = None, backend: str = 
     if look:
         why_not = _why_not_cacheable(out, result, failed_over)
         info = {"status": "miss", "reason": look.reason, "detail": look.detail, "stored": why_not is None,
+                "near_miss": look.near_miss,
                 "not_stored_because": why_not}
         if why_not:
             yield _step("cache-save", "Save to the answer cache", "skipped", f"Not saved: {why_not}.")
         else:
             shared = out.get("standalone", heuristic_standalone(question))
-            entry = answer_cache.store(look, result, shared, out.get("table_versions", {}))
+            entry = answer_cache.store(look, question, result, shared, out.get("table_versions", {}))
             info.update({"key": entry.key, "scope": "everyone" if shared else "conversation"})
-            who = ("The same question from anyone is now a hit" if shared else
+            who = ("The same question from anyone, in these or other words, is now a hit" if shared else
                    "It leans on earlier messages, so it is only reused at the same point of the same conversation")
             yield _step("cache-save", "Save to the answer cache", "done",
                         who + (f", until {', '.join(entry.tables)} changes." if entry.tables else "."))

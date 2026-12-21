@@ -1,9 +1,13 @@
 """Answer cache for Ask Lone Star Grid: when it may answer, when it must not, and what it reports (no network)."""
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import pytest
 
 from domain import answer_cache, assistant, db, text_to_sql
+from domain.question_match import same_question
 
 SQL = "SELECT COUNT(*) AS outages FROM silver.silver_outages"
 DATA_Q = "How many outages were there in total in 2026?"
@@ -162,3 +166,47 @@ def test_cache_routes(llm, client):
     client.post("/api/assistant/ask", json={"question": DOCS_Q, "backend": "local", "cache": "use"})
     assert len(client.get("/api/assistant/cache").json()["entries"]) == 1
     assert client.post("/api/assistant/cache/clear").json()["entries"] == []
+
+
+def test_reworded_question_hits_without_any_llm_call(llm):
+    first = ask("How does Storm Mode avoid data leakage?")
+    calls = llm.calls
+    r = ask("How do you prevent data leakage in Storm Mode?")
+    c = r["cache"]
+    assert (c["status"], c["match"], llm.calls) == ("hit", "similar", calls) and r["answer"] == first["answer"]
+    assert c["matched_question"] == "How does Storm Mode avoid data leakage?" and 0.6 <= c["similarity"] <= 1
+    assert answer_cache.stats()["similar_hits"] == 1
+
+
+def test_look_alike_question_is_a_miss_and_says_how_close_it_was(llm):
+    ask("Which zones had the most outages in the last 12 months?")
+    c = ask("Which zones had the most outages in the last 6 months?")["cache"]
+    assert c["status"] == "miss" and c["near_miss"]["similarity"] > 0.8
+
+
+def test_similar_match_also_checks_the_data(llm, monkeypatch):
+    ask("How many outages were caused by vegetation?")
+    q = "What is the number of outages caused by vegetation?"
+    assert ask(q)["cache"]["match"] == "similar"
+    monkeypatch.setattr(answer_cache, "fingerprint", lambda tables: {t: "changed" for t in tables})
+    assert ask(q)["cache"]["reason"] == "data_changed"
+
+
+def test_follow_ups_never_match_by_meaning(llm):
+    ask("How does Storm Mode avoid data leakage?")
+    chat = [{"role": "user", "content": "Tell me about training"}, {"role": "assistant", "content": "ok"}]
+    assert ask("How does it avoid data leakage in Storm Mode?", chat)["cache"]["status"] == "miss"
+
+
+def _matches(split, same):
+    pairs = json.loads((Path(answer_cache.__file__).parent / "answer_cache_pairs.json").read_text())["pairs"]
+    rows = [(a, b) for s, m, a, b in pairs if s == split and m is same]
+    hit = [(a, b) for a, b in rows if same_question(a, b)
+           and float(assistant.embed(a) @ assistant.embed(b)) >= answer_cache.MIN_SIMILARITY]
+    return hit, len(rows)
+
+
+@pytest.mark.parametrize("split,floor", [("tune", 20), ("test", 13)])
+def test_labelled_pairs_no_wrong_match(split, floor):
+    assert _matches(split, False)[0] == []
+    assert len(_matches(split, True)[0]) >= floor
