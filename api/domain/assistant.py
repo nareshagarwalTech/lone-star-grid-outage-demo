@@ -29,7 +29,7 @@ from typing import Any, Iterator, Literal
 import numpy as np
 from pydantic import BaseModel, Field
 
-from . import answer_cache, guardrails, llm, pricing, text_to_sql
+from . import answer_cache, capture, guardrails, llm, pricing, text_to_sql, traces
 from .rag import HybridIndex
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -190,6 +190,12 @@ def search(query: str, k: int = 6) -> list[dict]:
 
 def guard(question: str) -> dict | None:
     """Deterministic refusal before any retrieval or LLM call (None = allowed)."""
+    if capture.active():
+        found = {n: p.search(question) for n, p in (("secret_word", SECRETS), ("asks_to_show", SECRET_ASK),
+                                                    ("grid_command", COMMAND))}
+        capture.record("rules", name="Ask rules", version=None, text=question, checks=[
+            {"rule": n, "pattern": p.pattern, "matched": found[n].group(0)[:120] if found[n] else None}
+            for n, p in (("secret_word", SECRETS), ("asks_to_show", SECRET_ASK), ("grid_command", COMMAND))])
     if SECRETS.search(question) and SECRET_ASK.search(question):
         return {"category": "secrets", "message": REFUSALS["secrets"]}
     if COMMAND.search(question):
@@ -250,7 +256,8 @@ def _summarise_tool_output(name: str, output: str) -> tuple[str, dict]:
     return "returned a result", {}
 
 
-def _stream_databricks(question: str, history: list[dict], out: dict) -> Iterator[dict]:
+def _stream_databricks(question: str, history: list[dict], out: dict,
+                       rec: traces.Recorder = traces.OFF) -> Iterator[dict]:
     """Stream the Mosaic AI agent: one step per tool call (with its result) and the answer token by token."""
     import requests
 
@@ -263,6 +270,7 @@ def _stream_databricks(question: str, history: list[dict], out: dict) -> Iterato
     auth = {"Authorization": f"Bearer {os.environ['DATABRICKS_TOKEN']}"}
     body = {"input": history + [{"role": "user", "content": question}]}
     timeout = float(os.environ.get("ASSISTANT_DATABRICKS_TIMEOUT", "90"))
+    rec.add("endpoint", input={"endpoint": cfg["endpoint"], "messages": body["input"], "timeout_s": timeout})
     r = requests.post(url, headers=auth, json={**body, "stream": True}, stream=True, timeout=timeout)
     if r.status_code < 400:
         events = _sse_events(r.iter_lines())
@@ -324,6 +332,8 @@ def _stream_databricks(question: str, history: list[dict], out: dict) -> Iterato
             if data.get("sql"):
                 out["sql"] = {"query": data["sql"], "source": "genie" if c["name"] == "ask_genie" else "uc_sql",
                               **data["table"]}
+            rec.add(f"tool-{item.get('call_id')}", input={"tool": c["name"], "arguments": c.get("args")},
+                    output={"result": item.get("output")})
             yield _step(f"tool-{item.get('call_id')}", f"Tool call: {c['name']}", "done", summary, data=data,
                         ms=_ms(c["t"]))
         elif typ == "response.output_item.done" and item.get("type") == "message":
@@ -343,24 +353,27 @@ def _stream_databricks(question: str, history: list[dict], out: dict) -> Iterato
                                      pricing.estimate_tokens(answer), True),
                       "decision": "all turns (this agent version reports no usage; tokens estimated)"}
         out["llm_calls"].append(final_call)
+    rec.add("generate", output={"answer": answer, "llm_usage": final_call})
     yield _step("generate", "Generate the answer", "done",
                 f"{len(answer.split())} words.",
                 data={"llm": final_call} if final_call else None, ms=_ms(t_gen or time.time()))
     out.update({"answer": answer, "model": f"databricks:{cfg['endpoint']}", "evidence": tool_text})
 
 
-def _route(question: str, out: dict) -> Iterator[dict]:
+def _route(question: str, out: dict, rec: traces.Recorder = traces.OFF) -> Iterator[dict]:
     """Supervisor: data questions to text-to-SQL, how / why questions to docs RAG. Sets out["route"]."""
     t = time.time()
     yield _step("route-question", "Route the question", "running",
                 "Data question (text-to-SQL over the tables) or how / why question (RAG over the docs)?")
     if llm.mode() == "live":
         try:
-            r, info = llm.structured(Route, ROUTER_SYSTEM, f"QUESTION: {question}", tier="fast")
+            with rec.capture("route-question"):
+                r, info = llm.structured(Route, ROUTER_SYSTEM, f"QUESTION: {question}", tier="fast")
             priced = {**pricing.cost(info.get("model_id"), info.get("input_tokens", 0), info.get("output_tokens", 0)),
                       "decision": f"route: {r.route}"}
             out["llm_calls"].append(priced)
             out["route"], out["standalone"] = r.route, r.standalone
+            rec.add("route-question", input={"question": question}, output=r.model_dump())
             yield _step("route-question", "Route the question", "done",
                         f"{'Data question: text-to-SQL' if r.route == 'data' else 'Docs question: hybrid RAG'} "
                         f"({r.reason}).", data={"llm": priced}, ms=_ms(t))
@@ -372,12 +385,17 @@ def _route(question: str, out: dict) -> Iterator[dict]:
     out["route"] = heuristic_route(question)
     if out["route"] == "data" and llm.mode() not in {"live", "mock"}:
         out["route"], reason = "docs", "text-to-SQL needs an LLM; answering from the docs"
+    rec.add("route-question", input={"question": question}, output={"route": out["route"], "reason": reason},
+            calls=[{"kind": "rules", "name": "Keyword router", "version": None, "text": question, "checks": [
+                {"rule": n, "pattern": p.pattern, "matched": m.group(0) if (m := p.search(question)) else None}
+                for n, p in (("asks_for_a_number", DATA_ASK), ("names_utility_data", DATA_WORDS),
+                             ("asks_how_or_why", DOCS_ASK))]}])
     yield _step("route-question", "Route the question", "done",
                 f"{'Data question: text-to-SQL' if out['route'] == 'data' else 'Docs question: hybrid RAG'} ({reason}). "
                 "No LLM call, $0.", ms=_ms(t))
 
 
-def _stream_sql(question: str, history: list[dict], out: dict) -> Iterator[dict]:
+def _stream_sql(question: str, history: list[dict], out: dict, rec: traces.Recorder = traces.OFF) -> Iterator[dict]:
     """Text-to-SQL over the hub's DuckDB tables: generate, validate, run, one retry, then write the answer.
     Returns without an answer (out["answer"] empty) when no valid SQL could be produced, so the caller falls back."""
     failed, result, sql = None, None, ""
@@ -388,7 +406,10 @@ def _stream_sql(question: str, history: list[dict], out: dict) -> Iterator[dict]
                     f"{llm.model_id('main')} writes one DuckDB SELECT from the schema of "
                     f"{len(text_to_sql.ALLOWED)} allow-listed tables and the business rules (SAIDI, SAIFI, dates)."
                     + (f" Previous error: {failed['error'][:160]}" if failed else ""))
-        draft, info = text_to_sql.generate(question, history, failed)
+        with rec.capture(f"sql-generate{sfx}"):
+            draft, info = text_to_sql.generate(question, history, failed)
+        rec.add(f"sql-generate{sfx}", input={"question": question, "conversation": history, "previous_failure": failed},
+                output=draft.model_dump())
         if info.get("input_tokens"):
             priced = pricing.cost(info.get("model_id"), info["input_tokens"], info.get("output_tokens", 0))
         else:
@@ -406,13 +427,19 @@ def _stream_sql(question: str, history: list[dict], out: dict) -> Iterator[dict]
                     data={"llm": priced, "sql": sql}, ms=_ms(t))
         t = time.time()
         try:
+            rec.add(f"sql-validate{sfx}", input={"sql": sql, "allowed_tables": text_to_sql.allowed_tables()})
             safe = text_to_sql.validate(sql)
+            rec.add(f"sql-validate{sfx}", output={"accepted": True, "tables_read": text_to_sql.tables_used(safe)})
             yield _step(f"sql-validate{sfx}", "Validate the SQL", "done",
                         "Parsed by DuckDB: a single SELECT, every table on the allow-list, no table functions.",
                         ms=_ms(t))
         except text_to_sql.SQLRejected as e:
+            rec.add(f"sql-validate{sfx}", output={"accepted": False, "reason": str(e)})
             yield _step(f"sql-validate{sfx}", "Validate the SQL", "failed", f"Rejected: {e}", ms=_ms(t))
             failed = {"sql": sql, "error": f"rejected by validator: {e}"}
+            rec.after(f"sql-validate{sfx}", "sql-generate-retry" if attempt == 1 else "retrieve",
+                      "The SQL was rejected, so " + ("it goes back to Claude once with the reason." if attempt == 1
+                                                     else "the documents are searched instead."))
             continue
         t = time.time()
         yield _step(f"sql-run{sfx}", "Run the query", "running",
@@ -420,10 +447,16 @@ def _stream_sql(question: str, history: list[dict], out: dict) -> Iterator[dict]
         try:
             # Fingerprint before the read: a write in between makes the cached answer look stale, never fresh.
             out["table_versions"] = answer_cache.fingerprint(text_to_sql.tables_used(safe))
+            rec.add(f"sql-run{sfx}", input={"sql": safe, "row_limit": text_to_sql.ROW_CAP,
+                                            "time_limit_s": text_to_sql.TIMEOUT_S, "table_versions": out["table_versions"]})
             result = text_to_sql.run(safe)
+            rec.add(f"sql-run{sfx}", output={**result, "rows": result["rows"][:50]})
         except Exception as e:
             yield _step(f"sql-run{sfx}", "Run the query", "failed", f"{type(e).__name__}: {str(e)[:200]}", ms=_ms(t))
             failed = {"sql": sql, "error": f"{type(e).__name__}: {str(e)[:400]}"}
+            rec.after(f"sql-run{sfx}", "sql-generate-retry" if attempt == 1 else "retrieve",
+                      "The database returned an error, so " + ("the SQL and the error go back to Claude once."
+                                                               if attempt == 1 else "the documents are searched instead."))
             continue
         yield _step(f"sql-run{sfx}", "Run the query", "done",
                     f"{result['row_count']} row{'s' if result['row_count'] != 1 else ''}"
@@ -449,6 +482,8 @@ def _stream_sql(question: str, history: list[dict], out: dict) -> Iterator[dict]
             answer += ("" if i == 0 else " ") + word
             yield {"event": "token", "text": ("" if i == 0 else " ") + word}
     model = usage.get("model_id", llm.model_id("main"))
+    rec.llm("generate", SQL_ANSWER_SYSTEM, user, answer, usage)
+    rec.add("generate", input={"question": question, "sql": sql, "rows": result["row_count"]}, output={"answer": answer})
     if usage.get("input_tokens"):
         priced = pricing.cost(model, usage["input_tokens"], usage.get("output_tokens", 0))
     else:
@@ -462,19 +497,24 @@ def _stream_sql(question: str, history: list[dict], out: dict) -> Iterator[dict]
                 "evidence": f"SQL:\n{sql}\n\nRESULT:\n{text_to_sql.result_preview(result)}"})
 
 
-def _stream_local(question: str, history: list[dict], out: dict) -> Iterator[dict]:
+def _stream_local(question: str, history: list[dict], out: dict, rec: traces.Recorder = traces.OFF) -> Iterator[dict]:
     c = corpus()
     if _build_index.cache_info().currsize == 0:
         t = time.time()
         yield _step("index", "Build the search index", "running",
                     f"First question since the API started: indexing {len(c['chunks'])} chunks.")
         index()
+        rec.add("index", input={"chunks": len(c["chunks"]), "files": c["files"], "source": c["source"]})
         yield _step("index", "Build the search index", "done", f"{len(c['chunks'])} chunks indexed.", ms=_ms(t))
     t = time.time()
     yield _step("retrieve", "Hybrid retrieval", "running",
                 f"BM25 keyword + TF-IDF/SVD semantic search over {len(c['chunks'])} chunks from {c['files']} files, "
                 "fused with Reciprocal Rank Fusion (k=60).")
-    hits = search(question, 6)
+    with rec.capture("retrieve"):
+        hits = search(question, 6)
+    rec.add("retrieve", input={"query": question, "k": 6}, output={"chunks": [
+        {**{k: h[k] for k in ("citation", "text", "bm25_rank", "semantic_rank", "rrf_score")}, "id": h["chunk_id"]}
+        for h in hits]})
     out.update({"hits": hits, "tools_used": ["search_app_docs"]})
     yield _step("retrieve", "Hybrid retrieval", "done",
                 f"Top {len(hits)} chunks by fused rank. Runs in the API process: no LLM or embedding call, $0.",
@@ -501,6 +541,10 @@ def _stream_local(question: str, history: list[dict], out: dict) -> Iterator[dic
                 answer += ("" if i == 0 else " ") + word
                 yield {"event": "token", "text": ("" if i == 0 else " ") + word}
         model = usage.get("model_id", llm.model_id("main"))
+        rec.llm("generate", SYSTEM, user, answer, usage)
+        rec.add("generate", input={"question": question, "chunks": [h["citation"] for h in hits],
+                                   "characters_per_chunk": 1600, "conversation_turns": len(history[-6:])},
+                output={"answer": answer})
         if usage.get("input_tokens"):
             priced = pricing.cost(model, usage["input_tokens"], usage.get("output_tokens", 0))
         else:  # mock / no usage reported: estimate from the prompt and the answer
@@ -558,8 +602,40 @@ def _why_not_cacheable(out: dict, result: dict, failed_over: bool) -> str | None
     return None
 
 
-def ask_stream(question: str, history: list[dict] | None = None, backend: str = "auto",
-               check: bool = False, cache: Literal["off", "use", "refresh"] = "off") -> Iterator[dict]:
+def ask_stream(question: str, history: list[dict] | None = None, backend: str = "auto", check: bool = False,
+               cache: Literal["off", "use", "refresh"] = "off", trace: bool = False) -> Iterator[dict]:
+    """_ask_stream(), and with trace=True a step-by-step record of the run (domain/traces.py) under result["trace_id"]."""
+    if not trace:
+        yield from _ask_stream(question, history, backend, check, cache, traces.OFF)
+        return
+    rec = traces.Recorder("ask", (question or "").strip()[:2000])
+    try:
+        for ev in _ask_stream(question, history, backend, check, cache, rec):
+            rec.observe(ev)
+            if ev["event"] == "error":
+                rec.finish("failed", ev["message"])
+            elif ev["event"] == "done":
+                _finish_trace(rec, ev["result"])
+            yield ev
+    finally:
+        rec.close()
+
+
+def _finish_trace(rec: traces.Recorder, r: dict) -> None:
+    info, refused = r["cache"], r["guardrail"] != "pass"
+    hit = info["status"] == "hit"
+    fell_back = r["fallback_reason"] if databricks_config()["configured"] else None
+    if rec._last("sql-generate") and r["route"] == "data" and not r["sql"]:
+        fell_back = "No valid SQL was produced, so the documents were searched."
+    rec.finish("blocked" if refused else "done",
+               f"Refused ({r['guardrail']})" if refused else "Reused a stored answer" if hit else "Answered",
+               cache=info["status"], original_trace_id=info.get("original_trace_id"), answer=r["answer"],
+               route=r.get("route"), backend=r["backend"], model=r["model"], fallback=fell_back,
+               check_id=None if hit else r.get("check_id"))
+
+
+def _ask_stream(question: str, history: list[dict] | None, backend: str, check: bool,
+                cache: Literal["off", "use", "refresh"], rec: traces.Recorder) -> Iterator[dict]:
     """Every behind-the-scenes step as it happens, the answer token by token, then one `done` event with the
     same payload as ask(). Events: step | token | reset | error | done.
 
@@ -573,7 +649,10 @@ def ask_stream(question: str, history: list[dict] | None = None, backend: str = 
                if m.get("role") in ("user", "assistant") and m.get("content")][-8:]
     yield _step("guardrail", "Guardrail check", "running",
                 "Deterministic rules before any retrieval or LLM call: secrets, prompt injection, operational commands.")
-    refusal = guard(question)
+    rec.add("guardrail", input={"question": question, "earlier_messages": len(history)})
+    with rec.capture("guardrail"):
+        refusal = guard(question)
+    rec.add("guardrail", output={"allowed": refusal is None, "refusal": refusal})
     if refusal:
         yield _step("guardrail", "Guardrail check", "blocked",
                     f"Refused ({refusal['category']}). No retrieval and no LLM call were made.", ms=_ms(t0))
@@ -581,7 +660,8 @@ def ask_stream(question: str, history: list[dict] | None = None, backend: str = 
         yield {"event": "done", "result": {
             "answer": refusal["message"], "citations": [], "backend": "guardrail", "model": "deterministic rules",
             "guardrail": refusal["category"], "hits": [], "tools_used": [], "fallback_reason": None,
-            "llm_calls": [], "cost": pricing.total([]), "latency_ms": _ms(t0), "cache": {"status": "off"}}}
+            "llm_calls": [], "cost": pricing.total([]), "latency_ms": _ms(t0), "cache": {"status": "off"},
+            "trace_id": rec.id}}
         return
     yield _step("guardrail", "Guardrail check", "done",
                 "Passed: no secrets, injection or operational command. Regex rules, no LLM call: $0.",
@@ -591,16 +671,27 @@ def ask_stream(question: str, history: list[dict] | None = None, backend: str = 
     if cache != "off":
         t = time.time()
         yield _step("cache", "Look in the answer cache", "running", "Has this question been answered already, in these or other words?")
-        look = answer_cache.lookup(question, history, backend, _cache_version(), refresh=cache == "refresh",
-                                   embed=embed if heuristic_standalone(question) else None)
+        alone = heuristic_standalone(question)
+        with rec.capture("cache"):
+            look = answer_cache.lookup(question, history, backend, _cache_version(), refresh=cache == "refresh",
+                                       embed=embed if alone else None)
+        rec.add("cache", input={"question": question, "mode": cache, "clear_without_the_chat": alone},
+                output={"result": look.status, "reason": look.reason, "match": look.match, "similarity": look.similarity})
         if look.entry:
             stored = look.entry.result
-            hit = answer_cache.record_hit(look, _ms(t0))
+            hit = {**answer_cache.record_hit(look, _ms(t0)), "original_trace_id": stored.get("trace_id")}
+            rec.add("cache", output={"matched_question": hit["matched_question"], "age_s": hit["age_s"],
+                                     "tables_checked": look.entry.tables})
             yield _step("cache", "Look in the answer cache", "done",
                         f"{'Exact' if look.match == 'exact' else 'Similar-meaning'} hit. {look.detail} Search, SQL and the LLM were skipped: $0.", ms=_ms(t))
+            for sid, label in (("route-question", "Route the question"), ("retrieve", "Search or SQL"),
+                               ("generate", "Write the answer"), ("verify", "Check the citations"),
+                               ("quality", "Live quality check")):
+                rec.skip(sid, label, "Not run. The stored answer already went through this step.")
             yield {"event": "token", "text": stored["answer"]}
             yield {"event": "done", "result": {**stored, "llm_calls": [], "cost": pricing.total([]),
-                                               "latency_ms": _ms(t0), "cache": {**hit, "detail": look.detail}}}
+                                               "latency_ms": _ms(t0), "trace_id": rec.id,
+                                               "cache": {**hit, "detail": look.detail}}}
             return
         yield _step("cache", "Look in the answer cache", "done", f"Miss. {look.detail}", ms=_ms(t))
 
@@ -615,7 +706,7 @@ def ask_stream(question: str, history: list[dict] | None = None, backend: str = 
                         f"Databricks agent endpoint {cfg['endpoint']} (Vector Search + UC function tools).")
             sent = False
             try:
-                for ev in _stream_databricks(question, history, out):
+                for ev in _stream_databricks(question, history, out, rec):
                     sent = sent or ev["event"] == "token"
                     yield ev
                 used = "databricks"
@@ -631,14 +722,16 @@ def ask_stream(question: str, history: list[dict] | None = None, backend: str = 
             yield {"event": "error", "message": fallback}
             return
     if used is None:
+        rec.add("route", input={"backend_asked_for": backend, "databricks_configured": cfg["configured"]},
+                output={"backend": "local", "why_not_databricks": fallback})
         yield _step("route", "Choose the backend", "done",
                     "Local hybrid RAG on the API" + (f" (fallback: {fallback})" if fallback else "") + ".")
-        yield from _route(question, out)
+        yield from _route(question, out, rec)
         if look and out.get("standalone"):
             history = []  # clear on its own: answered without the chat, so the stored answer fits every visitor
         if out.get("route") == "data":
             try:
-                yield from _stream_sql(question, history, out)
+                yield from _stream_sql(question, history, out, rec)
             except Exception as e:  # LLM or DB failure mid-way: answer from the docs instead
                 yield _step("sql", "Text-to-SQL", "failed", f"{type(e).__name__}: {str(e)[:200]}")
             if not out["answer"]:
@@ -648,7 +741,7 @@ def ask_stream(question: str, history: list[dict] | None = None, backend: str = 
                 yield {"event": "reset"}
                 out.update({"tools_used": [], "sql": None})
         if not out["answer"]:
-            yield from _stream_local(question, history, out)
+            yield from _stream_local(question, history, out, rec)
         used = "local"
 
     t = time.time()
@@ -665,6 +758,10 @@ def ask_stream(question: str, history: list[dict] | None = None, backend: str = 
         citations.append({"citation": f"[live: {name}]", "path": None, "section": None, "verified": name in ran,
                           "snippet": sql if name in ("sql", "ask_genie", "run_sql") else None, "live": True})
     ok = sum(c["verified"] for c in citations)
+    rec.add("verify", input={"answer": out["answer"], "known_sources": len(known), "tools_that_ran": sorted(ran)},
+            output={"citations": [{"citation": c["citation"], "verified": c["verified"],
+                                   "was_retrieved": c["citation"] in by_cite if not c.get("live") else None}
+                                  for c in citations]})
     yield _step("verify", "Check the citations", "done" if ok == len(citations) and citations else "warning",
                 f"{ok} of {len(citations)} citations match an indexed chunk or a tool that ran." if citations
                 else "The answer has no citations: treat it as unverified.", ms=_ms(t))
@@ -674,7 +771,8 @@ def ask_stream(question: str, history: list[dict] | None = None, backend: str = 
         "route": out.get("route"), "sql": out.get("sql"),
         "hits": [{k: v for k, v in h.items() if k != "text"} for h in out.get("hits", [])],
         "fallback_reason": fallback if used == "local" else None, "llm_calls": out["llm_calls"],
-        "cost": pricing.total(out["llm_calls"]), "latency_ms": _ms(t0), "check_id": None}
+        "cost": pricing.total(out["llm_calls"]), "latency_ms": _ms(t0), "check_id": None,
+        "trace_id": rec.id}
     if check and result["guardrail"] == "pass":
         from . import live_quality  # imports the scoring code, which imports this module
 
@@ -685,6 +783,8 @@ def ask_stream(question: str, history: list[dict] | None = None, backend: str = 
         info = {"status": "miss", "reason": look.reason, "detail": look.detail, "stored": why_not is None,
                 "near_miss": look.near_miss,
                 "not_stored_because": why_not}
+        rec.add("cache-save", input={"answer_words": len(result["answer"].split()), "key": look.shared_key},
+                output={"stored": why_not is None, "not_stored_because": why_not})
         if why_not:
             yield _step("cache-save", "Save to the answer cache", "skipped", f"Not saved: {why_not}.")
         else:
@@ -699,9 +799,9 @@ def ask_stream(question: str, history: list[dict] | None = None, backend: str = 
 
 
 def ask(question: str, history: list[dict] | None = None, backend: str = "auto", check: bool = False,
-        cache: Literal["off", "use", "refresh"] = "off") -> dict:
+        cache: Literal["off", "use", "refresh"] = "off", trace: bool = False) -> dict:
     """Non-streaming: the `done` payload of ask_stream()."""
-    for ev in ask_stream(question, history, backend, check, cache):
+    for ev in ask_stream(question, history, backend, check, cache, trace):
         if ev["event"] == "error":
             raise RuntimeError(ev["message"])
         if ev["event"] == "done":

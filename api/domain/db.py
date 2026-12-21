@@ -9,12 +9,15 @@ from __future__ import annotations
 import json
 import os
 import threading
+import time
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator
 
 import duckdb
 import pandas as pd
+
+from . import capture
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = Path(os.environ.get("DATA_DIR", REPO_ROOT / "data"))
@@ -69,14 +72,27 @@ def locked() -> Iterator[duckdb.DuckDBPyConnection]:
         yield _connect()
 
 
+def _capture(sql: str, params: list[Any] | None, t0: float, columns: list[str] | None = None,
+             rows: list[list[Any]] | None = None, row_count: int | None = None) -> None:
+    capture.record("sql", sql=sql, params=params or [], columns=columns, rows=rows, row_count=row_count,
+                   ms=round((time.time() - t0) * 1000, 1))
+
+
 def execute(sql: str, params: list[Any] | None = None) -> None:
+    t0 = time.time()
     with locked() as c:
         c.execute(sql, params or [])
+    if capture.active():
+        _capture(sql, params, t0)
 
 
 def query_df(sql: str, params: list[Any] | None = None) -> pd.DataFrame:
+    t0 = time.time()
     with locked() as c:
-        return c.execute(sql, params or []).df()
+        df = c.execute(sql, params or []).df()
+    if capture.active():
+        _capture(sql, params, t0, list(df.columns), df.head(20).astype(object).values.tolist(), len(df))
+    return df
 
 
 def query_rows(sql: str, params: list[Any] | None = None) -> list[dict[str, Any]]:
@@ -85,9 +101,13 @@ def query_rows(sql: str, params: list[Any] | None = None) -> list[dict[str, Any]
 
 
 def scalar(sql: str, params: list[Any] | None = None) -> Any:
+    t0 = time.time()
     with locked() as c:
         row = c.execute(sql, params or []).fetchone()
-        return row[0] if row else None
+    value = row[0] if row else None
+    if capture.active():
+        _capture(sql, params, t0, ["value"], [[value]], int(row is not None))
+    return value
 
 
 def table_exists(schema: str, table: str) -> bool:

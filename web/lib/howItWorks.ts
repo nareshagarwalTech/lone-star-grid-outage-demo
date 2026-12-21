@@ -142,6 +142,18 @@ export const HOW_IT_WORKS: Record<string, HowItWorks> = {
     tryIt: "Filter by kind, then open a payload to see the full details of one event.",
     goodToKnow: "The page shows the newest 300 entries. On the hosted demo, the log goes back to its deployed copy when the server restarts or sleeps.",
   },
+  "/traces": {
+    what: "Follow one real question or agent run from start to finish: what went into each step and what came out.",
+    steps: [
+      { title: "Something runs", plain: "Someone asks a question in Ask, or runs an agent.", tech: "POST /api/assistant/ask/stream or /api/agents/{graph}/stream." },
+      { title: "Every step is recorded", plain: "The app keeps what each step received, what it did and what it returned.",
+        tech: "Each step's input and output, plus every LLM, SQL, search and rule call made inside it (domain/capture.py)." },
+      { title: "Private details are masked", plain: "Emails, phone numbers and keys are hidden before anything is saved.", tech: "Masked, cut to size and compressed into traces.db (SQLite)." },
+      { title: "You open it", plain: "Open any step to see its real values and how its numbers were worked out.", tech: "GET /api/traces/{id}." },
+    ],
+    tryIt: "Ask a question, then choose Full trace under the answer. Ask it again to see how short a cached run is.",
+    goodToKnow: "The newest 150 runs are kept until the hosted server restarts or sleeps. The data pipeline and the risk model are not traced here.",
+  },
   "/walkthrough": {
     what: "An animated tour from raw data to an approved storm plan.",
     steps: [
