@@ -39,6 +39,9 @@ An end-to-end AI/ML capability demo for a fictional distribution utility:
   and cost for the assistant, over 36 labelled questions. Search is re-scored live for any k, keyword/meaning mix or RRF
   constant. Answer scores come from a recorded run (`api/domain/rag_quality_run.json`), so after rebuilding the corpus
   re-run `api/scripts/rag_quality_run.py` and judge the answers again. A test fails until that is done.
+  New Ask answers are also checked in the background by `CLAUDE_FAST_MODEL` (faithfulness, groundedness, relevance,
+  citation accuracy) and the newest 200 are kept in `data/live_quality.db`, which needs a persistent disk to survive a
+  restart. Questions and answers show on the page; emails, phone numbers and keys are masked. `LIVE_QUALITY=0` turns it off.
 - **Feature set fv2.0:** three new synthetic feeds, LiDAR vegetation clearance, line-sensor anomalies (55% of feeders),
   and pole inspections, each with seeded defects that land in quarantine. Champion PR-AUC 0.53 → 0.65.
 

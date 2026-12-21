@@ -3,6 +3,7 @@
 // Ask Lone Star Grid chat: used by the floating panel (AskWidget) and the /ask page.
 
 import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { AnswerQuality } from "@/components/LiveQuality";
 import { Button, ErrorBox, LearnNote } from "@/components/ui";
 import { api, fmtUsd } from "@/lib/api";
 import type { AssistantAnswer, AssistantHit, AssistantStatus, AssistantStep, LLMCallCost, SqlTable } from "@/lib/types";
@@ -519,6 +520,7 @@ export function AskChat({ compact = false }: { compact?: boolean }) {
             )}
             {t.steps && t.steps.length > 0 && <Steps steps={t.steps} live={false} compact={compact} defaultOpen={i === turns.length - 1} />}
             <Answer text={t.content} meta={t.meta} />
+            {t.meta?.check_id && <AnswerQuality id={t.meta.check_id} />}
             {t.meta?.fallback_reason && (
               <LearnNote title="Fallback" className="mt-2">{t.meta.fallback_reason}. Answered by the API&apos;s hybrid RAG over the same corpus.</LearnNote>
             )}
@@ -542,6 +544,7 @@ export function AskChat({ compact = false }: { compact?: boolean }) {
         <Button type="submit" loading={busy} disabled={!q.trim()}>Ask</Button>
         {turns.length > 0 && <Button variant="ghost" onClick={() => setTurns(() => [])}>Clear</Button>}
       </form>
+      <p className={`text-[11px] text-slate-500 ${compact ? "px-3 pb-2" : "mt-2"}`}>Questions and answers are saved for quality checks and shown on the RAG Quality page. Don&apos;t enter personal details.</p>
     </div>
   );
 }
