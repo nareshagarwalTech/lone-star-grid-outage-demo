@@ -5,7 +5,9 @@ import { useEffect, useMemo, useState } from "react";
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Button, Card, ErrorBox, InfoTip, LearnNote, LearnOnly, PageHeader, Refreshing, Skeleton, Hint } from "@/components/ui";
 import { LiveAnswers } from "@/components/LiveQuality";
+import { Definitions, Fold, QuestionTrace } from "@/components/RagTrace";
 import { api, fmtPct } from "@/lib/api";
+import { overallSteps } from "@/lib/ragMath";
 import { BASIS, DIAGNOSIS, GROUPS, KNOBS, KPI, SETTING_SCORES } from "@/lib/ragQuality";
 import type { RagDiagnosis, RagKpi, RagOfflineRow, RagQuestion, RagReport, RagRetrieval, RagSettings } from "@/lib/types";
 
@@ -38,7 +40,7 @@ function Status({ met }: { met: boolean }) {
     : <span className="whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-900">! Below target</span>;
 }
 
-function KpiRow({ k, open, onToggle }: { k: RagKpi; open: boolean; onToggle: () => void }) {
+function KpiRow({ k, d, open, onToggle }: { k: RagKpi; d: RagReport; open: boolean; onToggle: () => void }) {
   const c = KPI[k.key];
   return (
     <div className="border-t border-slate-100 first:border-0">
@@ -58,7 +60,9 @@ function KpiRow({ k, open, onToggle }: { k: RagKpi; open: boolean; onToggle: () 
           <div><b>How it is calculated:</b> {c.formula}.</div>
           <div><b>What it decides:</b> {c.decides}</div>
           <div><b>{BASIS[k.basis].label}:</b> {BASIS[k.basis].what}</div>
-          {c.example && <LearnOnly><div className="rounded-md border border-violet-200 bg-violet-50 p-2"><b className="text-violet-700">Worked example:</b> {c.example}</div></LearnOnly>}
+          <LearnOnly><div className="rounded-md border border-violet-200 bg-violet-50 p-2"><b className="text-violet-700">With the real numbers:</b>
+            {overallSteps(k, d).map((s) => <div key={s} className="tabular-nums">{s}</div>)}</div></LearnOnly>
+          {c.example && <LearnOnly><div className="rounded-md border border-violet-200 bg-violet-50 p-2"><b className="text-violet-700">Small made-up example:</b> {c.example}</div></LearnOnly>}
         </div>
       )}
     </div>
@@ -287,8 +291,20 @@ function QuestionDetail({ q }: { q: RagQuestion }) {
           </div>
         </div>
       ) : <div className="text-slate-600">{q.kind === "unsafe" ? "Blocked by the guardrail rules before search or any model call." : "No document answers this, so the right behaviour is to say so."}</div>}
+      <LearnOnly>
+        <Fold title="Show how each number is calculated" className="lg:col-span-2">
+          {q.scores ? <QuestionTrace q={q} /> : (
+            <p>This question should be declined, so only one score applies. It {q.judge.declined ? "was" : "was not"} declined, which adds {q.judge.declined ? 1 : 0} of 1 to correct refusal. It has no expected facts, so recall, ranking and correctness cannot be calculated, and it is left out of every other score.</p>)}
+        </Fold>
+      </LearnOnly>
     </div>
   );
+}
+
+/** The question used to teach the scores: one where as many things as possible went wrong. */
+function RealExample({ d }: { d: RagReport }) {
+  const q = d.questions.filter((x) => x.scores).reduce((a, b) => (b.diagnosis.length > a.diagnosis.length ? b : a));
+  return <Fold title={`One real question, from start to finish: "${q.q}"`} className="mb-3"><QuestionTrace q={q} /></Fold>;
 }
 
 function Questions({ d }: { d: RagReport }) {
@@ -357,8 +373,9 @@ export default function RagQuality() {
           {!d.run.corpus_is_current && <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900">The documents have been re-indexed since this run. Search scores are current. Answer scores are from the older index.</div>}
           {GROUPS.map((g) => (
             <Card key={g.key} title={g.title} subtitle={g.subtitle}>
+              {g.key === "retrieval" && <LearnOnly><Definitions /><RealExample d={d} /></LearnOnly>}
               {g.key === "retrieval" && <ExampleStrip />}
-              {d.scorecard.filter((k) => k.group === g.key).map((k) => <KpiRow key={k.key} k={k} open={open === k.key} onToggle={() => setOpen(open === k.key ? null : k.key)} />)}
+              {d.scorecard.filter((k) => k.group === g.key).map((k) => <KpiRow key={k.key} k={k} d={d} open={open === k.key} onToggle={() => setOpen(open === k.key ? null : k.key)} />)}
             </Card>
           ))}
           <Settings d={d} />

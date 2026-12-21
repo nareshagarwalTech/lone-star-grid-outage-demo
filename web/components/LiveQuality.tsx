@@ -4,7 +4,8 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Button, Card, ErrorBox, LearnNote, Skeleton, Term, InfoTip } from "@/components/ui";
+import { Fold, LiveMath } from "@/components/RagTrace";
+import { Button, Card, ErrorBox, LearnNote, LearnOnly, Skeleton, Term, InfoTip } from "@/components/ui";
 import { api, fmtPct } from "@/lib/api";
 import { BASIS, KPI } from "@/lib/ragQuality";
 import type { RagLiveAnswer, RagLiveReport } from "@/lib/types";
@@ -48,7 +49,7 @@ export function AnswerQuality({ id, reusedFrom }: { id: string; reusedFrom?: str
       {a?.status === "failed" && <span>Not scored. {a.note}</span>}
       {parts.map((p) => <span key={p.text} className={p.ok ? "text-emerald-700" : "font-medium text-amber-800"}>{p.ok ? "✓" : "!"} {p.text}</span>)}
       {reusedFrom && a?.status === "scored" && <span>Scored when it answered &ldquo;{reusedFrom}&rdquo;</span>}
-      {a?.status === "scored" && <Link href="/rag-quality#live" className="underline">Details</Link>}
+      {a?.status === "scored" && <Link href={`/rag-quality?check=${id}#live`} className="underline">Details</Link>}
     </div>
   );
 }
@@ -88,6 +89,7 @@ function Detail({ a }: { a: RagLiveAnswer }) {
           </>
         )}
       </div>
+      {a.judge && <LearnOnly><Fold title="Show how each number is calculated" className="lg:col-span-2"><LiveMath a={a} /></Fold></LearnOnly>}
     </div>
   );
 }
@@ -97,7 +99,10 @@ export function LiveAnswers() {
   const [err, setErr] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const load = useCallback(() => api.ragLive().then((x) => { setD(x); setErr(null); }).catch((e) => setErr(e instanceof Error ? e.message : String(e))), []);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    // /rag-quality?check=<check_id>#live opens that answer.
+    load().then(() => { const id = new URLSearchParams(window.location.search).get("check"); if (id) setOpen(id); });
+  }, [load]);
   const checking = d?.counts.checking ?? 0;
   useEffect(() => {
     if (!checking) return;
