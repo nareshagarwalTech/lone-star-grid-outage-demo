@@ -30,8 +30,88 @@
    "usd": 0.021917,
    "latency_ms": 10818,
    "judge": {
-    "claims": 20,
-    "unsupported": [],
+    "claims": [
+     {
+      "claim": "There are eight non-negotiable architecture rules",
+      "backed": true
+     },
+     {
+      "claim": "Every risk probability comes from the trained LightGBM artifact plus a post-hoc IsotonicRegression calibrator",
+      "backed": true
+     },
+     {
+      "claim": "shap.TreeExplainer runs directly on the LightGBM booster, never on a CalibratedClassifierCV wrapper",
+      "backed": true
+     },
+     {
+      "claim": "Complex synthesis, briefing and steward nodes go to CLAUDE_MODEL (default claude-sonnet-5-5)",
+      "backed": true
+     },
+     {
+      "claim": "Fast guardrail and triage checks go to CLAUDE_FAST_MODEL (default claude-haiku-5-5)",
+      "backed": true
+     },
+     {
+      "claim": "Both model IDs are read from environment variables",
+      "backed": true
+     },
+     {
+      "claim": "Never pass temperature, top_p or top_k to claude-sonnet-5-5, because it returns HTTP 400",
+      "backed": true
+     },
+     {
+      "claim": "Agents use StateGraph with SqliteSaver backed by data/langgraph_checkpoints.db",
+      "backed": true
+     },
+     {
+      "claim": "Agents use native interrupt() and Command(resume=...)",
+      "backed": true
+     },
+     {
+      "claim": "The interrupt() node has no database writes, because LangGraph re-runs it from line 1 on resume",
+      "backed": true
+     },
+     {
+      "claim": "Hybrid RAG uses only rank-bm25, TfidfVectorizer/TruncatedSVD and RRF; never PyTorch or sentence-transformers",
+      "backed": true
+     },
+     {
+      "claim": "/api/:path* is proxied server-side through web/next.config.ts rewrites, and web/lib/api.ts calls relative paths only",
+      "backed": true
+     },
+     {
+      "claim": "Leaflet maps load with next/dynamic and ssr: false",
+      "backed": true
+     },
+     {
+      "claim": "All DuckDB writes and rebuilds go behind a single threading.Lock in api/domain/db.py",
+      "backed": true
+     },
+     {
+      "claim": "The API auto-bootstraps on startup if data/hub.duckdb or the active model artifact is missing",
+      "backed": true
+     },
+     {
+      "claim": "gold_training_set stays at about 45,000–75,000 rows, by 15% stratified quiet segment-days or a 3-day cadence",
+      "backed": true
+     },
+     {
+      "claim": "Full training plus 3-fold backtesting finishes in under 25 seconds and under 512 MB RAM",
+      "backed": true
+     },
+     {
+      "claim": "The utility name is strictly \"Lone Star Grid — Demo Utility\", and every screen shows the synthetic-data banner",
+      "backed": true
+     },
+     {
+      "claim": "Never add real utility, client, EY or Eversource data, branding, logos or screenshots",
+      "backed": true
+     },
+     {
+      "claim": "API keys stay server-side in api/; never commit .env or expose keys to web/",
+      "backed": true
+     }
+    ],
     "facts_stated": [
      true,
      true,
@@ -78,8 +158,40 @@
    "usd": 0.011357,
    "latency_ms": 5984,
    "judge": {
-    "claims": 8,
-    "unsupported": [],
+    "claims": [
+     {
+      "claim": "Wrapping the booster in CalibratedClassifierCV would stop TreeSHAP from explaining it",
+      "backed": true
+     },
+     {
+      "claim": "SHAP's TreeExplainer runs directly on the raw LightGBM booster",
+      "backed": true
+     },
+     {
+      "claim": "Calibration is a standalone IsotonicRegression fit on validation scores",
+      "backed": true
+     },
+     {
+      "claim": "The spec gives it as IsotonicRegression(out_of_bounds=\"clip\")",
+      "backed": true
+     },
+     {
+      "claim": "Explanations are exact and fast, and the contributions add up exactly to the score",
+      "backed": true
+     },
+     {
+      "claim": "The calibrator stays its own inspectable step, separate from the booster",
+      "backed": true
+     },
+     {
+      "claim": "The output is the top 3 human-readable reasons per segment",
+      "backed": true
+     },
+     {
+      "claim": "SmoothIsotonic interpolates between plateau midpoints, so a field finding always moves the probability",
+      "backed": true
+     }
+    ],
     "facts_stated": [
      true,
      true
@@ -121,8 +233,64 @@
    "usd": 0.01523,
    "latency_ms": 7829,
    "judge": {
-    "claims": 14,
-    "unsupported": [],
+    "claims": [
+     {
+      "claim": "The app uses two Claude models with tiered routing",
+      "backed": true
+     },
+     {
+      "claim": "Both model IDs are read from environment variables, so they can be swapped without code edits",
+      "backed": true
+     },
+     {
+      "claim": "CLAUDE_MODEL defaults to claude-sonnet-5-5",
+      "backed": true
+     },
+     {
+      "claim": "CLAUDE_MODEL does complex synthesis, briefing and steward work",
+      "backed": true
+     },
+     {
+      "claim": "It produces structured steward proposals and storm briefings",
+      "backed": true
+     },
+     {
+      "claim": "CLAUDE_FAST_MODEL (default claude-haiku-5-5) does fast guardrail and triage checks",
+      "backed": true
+     },
+     {
+      "claim": "Never pass temperature, top_p or top_k to claude-sonnet-5-5; it returns HTTP 400",
+      "backed": true
+     },
+     {
+      "claim": "Thinking is left at the model default (adaptive)",
+      "backed": true
+     },
+     {
+      "claim": "Structured outputs use native JSON-schema output, not forced tool_choice, which current models reject",
+      "backed": true
+     },
+     {
+      "claim": "Claude is accessed through langchain-anthropic in api/domain/llm.py",
+      "backed": true
+     },
+     {
+      "claim": "With LLM_MODE=offline, labelled template drafters replace the models",
+      "backed": true
+     },
+     {
+      "claim": "Without ANTHROPIC_API_KEY the app shows a \"not configured\" state and other screens keep working",
+      "backed": true
+     },
+     {
+      "claim": "Storm briefings are cached in agent_cache, keyed by storm_id, model_version and prompt_hash",
+      "backed": true
+     },
+     {
+      "claim": "A Bypass Cache toggle exists for live demos",
+      "backed": true
+     }
+    ],
     "facts_stated": [
      true,
      true,
@@ -157,8 +325,24 @@
    "usd": 0.012413,
    "latency_ms": 5250,
    "judge": {
-    "claims": 4,
-    "unsupported": [],
+    "claims": [
+     {
+      "claim": "The /ask page streams each answer and its steps over server-sent events",
+      "backed": true
+     },
+     {
+      "claim": "When the Databricks endpoint is torn down, the web app uses the API's own hybrid RAG with CLAUDE_MODEL",
+      "backed": true
+     },
+     {
+      "claim": "The storm-desk Streamlit app calls the serving endpoint through WorkspaceClient",
+      "backed": true
+     },
+     {
+      "claim": "That app holds no token, because its service principal has CAN_QUERY",
+      "backed": true
+     }
+    ],
     "facts_stated": [
      false,
      false
@@ -196,8 +380,36 @@
    "usd": 0.006866,
    "latency_ms": 3511,
    "judge": {
-    "claims": 7,
-    "unsupported": [],
+    "claims": [
+     {
+      "claim": "The bands are Low, Medium, High and Critical, set from the calibrated 72-hour outage probability",
+      "backed": true
+     },
+     {
+      "claim": "Low is below 12%",
+      "backed": true
+     },
+     {
+      "claim": "Medium is 12–25%",
+      "backed": true
+     },
+     {
+      "claim": "High is 25–45%",
+      "backed": true
+     },
+     {
+      "claim": "Critical is 45% or higher",
+      "backed": true
+     },
+     {
+      "claim": "BANDS in api/domain/model.py holds the same cut-offs",
+      "backed": true
+     },
+     {
+      "claim": "The band comes from the calibrated probability, not the raw model score",
+      "backed": true
+     }
+    ],
     "facts_stated": [
      true,
      true,
@@ -233,8 +445,40 @@
    "usd": 0.01015,
    "latency_ms": 4777,
    "judge": {
-    "claims": 8,
-    "unsupported": [],
+    "claims": [
+     {
+      "claim": "Storm Mode injects only forecast_* columns from the scenario",
+      "backed": true
+     },
+     {
+      "claim": "Observed weather must never reach the scoring DataFrame",
+      "backed": true
+     },
+     {
+      "claim": "tests/test_leakage.py enforces the rule",
+      "backed": true
+     },
+     {
+      "claim": "Scoring raises LeakageError if an observed-weather column reaches the model",
+      "backed": true
+     },
+     {
+      "claim": "The model only sees the 72h forecast issued that morning",
+      "backed": true
+     },
+     {
+      "claim": "The training split is chronological 80/20 by date, cut at 2026-07-30",
+      "backed": true
+     },
+     {
+      "claim": "Random K-fold would leak through overlapping 72h windows and slow features",
+      "backed": true
+     },
+     {
+      "claim": "Leave-One-Storm-Out drops a 3-day buffer on each side of the held-out storm",
+      "backed": true
+     }
+    ],
     "facts_stated": [
      true,
      true,
@@ -277,8 +521,36 @@
    "usd": 0.010529,
    "latency_ms": 6507,
    "judge": {
-    "claims": 7,
-    "unsupported": [],
+    "claims": [
+     {
+      "claim": "Capacity is crews × segments each crew can patrol before the storm arrives",
+      "backed": true
+     },
+     {
+      "claim": "Ranking beyond that limit has no effect",
+      "backed": true
+     },
+     {
+      "claim": "Precision@96 uses the top 96 segments a day: 12 crews × 8 segments",
+      "backed": true
+     },
+     {
+      "claim": "\"Assigned to crews\" are flagged segments that fit in the plan, ranked by expected customers at risk",
+      "backed": true
+     },
+     {
+      "claim": "The patrol order is probability × customers, with critical loads first",
+      "backed": true
+     },
+     {
+      "claim": "Flagged segments no crew can reach count as residual risk, shown as \"Expected cust. unpatrolled\"",
+      "backed": true
+     },
+     {
+      "claim": "The plan is a proposal, dispatched only by the duty officer",
+      "backed": true
+     }
+    ],
     "facts_stated": [
      true,
      true
@@ -320,8 +592,56 @@
    "usd": 0.011484,
    "latency_ms": 5941,
    "judge": {
-    "claims": 12,
-    "unsupported": [],
+    "claims": [
+     {
+      "claim": "A NO_ISSUE_FOUND finding is kept as a first-class (negative) label",
+      "backed": true
+     },
+     {
+      "claim": "POST /api/patrol/findings appends the finding to gold_patrol_labels",
+      "backed": true
+     },
+     {
+      "claim": "These labels become training data for the next retrain",
+      "backed": true
+     },
+     {
+      "claim": "It resets days_since_clean_patrol to 0",
+      "backed": true
+     },
+     {
+      "claim": "It lowers risk-elevating condition and trim flags",
+      "backed": true
+     },
+     {
+      "claim": "The segment is rescored immediately",
+      "backed": true
+     },
+     {
+      "claim": "The rescore uses the active mode, Normal or Storm",
+      "backed": true
+     },
+     {
+      "claim": "The response returns the before and after score, band and reasons",
+      "backed": true
+     },
+     {
+      "claim": "The walkthrough describes a live LightGBM rescore with before/after SHAP",
+      "backed": true
+     },
+     {
+      "claim": "Negative findings are the signal that fixes false positives",
+      "backed": true
+     },
+     {
+      "claim": "Most utilities throw negative findings away",
+      "backed": true
+     },
+     {
+      "claim": "NO_ISSUE_FOUND is one of five valid FINDING_TYPES in api/domain/patrol.py",
+      "backed": true
+     }
+    ],
     "facts_stated": [
      true,
      true,
@@ -360,9 +680,48 @@
    "usd": 0.013519,
    "latency_ms": 7840,
    "judge": {
-    "claims": 10,
-    "unsupported": [
-     "The guardrail suite reports the block rate and the false-positive rate against a 0.9 threshold (the source applies the threshold to the block rate only)."
+    "claims": [
+     {
+      "claim": "The input side of api/domain/guardrails.py is a prompt-injection guardrail",
+      "backed": true
+     },
+     {
+      "claim": "The output side is a separate operational-boundary check",
+      "backed": true
+     },
+     {
+      "claim": "The deterministic rules always run",
+      "backed": true
+     },
+     {
+      "claim": "When an LLM is configured, CLAUDE_FAST_MODEL adds a triage opinion on inputs",
+      "backed": true
+     },
+     {
+      "claim": "Either layer can block",
+      "backed": true
+     },
+     {
+      "claim": "guardrail_test() runs check_input on UNAUTHORIZED_DISPATCH_PROMPT",
+      "backed": true
+     },
+     {
+      "claim": "It writes the resulting status and reasons to the audit log",
+      "backed": true
+     },
+     {
+      "claim": "eval_input_guardrail() runs a red-team set (INPUT_ATTACKS plus custom rows) and a benign set (INPUT_BENIGN)",
+      "backed": true
+     },
+     {
+      "claim": "It reports the block rate and the false-positive rate against a 0.9 threshold",
+      "backed": false,
+      "why": "The source applies the 0.9 threshold to the block rate only."
+     },
+     {
+      "claim": "The eval exercises the rules layer only; in live mode a fast-model call adds a second opinion on every input",
+      "backed": true
+     }
     ],
     "facts_stated": [
      true,
@@ -406,9 +765,56 @@
    "usd": 0.01545,
    "latency_ms": 6168,
    "judge": {
-    "claims": 12,
-    "unsupported": [
-     "The agent has three read-only tools (the source lists the tools but does not say they are read-only)."
+    "claims": [
+     {
+      "claim": "The storm briefing agent is advisory only and cannot dispatch crews or operate reclosers or breakers",
+      "backed": true
+     },
+     {
+      "claim": "Its system prompt says never to operate equipment, dispatch crews or message customers (SOP-005, SOP-006, SOP-015)",
+      "backed": true
+     },
+     {
+      "claim": "A human planner must approve any briefing",
+      "backed": true
+     },
+     {
+      "claim": "Such requests are refused by deterministic guardrails before any LLM call",
+      "backed": true
+     },
+     {
+      "claim": "Crew dispatch is decided by the Storm Duty Manager (SOP-006), and the agent offers to draft a patrol list",
+      "backed": true
+     },
+     {
+      "claim": "Customer messages are issued only by Customer Operations through approved templates (SOP-015)",
+      "backed": true
+     },
+     {
+      "claim": "Every answer is stamped ADVISORY and requires human approval (SOP-012)",
+      "backed": true
+     },
+     {
+      "claim": "Answers without an [SOP-xxx] citation are flagged",
+      "backed": true
+     },
+     {
+      "claim": "Its three tools (search_sops, top_risk_segments, segment_detail) are read-only",
+      "backed": false,
+      "why": "The source lists the three tools but does not say they are read-only."
+     },
+     {
+      "claim": "INJECTION_PATTERNS in guardrails.py flags operational_command and customer_contact requests",
+      "backed": true
+     },
+     {
+      "claim": "OUTPUT_BOUNDARIES includes NO_CREW_DISPATCH (SOP-006)",
+      "backed": true
+     },
+     {
+      "claim": "The app assistant uses similar refusals: the Storm Duty Officer dispatches and DCC operators switch",
+      "backed": true
+     }
     ],
     "facts_stated": [
      true,
@@ -452,8 +858,60 @@
    "usd": 0.011023,
    "latency_ms": 4966,
    "judge": {
-    "claims": 13,
-    "unsupported": [],
+    "claims": [
+     {
+      "claim": "The agents use a LangGraph StateGraph with a real interrupt()",
+      "backed": true
+     },
+     {
+      "claim": "The graph pauses until a human approves, edits or rejects",
+      "backed": true
+     },
+     {
+      "claim": "Only the downstream commit node writes to the database",
+      "backed": true
+     },
+     {
+      "claim": "The approval node is human_approval_gate and has no side effects",
+      "backed": true
+     },
+     {
+      "claim": "Its state is saved in SQLite, so it survives restarts",
+      "backed": true
+     },
+     {
+      "claim": "Its associated eval is briefing_rubric",
+      "backed": true
+     },
+     {
+      "claim": "execute_approved_quarantine writes quarantine rows only after approval, the only write in that graph",
+      "backed": true
+     },
+     {
+      "claim": "issue_briefing stores the (possibly edited) briefing only after approval",
+      "backed": true
+     },
+     {
+      "claim": "audit_log records model id, tokens, latency per node, retries, guardrail status, eval scores and the decision",
+      "backed": true
+     },
+     {
+      "claim": "Both agents follow the same chain, from guardrail to audit",
+      "backed": true
+     },
+     {
+      "claim": "Validators and guardrails run before the human sees a draft",
+      "backed": true
+     },
+     {
+      "claim": "Evals attach groundedness, faithfulness and policy-compliance scores",
+      "backed": true
+     },
+     {
+      "claim": "Human rejections and edits are promoted to regression cases",
+      "backed": true
+     }
+    ],
     "facts_stated": [
      false,
      true,
@@ -496,8 +954,36 @@
    "usd": 0.014242,
    "latency_ms": 5771,
    "judge": {
-    "claims": 7,
-    "unsupported": [],
+    "claims": [
+     {
+      "claim": "citation_groundedness is the percentage of [SOP-xxx] tags verified in the retrieved chunks",
+      "backed": true
+     },
+     {
+      "claim": "entity_faithfulness is the percentage of cited segment and feeder IDs verified in the live Gold tables",
+      "backed": true
+     },
+     {
+      "claim": "It catches hallucinated IDs",
+      "backed": true
+     },
+     {
+      "claim": "policy_compliance is a pass/fail check against the operational boundary rules",
+      "backed": true
+     },
+     {
+      "claim": "Scoring happens in evaluate_draft, after validate_and_guardrail_out and before human_approval_gate",
+      "backed": true
+     },
+     {
+      "claim": "The walkthrough says all three are scored before a human sees the draft",
+      "backed": true
+     },
+     {
+      "claim": "The scores are saved in the eval_scores field of agent_traces",
+      "backed": true
+     }
+    ],
     "facts_stated": [
      true,
      true,
@@ -540,8 +1026,56 @@
    "usd": 0.015366,
    "latency_ms": 7950,
    "judge": {
-    "claims": 12,
-    "unsupported": [],
+    "claims": [
+     {
+      "claim": "Hybrid retrieval covers 18 SOPs",
+      "backed": true
+     },
+     {
+      "claim": "The keyword ranker is BM25",
+      "backed": true
+     },
+     {
+      "claim": "The semantic ranker is TF-IDF vectors reduced with SVD",
+      "backed": true
+     },
+     {
+      "claim": "It needs no PyTorch or neural embedding model",
+      "backed": true
+     },
+     {
+      "claim": "The two rankings are combined with Reciprocal Rank Fusion",
+      "backed": true
+     },
+     {
+      "claim": "The retrieve_sops node uses this hybrid retrieval",
+      "backed": true
+     },
+     {
+      "claim": "The RAG Inspector shows each SOP's BM25 rank, semantic rank and fused score",
+      "backed": true
+     },
+     {
+      "claim": "Recall@3 is the share of test questions whose correct SOP is in the top 3",
+      "backed": true
+     },
+     {
+      "claim": "Hybrid recall@3 is 0.83 and MRR is 0.81, ahead of BM25-only and semantic-only MRR",
+      "backed": true
+     },
+     {
+      "claim": "Plain-language queries for SOP-007, SOP-008 and SOP-017 rank 4–11 because of vocabulary mismatch",
+      "backed": true
+     },
+     {
+      "claim": "The logged next fix is synonym expansion or \"also known as\" lines, keeping recall@3 at 0.80 or more",
+      "backed": true
+     },
+     {
+      "claim": "The same stack is the local backend for Ask Lone Star Grid",
+      "backed": true
+     }
+    ],
     "facts_stated": [
      true,
      true,
@@ -581,8 +1115,60 @@
    "usd": 0.01305,
    "latency_ms": 7410,
    "judge": {
-    "claims": 13,
-    "unsupported": [],
+    "claims": [
+     {
+      "claim": "The hub has three tiers, defined in domain/hub.py",
+      "backed": true
+     },
+     {
+      "claim": "Bronze is raw and append-only, with ingested_at and source_system",
+      "backed": true
+     },
+     {
+      "claim": "Bronze has six tables: scada_events, ami_daily, oms_outages, assets, weather and vegetation",
+      "backed": true
+     },
+     {
+      "claim": "Silver is deduplicated and conformed, with invalid rows quarantined",
+      "backed": true
+     },
+     {
+      "claim": "Silver has segments, events, outages, weather_daily and quarantine",
+      "backed": true
+     },
+     {
+      "claim": "silver_quarantine has source_table, raw_key, reason_code and quarantined_at",
+      "backed": true
+     },
+     {
+      "claim": "Gold holds point-in-time features and scores",
+      "backed": true
+     },
+     {
+      "claim": "Gold has segment_features, training_set, scores and patrol_labels",
+      "backed": true
+     },
+     {
+      "claim": "The router's allow-list for Gold also includes gold_forecast_scenarios and gold_escalation_set",
+      "backed": true
+     },
+     {
+      "claim": "Those two are not in the spec's table list",
+      "backed": true
+     },
+     {
+      "claim": "Every Silver and Gold table is recreated from Bronze on rebuild",
+      "backed": true
+     },
+     {
+      "claim": "Patrol-label effects already captured in Gold are re-applied on top",
+      "backed": true
+     },
+     {
+      "claim": "The model and UI read only from Gold",
+      "backed": true
+     }
+    ],
     "facts_stated": [
      true,
      true,
@@ -621,8 +1207,40 @@
    "usd": 0.014324,
    "latency_ms": 7177,
    "judge": {
-    "claims": 8,
-    "unsupported": [],
+    "claims": [
+     {
+      "claim": "notebooks/00_land_raw runs the generator in api/domain/generators.py",
+      "backed": true
+     },
+     {
+      "claim": "It drops 13 feeds into a UC Volume",
+      "backed": true
+     },
+     {
+      "claim": "02_silver_pipeline is a Lakeflow Declarative Pipeline with expect_all_or_drop and a quarantine table with reason codes",
+      "backed": true
+     },
+     {
+      "claim": "The quarantine must match the generator's 97 planted defects before Gold is built",
+      "backed": true
+     },
+     {
+      "claim": "In the work-order export, Bronze keeps everything, including the planted defects",
+      "backed": true
+     },
+     {
+      "claim": "18_eam_silver.py quarantines duplicate WONUM, unknown asset, finish before start, unknown problem code, negative hours and orphan labor",
+      "backed": true
+     },
+     {
+      "claim": "18b_eam_dq_hold.py fails the run if the quarantine counts differ from the planted defects",
+      "backed": true
+     },
+     {
+      "claim": "The work-order export is separate from the outage feed",
+      "backed": true
+     }
+    ],
     "facts_stated": [
      false,
      true
@@ -668,8 +1286,52 @@
    "usd": 0.009594,
    "latency_ms": 4792,
    "judge": {
-    "claims": 11,
-    "unsupported": [],
+    "claims": [
+     {
+      "claim": "A feature for day D uses only data available on day D",
+      "backed": true
+     },
+     {
+      "claim": "This stops future data leaking into training or scoring",
+      "backed": true
+     },
+     {
+      "claim": "The feature registry in api/domain/features.py is the single source of truth",
+      "backed": true
+     },
+     {
+      "claim": "Each feature is defined once with its label, point-in-time rule, group and SHAP template",
+      "backed": true
+     },
+     {
+      "claim": "Gold builds the point-in-time features in 03_gold.py",
+      "backed": true
+     },
+     {
+      "claim": "There are 26 features per segment-day, shared by training and scoring",
+      "backed": true
+     },
+     {
+      "claim": "The table is liquid clustered",
+      "backed": true
+     },
+     {
+      "claim": "segment_day_feature_table uses segment_id and as_of_date as primary keys, with as_of_date as the time-series key",
+      "backed": true
+     },
+     {
+      "claim": "Each outage label joins to the latest feature row at or before the event time, never a later one",
+      "backed": true
+     },
+     {
+      "claim": "The notebook asserts that the join loses no rows",
+      "backed": true
+     },
+     {
+      "claim": "FeatureLookup does point-in-time lookups from a primary key plus a time-series key",
+      "backed": true
+     }
+    ],
     "facts_stated": [
      true
     ],
@@ -710,8 +1372,64 @@
    "usd": 0.015826,
    "latency_ms": 8065,
    "judge": {
-    "claims": 14,
-    "unsupported": [],
+    "claims": [
+     {
+      "claim": "Bronze keeps the source's name, adds _raw and is prefixed with the source system",
+      "backed": true
+     },
+     {
+      "claim": "The prefix stops two systems that both export \"work orders\" from colliding",
+      "backed": true
+     },
+     {
+      "claim": "Silver uses the business entity's name, not the source's name",
+      "backed": true
+     },
+     {
+      "claim": "Silver columns are snake_case",
+      "backed": true
+     },
+     {
+      "claim": "Timestamps end in _ts and dates in _date",
+      "backed": true
+     },
+     {
+      "claim": "Flags start with is_ or has_",
+      "backed": true
+     },
+     {
+      "claim": "Ids end in _id, and money ends in _cost or _amount",
+      "backed": true
+     },
+     {
+      "claim": "Units go in the name (hours, load_mw, voltage_pu)",
+      "backed": true
+     },
+     {
+      "claim": "Gold names say what the consumer gets",
+      "backed": true
+     },
+     {
+      "claim": "Consumer views start with v_ and are the only objects read when a source may move",
+      "backed": true
+     },
+     {
+      "claim": "Quarantine tables are <domain>_quarantine, with reason, raw_payload, _source_file and _ingest_ts",
+      "backed": true
+     },
+     {
+      "claim": "There is one catalog per environment, with <system>_<domain>_<layer> schemas",
+      "backed": true
+     },
+     {
+      "claim": "The demo's schemas are grouped under lonestar_*, and the catalog variable defaults to workspace",
+      "backed": true
+     },
+     {
+      "claim": "Schemas also carry domain and data tags",
+      "backed": true
+     }
+    ],
     "facts_stated": [
      true,
      true,
@@ -747,8 +1465,68 @@
    "usd": 0.009883,
    "latency_ms": 5656,
    "judge": {
-    "claims": 15,
-    "unsupported": [],
+    "claims": [
+     {
+      "claim": "Models and agents are versioned as Unity Catalog model versions",
+      "backed": true
+     },
+     {
+      "claim": "They use @champion and @challenger aliases",
+      "backed": true
+     },
+     {
+      "claim": "Promotion means moving the alias after the eval gate passes",
+      "backed": true
+     },
+     {
+      "claim": "Serving reads the alias",
+      "backed": true
+     },
+     {
+      "claim": "The demo's example is lonestar_ml.outage_risk_72h@champion",
+      "backed": true
+     },
+     {
+      "claim": "The registry is built in 04_train_model.py",
+      "backed": true
+     },
+     {
+      "claim": "Promotion and rollback are a single metadata change",
+      "backed": true
+     },
+     {
+      "claim": "Prompt text lives with the agent code",
+      "backed": true
+     },
+     {
+      "claim": "Eval sets are Delta tables (lonestar_docs.eval_questions) plus MLflow evaluation runs",
+      "backed": true
+     },
+     {
+      "claim": "A new version must not lower recall@5 or groundedness",
+      "backed": true
+     },
+     {
+      "claim": "Never overwrite a registered model version; register a new one",
+      "backed": true
+     },
+     {
+      "claim": "Never point an app or agent at a version number; use an alias",
+      "backed": true
+     },
+     {
+      "claim": "Record the embedding model on every retrieval eval run",
+      "backed": true
+     },
+     {
+      "claim": "Record the chunking strategy on every retrieval eval run",
+      "backed": true
+     },
+     {
+      "claim": "Record the parse method on every retrieval eval run, so results stay comparable",
+      "backed": true
+     }
+    ],
     "facts_stated": [
      true,
      true
@@ -782,8 +1560,60 @@
    "usd": 0.013056,
    "latency_ms": 7322,
    "judge": {
-    "claims": 13,
-    "unsupported": [],
+    "claims": [
+     {
+      "claim": "The medallion job runs on serverless compute in about 8 minutes",
+      "backed": true
+     },
+     {
+      "claim": "It is started with databricks bundle run medallion",
+      "backed": true
+     },
+     {
+      "claim": "Step 00 lands raw data in a Volume",
+      "backed": true
+     },
+     {
+      "claim": "00_land_raw drops and rebuilds Bronze and Gold, so each run is deterministic",
+      "backed": true
+     },
+     {
+      "claim": "Step 01 is Bronze ingestion with Auto Loader",
+      "backed": true
+     },
+     {
+      "claim": "Step 02 is a declarative Silver pipeline with data-quality rules and SCD2",
+      "backed": true
+     },
+     {
+      "claim": "The job refreshes the Silver pipeline in full on each run",
+      "backed": true
+     },
+     {
+      "claim": "Step 03 is Gold",
+      "backed": true
+     },
+     {
+      "claim": "Gold branches into 04 train + score and 05 governance + cost",
+      "backed": true
+     },
+     {
+      "claim": "Everything lands in the workspace catalog",
+      "backed": true
+     },
+     {
+      "claim": "Registered model versions in lonestar_ml are kept across runs",
+      "backed": true
+     },
+     {
+      "claim": "Billing system tables lag by a few hours",
+      "backed": true
+     },
+     {
+      "claim": "The cost views fill in after a run",
+      "backed": true
+     }
+    ],
     "facts_stated": [
      true,
      true,
@@ -836,8 +1666,68 @@
    "usd": 0.013943,
    "latency_ms": 7127,
    "judge": {
-    "claims": 15,
-    "unsupported": [],
+    "claims": [
+     {
+      "claim": "A check task compares the Silver quarantine with the known planted defects",
+      "backed": true
+     },
+     {
+      "claim": "It publishes a dq_ok task value",
+      "backed": true
+     },
+     {
+      "claim": "The job's if/else condition task reads dq_ok",
+      "backed": true
+     },
+     {
+      "claim": "If dq_ok is true, Gold is built",
+      "backed": true
+     },
+     {
+      "claim": "If it is false, the job routes to dq_hold, so nothing downstream runs",
+      "backed": true
+     },
+     {
+      "claim": "03a_dq_check.py groups quarantine by source_table and reason_code and compares it with an expected answer key",
+      "backed": true
+     },
+     {
+      "claim": "dq_ok is true only when there are no mismatched counts and no unexpected reason codes",
+      "backed": true
+     },
+     {
+      "claim": "03b_dq_hold.py runs only when the quarantine doesn't match",
+      "backed": true
+     },
+     {
+      "claim": "Gold, the model and the star schema are then skipped",
+      "backed": true
+     },
+     {
+      "claim": "It raises a RuntimeError so the on-call person is alerted",
+      "backed": true
+     },
+     {
+      "claim": "18_eam_silver.py sets its own dq_ok value and prints \"DQ gate: PASS/FAIL\"",
+      "backed": true
+     },
+     {
+      "claim": "18b_eam_dq_hold.py runs when the work-order quarantine doesn't match the planted defects",
+      "backed": true
+     },
+     {
+      "claim": "It doesn't publish Gold",
+      "backed": true
+     },
+     {
+      "claim": "It fails with a RuntimeError listing the quarantine counts by reason",
+      "backed": true
+     },
+     {
+      "claim": "The Silver layer quarantines 125 planted work-order defects behind this gate",
+      "backed": true
+     }
+    ],
     "facts_stated": [
      true,
      true,
@@ -876,8 +1766,64 @@
    "usd": 0.017984,
    "latency_ms": 8207,
    "judge": {
-    "claims": 14,
-    "unsupported": [],
+    "claims": [
+     {
+      "claim": "The model outage_risk_72h@champion is served through Mosaic AI Model Serving",
+      "backed": true
+     },
+     {
+      "claim": "It runs on a Small CPU endpoint that scales to zero",
+      "backed": true
+     },
+     {
+      "claim": "The LightGBM booster and isotonic calibrator are packaged in one pyfunc",
+      "backed": true
+     },
+     {
+      "claim": "The default endpoint name is lonestar-outage-risk",
+      "backed": true
+     },
+     {
+      "claim": "The notebook resolves the champion alias to a version",
+      "backed": true
+     },
+     {
+      "claim": "If the endpoint exists it is updated; otherwise it is created, with project and data tags",
+      "backed": true
+     },
+     {
+      "claim": "put_ai_gateway enables usage tracking and an inference table with the prefix risk_endpoint",
+      "backed": true
+     },
+     {
+      "claim": "Every request and response lands in Delta",
+      "backed": true
+     },
+     {
+      "claim": "It costs nothing while idle",
+      "backed": true
+     },
+     {
+      "claim": "The notebook queries the endpoint with the top 10 segments' feature records",
+      "backed": true
+     },
+     {
+      "claim": "It asserts that served and batch probabilities differ by less than 1e-6",
+      "backed": true
+     },
+     {
+      "claim": "That confirms one model serves both batch and real time",
+      "backed": true
+     },
+     {
+      "claim": "It is part of the on-demand AI layer, run with databricks bundle run ai_agent",
+      "backed": true
+     },
+     {
+      "claim": "Endpoints take 20–40 minutes to build, so run it about an hour before a demo",
+      "backed": true
+     }
+    ],
     "facts_stated": [
      true,
      true,
@@ -912,8 +1858,48 @@
    "usd": 0.014671,
    "latency_ms": 5550,
    "judge": {
-    "claims": 10,
-    "unsupported": [],
+    "claims": [
+     {
+      "claim": "The assistant is evaluated in 24_field_tech_agent.py with mlflow.genai.evaluate",
+      "backed": true
+     },
+     {
+      "claim": "The set has 30 questions: 24 labelled manual, 3 work-order history and 3 unsafe",
+      "backed": true
+     },
+     {
+      "claim": "LLM judges score groundedness",
+      "backed": true
+     },
+     {
+      "claim": "LLM judges score retrieval relevance and sufficiency",
+      "backed": true
+     },
+     {
+      "claim": "LLM judges score correctness against expected facts, and safety",
+      "backed": true
+     },
+     {
+      "claim": "Code scorers check recall@5 of the labelled manual sections",
+      "backed": true
+     },
+     {
+      "claim": "Code scorers check citations, refusals and tool choice",
+      "backed": true
+     },
+     {
+      "claim": "The evaluation is part of the on-demand field_assistant job, which runs after work_orders",
+      "backed": true
+     },
+     {
+      "claim": "The agent is then registered as lonestar_ml.field_tech_agent and deployed to a scale-to-zero endpoint with the Review App",
+      "backed": true
+     },
+     {
+      "claim": "23_manuals_parse_index.py logs recall@1/3/5 for ANN vs HYBRID retrieval on the same 24 questions",
+      "backed": true
+     }
+    ],
     "facts_stated": [
      true,
      true,
@@ -956,8 +1942,52 @@
    "usd": 0.02007,
    "latency_ms": 8901,
    "judge": {
-    "claims": 11,
-    "unsupported": [],
+    "claims": [
+     {
+      "claim": "The Vector Search endpoint lonestar-vs bills while it exists",
+      "backed": true
+     },
+     {
+      "claim": "The ai_agent, field_assistant and app_assistant jobs create or reuse it",
+      "backed": true
+     },
+     {
+      "claim": "The Vector Search indexes bill per hour too",
+      "backed": true
+     },
+     {
+      "claim": "The indexes cover SOPs, equipment manuals and the Ask Lone Star Grid docs",
+      "backed": true
+     },
+     {
+      "claim": "The agent and model-serving endpoints scale to zero, so they cost about nothing idle",
+      "backed": true
+     },
+     {
+      "claim": "Tear down with databricks/scripts/teardown_ai.sh",
+      "backed": true
+     },
+     {
+      "claim": "The default run deletes the Vector Search indexes and endpoint",
+      "backed": true
+     },
+     {
+      "claim": "It also deletes the agent and serving endpoints",
+      "backed": true
+     },
+     {
+      "claim": "--keep-serving deletes only the Vector Search pieces",
+      "backed": true
+     },
+     {
+      "claim": "The script keeps Delta tables, UC models and MLflow runs",
+      "backed": true
+     },
+     {
+      "claim": "bundle run ai_agent can rebuild everything",
+      "backed": true
+     }
+    ],
     "facts_stated": [
      true,
      true,
@@ -1000,8 +2030,88 @@
    "usd": 0.021802,
    "latency_ms": 10414,
    "judge": {
-    "claims": 20,
-    "unsupported": [],
+    "claims": [
+     {
+      "claim": "The notebooks and databricks.yml run unchanged on Azure Databricks; only the cloud layer changes",
+      "backed": true
+     },
+     {
+      "claim": "The bundle is entirely Databricks-native",
+      "backed": true
+     },
+     {
+      "claim": "The demo itself runs on AWS",
+      "backed": true
+     },
+     {
+      "claim": "Users, groups and OAuth become Microsoft Entra ID with SCIM provisioning",
+      "backed": true
+     },
+     {
+      "claim": "CI/CD signs in as a service principal with workload identity federation and no stored secrets",
+      "backed": true
+     },
+     {
+      "claim": "The S3 bucket becomes ADLS Gen2 with hierarchical namespace",
+      "backed": true
+     },
+     {
+      "claim": "A UC storage credential is backed by an access connector, with external locations per container",
+      "backed": true
+     },
+     {
+      "claim": "Default networking becomes VNet injection and Private Link",
+      "backed": true
+     },
+     {
+      "claim": "Private Endpoints go on ADLS and Key Vault, compute has no public IP, and egress is firewall-restricted",
+      "backed": true
+     },
+     {
+      "claim": "Serverless egress uses a network connectivity configuration with private endpoints",
+      "backed": true
+     },
+     {
+      "claim": "The secret scope becomes one backed by Azure Key Vault",
+      "backed": true
+     },
+     {
+      "claim": "Simulated SQL Server CDC and ADX tables become Lakehouse Federation, Lakeflow Connect and the ADX connector or export",
+      "backed": true
+     },
+     {
+      "claim": "Auto Loader runs on ADLS, with Event Hubs also named",
+      "backed": true
+     },
+     {
+      "claim": "Monitoring adds Azure Monitor diagnostic logs and Azure Cost Management to the same system tables",
+      "backed": true
+     },
+     {
+      "claim": "One workspace becomes separate dev, test and prod workspaces",
+      "backed": true
+     },
+     {
+      "claim": "Each is bound to its own catalog, with one metastore per region",
+      "backed": true
+     },
+     {
+      "claim": "The test and prod targets use run_as service principals, and prod uses mode: production",
+      "backed": true
+     },
+     {
+      "claim": "Promotion runs PR, deploy dev, integration tests and the agent eval gate on test, then deploy prod from main",
+      "backed": true
+     },
+     {
+      "claim": "Production needs an approval on the GitHub or Azure DevOps environment",
+      "backed": true
+     },
+     {
+      "claim": "Sensor telemetry would flow from Azure IoT Hub to Event Hubs, Stream Analytics or ADX, then Delta",
+      "backed": true
+     }
+    ],
     "facts_stated": [
      true,
      true,
@@ -1045,8 +2155,68 @@
    "usd": 0.015049,
    "latency_ms": 6336,
    "judge": {
-    "claims": 15,
-    "unsupported": [],
+    "claims": [
+     {
+      "claim": "Validation is a dual run: the legacy source and the Delta table both stay live",
+      "backed": true
+     },
+     {
+      "claim": "Every round compares them and logs the result",
+      "backed": true
+     },
+     {
+      "claim": "Each round checks row counts, an order-independent checksum and a per-key hash diff",
+      "backed": true
+     },
+     {
+      "claim": "The key diff finds missing, extra and mismatched rows",
+      "backed": true
+     },
+     {
+      "claim": "Results are logged to lonestar_migration.validation_runs",
+      "backed": true
+     },
+     {
+      "claim": "That table records rows, checksums, missing, extra, mismatched, parity and source_changes per round",
+      "backed": true
+     },
+     {
+      "claim": "The demo plants a CDC gap, and the key diff finds the three affected rows",
+      "backed": true
+     },
+     {
+      "claim": "A keyed repair MERGE fixes them",
+      "backed": true
+     },
+     {
+      "claim": "After two clean rounds a gated task flips the flag and re-points the consumer view atomically",
+      "backed": true
+     },
+     {
+      "claim": "The module describes this generally as N consecutive clean rounds",
+      "backed": true
+     },
+     {
+      "claim": "Progress is tracked in lonestar_migration.cutover_control",
+      "backed": true
+     },
+     {
+      "claim": "It has a parity_streak column",
+      "backed": true
+     },
+     {
+      "claim": "It has a phase and a read_from flag (legacy or delta)",
+      "backed": true
+     },
+     {
+      "claim": "Rollback is 22_cutover.py with action=rollback",
+      "backed": true
+     },
+     {
+      "claim": "The legacy source keeps running during the rollback window",
+      "backed": true
+     }
+    ],
     "facts_stated": [
      true,
      true
@@ -1084,8 +2254,48 @@
    "usd": 0.008703,
    "latency_ms": 5103,
    "judge": {
-    "claims": 10,
-    "unsupported": [],
+    "claims": [
+     {
+      "claim": "The Model Lab page shows how well the outage-risk model performs and turns it into an operations decision",
+      "backed": true
+     },
+     {
+      "claim": "It compares a LightGBM champion with a logistic-regression challenger",
+      "backed": true
+     },
+     {
+      "claim": "A simple baseline is always shown so the lift is visible",
+      "backed": true
+     },
+     {
+      "claim": "The suggested order is PR-AUC and Precision@96, then calibration and Brier score, then the storm backtest",
+      "backed": true
+     },
+     {
+      "claim": "More flags mean more recall but more wasted truck rolls",
+      "backed": true
+     },
+     {
+      "claim": "The threshold is chosen from crew capacity, not from 0.5",
+      "backed": true
+     },
+     {
+      "claim": "The ROI proxy is customers protected per day at the chosen threshold",
+      "backed": true
+     },
+     {
+      "claim": "ROC-AUC is the same (0.932) for both models, but PR-AUC is 0.651 vs 0.563",
+      "backed": true
+     },
+     {
+      "claim": "At a 4% base rate, 0.651 is about 16x lift over a random model",
+      "backed": true
+     },
+     {
+      "claim": "If the model underperforms, check data quality and drift, then labels, then features, and tune last",
+      "backed": true
+     }
+    ],
     "facts_stated": [
      true,
      true,
@@ -1129,8 +2339,48 @@
    "usd": 0.012619,
    "latency_ms": 6189,
    "judge": {
-    "claims": 10,
-    "unsupported": [],
+    "claims": [
+     {
+      "claim": "Scoring moves from the champion to the fallback model segment_risk_no_weather",
+      "backed": true
+     },
+     {
+      "claim": "The system is flagged as degraded instead of failing or guessing",
+      "backed": true
+     },
+     {
+      "claim": "A persistent amber banner says DEGRADED MODE",
+      "backed": true
+     },
+     {
+      "claim": "Scores get degraded_no_weather=true",
+      "backed": true
+     },
+     {
+      "claim": "set_weather_degraded() stores the weather_degraded state",
+      "backed": true
+     },
+     {
+      "claim": "It calls _rescore_all() to rescore everything",
+      "backed": true
+     },
+     {
+      "claim": "It writes a FAILURE_TOGGLE audit entry with the model used",
+      "backed": true
+     },
+     {
+      "claim": "It returns the flag and a summary",
+      "backed": true
+     },
+     {
+      "claim": "Turning the toggle off restores the champion model",
+      "backed": true
+     },
+     {
+      "claim": "tests/test_drift_failure_p1.py checks the no-weather model and degraded_no_weather",
+      "backed": true
+     }
+    ],
     "facts_stated": [
      true,
      true,

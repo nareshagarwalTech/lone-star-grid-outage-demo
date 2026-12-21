@@ -19,6 +19,15 @@ def retrieval(k: int = Query(6, ge=1, le=rag_quality.MAX_K), keyword_weight: flo
     return rag_quality.retrieval(k, keyword_weight, rrf_k)
 
 
+@router.get("/questions/{question_id}")
+def question(question_id: str) -> dict:
+    """One labelled question with every number behind its scores."""
+    row = rag_quality.trace(question_id)
+    if row is None:
+        raise HTTPException(404, "No labelled question with this id has scores to trace")
+    return row
+
+
 @router.get("/live")
 def live(limit: int = Query(50, ge=1, le=live_quality.KEEP)) -> dict:
     """Scores of new answers people got from Ask (no answer key, so no recall, ranking or correctness)."""

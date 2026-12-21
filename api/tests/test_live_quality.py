@@ -1,6 +1,8 @@
 """Live quality check: new answers are stored, judged in the background, and never at the asker's expense."""
 from __future__ import annotations
 
+import sqlite3
+
 import pytest
 
 from domain import assistant, live_quality as lq, llm, rag_quality as rq
@@ -105,6 +107,7 @@ def test_api(client, mocked):
     lq.wait_idle()
     assert client.get(f"/api/rag-quality/live/{r['check_id']}").json()["status"] == "scored"
     rep = client.get("/api/rag-quality/live").json()
+    assert client.get(f"/api/rag-quality/live/{r['check_id']}").json()["evidence"] and "evidence" not in rep["answers"][0]
     assert rep["counts"]["scored"] == 1 and rep["since"] and len(rep["answers"]) == 1
     assert client.get("/api/rag-quality/live/nope").status_code == 404
 
@@ -115,3 +118,12 @@ def test_every_test_question_has_its_own_scores():
     facts = [f for q in rows for f in q["facts"]]
     pooled = sum(q["scores"]["correctness"] * len(q["facts"]) for q in rows) / len(facts)
     assert pooled == pytest.approx(next(k["value"] for k in rq.scorecard() if k["key"] == "correctness"))
+
+
+def test_a_store_from_before_evidence_was_kept_still_works(tmp_path, monkeypatch):
+    monkeypatch.setattr(lq.db, "DATA_DIR", tmp_path)
+    with sqlite3.connect(tmp_path / "live_quality.db") as c:
+        c.execute("CREATE TABLE answers (id TEXT PRIMARY KEY, ts TEXT, question TEXT, answer TEXT, source TEXT, model TEXT,"
+                  " latency_ms INTEGER, usd REAL, citations TEXT, status TEXT, judge TEXT, note TEXT)")
+        c.execute("INSERT INTO answers VALUES ('old','2026-12-21','q','a','docs','m',1,0.1,'[]','scored',NULL,NULL)")
+    assert lq.get("old")["evidence"] is None

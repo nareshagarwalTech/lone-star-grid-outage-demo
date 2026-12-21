@@ -73,7 +73,8 @@ def test_judgements_cover_every_fact():
     assert set(run) == {q["id"] for q in rq.labelled_set()}
     for q in rq.docs_questions():
         j = run[q["id"]]["judge"]
-        assert len(j["facts_stated"]) == len(q["facts"]) and len(j["unsupported"]) <= j["claims"]
+        assert len(j["facts_stated"]) == len(q["facts"]) and all(c["claim"] for c in j["claims"])
+        assert all(c["backed"] or c["why"] for c in j["claims"])
 
 
 def test_scorecard_adds_up():
@@ -84,11 +85,11 @@ def test_scorecard_adds_up():
 
 
 def test_diagnosis_separates_search_from_answer_faults():
-    j = {"facts_stated": [True, False], "unsupported": []}
+    j = {"facts_stated": [True, False], "claims": [{"claim": "a", "backed": True}]}
     assert rq.diagnose([True, False], j) == ["not_found"]
     assert rq.diagnose([True, True], j) == ["left_out"]
-    assert rq.diagnose([True, True], {"facts_stated": [True, True], "unsupported": ["x"]}) == ["unsupported"]
-    assert rq.diagnose([False, True], {"facts_stated": [True, True], "unsupported": []}) == ["ok"]
+    assert rq.diagnose([True, True], {"facts_stated": [True, True], "claims": [{"claim": "x", "backed": False}]}) == ["unsupported"]
+    assert rq.diagnose([False, True], {"facts_stated": [True, True], "claims": [{"claim": "a", "backed": True}]}) == ["ok"]
 
 
 def test_settings_move_the_scores():
@@ -97,11 +98,38 @@ def test_settings_move_the_scores():
     assert keyword["scores"]["recall"] < base["scores"]["recall"]
 
 
+def test_every_trace_adds_up_to_the_score_shown():
+    """Redo each question's arithmetic from its trace alone, then roll the questions up to the scorecard."""
+    card, shown = {r["key"]: r for r in rq.scorecard()}, {q["id"]: q for q in rq.report()["questions"]}
+    traces = [rq.trace(q["id"]) for q in rq.docs_questions()]
+    for t in traces:
+        s, cs = shown[t["id"]]["scores"], t["chunks"]
+        found = {f for c in cs for f in c["facts"]}
+        assert [f["found"] for f in t["facts"]] == [i in found for i in range(len(t["facts"]))]
+        assert s["recall"] == pytest.approx(len(found) / len(t["facts"]))
+        assert s["precision"] == pytest.approx(sum(c["gain"] > 0 for c in cs) / t["k"])
+        first = next((c["rank"] for c in cs if c["gain"]), None)
+        assert s["mrr"] == pytest.approx(1 / first if first else 0)
+        assert s["ndcg"] == pytest.approx(sum(c["gain"] / c["discount"] for c in cs) / sum(i["value"] for i in t["ideal"]))
+        assert s["faithfulness"] == pytest.approx(sum(c["backed"] for c in t["claims"]) / len(t["claims"]))
+        assert [c["rrf"] for c in cs] == sorted((c["rrf"] for c in cs), reverse=True)
+        for c in cs:  # every fact a chunk is credited with can be pointed at in the text shown
+            assert {m["fact"] for m in c["marks"]} == set(c["facts"]) and all(m["end"] <= len(c["text"]) for m in c["marks"])
+        for f in t["facts"]:
+            assert f["found"] == (f["best_position"] is not None and f["best_position"] <= t["k"])
+    assert card["recall"]["num"] == sum(f["found"] for t in traces for f in t["facts"])
+    assert card["precision"]["num"] == sum(c["gain"] > 0 for t in traces for c in t["chunks"])
+    assert card["ndcg"]["num"] == pytest.approx(sum(t["dcg"] / t["ideal_dcg"] for t in traces))
+    assert card["faithfulness"]["num"] == sum(c["backed"] for t in traces for c in t["claims"])
+
+
 def test_api(client):
     r = client.get("/api/rag-quality").json()
     assert {s["key"] for s in r["scorecard"]} == set(rq.TARGETS) and len(r["questions"]) == 36
     assert client.get("/api/rag-quality/retrieval?k=8").json()["settings"]["k"] == 8
     assert client.get("/api/rag-quality/retrieval?k=99").status_code == 422
+    assert client.get("/api/rag-quality/questions/D09").json()["ideal_dcg"] == pytest.approx(9.171, abs=0.001)
+    assert client.get("/api/rag-quality/questions/nope").status_code == 404
 
 
 def test_no_temperature_is_ever_sent():

@@ -42,6 +42,8 @@ An end-to-end AI/ML capability demo for a fictional distribution utility:
   New Ask answers are also checked in the background by `CLAUDE_FAST_MODEL` (faithfulness, groundedness, relevance,
   citation accuracy) and the newest 200 are kept in `data/live_quality.db`, which needs a persistent disk to survive a
   restart. Questions and answers show on the page; emails, phone numbers and keys are masked. `LIVE_QUALITY=0` turns it off.
+  Learning mode works every number out from the real data: `GET /api/rag-quality/questions/{id}` returns each chunk as
+  the model read it, the words that prove each fact, the ranks, the best possible order and every claim.
 - **Feature set fv2.0:** three new synthetic feeds, LiDAR vegetation clearance, line-sensor anomalies (55% of feeders),
   and pole inspections, each with seeded defects that land in quarantine. Champion PR-AUC 0.53 → 0.65.
 
