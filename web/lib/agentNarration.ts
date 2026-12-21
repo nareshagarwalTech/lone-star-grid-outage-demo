@@ -72,6 +72,21 @@ export function narrate(e: AgentEvent, graph: string): { text: string; tone: "in
     }
     case "interrupted_for_approval":
       return { text: "Paused for a person. Nothing has been changed yet. Review it below and approve, edit or reject.", tone: "ask" };
+    case "run_reopened":
+      return { text: "Showing an earlier run that was waiting for a decision. Its first steps were already done.", tone: "info" };
+    case "decision_sent":
+      return e.decision === "reject" ? { text: "You rejected the draft. Closing the run…", tone: "info" }
+        : { text: `You approved the draft${e.decision === "edit" ? " with your edits" : ""}. ${graph === "steward" ? "Moving the records to quarantine" : "Publishing the briefing"}…`, tone: "info" };
+    case "decision_done": {
+      if (e.status === "REJECTED") return { text: graph === "steward" ? "Rejected: the records stay where they are." : "Rejected: the briefing was not published.", tone: "warn" };
+      if (graph !== "steward") return { text: "Published: this is now the official storm briefing. No crews were sent.", tone: "ok" };
+      return { text: typeof e.written === "number" ? `Done: ${e.written} record${e.written === 1 ? "" : "s"} moved to quarantine.` : "Done: the approved records were moved to quarantine.", tone: "ok" };
+    }
+    case "decision_recorded":
+      return { text: "Recorded: the decision is saved in Audit & Traces. This run is finished.", tone: "ok" };
+    case "decision_failed":
+      return { text: e.lost ? "This run is no longer saved, because the demo server restarted or was reset after the draft was written. Nothing was changed. Press Run to draft it again."
+        : `Your decision was not confirmed (${String(e.message ?? "")}). The run is still waiting below, so please try again.`, tone: "bad" };
     case "done":
       if (e.status === "CLEAN") return { text: "Nothing to clean up: every outage record passed the checks, so there is nothing for a person to approve.", tone: "ok" };
       return e.status === "BLOCKED" ? { text: "Stopped by the safety check. Nothing was drafted or changed.", tone: "bad" } : null;

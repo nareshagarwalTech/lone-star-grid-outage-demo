@@ -272,6 +272,7 @@ export interface Approval {
     rag_hits: RagHit[];
     context: { storm_id: string; scenario_name: string; flagged: number; unpatrolled_flagged: number } | null;
     anomalies: Record<string, unknown>[] | null;
+    timings?: Record<string, number> | null;
   };
 }
 
