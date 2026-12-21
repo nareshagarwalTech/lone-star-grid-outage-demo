@@ -598,6 +598,18 @@ export interface RagQuestion {
     faithfulness: number | null; correctness: number; relevance: number; citation_accuracy: number | null };
   diagnosis: RagDiagnosis[];
 }
+export interface RagTraceChunk {
+  rank: number; source: string; section: string; text: string; cut: boolean; keyword_rank: number; meaning_rank: number;
+  rrf: number; facts: number[]; marks: { fact: number; start: number; end: number }[]; gain: number; discount: number; value: number;
+}
+/** One labelled question with every number behind its scores. */
+export interface RagTrace {
+  id: string; q: string; k: number; rrf_k: number; library: number; read_chars: number;
+  facts: { fact: string; patterns: string[]; found: boolean; stated: boolean; holders: number; best_position: number | null }[];
+  chunks: RagTraceChunk[]; dcg: number; ideal_dcg: number;
+  ideal: { source: string; section: string; gain: number; position: number; value: number }[];
+  claims: { claim: string; backed: boolean; why?: string }[]; scores: RagScores;
+}
 export interface RagRatio { value: number | null; num: number; den: number }
 export type RagLiveKey = "faithfulness" | "groundedness" | "relevance" | "citation_accuracy";
 export interface RagLiveAnswer {
@@ -606,6 +618,7 @@ export interface RagLiveAnswer {
   citations: { citation: string; ok: boolean }[];
   judge: { claims: { claim: string; backed: boolean }[]; answers_question: boolean; declined: boolean; model: string; usd: number | null; ms: number } | null;
   scores: Record<RagLiveKey, RagRatio>;
+  evidence?: string | null; // only when one answer is fetched by id
 }
 export interface RagLiveReport {
   enabled: boolean; keep: number; judge_model: string; since: string | null;

@@ -341,9 +341,13 @@ def _quality_step(body: dict) -> dict:
     summary = ("The judge is still reading the answer. Refresh in a few seconds." if status == "running" else
                (row or {}).get("note") or "This score is no longer stored." if not j else
                f"{sum(c['backed'] for c in j['claims'])} of {len(j['claims'])} claims are backed by the evidence.")
+    sent = ""
+    if j:  # the same layout as live_quality.judge; earlier chat turns are not stored with the answer
+        sent = (f"<evidence>\n{row['evidence'] or '(not stored for this answer)'}\n</evidence>\n\n"
+                f"<question>\n{row['question']}\n</question>\n\n<answer>\n{row['answer']}\n</answer>")
     call = [] if not j else [{
         "kind": "llm", "model": j["model"], "tier": "fast", "system": live_quality.JUDGE_SYSTEM,
-        "user": "The evidence, the earlier conversation, the question and the finished answer. All four are in the steps above.",
+        "user": sent,
         "output": {k: j[k] for k in ("claims", "answers_question", "declined")}, "usage": {"latency_ms": j["ms"]},
         "usd": j["usd"]}]
     return {"n": len(body["steps"]) + 1, "id": "quality", "attempt": 1, "label": "Live quality check", "at_ms": None,

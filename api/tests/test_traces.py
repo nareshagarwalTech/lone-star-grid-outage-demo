@@ -148,6 +148,16 @@ def test_briefing_scores_show_their_working(mock_llm):  # noqa: F811
     agents.decide(tid, "reject")
 
 
+def test_judge_step_shows_the_evidence_and_flags_an_unbacked_claim(monkeypatch):
+    judge = {"claims": [{"claim": "A", "backed": True}, {"claim": "B", "backed": False}], "answers_question": True,
+             "declined": False, "model": "m", "usd": 0.001, "ms": 5}
+    row = {"status": "scored", "judge": judge, "note": None, "scores": {}, "question": "Q?", "answer": "A. B.", "evidence": "the source"}
+    monkeypatch.setattr("domain.live_quality.get", lambda _id: row)
+    s = traces._quality_step({"facts": {"check_id": "x"}, "steps": []})
+    assert s["status"] == "warning" and s["summary"].startswith("1 of 2")
+    assert all(part in s["calls"][0]["user"] for part in ("the source", "Q?", "A. B."))
+
+
 def test_code_references_exist():
     for module, name in traces.CODE.values():
         assert hasattr(importlib.import_module(f"domain.{module}"), name), (module, name)
