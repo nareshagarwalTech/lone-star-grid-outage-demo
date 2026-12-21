@@ -2,10 +2,10 @@
 
 // Ask Lone Star Grid chat: used by the floating panel (AskWidget) and the /ask page.
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Button, ErrorBox, LearnNote } from "@/components/ui";
 import { api, fmtUsd } from "@/lib/api";
-import type { AssistantAnswer, AssistantStatus, AssistantStep, LLMCallCost, SqlTable } from "@/lib/types";
+import type { AssistantAnswer, AssistantHit, AssistantStatus, AssistantStep, LLMCallCost, SqlTable } from "@/lib/types";
 
 type Turn = { role: "user" | "assistant"; content: string; meta?: AssistantAnswer; steps?: AssistantStep[] };
 
@@ -28,8 +28,82 @@ const BACKEND_LABEL: Record<AssistantAnswer["backend"], { text: string; tone: st
 
 const CITE = /\[([\w./-]+\.(?:md|py|ts|tsx|ya?ml|sql|sh))(?: § ([^\]]+))?\]|\[live: (\w+)\]/g;
 
-/** Inline markdown: **bold**, `code` and [path § section] citations as small chips. */
+/** One numbered source of an answer: a doc chunk, a live tool, or the SQL that produced the numbers. */
+type Source = {
+  n: number;
+  key: string;
+  kind: "doc" | "live" | "sql" | "retrieved";
+  title: string;
+  section?: string | null;
+  verified?: boolean;
+  inline: boolean;
+  snippet?: string | null;
+  sql?: string;
+  tables?: string[];
+};
+
+const SQL_TOOLS = new Set(["sql", "ask_genie", "run_sql"]);
+
+/** Tables a SQL statement reads (FROM/JOIN targets, minus CTE names). */
+export function sqlTables(sql: string): string[] {
+  const ctes = new Set<string>();
+  for (const m of sql.matchAll(/(?:\bwith\s+(?:recursive\s+)?|,\s*)("?[\w]+"?)\s+as\s*\(/gi)) ctes.add(m[1].replace(/"/g, "").toLowerCase());
+  const out: string[] = [];
+  for (const m of sql.matchAll(/\b(?:from|join)\s+([\w."`]+)/gi)) {
+    const t = m[1].replace(/["`]/g, "");
+    if (/\b(?:extract|substring|trim|overlay)\s*\([^()]*$/i.test(sql.slice(0, m.index))) continue; // EXTRACT(year FROM x)
+    if (!t || ctes.has(t.toLowerCase()) || /^(select|lateral|unnest)$/i.test(t)) continue;
+    if (!out.includes(t)) out.push(t);
+  }
+  return out;
+}
+
+/** Number the citations in the order the answer uses them, then add the SQL and retrieved chunks it relied on. */
+function buildSources(text: string, meta?: AssistantAnswer): { sources: Source[]; nums: Map<string, number> } {
+  const sources: Source[] = [];
+  const nums = new Map<string, number>();
+  const hitBy = new Map<string, AssistantHit>((meta?.hits ?? []).map((h) => [h.citation, h]));
+  const citeBy = new Map((meta?.citations ?? []).map((c) => [c.citation, c]));
+  const add = (src: Omit<Source, "n">) => {
+    const n = sources.length + 1;
+    sources.push({ ...src, n });
+    nums.set(src.key, n);
+    return n;
+  };
+  for (const m of text.matchAll(new RegExp(CITE.source, "g"))) {
+    const key = m[0];
+    if (nums.has(key)) continue;
+    const c = citeBy.get(key);
+    if (m[3]) {
+      const isSql = SQL_TOOLS.has(m[3]) && !!meta?.sql;
+      add({
+        key, kind: isSql ? "sql" : "live", inline: true, verified: c?.verified,
+        title: isSql ? `${SQL_SOURCE[meta!.sql!.source] ?? meta!.sql!.source} query` : `Live tool: ${m[3]}`,
+        sql: isSql ? meta!.sql!.query : undefined, tables: isSql ? sqlTables(meta!.sql!.query) : undefined,
+        snippet: isSql ? undefined : c?.snippet,
+      });
+    } else {
+      add({ key, kind: "doc", inline: true, title: m[1], section: m[2] ?? null, verified: c?.verified,
+        snippet: c?.snippet ?? hitBy.get(key)?.snippet });
+    }
+  }
+  if (meta?.sql && !sources.some((s) => s.kind === "sql")) {
+    add({ key: "sql", kind: "sql", inline: false, verified: true,
+      title: `${SQL_SOURCE[meta.sql.source] ?? meta.sql.source} query`, sql: meta.sql.query, tables: sqlTables(meta.sql.query) });
+  }
+  if (meta && meta.backend !== "guardrail" && !sources.some((s) => s.inline && s.kind === "doc") && !meta.sql) {
+    for (const h of meta.hits.slice(0, 5)) {
+      if (!nums.has(h.citation)) add({ key: h.citation, kind: "retrieved", inline: false, title: h.source_path, section: h.section, snippet: h.snippet });
+    }
+  }
+  return { sources, nums };
+}
+
+const CiteCtx = createContext<{ nums: Map<string, number>; onCite?: (n: number) => void }>({ nums: new Map() });
+
+/** Inline markdown: **bold**, `code` and [path § section] / [live: tool] citations as numbered markers. */
 function Inline({ text }: { text: string }) {
+  const { nums, onCite } = useContext(CiteCtx);
   const parts: React.ReactNode[] = [];
   const re = new RegExp(`${CITE.source}|\\*\\*([^*]+)\\*\\*|\`([^\`]+)\``, "g");
   let last = 0;
@@ -38,12 +112,21 @@ function Inline({ text }: { text: string }) {
   while ((m = re.exec(text))) {
     if (m.index > last) parts.push(text.slice(last, m.index));
     if (m[1] || m[3]) {
-      parts.push(
-        <span key={i++} title={m[0].slice(1, -1)}
+      const n = nums.get(m[0]);
+      const label = m[1] ? `${m[1]}${m[2] ? ` § ${m[2]}` : ""}` : `live: ${m[3]}`;
+      parts.push(n ? (
+        <sup key={i++}>
+          <button type="button" onClick={() => onCite?.(n)} title={label} aria-label={`Source ${n}: ${label}`}
+            className="mx-0.5 inline-block rounded bg-sky-50 px-1 py-px align-baseline text-[10px] font-semibold leading-none text-sky-700 ring-1 ring-sky-200 hover:bg-sky-100">
+            {n}
+          </button>
+        </sup>
+      ) : (
+        <span key={i++} title={label}
           className="mx-0.5 inline-block max-w-[18rem] truncate rounded bg-slate-100 px-1.5 align-baseline text-[11px] font-medium text-slate-600 ring-1 ring-slate-200">
           {m[1] ? m[1].split("/").pop() : `live: ${m[3]}`}
-        </span>,
-      );
+        </span>
+      ));
     } else if (m[4]) parts.push(<strong key={i++}>{m[4]}</strong>);
     else if (m[5]) parts.push(<code key={i++} className="rounded bg-slate-100 px-1 text-[12px]">{m[5]}</code>);
     last = re.lastIndex;
@@ -63,6 +146,20 @@ function Markdown({ text }: { text: string }) {
             <ul key={bi} className="list-disc space-y-1 pl-5">
               {lines.filter((l) => l.trim()).map((l, li) => <li key={li}><Inline text={l.replace(/^\s*([-*]|\d+\.)\s+/, "")} /></li>)}
             </ul>
+          );
+        }
+        const rows = lines.filter((l) => l.trim());
+        if (rows.length >= 2 && rows.every((l) => l.trim().startsWith("|")) && /^\|?\s*:?-{2,}/.test(rows[1].trim())) {
+          const cells = (l: string) => l.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+          return (
+            <div key={bi} className="overflow-x-auto">
+              <table className="w-full text-xs tabular-nums">
+                <thead><tr className="border-b border-slate-200 text-left text-slate-500">{cells(rows[0]).map((c, ci) => <th key={ci} className="px-2 py-1 font-medium"><Inline text={c} /></th>)}</tr></thead>
+                <tbody>{rows.slice(2).map((r, ri) => (
+                  <tr key={ri} className="border-b border-slate-100">{cells(r).map((c, ci) => <td key={ci} className="px-2 py-1"><Inline text={c} /></td>)}</tr>
+                ))}</tbody>
+              </table>
+            </div>
           );
         }
         if (/^#{1,4}\s/.test(b)) return <div key={bi} className="font-semibold text-slate-900"><Inline text={b.replace(/^#+\s/, "")} /></div>;
@@ -202,32 +299,74 @@ function Steps({ steps, live, compact, defaultOpen = false }:
   );
 }
 
-function Sources({ a }: { a: AssistantAnswer }) {
-  const [open, setOpen] = useState(false);
-  const [showSql, setShowSql] = useState(false);
-  if (!a.citations.length && !a.hits.length && !a.sql) return null;
+const KIND_TAG: Record<Source["kind"], { text: string; tone: string }> = {
+  doc: { text: "doc", tone: "bg-slate-100 text-slate-600" },
+  live: { text: "live tool", tone: "bg-violet-50 text-violet-700" },
+  sql: { text: "SQL", tone: "bg-indigo-50 text-indigo-700" },
+  retrieved: { text: "retrieved", tone: "bg-slate-100 text-slate-500" },
+};
+
+/** Numbered sources under an answer; a row expands to the passage or the SQL it points to. */
+function Sources({ a, sources, open, setOpen, idBase }:
+  { a: AssistantAnswer; sources: Source[]; open: number | null; setOpen: (n: number | null) => void; idBase: string }) {
+  const [showPassages, setShowPassages] = useState(false);
+  if (a.backend === "guardrail") return null;
+  const uncited = sources.length > 0 && sources.every((s) => !s.inline);
   return (
     <div className="mt-3 border-t border-slate-100 pt-2">
-      <div className="flex flex-wrap gap-1.5">
-        {a.citations.map((c) => (
-          <span key={c.citation} title={c.citation}
-            className={`rounded-md px-2 py-0.5 text-[11px] ring-1 ${c.verified ? "bg-emerald-50 text-emerald-800 ring-emerald-200" : "bg-amber-50 text-amber-800 ring-amber-200"}`}>
-            {c.verified ? "✓" : "?"} {c.live || !c.path ? c.citation.slice(1, -1) : c.path}{c.section ? ` § ${c.section}` : ""}
-          </span>
-        ))}
+      <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+        Sources{sources.length ? ` (${sources.length})` : ""}
       </div>
-      {a.sql && (
-        <button onClick={() => setShowSql(!showSql)} className="mt-2 mr-3 text-xs font-medium text-slate-500 hover:text-slate-800">
-          {showSql ? "Hide" : "Show"} SQL and data ({a.sql.row_count} row{a.sql.row_count === 1 ? "" : "s"} · {SQL_SOURCE[a.sql.source] ?? a.sql.source})
+      {sources.length === 0 && (
+        <div className="text-xs text-amber-700">No sources were cited for this answer: treat it as unverified.</div>
+      )}
+      {uncited && sources.some((s) => s.kind === "retrieved") && (
+        <div className="mb-1 text-[11px] text-amber-700">The answer cites no file inline; these are the passages it was given.</div>
+      )}
+      <ol className="space-y-1">
+        {sources.map((s) => {
+          const isOpen = open === s.n;
+          const body = s.kind === "sql" || !!s.snippet;
+          const tag = KIND_TAG[s.kind];
+          return (
+            <li key={s.key} id={`${idBase}-src-${s.n}`}
+              className={`scroll-mt-4 rounded-lg text-xs ring-1 transition ${isOpen ? "bg-sky-50/60 ring-sky-200" : "bg-slate-50 ring-slate-200"}`}>
+              <button type="button" onClick={() => setOpen(isOpen ? null : s.n)} disabled={!body}
+                className="flex w-full items-start gap-2 px-2 py-1.5 text-left disabled:cursor-default">
+                <span className="mt-px grid h-4 min-w-4 shrink-0 place-items-center rounded bg-sky-100 px-1 text-[10px] font-semibold text-sky-800">{s.n}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="break-all font-medium text-slate-800">{s.title}</span>
+                  {s.section && <span className="text-slate-500"> § {s.section}</span>}
+                  {s.tables && s.tables.length > 0 && (
+                    <span className="text-slate-500"> · tables: {s.tables.map((t) => <code key={t} className="mx-0.5 rounded bg-white px-1 text-[10px] ring-1 ring-slate-200">{t}</code>)}</span>
+                  )}
+                </span>
+                <span className={`shrink-0 rounded px-1 text-[10px] ${tag.tone}`}>{tag.text}</span>
+                {s.verified !== undefined && (
+                  <span className={`shrink-0 text-[10px] ${s.verified ? "text-emerald-700" : "text-amber-700"}`}
+                    title={s.verified ? "Matches an indexed chunk or a tool that ran" : "Not found in the index or the tools that ran"}>
+                    {s.verified ? "✓ verified" : "? unverified"}
+                  </span>
+                )}
+                {body && <span className="shrink-0 text-[10px] text-slate-400">{isOpen ? "▾" : "▸"}</span>}
+              </button>
+              {isOpen && (
+                <div className="border-t border-slate-200 px-2 py-1.5">
+                  {s.kind === "sql" && a.sql
+                    ? <SqlBlock sql={a.sql.query} table={a.sql} max={50} />
+                    : <div className="whitespace-pre-line text-slate-600">{s.snippet}</div>}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      {a.hits.length > 0 && !uncited && (
+        <button onClick={() => setShowPassages(!showPassages)} className="mt-2 text-xs font-medium text-slate-500 hover:text-slate-800">
+          {showPassages ? "Hide" : "Show"} all retrieved passages ({a.hits.length})
         </button>
       )}
-      {showSql && a.sql && <SqlBlock sql={a.sql.query} table={a.sql} max={50} />}
-      {a.hits.length > 0 && (
-        <button onClick={() => setOpen(!open)} className="mt-2 text-xs font-medium text-slate-500 hover:text-slate-800">
-          {open ? "Hide" : "Show"} retrieved passages ({a.hits.length})
-        </button>
-      )}
-      {open && (
+      {showPassages && (
         <div className="mt-2 space-y-1.5">
           {a.hits.map((h) => (
             <div key={h.chunk_id} className="rounded-lg bg-slate-50 p-2 text-xs text-slate-600">
@@ -239,6 +378,24 @@ function Sources({ a }: { a: AssistantAnswer }) {
         </div>
       )}
     </div>
+  );
+}
+
+/** An answer's text with numbered citation markers wired to its Sources list. */
+function Answer({ text, meta, live = false }: { text: string; meta?: AssistantAnswer; live?: boolean }) {
+  const idBase = useId().replace(/:/g, "");
+  const [open, setOpen] = useState<number | null>(null);
+  const { sources, nums } = useMemo(() => buildSources(text, meta), [text, meta]);
+  const onCite = (n: number) => {
+    const s = sources.find((x) => x.n === n);
+    if (s && (s.snippet || s.kind === "sql")) setOpen(n);
+    requestAnimationFrame(() => document.getElementById(`${idBase}-src-${n}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
+  };
+  return (
+    <CiteCtx.Provider value={{ nums, onCite: live ? undefined : onCite }}>
+      <Markdown text={text} />
+      {meta && <Sources a={meta} sources={sources} open={open} setOpen={setOpen} idBase={idBase} />}
+    </CiteCtx.Provider>
   );
 }
 
@@ -361,8 +518,7 @@ export function AskChat({ compact = false }: { compact?: boolean }) {
               </div>
             )}
             {t.steps && t.steps.length > 0 && <Steps steps={t.steps} live={false} compact={compact} defaultOpen={i === turns.length - 1} />}
-            <Markdown text={t.content} />
-            {t.meta && <Sources a={t.meta} />}
+            <Answer text={t.content} meta={t.meta} />
             {t.meta?.fallback_reason && (
               <LearnNote title="Fallback" className="mt-2">{t.meta.fallback_reason}. Answered by the API&apos;s hybrid RAG over the same corpus.</LearnNote>
             )}
@@ -372,7 +528,7 @@ export function AskChat({ compact = false }: { compact?: boolean }) {
           <div className={`rounded-2xl rounded-bl-sm bg-white ring-1 ring-slate-200 ${compact ? "p-3" : "p-4"}`}>
             <Steps steps={live.steps} live compact={compact} />
             {live.text
-              ? <div className="relative"><Markdown text={live.text} /><span className="ml-0.5 inline-block h-4 w-1.5 animate-pulse bg-slate-400 align-text-bottom" /></div>
+              ? <div className="relative"><Answer text={live.text} live /><span className="ml-0.5 inline-block h-4 w-1.5 animate-pulse bg-slate-400 align-text-bottom" /></div>
               : <div className="text-sm text-slate-400">Waiting for the first words…</div>}
           </div>
         )}
