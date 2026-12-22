@@ -49,8 +49,14 @@ CODE: dict[str, tuple[str, str]] = {
 }
 
 
+# Steps that run more than once by design, so a second run is not a retry.
+NOT_RETRIES = ("human_approval_gate", "route-question", "choose_next", "use_tools")
+
+
 def code_for(kind: str, step_id: str) -> str | None:
     if kind == "agent":
+        if step_id in ("check_goal", "choose_next", "use_tools", "save_plan"):
+            return f"api/domain/planner.py · {step_id}()"
         return f"api/domain/agents.py · {step_id}()"
     name = next((k for k in sorted(CODE, key=len, reverse=True) if step_id == k or step_id.startswith(k + "-")), None)
     return f"api/domain/{CODE[name][0]}.py · {CODE[name][1]}" if name else None
@@ -284,7 +290,7 @@ def _summary(body: dict) -> dict:
     for s in body["steps"]:
         if s["status"] in ("failed", "blocked", "warning"):
             marks.setdefault(s["status"], s["n"])
-        if s["attempt"] > 1 and s["id"] not in ("human_approval_gate", "route-question") or s["id"].endswith("-retry"):
+        if s["attempt"] > 1 and s["id"] not in NOT_RETRIES or s["id"].endswith("-retry"):
             marks.setdefault("retried", s["n"])
         if any(c.get("error") for c in s["calls"]):
             marks.setdefault("call failed", s["n"])

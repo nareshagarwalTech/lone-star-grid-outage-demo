@@ -657,6 +657,10 @@ GRAPH_NODES = {
 
 
 def _graph(name: str):
+    if name == "planner":
+        from . import planner
+
+        return planner.graph()
     return steward_graph() if name == "steward" else briefing_graph()
 
 
@@ -680,23 +684,30 @@ def _sse(obj: dict) -> str:
 
 
 def stream_run(graph_name: str, request: str, storm_id: str | None = None, bypass_cache: bool = False) -> Iterator[str]:
+    for event in run_events(graph_name, request, storm_id, bypass_cache):
+        yield _sse(event)
+
+
+def run_events(graph_name: str, request: str, storm_id: str | None = None, bypass_cache: bool = False,
+               thread_id: str | None = None, nodes: list[str] | None = None) -> Iterator[dict]:
+    """Run a graph to its approval gate or its end, reporting what happens as plain events."""
     _ensure_tables()
-    thread_id = f"{graph_name}-{uuid.uuid4().hex[:8]}"
-    cfg = {"configurable": {"thread_id": thread_id}}
+    thread_id = thread_id or f"{graph_name}-{uuid.uuid4().hex[:8]}"
+    cfg = {"configurable": {"thread_id": thread_id}, "recursion_limit": 80}
     init: AgentState = {"thread_id": thread_id, "graph_name": graph_name, "request": request, "storm_id": storm_id or "alpha",
                         "bypass_cache": bypass_cache, "retry_count": 0, "model_calls": [], "timings": {}}
-    yield _sse({"event": "run_start", "thread_id": thread_id, "graph": graph_name, "nodes": GRAPH_NODES[graph_name],
-                "llm_mode": llm.mode(), "models": {"main": llm.model_id("main"), "fast": llm.model_id("fast")}})
+    yield {"event": "run_start", "thread_id": thread_id, "graph": graph_name, "nodes": nodes or GRAPH_NODES[graph_name],
+                "llm_mode": llm.mode(), "models": {"main": llm.model_id("main"), "fast": llm.model_id("fast")}}
     g = _graph(graph_name)
     rec = traces.Recorder("agent", request, id=thread_id)
-    rec.body["facts"].update({"graph": graph_name, "storm_id": storm_id if graph_name == "briefing" else None,
+    rec.body["facts"].update({"graph": graph_name, "storm_id": None if graph_name == "steward" else storm_id,
                               "prompt_version": PROMPT_VERSION, "bypass_cache": bypass_cache})
     try:
         for mode, chunk in g.stream(init, cfg, stream_mode=["custom", "updates"]):
             if mode == "custom" and chunk["event"] == TRACE:
                 _record(rec, chunk)
             elif mode == "custom":
-                yield _sse(chunk)
+                yield chunk
             elif mode == "updates" and "__interrupt__" in chunk:
                 payload = chunk["__interrupt__"][0].value
                 state = g.get_state(cfg).values
@@ -704,17 +715,17 @@ def stream_run(graph_name: str, request: str, storm_id: str | None = None, bypas
                            [thread_id, graph_name, datetime.now(timezone.utc).replace(tzinfo=None),
                             json.dumps(_approval_payload(state, payload), default=str)])
                 _write_trace(thread_id, graph_name, "run", state)
-                yield _sse({"event": "interrupted_for_approval", "thread_id": thread_id, "node": "human_approval_gate",
-                            "payload": payload})
+                yield {"event": "interrupted_for_approval", "thread_id": thread_id, "node": "human_approval_gate",
+                            "payload": payload}
         final = g.get_state(cfg).values
         if not g.get_state(cfg).next:
             _write_trace(thread_id, graph_name, "run", final)
         _finish_trace(rec, final, paused=bool(g.get_state(cfg).next))
-        yield _sse({"event": "done", "thread_id": thread_id, "status": final.get("status"),
-                    "paused": bool(g.get_state(cfg).next)})
+        yield {"event": "done", "thread_id": thread_id, "status": final.get("status"),
+                    "paused": bool(g.get_state(cfg).next)}
     except Exception as e:  # surface errors to the UI stream
         rec.finish("failed", f"{type(e).__name__}: {str(e)[:300]}")
-        yield _sse({"event": "error", "thread_id": thread_id, "message": str(e)[:500]})
+        yield {"event": "error", "thread_id": thread_id, "message": str(e)[:500]}
     finally:
         rec.close()
 
@@ -753,6 +764,8 @@ def decide(thread_id: str, decision: str, edited_text: str | None = None) -> dic
         raise ValueError(f"Approval {thread_id} already {rows[0]['status']}")
     if decision not in {"approve", "reject", "edit"}:
         raise ValueError("decision must be approve, reject or edit")
+    if decision == "edit" and rows[0]["graph_name"] == "planner":
+        raise ValueError("A plan can be approved or rejected. To change it, plan again with a new goal.")
     g = _graph(rows[0]["graph_name"])
     cfg = {"configurable": {"thread_id": thread_id}}
     resume = {"decision": "approve" if decision == "edit" and rows[0]["graph_name"] == "steward" else decision,
@@ -795,7 +808,8 @@ def list_traces(limit: int = 50) -> list[dict]:
             r[k] = json.loads(r[k]) if r.get(k) else None
         # estimated cost of each Claude call in the run (list prices, domain/pricing.py); cache hits cost nothing
         priced = [{**c, **pricing.cost(c.get("model_id"), int(c.get("input_tokens") or 0),
-                                        int(c.get("output_tokens") or 0))} for c in (r.get("model_calls") or [])]
+                                        int(c.get("output_tokens") or 0), cache_write_tokens=int(c.get("cache_write_tokens") or 0),
+                                        cache_read_tokens=int(c.get("cache_read_tokens") or 0))} for c in (r.get("model_calls") or [])]
         r["model_calls"] = priced or r.get("model_calls")
         r["cost_usd"] = pricing.total(priced)["usd"] if priced else 0.0
     return rows

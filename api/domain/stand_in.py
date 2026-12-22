@@ -8,6 +8,7 @@ after that are the ones real requests use. Replies are written in advance and co
 from __future__ import annotations
 
 import json
+import uuid
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -21,6 +22,12 @@ class Reply:
     stop_reason: str = "end_turn"
     status: int = 200
     timeout: bool = False
+    tools: list[dict[str, Any]] = field(default_factory=list)  # tool calls: {"name", "input"}
+
+
+def use(name: str, **arguments: Any) -> Reply:
+    """Claude asks for one tool. Not for streamed calls."""
+    return Reply(stop_reason="tool_use", tools=[{"name": name, "input": arguments}])
 
 
 def text(value: str, stop_reason: str = "end_turn") -> Reply:
@@ -49,7 +56,7 @@ def caller(body: dict) -> str:
                          ("sql_answer", 'You are "Ask Lone Star Grid". Answer the question from the SQL'),
                          ("answer", 'You are "Ask Lone Star Grid", the assistant'),
                          ("briefing", "You draft advisory storm briefings"),
-                         ("steward", "You are a data-quality steward")):
+                         ("steward", "You are a data-quality steward"), ("planner", "You are the Storm Planner")):
         if system.startswith(opening):
             return key
     return "sql"
@@ -80,8 +87,10 @@ class StandIn(httpx2.BaseTransport):
 
 
 def _message(reply: Reply, model: str, content: str | None) -> dict:
+    blocks: list[dict] = [{"type": "text", "text": content}] if content else []
+    blocks += [{"type": "tool_use", "id": f"toolu_{uuid.uuid4().hex[:12]}", **t} for t in reply.tools]
     return {"id": "msg_stand_in", "type": "message", "role": "assistant", "model": model,
-            "content": [{"type": "text", "text": content}] if content else [],
+            "content": blocks,
             "stop_reason": reply.stop_reason if content is not None else None, "stop_sequence": None,
             "usage": {"input_tokens": 0, "output_tokens": 0}}
 
