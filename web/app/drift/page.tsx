@@ -22,7 +22,7 @@ function ChampChall({ champ, chall }: { champ: Metrics; chall: Metrics }) {
     ["Brier score (lower is better)", "brier_score", (v) => (v ?? 0).toFixed(4), false],
   ];
   return (
-    <table className="w-full text-sm tabular-nums">
+    <div className="scroll-x"><table className="@max-wide:min-w-[28rem] w-full text-sm tabular-nums">
       <thead className="text-left text-xs uppercase text-slate-500">
         <tr><th className="py-1"><Term>Metric</Term></th><th className="text-right"><Term k="Champion">Champion · LightGBM</Term></th><th className="text-right"><Term k="Challenger">Challenger · LogReg</Term></th></tr>
       </thead>
@@ -39,7 +39,7 @@ function ChampChall({ champ, chall }: { champ: Metrics; chall: Metrics }) {
           );
         })}
       </tbody>
-    </table>
+    </table></div>
   );
 }
 
@@ -48,8 +48,8 @@ function Toggle({ title, desc, on, onLabel, offLabel, busy, onClick }: {
 }) {
   return (
     <div className={`rounded-xl border-2 p-4 ${on ? "border-amber-400 bg-amber-50" : "border-slate-200 bg-white"}`}>
-      <div className="flex items-start justify-between gap-3">
-        <div>
+      <div className="flex items-start justify-between gap-3 @max-xs:flex-wrap">
+        <div className="min-w-0 [overflow-wrap:anywhere]">
           <div className="text-sm font-semibold"><Term>{title}</Term></div>
           <div className="mt-0.5 text-xs text-slate-600">{desc}</div>
         </div>
@@ -98,19 +98,19 @@ export default function Drift() {
     <div>
       <PageHeader step="AI Agents & Ops · MLOps" title="Drift & Resilience"
         subtitle="Feature PSI and KS tests against the training baseline, score-distribution shift, the real Champion vs. Challenger comparison, and failure-mode drills." />
-      {err && <ErrorBox error={err} />}
+      {err && <ErrorBox error={err} onRetry={bump} />}
       {!d ? <Skeleton className="h-96" label="Computing drift report…" /> : (
         <>
-          <div className="mb-4 grid grid-cols-4 gap-3">
+          <div className="mb-4 grid grid-cols-1 gap-3 @2xs:grid-cols-2 @3xl:grid-cols-4">
             <Kpi label="Scoring population" value={d.mode === "normal" ? "Normal day" : d.mode.replace("storm:", "Storm ").replace(/ (\w)/, (m) => m.toUpperCase())} hint={`${d.current.rows.toLocaleString()} segments vs ${d.baseline.rows.toLocaleString()} training rows`} />
             <Kpi label="Features drifting (PSI > 0.2)" value={String(d.retraining_drivers.length)} hint={`of ${d.features.length} model features`} />
             <Kpi label="Score PSI" value={d.score_shift.psi.toFixed(3)} hint={`mean ${fmtPct(d.score_shift.baseline_mean, 1)} → ${fmtPct(d.score_shift.current_mean, 1)}`} />
             <div className={`rounded-xl border-2 p-4 ${d.retraining_recommended ? "border-rose-400 bg-rose-50" : "border-emerald-300 bg-emerald-50"}`}>
-              <div className="text-xs font-semibold uppercase tracking-wide text-slate-500"><Term>Retraining monitor</Term></div>
-              <div className={`mt-1 text-lg font-bold ${d.retraining_recommended ? "text-rose-700" : "text-emerald-700"}`}>
+              <div className="text-xs font-semibold uppercase tracking-wide text-slate-600"><Term>Retraining monitor</Term></div>
+              <div className={`mt-1 text-lg font-bold [overflow-wrap:anywhere] @max-md:text-base ${d.retraining_recommended ? "text-rose-700" : "text-emerald-700"}`}>
                 {d.retraining_recommended ? "Retraining Recommended" : "Stable"}
               </div>
-              <div className="text-xs text-slate-600">
+              <div className="text-xs text-slate-600 [overflow-wrap:anywhere]">
                 {d.retraining_recommended ? `Drivers: ${d.retraining_drivers.slice(0, 3).join(", ")}${d.retraining_drivers.length > 3 ? "…" : ""}` : "All features PSI ≤ 0.2"}
               </div>
             </div>
@@ -123,10 +123,10 @@ export default function Drift() {
             </div>
           )}
 
-          <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-4">
+          <div className="grid grid-cols-1 gap-4 @wide:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
             <Card title="Feature drift vs training baseline" subtitle={`PSI: green ≤ ${d.thresholds.amber} · amber ≤ ${d.thresholds.red} · red > ${d.thresholds.red}. KS on a ${"6,000"}-row weighted baseline sample.`}>
               <div className="max-h-[460px] overflow-auto">
-                <table className="w-full text-xs tabular-nums">
+                <table className="@max-wide:min-w-[28rem] w-full text-xs tabular-nums">
                   <thead className="sticky top-0 bg-white text-left uppercase text-slate-500">
                     <tr><th className="py-1"><Term>Feature</Term></th><th><Term>Group</Term></th><th className="text-right"><Term align="right">Baseline μ</Term></th><th className="text-right"><Term align="right">Current μ</Term></th><th className="text-right"><Term align="right">PSI</Term></th><th className="text-right"><Term align="right">KS</Term></th><th className="pl-3"><Term k="Drift status">Status</Term></th></tr>
                   </thead>
@@ -169,7 +169,7 @@ export default function Drift() {
           </div>
 
           <Card className="mt-4" title="Failure-mode drills" subtitle="Each toggle rescores every active mode and writes an audit entry. The system degrades safely and never guesses.">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-2">
               <Toggle title="Kill weather feed" on={d.weather_degraded} busy={busy === "weather"}
                 desc="Scoring switches to segment_risk_no_weather (no forecast or soil features). Scores are tagged degraded_no_weather and a DEGRADED banner shows on every screen."
                 onLabel="Kill Weather Feed" offLabel="Restore Weather Feed" onClick={() => toggle("weather")} />

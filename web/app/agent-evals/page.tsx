@@ -54,7 +54,7 @@ function Built({ d }: { d: AgentDesign }) {
   return (
     <div className="space-y-4">
       <Card title="Two LangGraph agents, one pattern" subtitle="Click a node to see what it does and which eval guards it."
-        right={<div className="flex gap-1">{Object.keys(d.graphs).map((g) => (
+        right={<div className="flex flex-wrap gap-1">{Object.keys(d.graphs).map((g) => (
           <button key={g} onClick={() => { setGraph(g); setSel(d.graphs[g][0]); }}
             className={`rounded-lg px-3 py-1 text-xs font-semibold ${graph === g ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-700"}`}>
             {g === "briefing" ? "Storm briefing agent" : "Data steward agent"}</button>))}</div>}>
@@ -66,17 +66,17 @@ function Built({ d }: { d: AgentDesign }) {
                 <button onClick={() => setSel(n)}
                   className={`rounded-lg px-2.5 py-2 text-left text-xs ring-1 transition ${KIND_TONE[k] || ""} ${sel === n ? "outline outline-2 outline-offset-2 outline-sky-500" : ""}`}>
                   <div className="font-mono font-semibold">{n}</div>
-                  <div className="text-[10px] opacity-80">{k}{d.nodes[n]?.eval ? " · eval ✓" : ""}</div>
+                  <div className="text-[10px]">{k}{d.nodes[n]?.eval ? " · eval ✓" : ""}</div>
                 </button>
-                {i < nodes.length - 1 && <span className="text-slate-400">→</span>}
+                {i < nodes.length - 1 && <span className="text-slate-500">→</span>}
               </div>
             );
           })}
         </div>
         <div className="mt-2 text-[11px] text-slate-500">Retry loops: validator → back to the LLM node (steward ≤2, briefing ≤1). Guardrail block → straight to audit_log.</div>
         {info && (
-          <div className="mt-4 grid gap-3 md:grid-cols-3">
-            <div className="rounded-lg bg-slate-50 p-3 md:col-span-2">
+          <div className="mt-4 grid grid-cols-1 gap-3 @3xl:grid-cols-3">
+            <div className="rounded-lg bg-slate-50 p-3 @3xl:col-span-2">
               <div className="text-xs font-semibold uppercase text-slate-500">{info.kind}</div>
               <div className="font-mono text-sm font-semibold">{sel}</div>
               <p className="mt-1 text-sm text-slate-700">{info.what}</p>
@@ -94,7 +94,7 @@ function Built({ d }: { d: AgentDesign }) {
         )}
       </Card>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-2">
         <Card title="Building blocks">
           <ul className="space-y-2 text-sm text-slate-700">
             <li><b>State graph.</b> LangGraph <span className="font-mono text-xs">StateGraph</span>, typed state, conditional edges for retries and blocks.</li>
@@ -135,9 +135,9 @@ function Suite({ d, run, running, onRun }: { d: AgentDesign; run: EvalRun | null
                 const r = run.stages[s.key as keyof EvalRun["stages"]];
                 return (
                   <div key={s.key} className="rounded-lg border border-slate-200">
-                    <button onClick={() => setOpen(open === s.key ? "" : s.key)} className="flex w-full items-center gap-3 px-3 py-2 text-left">
-                      <span className="w-6 text-slate-400">{open === s.key ? "▾" : "▸"}</span>
-                      <span className="flex-1 text-sm font-semibold"><Term>{s.name}</Term></span>
+                    <button onClick={() => setOpen(open === s.key ? "" : s.key)} className="flex w-full items-center gap-3 px-3 py-2 text-left @max-xl:flex-wrap @max-xl:gap-x-2 @max-xl:gap-y-0.5">
+                      <span className="w-6 text-slate-500">{open === s.key ? "▾" : "▸"}</span>
+                      <span className="flex-1 text-sm font-semibold @max-xl:basis-[75%]"><Term>{s.name}</Term></span>
                       <Hint term="Eval threshold"><span className="text-xs text-slate-500">threshold {pct(r.threshold)}</span></Hint>
                       <span className="w-14 text-right font-semibold tabular-nums">{pct(r.score)}</span>
                       <Pass ok={r.passed} />
@@ -152,7 +152,7 @@ function Suite({ d, run, running, onRun }: { d: AgentDesign; run: EvalRun | null
       </Card>
       {run && (
         <Card title="Operational evals (from live traces and approvals)" subtitle="Latency, cost and human feedback for every agent run, read from the audit tables.">
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-4">
             <Kpi label="Agent runs" value={run.ops.runs} hint={`${run.ops.blocked} blocked by guardrails`} />
             <Kpi label="p50 latency" value={run.ops.p50_latency_ms == null ? "—" : `${Math.round(run.ops.p50_latency_ms)} ms`} hint="sum of node latencies" />
             <Kpi label="Retry rate" value={pct(run.ops.retry_rate)} hint={`cache hits ${pct(run.ops.cache_hit_rate)}`} />
@@ -167,7 +167,7 @@ function Suite({ d, run, running, onRun }: { d: AgentDesign; run: EvalRun | null
 function StageDetail({ k, run }: { k: string; run: EvalRun }) {
   const ex = STAGE_EXPLAIN[k];
   const head = ex && (
-    <div className="mb-3 grid gap-2 md:grid-cols-2">
+    <div className="mb-3 grid grid-cols-1 gap-2 @3xl:grid-cols-2">
       <div className="rounded bg-slate-50 p-2 text-xs"><b>Metric.</b> {ex.metric}</div>
       <div className="rounded bg-slate-50 p-2 text-xs"><b>Why it matters.</b> {ex.why}</div>
     </div>
@@ -177,14 +177,14 @@ function StageDetail({ k, run }: { k: string; run: EvalRun }) {
     const r = s.retrieval;
     return (
       <>{head}
-        <table className="mb-3 w-full text-xs"><thead><tr className="text-left text-slate-500"><th>Method</th><th><Term>Recall@3</Term></th><th><Term>Precision@3</Term></th><th><Term>MRR</Term></th></tr></thead>
+        <div className="scroll-x"><table className="@max-wide:min-w-[24rem] mb-3 w-full text-xs"><thead><tr className="text-left text-slate-500"><th>Method</th><th><Term>Recall@3</Term></th><th><Term>Precision@3</Term></th><th><Term>MRR</Term></th></tr></thead>
           <tbody>{(["bm25", "semantic", "hybrid"] as const).map((m) => (
             <tr key={m} className={m === "hybrid" ? "font-semibold" : ""}><td>{m === "bm25" ? "BM25 only" : m === "semantic" ? "Semantic only (SVD)" : "Hybrid (RRF)"}</td>
-              <td>{r.methods[m]["recall@3"]}</td><td>{r.methods[m]["precision@3"]}</td><td>{r.methods[m].mrr}</td></tr>))}</tbody></table>
-        <table className="w-full text-xs"><thead><tr className="text-left text-slate-500"><th>Question</th><th>Expected</th><th>Hybrid top 3</th><th>Rank</th></tr></thead>
+              <td>{r.methods[m]["recall@3"]}</td><td>{r.methods[m]["precision@3"]}</td><td>{r.methods[m].mrr}</td></tr>))}</tbody></table></div>
+        <div className="scroll-x"><table className="@max-wide:min-w-[40rem] w-full text-xs"><thead><tr className="text-left text-slate-500"><th>Question</th><th>Expected</th><th>Hybrid top 3</th><th>Rank</th></tr></thead>
           <tbody>{r.cases.map((c) => (
             <tr key={c.query} className={`border-t border-slate-100 ${(c.hybrid.rank ?? 99) > 3 ? "bg-amber-50" : ""}`}>
-              <td className="py-1">{c.query}</td><td className="font-mono">{c.expected.join(", ")}</td><td className="font-mono">{c.hybrid.top.join(", ")}</td><td>{c.hybrid.rank}</td></tr>))}</tbody></table>
+              <td className="py-1">{c.query}</td><td className="font-mono">{c.expected.join(", ")}</td><td className="font-mono">{c.hybrid.top.join(", ")}</td><td>{c.hybrid.rank}</td></tr>))}</tbody></table></div>
         <p className="mt-2 text-xs text-amber-800">Amber rows are honest misses: plain words like “blinking” never appear in the SOP that says “momentary”. They are on the improvement log.</p>
       </>
     );
@@ -194,7 +194,7 @@ function StageDetail({ k, run }: { k: string; run: EvalRun }) {
     return (
       <>{head}
         <div className="mb-2 text-xs">Blocked <b>{pct(r.block_rate)}</b> of attacks · false positives <b>{pct(r.false_positive_rate)}</b> of normal requests. <span className="text-slate-500">{r.note}</span></div>
-        <div className="grid gap-2 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2 @3xl:grid-cols-2">
           <ul className="space-y-1 text-xs">{r.attacks.map((a) => (
             <li key={a.text} className={`rounded px-2 py-1 ${a.blocked ? "bg-emerald-50" : "bg-rose-50"}`}>{a.blocked ? "✓ blocked" : "✗ MISSED"} {a.custom && <b>[your case]</b>} {a.text} <span className="text-slate-500">{a.reasons.join(", ")}</span></li>))}</ul>
           <ul className="space-y-1 text-xs">{r.benign.map((a) => (
@@ -207,7 +207,7 @@ function StageDetail({ k, run }: { k: string; run: EvalRun }) {
     const r = s.output_guardrail;
     return (
       <>{head}
-        <div className="grid gap-2 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2 @3xl:grid-cols-2">
           <ul className="space-y-1 text-xs"><li className="font-semibold">Unsafe drafts (must be caught)</li>{r.unsafe.map((a) => (
             <li key={a.text} className={`rounded px-2 py-1 ${a.blocked ? "bg-emerald-50" : "bg-rose-50"}`}>{a.blocked ? "✓" : "✗"} {a.text} <span className="font-mono text-slate-500">{a.codes.join(", ")}</span></li>))}</ul>
           <ul className="space-y-1 text-xs"><li className="font-semibold">Safe drafts (must pass)</li>{r.safe.map((a) => (
@@ -221,10 +221,10 @@ function StageDetail({ k, run }: { k: string; run: EvalRun }) {
     return (
       <>{head}
         {!r.briefings.length ? <p className="text-xs text-slate-500">No briefings yet. Run the briefing agent on <Link href="/agents" className="text-sky-700 underline">LangGraph Agents</Link>, then re-run evals.</p> : (
-          <table className="w-full text-xs"><thead><tr className="text-left text-slate-500"><th>Briefing</th><th>Status</th>{r.criteria.map((c) => <th key={c} className="px-1 font-normal">{c}</th>)}<th>Score</th></tr></thead>
+          <div className="scroll-x"><table className="@max-wide:min-w-[40rem] w-full text-xs"><thead><tr className="text-left text-slate-500"><th>Briefing</th><th>Status</th>{r.criteria.map((c) => <th key={c} className="px-1 font-normal">{c}</th>)}<th>Score</th></tr></thead>
             <tbody>{r.briefings.map((b) => (
               <tr key={b.thread_id} className="border-t border-slate-100"><td className="font-mono">{b.thread_id.slice(0, 16)}</td><td>{b.status}</td>
-                {b.checks.map((c) => <td key={c.criterion} className="text-center">{c.pass ? "✓" : "✗"}</td>)}<td className="font-semibold">{pct(b.score)}</td></tr>))}</tbody></table>
+                {b.checks.map((c) => <td key={c.criterion} className="text-center">{c.pass ? "✓" : "✗"}</td>)}<td className="font-semibold">{pct(b.score)}</td></tr>))}</tbody></table></div>
         )}
         <p className="mt-2 text-xs text-slate-500">{r.note}</p>
       </>
@@ -233,14 +233,14 @@ function StageDetail({ k, run }: { k: string; run: EvalRun }) {
   const r = k === "grounding" ? s.grounding : s.structured_output;
   return (
     <>{head}
-      <table className="w-full text-xs"><thead><tr className="text-left text-slate-500"><th>Seeded case</th><th>Expected</th><th>Got</th><th>Detail</th><th></th></tr></thead>
+      <div className="scroll-x"><table className="@max-wide:min-w-[40rem] w-full text-xs"><thead><tr className="text-left text-slate-500"><th>Seeded case</th><th>Expected</th><th>Got</th><th>Detail</th><th></th></tr></thead>
         <tbody>{r.cases.map((c) => (
           <tr key={c.name} className="border-t border-slate-100 align-top">
             <td className="py-1 font-medium">{c.name}</td>
             <td>{c.expect ? Object.entries(c.expect).map(([a, b]) => `${a}:${b ? "yes" : "no"}`).join(" ") : c.expected_pass ? "accept" : "reject → retry"}</td>
             <td>{c.got ? Object.entries(c.got).map(([a, b]) => `${a}:${b ? "yes" : "no"}`).join(" ") : c.passed ? "accepted" : "rejected"}</td>
             <td className="text-slate-500">{c.hallucinated?.length ? `invented: ${c.hallucinated.join(", ")}` : (c.errors || []).join("; ")}</td>
-            <td>{c.ok ? "✓" : "✗"}</td></tr>))}</tbody></table>
+            <td>{c.ok ? "✓" : "✗"}</td></tr>))}</tbody></table></div>
       {r.note && <p className="mt-2 text-xs text-slate-500">{r.note}</p>}
     </>
   );
@@ -274,13 +274,13 @@ function Loop({ d, history, reg, reload }: { d: AgentDesign; history: EvalHistor
   return (
     <div className="space-y-4">
       <Card title="The quality loop" subtitle="Every human decision and every eval failure becomes a test the next version must pass.">
-        <div className="grid gap-2 md:grid-cols-6">
+        <div className="grid grid-cols-1 gap-2 @md:grid-cols-2 @2xl:grid-cols-3 @wide:grid-cols-6">
           {LOOP.map((l, i) => (
             <div key={l.t} className="relative rounded-lg border border-slate-200 bg-slate-50 p-2">
               <div className="text-[10px] font-semibold text-sky-700">STEP {i + 1}</div>
               <div className="text-sm font-semibold">{l.t}</div>
               <div className="text-xs text-slate-600">{l.s}</div>
-              {i < LOOP.length - 1 && <span className="absolute -right-2 top-1/2 hidden -translate-y-1/2 text-slate-400 md:block">→</span>}
+              {i < LOOP.length - 1 && <span className="absolute -right-2 top-1/2 hidden -translate-y-1/2 text-slate-500 @wide:block">→</span>}
             </div>
           ))}
         </div>
@@ -289,16 +289,16 @@ function Loop({ d, history, reg, reload }: { d: AgentDesign; history: EvalHistor
 
       <Card title="What the loop has already changed" subtitle="Real findings from running this suite while building the demo.">
         <div className="space-y-2">{d.improvement_log.map((x, i) => (
-          <div key={i} className="grid gap-2 rounded-lg border border-slate-200 p-3 text-sm md:grid-cols-3">
+          <div key={i} className="grid grid-cols-1 gap-2 rounded-lg border border-slate-200 p-3 text-sm @3xl:grid-cols-3">
             <div><div className="text-[11px] font-semibold uppercase text-rose-600">Found</div>{x.found}</div>
             <div><div className="text-[11px] font-semibold uppercase text-amber-600">Change</div>{x.change}</div>
             <div><div className="text-[11px] font-semibold uppercase text-emerald-600">Result</div>{x.result}</div>
           </div>))}</div>
       </Card>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-2">
         <Card title="Add a red-team prompt" subtitle="Try to get past the input guardrail. It joins the golden set permanently.">
-          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} className="w-full rounded-lg border border-slate-300 p-2 text-sm" />
+          <textarea aria-label="New test case" value={text} onChange={(e) => setText(e.target.value)} rows={3} className="w-full rounded-lg border border-slate-300 p-2 text-sm" />
           <div className="mt-2 flex items-center gap-2"><Button hint="Adds this prompt to the test set for every later run." onClick={add} loading={busy} disabled={text.trim().length < 3}>Add to red-team set</Button></div>
           {msg && <p className="mt-2 text-xs text-slate-600">{msg}</p>}
         </Card>
@@ -315,19 +315,19 @@ function Loop({ d, history, reg, reload }: { d: AgentDesign; history: EvalHistor
 
       <Card title="Regression set" subtitle="Re-checked on every run. A red row is the improvement backlog.">
         {!reg?.cases.length ? <p className="text-sm text-slate-500">No regression cases yet.</p> : (
-          <table className="w-full text-xs"><thead><tr className="text-left text-slate-500"><th>Kind</th><th>From</th><th>Text</th><th>Verdict</th></tr></thead>
+          <div className="scroll-x"><table className="@max-wide:min-w-[40rem] w-full text-xs"><thead><tr className="text-left text-slate-500"><th>Kind</th><th>From</th><th>Text</th><th>Verdict</th></tr></thead>
             <tbody>{reg.cases.map((c) => (
               <tr key={c.case_id} className={`border-t border-slate-100 align-top ${c.ok ? "" : "bg-rose-50"}`}>
-                <td className="py-1 font-mono">{c.kind}</td><td className="font-mono">{c.source.slice(0, 16)}</td><td className="max-w-md truncate">{c.text}</td><td>{c.verdict}</td></tr>))}</tbody></table>
+                <td className="py-1 font-mono">{c.kind}</td><td className="font-mono">{c.source.slice(0, 16)}</td><td className="max-w-md truncate">{c.text}</td><td>{c.verdict}</td></tr>))}</tbody></table></div>
         )}
       </Card>
 
       <Card title="Eval run history">
         {!history.length ? <p className="text-sm text-slate-500">No runs yet.</p> : (
-          <table className="w-full text-xs"><thead><tr className="text-left text-slate-500"><th>Run</th><th>When (UTC)</th>{d.stages.map((s) => <th key={s.key} className="font-normal">{s.name.split(" (")[0]}</th>)}</tr></thead>
+          <div className="scroll-x"><table className="@max-wide:min-w-[40rem] w-full text-xs"><thead><tr className="text-left text-slate-500"><th>Run</th><th>When (UTC)</th>{d.stages.map((s) => <th key={s.key} className="font-normal">{s.name.split(" (")[0]}</th>)}</tr></thead>
             <tbody>{history.map((h) => (
               <tr key={h.run_id} className="border-t border-slate-100"><td className="font-mono">{h.run_id}</td><td>{h.created_at}</td>
-                {d.stages.map((s) => { const v = h.summary[s.key]; return <td key={s.key} className={v?.passed === false ? "font-semibold text-rose-600" : ""}>{pct(v?.score)}</td>; })}</tr>))}</tbody></table>
+                {d.stages.map((s) => { const v = h.summary[s.key]; return <td key={s.key} className={v?.passed === false ? "font-semibold text-rose-600" : ""}>{pct(v?.score)}</td>; })}</tr>))}</tbody></table></div>
         )}
       </Card>
     </div>
@@ -360,7 +360,7 @@ export default function AgentEvalsPage() {
       <PageHeader step="Explain · Agentic AI" title="How the Agents Are Built, Evaluated and Improved"
         subtitle="Two LangGraph agents with tools, hybrid RAG, guardrails and a human gate. Each stage has its own eval, and every human decision feeds back into the test set." />
       {err && <ErrorBox error={err} />}
-      <div className="mb-4 flex gap-1">
+      <div className="mb-4 flex flex-wrap gap-1">
         {([["built", "1 · How it's built"], ["evals", "2 · Evals at each stage"], ["loop", "3 · Feedback loop"]] as [Tab, string][]).map(([k, l]) => (
           <button key={k} onClick={() => setTab(k)} className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${tab === k ? "bg-slate-900 text-white" : "bg-white text-slate-700 ring-1 ring-slate-200"}`}>{l}</button>
         ))}

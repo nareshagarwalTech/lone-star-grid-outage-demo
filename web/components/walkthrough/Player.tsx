@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useApp } from "@/components/AppState";
+import { BANNER } from "@/components/Shell";
 import { LearnNote } from "@/components/ui";
 import { CHAPTERS, SCENES, TOTAL_SECONDS } from "@/lib/walkthrough";
 import type { ArchLive } from "@/lib/types";
@@ -20,6 +21,7 @@ export default function Player({ live }: { live: ArchLive | null }) {
   const [playing, setPlaying] = useState(true);
   const [speed, setSpeed] = useState(1);
   const [ended, setEnded] = useState(false);
+  const [filled, setFilled] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
   const scene = SCENES[idx];
   const durMs = scene.dur * 1000;
@@ -73,7 +75,8 @@ export default function Player({ live }: { live: ArchLive | null }) {
     const el = boxRef.current;
     if (!el) return;
     if (document.fullscreenElement) document.exitFullscreen();
-    else el.requestFullscreen?.();
+    else if (el.requestFullscreen) el.requestFullscreen().catch(() => setFilled((f) => !f));
+    else setFilled((f) => !f); // iPhones have no fullscreen for page content, so fill the window instead
   }, []);
 
   useEffect(() => {
@@ -96,22 +99,23 @@ export default function Player({ live }: { live: ArchLive | null }) {
 
   return (
     <div className="space-y-3">
-      <div ref={boxRef} className="overflow-hidden rounded-2xl bg-slate-950 shadow-xl ring-1 ring-slate-800 [&:fullscreen]:flex [&:fullscreen]:flex-col [&:fullscreen]:justify-center [&:fullscreen]:rounded-none">
+      <div ref={boxRef} className={`overflow-hidden bg-slate-950 shadow-xl ring-1 ring-slate-800 ${filled ? "fixed inset-0 z-[70] m-0! flex flex-col overflow-y-auto" : "rounded-2xl"} [&:fullscreen]:flex [&:fullscreen]:flex-col [&:fullscreen]:justify-center [&:fullscreen]:rounded-none`}>
+        {filled && <div className="shrink-0 px-4 pt-2 text-[11px] leading-snug text-amber-300">{BANNER}</div>}
         {/* title bar */}
-        <div className="flex items-center justify-between gap-4 px-5 pt-4">
+        <div className="flex items-center justify-between gap-4 px-5 pt-4 @max-xl:px-4 @max-xl:pt-3">
           <div style={{ opacity: capO }}>
             <div className="text-[11px] font-bold uppercase tracking-widest text-sky-400">
               {String(idx + 1).padStart(2, "0")} / {SCENES.length} · {scene.chapter}
             </div>
             <h2 className="text-xl font-semibold text-white">{scene.title}</h2>
           </div>
-          <div className="hidden text-right text-[11px] leading-tight text-slate-500 md:block">
+          <div className="hidden text-right text-[11px] leading-tight text-slate-400 md:block">
             Lone Star Grid — Demo Utility<br />Synthetic demo data · fictional utility
           </div>
         </div>
         {/* stage */}
-        <div className="relative">
-          <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" style={{ background: STAGE_BG }} role="img" aria-label={scene.title}>
+        <div className={`relative overflow-x-auto overscroll-x-contain ${filled ? "min-h-40 flex-1" : ""}`}>
+          <svg viewBox={`0 0 ${W} ${H}`} className={`block w-full @max-xl:min-w-[40rem] ${filled ? "h-full" : "h-auto"}`} style={{ background: STAGE_BG }} role="img" aria-label={scene.title}>
             <SceneVisual id={scene.id} p={p} plain={plain} live={live} />
           </svg>
           {ended && (
@@ -144,10 +148,10 @@ export default function Player({ live }: { live: ArchLive | null }) {
           </button>
           <button onClick={() => go(idx + 1)} className="rounded-md px-2 py-1 hover:bg-slate-800" title="Next scene (→)">⏭</button>
           <span className="ml-1 tabular-nums text-slate-400">{fmtT(elapsed)} / {fmtT(TOTAL_SECONDS)}</span>
-          <div className="ml-auto flex items-center gap-1">
+          <div className="ml-auto flex flex-wrap items-center gap-1">
             {SPEEDS.map((s) => (
               <button key={s} onClick={() => setSpeed(s)}
-                className={`rounded px-1.5 py-0.5 text-xs font-semibold ${speed === s ? "bg-slate-700 text-white" : "text-slate-500 hover:text-slate-300"}`}>{s}×</button>
+                className={`rounded px-1.5 py-0.5 text-xs font-semibold ${speed === s ? "bg-slate-700 text-white" : "text-slate-400 hover:text-slate-200"}`}>{s}×</button>
             ))}
             {scene.href && <Link href={scene.href} className="ml-2 rounded-md px-2 py-1 text-xs font-semibold text-sky-400 hover:bg-slate-800">Open this screen →</Link>}
             <button onClick={fullscreen} className="ml-1 rounded-md px-2 py-1 hover:bg-slate-800" title="Fullscreen (F)">⛶</button>
@@ -156,17 +160,17 @@ export default function Player({ live }: { live: ArchLive | null }) {
       </div>
 
       {/* chapter list */}
-      <div className="grid grid-cols-4 gap-2">
+      <div className="grid grid-cols-1 gap-2 @md:grid-cols-2 @3xl:grid-cols-4">
         {CHAPTERS.map((ch) => {
           const list = SCENES.map((s, i) => ({ s, i })).filter(({ s }) => s.chapter === ch);
           const active = scene.chapter === ch;
           return (
             <div key={ch} className={`rounded-xl border bg-white p-2 ${active ? "border-sky-400 ring-2 ring-sky-100" : "border-slate-200"}`}>
-              <div className={`mb-1 text-[10px] font-bold uppercase tracking-wide ${active ? "text-sky-700" : "text-slate-400"}`}>{ch}</div>
+              <div className={`mb-1 text-[10px] font-bold uppercase tracking-wide ${active ? "text-sky-700" : "text-slate-500"}`}>{ch}</div>
               {list.map(({ s, i }) => (
                 <button key={s.id} onClick={() => { go(i); setPlaying(true); }}
                   className={`block w-full rounded px-1.5 py-1 text-left text-[11px] leading-snug ${i === idx ? "bg-sky-50 font-semibold text-sky-900" : i < idx ? "text-slate-500 hover:bg-slate-50" : "text-slate-700 hover:bg-slate-50"}`}>
-                  <span className="mr-1 tabular-nums text-slate-400">{i + 1}</span>{s.title}
+                  <span className="mr-1 tabular-nums text-slate-500">{i + 1}</span>{s.title}
                 </button>
               ))}
             </div>

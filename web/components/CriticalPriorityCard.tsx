@@ -30,7 +30,7 @@ export function CriticalPriorityCard({ plan, reserved, onChange, busy, onSelect 
         ? "The model says how likely a line is to fail. This rule adds how bad it would be: hospitals, life-support customers, 911 centres and water pumps go up the list."
         : "priority = calibrated_prob × customers × criticality_weight · critical loads join at a lower bar · optional reserved crews. The model and its probabilities are unchanged."}
       right={
-        <div className="flex items-center gap-2 text-xs">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="whitespace-nowrap text-slate-500"><Term>Reserved crews</Term></span>
           <select aria-label="Reserved crews" disabled={!on || busy} value={reserved} onChange={(e) => onChange({ critical_priority: on, reserved_crews: Number(e.target.value) })}
             className="rounded-md border border-slate-300 px-1.5 py-1 tabular-nums disabled:opacity-50">
@@ -44,7 +44,7 @@ export function CriticalPriorityCard({ plan, reserved, onChange, busy, onSelect 
           </Hint>
         </div>
       }>
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] gap-4 text-sm">
+      <div className="grid grid-cols-1 gap-4 text-sm @mid:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <div>
           <div className="grid grid-cols-3 gap-2 text-center">
             <div className="rounded-lg bg-violet-50 p-2 ring-1 ring-violet-200">
@@ -75,7 +75,7 @@ export function CriticalPriorityCard({ plan, reserved, onChange, busy, onSelect 
         <div>
           {on && lf ? (
             <button onClick={() => onSelect?.(lf.segment_id)} className="w-full rounded-xl border border-violet-200 bg-violet-50/60 p-3 text-left hover:bg-violet-50">
-              <div className="mb-1 flex items-center gap-2"><CriticalBadge type={plan.segments.find((s) => s.segment_id === lf.segment_id)?.critical_type ?? null} label={lf.critical_label} weight={lf.weight} /><span className="text-xs text-slate-500">Example from this storm</span></div>
+              <div className="mb-1 flex flex-wrap items-center gap-2"><CriticalBadge type={plan.segments.find((s) => s.segment_id === lf.segment_id)?.critical_type ?? null} label={lf.critical_label} weight={lf.weight} /><span className="text-xs text-slate-500">Example from this storm</span></div>
               <div className="font-semibold text-slate-900">
                 {lf.segment_id} feeds {lf.critical_site}. It is only <span className="text-violet-800">{fmtPct(lf.prob, 0)}</span> likely to fail, yet it ranks <span className="text-violet-800">#{lf.rank}</span>, ahead of {lf.beats_segment_id} in {lf.beats_zone} at <span className="text-rose-700">{fmtPct(lf.beats_prob, 0)}</span> (#{lf.beats_rank}).
               </div>

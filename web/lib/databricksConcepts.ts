@@ -28,17 +28,17 @@ export type CategoryId = "engine" | "delta" | "ingest" | "transform" | "orchestr
 
 export const CATEGORIES: { id: CategoryId; title: string; tone: string }[] = [
   { id: "engine", title: "Spark engine & compute", tone: "#e11d48" },
-  { id: "delta", title: "Delta Lake & storage", tone: "#d97706" },
-  { id: "ingest", title: "Ingestion", tone: "#0284c7" },
+  { id: "delta", title: "Delta Lake & storage", tone: "#b45309" },
+  { id: "ingest", title: "Ingestion", tone: "#0369a1" },
   { id: "transform", title: "Pipelines & transformation", tone: "#475569" },
-  { id: "orchestrate", title: "Orchestration (Lakeflow Jobs)", tone: "#0891b2" },
-  { id: "model", title: "Data modeling & semantics", tone: "#ca8a04" },
+  { id: "orchestrate", title: "Orchestration (Lakeflow Jobs)", tone: "#0e7490" },
+  { id: "model", title: "Data modeling & semantics", tone: "#a16207" },
   { id: "govern", title: "Unity Catalog governance", tone: "#7c3aed" },
-  { id: "ml", title: "ML & MLOps", tone: "#059669" },
+  { id: "ml", title: "ML & MLOps", tone: "#047857" },
   { id: "genai", title: "Mosaic AI (GenAI)", tone: "#c026d3" },
   { id: "bi", title: "Analytics & BI", tone: "#2563eb" },
   { id: "apps", title: "Apps & operational data", tone: "#db2777" },
-  { id: "devops", title: "DevOps, compute & cost", tone: "#16a34a" },
+  { id: "devops", title: "DevOps, compute & cost", tone: "#15803d" },
 ];
 
 export const STATUS_META: Record<ConceptStatus, { label: string; pill: string; dot: string }> = {

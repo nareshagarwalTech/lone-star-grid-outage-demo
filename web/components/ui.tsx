@@ -17,25 +17,41 @@ export const BAND_COLORS: Record<Band, { pill: string; hex: string }> = {
 
 type PopPos = { x: number; y: number; up: boolean };
 
+/** A popover is never wider than the window. */
+const fitWidth = (w: number) => Math.min(w, window.innerWidth - 16);
+
 /** Where a popover of width `w` and roughly `h` tall fits next to `el`, kept inside the window. */
 function place(el: HTMLElement, w: number, h: number, side?: "right"): PopPos {
   const r = el.getBoundingClientRect();
   if (side === "right") return { x: r.right + 10, y: Math.max(8, Math.min(r.top, window.innerHeight - h - 8)), up: false };
   const up = r.bottom + h > window.innerHeight && r.top > h;
-  return { x: Math.min(Math.max(8, r.left + r.width / 2 - w / 2), window.innerWidth - w - 8), y: up ? r.top - 6 : r.bottom + 6, up };
+  // On a phone held sideways neither side may have room: then it covers the element rather than leave the screen.
+  const y = up ? r.top - 6 : Math.max(8, Math.min(r.bottom + 6, Math.max(r.top, window.innerHeight - h - 8)));
+  return { x: Math.min(Math.max(8, r.left + r.width / 2 - w / 2), window.innerWidth - w - 8), y, up };
 }
 
 /** Rough height, only used to choose between above and below. */
 const popHeight = (chars: number, w: number) => 24 + Math.ceil(chars / (w / 6)) * 17;
 
-/** Portalled with fixed positioning so scrollable tables and cards never clip it. Escape closes it. */
-function Popover({ id, pos, width, onClose, children }: { id: string; pos: PopPos; width: number; onClose: () => void; children: React.ReactNode }) {
+/** Portalled with fixed positioning so scrollable tables and cards never clip it.
+ *  Escape, scrolling, a change of window size, or a press anywhere but on `anchor` closes it. */
+function Popover({ id, pos, width, anchor, onClose, children }: {
+  id: string; pos: PopPos; width: number; anchor: React.RefObject<Element | null>; onClose: () => void; children: React.ReactNode;
+}) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", onKey);
+    const onPress = (e: PointerEvent) => { if (!anchor.current?.contains(e.target as Node)) onClose(); };
     window.addEventListener("scroll", onClose, true);
-    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("scroll", onClose, true); };
-  }, [onClose]);
+    window.addEventListener("resize", onClose);
+    window.addEventListener("pointerdown", onPress, true);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", onClose, true);
+      window.removeEventListener("resize", onClose);
+      window.removeEventListener("pointerdown", onPress, true);
+    };
+  }, [onClose, anchor]);
   return createPortal(
     <span id={id} role="tooltip" style={{ left: pos.x, top: pos.y, width, transform: pos.up ? "translateY(-100%)" : undefined }}
       className="pointer-events-none fixed z-[1100] whitespace-normal rounded-lg bg-slate-900 px-3 py-2 text-left text-xs font-normal normal-case leading-snug tracking-normal text-slate-100 shadow-xl">
@@ -43,10 +59,11 @@ function Popover({ id, pos, width, onClose, children }: { id: string; pos: PopPo
     </span>, document.body);
 }
 
-/** Small ⓘ icon with a hover/focus popover. Pass a glossary term, a Tip, or plain text. */
+/** Small ⓘ icon that explains a term on hover, keyboard focus or tap. Pass a glossary term, a Tip, or plain text. */
 export function InfoTip({ term, tip, text }: { term?: string; tip?: Tip; text?: string; align?: "center" | "left" | "right" }) {
   const ref = useRef<HTMLSpanElement>(null);
   const id = useId();
+  const touched = useRef(false); // the current press is a finger: open on the tap itself, not on the focus that comes with it
   const [pos, setPos] = useState<PopPos | null>(null);
   const close = useCallback(() => setPos(null), []);
   const { learning } = useApp();
@@ -56,15 +73,23 @@ export function InfoTip({ term, tip, text }: { term?: string; tip?: Tip; text?: 
   const W = detail ? 340 : 272;
   const show = () => {
     const chars = t.what.length + (learning ? t.why?.length ?? 0 : 0) + (detail?.length ?? 0);
-    if (ref.current) setPos(place(ref.current, W, popHeight(chars, W)));
+    const w = fitWidth(W);
+    if (ref.current) setPos(place(ref.current, w, popHeight(chars, w)));
   };
   return (
-    <span ref={ref} tabIndex={0} role="img" aria-label={t.what} onMouseEnter={show} onMouseLeave={close} onFocus={show} onBlur={close}
-      onClick={(e) => { e.preventDefault(); e.stopPropagation(); }} // inside a label or a clickable row, tapping the icon only explains
-      className="ml-1 inline-flex h-3.5 w-3.5 shrink-0 cursor-help items-center justify-center rounded-full bg-slate-200 align-middle text-[9px] font-bold normal-case leading-none tracking-normal text-slate-600 hover:bg-sky-600 hover:text-white focus:bg-sky-600 focus:text-white focus:outline-none">
+    <span ref={ref} tabIndex={0} role="img" aria-label={t.what} onBlur={close}
+      onPointerEnter={(e) => { if (e.pointerType !== "touch") show(); }} onPointerLeave={(e) => { if (e.pointerType !== "touch") close(); }}
+      onPointerDown={(e) => { touched.current = e.pointerType === "touch"; }}
+      onFocus={() => { if (!touched.current) show(); }}
+      onClick={(e) => {
+        e.preventDefault(); e.stopPropagation(); // inside a label or a clickable row, tapping the icon only explains
+        if (touched.current) { if (pos) close(); else show(); }
+        touched.current = false;
+      }}
+      className="relative ml-1 inline-flex pointer-coarse:before:absolute pointer-coarse:before:-inset-2.5 pointer-coarse:before:content-[''] h-3.5 w-3.5 shrink-0 cursor-help items-center justify-center rounded-full bg-slate-200 align-middle text-[9px] font-bold normal-case leading-none tracking-normal text-slate-600 hover:bg-sky-600 hover:text-white focus:bg-sky-600 focus:text-white focus:outline-none">
       i
       {pos && (
-        <Popover id={id} pos={pos} width={W} onClose={close}>
+        <Popover id={id} pos={pos} width={fitWidth(W)} anchor={ref} onClose={close}>
           {t.what}
           {learning && t.why && <span className="mt-1 block text-sky-300">Why it matters: {t.why}</span>}
           {detail && <span className="mt-1.5 block border-t border-slate-700 pt-1.5 text-violet-300">Learning: {detail}</span>}
@@ -74,7 +99,11 @@ export function InfoTip({ term, tip, text }: { term?: string; tip?: Tip; text?: 
   );
 }
 
+/** Things that already do something when tapped. Their explanation shows on press-and-hold instead. */
+const ACTION = "a, button, input, select, textarea, label, summary, .cursor-pointer";
+
 /** Tooltip on the thing itself (a button, badge or link) with no ⓘ icon. Waits a moment, so passing over it shows nothing.
+ *  On a touch screen a badge explains itself on tap; a button does its job on tap and explains itself on press-and-hold.
  *  Set `focusable` when the child cannot take keyboard focus on its own. */
 export function Hint({ text, term, children, side, focusable, className = "inline-flex" }: {
   text?: string; term?: string; children: React.ReactNode; side?: "right"; focusable?: boolean; className?: string;
@@ -82,20 +111,60 @@ export function Hint({ text, term, children, side, focusable, className = "inlin
   const ref = useRef<HTMLSpanElement>(null);
   const id = useId();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const press = useRef<"none" | "touch" | "held">("none");
   const [pos, setPos] = useState<PopPos | null>(null);
   const close = useCallback(() => { if (timer.current) clearTimeout(timer.current); setPos(null); }, []);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
   const what = text ?? explain(term)?.what;
   if (!what) return <>{children}</>;
-  const show = () => { if (ref.current) setPos(place(ref.current, 272, popHeight(what.length, 272), side)); };
+  const show = () => { const w = fitWidth(272); if (ref.current) setPos(place(ref.current, w, popHeight(what.length, w), side)); };
+  const wait = (ms: number, then: () => void) => { if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(then, ms); };
+  const cancelHold = () => { if (press.current === "touch" && timer.current) clearTimeout(timer.current); };
   return (
-    <span ref={ref} className={className} tabIndex={focusable ? 0 : undefined} aria-describedby={pos ? id : undefined}
-      onMouseEnter={() => { if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(show, 350); }} onMouseLeave={close} onMouseDown={close}
+    <span ref={ref} className={`hold-hint ${className}`} tabIndex={focusable ? 0 : undefined} aria-describedby={pos ? id : undefined}
+      onPointerEnter={(e) => { if (e.pointerType !== "touch") wait(350, show); }} onPointerLeave={(e) => { if (e.pointerType !== "touch") close(); }}
+      onPointerDown={(e) => {
+        if (e.pointerType !== "touch") { press.current = "none"; close(); return; }
+        press.current = "touch";
+        if (side !== "right") wait(500, () => { press.current = "held"; show(); }); // menu links: holding is for the browser's own link menu
+      }}
+      onPointerUp={cancelHold} onPointerCancel={cancelHold}
+      onContextMenu={(e) => { if (press.current === "held") e.preventDefault(); }}
+      onClickCapture={(e) => {
+        const was = press.current;
+        press.current = "none";
+        if (was === "held") { e.preventDefault(); e.stopPropagation(); } // the hold only explains
+        else if (was === "touch" && !(e.target as Element).closest(ACTION)) { if (pos) close(); else show(); }
+      }}
       onFocus={(e) => { if (e.target.matches(":focus-visible")) show(); }} onBlur={close}>
       {children}
-      {pos && <Popover id={id} pos={pos} width={272} onClose={close}>{what}</Popover>}
+      {pos && <Popover id={id} pos={pos} width={fitWidth(272)} anchor={ref} onClose={close}>{what}</Popover>}
     </span>
   );
+}
+
+/** Browser `title` tooltips never show on a touch screen. This opens the same text when such an element is tapped. */
+export function TouchTitles() {
+  const anchor = useRef<Element | null>(null);
+  const id = useId();
+  const [tip, setTip] = useState<{ text: string; pos: PopPos } | null>(null);
+  const close = useCallback(() => setTip(null), []);
+  useEffect(() => {
+    let finger = false;
+    const onDown = (e: PointerEvent) => { finger = e.pointerType === "touch"; };
+    const onClick = (e: MouseEvent) => {
+      const el = (e.target as Element).closest?.("[title]");
+      const text = el?.getAttribute("title");
+      if (!finger || !el || !text || (e.target as Element).closest("a, button, input, select, textarea, label")) return;
+      const w = fitWidth(272);
+      anchor.current = el;
+      setTip((cur) => (cur?.text === text ? null : { text, pos: place(el as HTMLElement, w, popHeight(text.length, w)) }));
+    };
+    document.addEventListener("pointerdown", onDown, true);
+    document.addEventListener("click", onClick);
+    return () => { document.removeEventListener("pointerdown", onDown, true); document.removeEventListener("click", onClick); };
+  }, []);
+  return tip && <Popover id={id} pos={tip.pos} width={fitWidth(272)} anchor={anchor} onClose={close}>{tip.text}</Popover>;
 }
 
 const BAND_TIP: Record<Band, string> = {
@@ -119,7 +188,7 @@ export function RiskPill({ band }: { band: Band }) {
 
 function ShapCaption() {
   const { plain } = useApp();
-  return <div className="pt-1 text-[11px] text-slate-400">{plain ? "Red bars push the risk up, blue bars push it down. Longer bar = bigger effect." : "TreeSHAP log-odds contributions · rose pushes risk up, blue pushes risk down"}</div>;
+  return <div className="pt-1 text-[11px] text-slate-500">{plain ? "Red bars push the risk up, blue bars push it down. Longer bar = bigger effect." : "TreeSHAP log-odds contributions · rose pushes risk up, blue pushes risk down"}</div>;
 }
 
 /** Label text followed by a glossary tooltip when one exists. */
@@ -134,8 +203,8 @@ export function Card({ title, subtitle, right, children, className = "", tip }: 
   return (
     <section className={`rounded-xl border border-slate-200 bg-white shadow-sm ${className}`}>
       {(title || right) && (
-        <header className="flex items-start justify-between gap-3 border-b border-slate-100 px-4 py-3">
-          <div>
+        <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 border-b border-slate-100 px-4 py-3 @wide:flex-nowrap">
+          <div className="min-w-0 flex-1 basis-56 @wide:min-w-auto @wide:flex-initial @wide:basis-auto">
             {title && <h2 className="text-sm font-semibold text-slate-900">{title}<InfoTip term={typeof title === "string" ? title : undefined} text={tip} align="left" /></h2>}
             {subtitle && <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>}
           </div>
@@ -280,8 +349,8 @@ export function PageHeader({ step, title, subtitle, right }: {
   if (plain && PLAIN_INTRO[title]) subtitle = PLAIN_INTRO[title];
   if (!learning && step?.startsWith("Explain · ")) step = "How it works · " + step.slice(10);
   return (
-    <div className="mb-4 flex items-end justify-between gap-4">
-      <div>
+    <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2 @wide:flex-nowrap">
+      <div className="min-w-0 flex-1 basis-72 @wide:min-w-auto @wide:flex-initial @wide:basis-auto">
         {step && <div className="text-xs font-semibold uppercase tracking-wider text-sky-700">{step}</div>}
         <h1 className="text-xl font-semibold text-slate-900">{title}</h1>
         {subtitle && <p className="mt-0.5 max-w-3xl text-sm text-slate-500">{subtitle}</p>}
@@ -291,10 +360,14 @@ export function PageHeader({ step, title, subtitle, right }: {
   );
 }
 
-export function ErrorBox({ error }: { error: string }) {
+/** What went wrong, in words. Pass `onRetry` where loading again can help. */
+export function ErrorBox({ error, onRetry }: { error: string; onRetry?: () => void }) {
+  const text = error.replace(/^(\w*Error: )+/, "");
+  const offline = /failed to fetch|load failed|networkerror|unreachable|^50[234]/i.test(text);
   return (
-    <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-      {error}
+    <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+      <span className="min-w-0 [overflow-wrap:anywhere]">{offline ? "The demo server did not answer. It may be waking up, which can take a minute." : text}</span>
+      {onRetry && <button onClick={onRetry} className="rounded-lg bg-white px-3 py-1.5 font-medium text-slate-800 ring-1 ring-slate-300 hover:bg-slate-50">Try again</button>}
     </div>
   );
 }

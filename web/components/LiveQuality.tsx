@@ -70,7 +70,7 @@ const when = (ts: string) => new Date(ts).toLocaleString([], { month: "short", d
 function Detail({ a }: { a: RagLiveAnswer }) {
   const bad = a.citations.filter((c) => !c.ok);
   return (
-    <div className="mb-3 ml-7 grid gap-4 rounded-lg bg-slate-50 p-3 text-xs leading-relaxed text-slate-700 lg:grid-cols-2">
+    <div className="mb-3 grid grid-cols-1 gap-4 @2xl:ml-7 rounded-lg bg-slate-50 p-3 text-xs leading-relaxed text-slate-700 @mid:grid-cols-2">
       <div>
         <div className="mb-1 font-semibold text-slate-900">Answer</div>
         <div className="max-h-72 overflow-y-auto whitespace-pre-wrap break-words rounded-md bg-white p-2 ring-1 ring-slate-200">{a.answer}</div>
@@ -89,7 +89,7 @@ function Detail({ a }: { a: RagLiveAnswer }) {
           </>
         )}
       </div>
-      {a.judge && <LearnOnly><Fold title="Show how each number is calculated" className="lg:col-span-2"><LiveMath a={a} /></Fold></LearnOnly>}
+      {a.judge && <LearnOnly><Fold title="Show how each number is calculated" className="@mid:col-span-2"><LiveMath a={a} /></Fold></LearnOnly>}
     </div>
   );
 }
@@ -118,7 +118,7 @@ export function LiveAnswers() {
         {!d ? (!err && <Skeleton className="h-32" label="Loading checked answers…" />) : (
           <>
             {!d.enabled && <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">Checking is off: the API has no model configured to judge answers.</p>}
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-4">
               {d.kpis.map((k) => (
                 <div key={k.key} className="rounded-lg p-3 ring-1 ring-slate-200">
                   <div className="text-xs font-semibold text-slate-700">{KPI[k.key].label}<InfoTip text={KPI[k.key].asks} /></div>
@@ -145,7 +145,7 @@ export function LiveAnswers() {
               return (
                 <div key={a.id} className="border-t border-slate-100">
                   <button onClick={() => setOpen(open === a.id ? null : a.id)} aria-expanded={open === a.id} className="flex w-full items-center gap-3 px-1 py-2 text-left text-sm hover:bg-slate-50">
-                    <span className="text-xs text-slate-400">{open === a.id ? "▾" : "▸"}</span>
+                    <span className="text-xs text-slate-500">{open === a.id ? "▾" : "▸"}</span>
                     <span className="min-w-0 flex-1 break-words text-slate-800">{a.question}</span>
                     <span className="shrink-0 text-xs tabular-nums text-slate-500">{f.den ? `${f.num} of ${f.den} claims backed · ` : ""}{when(a.ts)}</span>
                     <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${p.tone}`}>{p.text}</span>

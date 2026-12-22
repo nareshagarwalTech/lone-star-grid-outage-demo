@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { centerInScroller, revealIfStacked } from "@/lib/layout";
 import { Button, Card, LearnNote, LearnOnly } from "@/components/ui";
 
 /**
@@ -176,7 +177,7 @@ function Arrow({ i, active }: { i: number; active: boolean }) {
   return (
     <div className="flex flex-col items-center justify-center gap-1 px-0.5" title={h.detail}>
       <div className={`text-lg leading-none ${active ? "text-sky-600" : "text-slate-300"}`}>➜</div>
-      <div className={`rounded px-1 py-0.5 text-[9px] font-bold uppercase tracking-wide ${active ? "bg-sky-100 text-sky-800" : "bg-white text-slate-500 ring-1 ring-slate-200"}`}>{h.label}</div>
+      <div className={`rounded px-1 py-0.5 text-[9px] font-bold uppercase tracking-wide ${active ? "bg-sky-100 text-sky-800" : "bg-white text-slate-600 ring-1 ring-slate-200"}`}>{h.label}</div>
     </div>
   );
 }
@@ -188,12 +189,17 @@ export default function LakehouseDiagram() {
 
   useEffect(() => {
     if (step === null) return;
-    if (step >= JOURNEY.length) { setStep(null); return; }
-    setSel(JOURNEY[step]);
-    const t = setTimeout(() => setStep((s) => (s === null ? null : s + 1)), 2600);
+    const next = step + 1;
+    const t = setTimeout(() => {
+      if (next >= JOURNEY.length) setStep(null);
+      else { setStep(next); setSel(JOURNEY[next]); }
+    }, 2600);
     return () => clearTimeout(t);
   }, [step]);
 
+  const scroller = useRef<HTMLDivElement>(null);
+  const detail = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (step !== null) centerInScroller(scroller.current, scroller.current?.querySelector("[data-on=true]")); }, [sel, step]);
   const item = ITEMS.find((n) => n.id === sel)!;
   const path = useMemo(() => new Set(step === null ? [] : JOURNEY.slice(0, step + 1)), [step]);
   const activeCol = item.col;
@@ -203,17 +209,17 @@ export default function LakehouseDiagram() {
       <div className="space-y-4">
         <Card title="End-to-end on Databricks" subtitle="Production-scale path from grid feeds to decisions. Click any box."
           right={
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 @wide:flex-nowrap">
               <label className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-slate-600">
                 <input type="checkbox" checked={showDemo} onChange={(e) => setShowDemo(e.target.checked)} />
                 Show this demo&apos;s equivalent
               </label>
-              <Button hint="Lights up the boxes in the order the data moves." variant={step === null ? "primary" : "secondary"} onClick={() => setStep(step === null ? 0 : null)}>
+              <Button hint="Lights up the boxes in the order the data moves." variant={step === null ? "primary" : "secondary"} onClick={() => { if (step !== null) setStep(null); else { setStep(0); setSel(JOURNEY[0]); } }}>
                 {step === null ? "▶ Follow one SCADA event" : "■ Stop"}
               </Button>
             </div>
           }>
-          <div className="overflow-x-auto">
+          <div ref={scroller} className="scroll-x">
             <div className="min-w-[1080px]">
               <div className="grid items-stretch" style={{ gridTemplateColumns: "repeat(6, minmax(0,1fr) 44px) minmax(0,1fr)" }}>
                 {COLS.map((c, ci) => (
@@ -221,16 +227,16 @@ export default function LakehouseDiagram() {
                     <div className={`flex flex-col gap-1.5 rounded-xl ${c.tone} p-1.5 ${ci === 2 || ci === 3 || ci === 5 ? "ring-1 ring-inset ring-slate-200" : ""}`}>
                       <div className="px-1">
                         <div className="text-[11px] font-bold uppercase tracking-wide text-slate-600">{c.title}</div>
-                        <div className="text-[10px] text-slate-500">{c.hint}</div>
+                        <div className="text-[10px] text-slate-600">{c.hint}</div>
                       </div>
                       {ITEMS.filter((n) => n.col === ci).map((n) => {
                         const active = sel === n.id;
                         const onPath = path.has(n.id);
                         return (
-                          <button key={n.id} onClick={() => { setStep(null); setSel(n.id); }}
+                          <button key={n.id} data-on={sel === n.id} onClick={() => { setStep(null); setSel(n.id); revealIfStacked(detail.current); }}
                             className={`flex-1 rounded-lg border-2 px-2 py-1.5 text-left transition ${n.kind === "mover" ? "border-dashed bg-white/70" : "bg-white"} ${n.id === "quarantine" ? "bg-rose-50" : ""} ${active ? "border-sky-500 shadow-md ring-2 ring-sky-200" : onPath ? "border-sky-300" : "border-slate-200 hover:border-slate-400"}`}>
                             <div className={`text-xs font-semibold leading-tight ${n.id === "quarantine" ? "text-rose-800" : ""}`}>{n.label}</div>
-                            {n.sub && <div className="mt-0.5 text-[10px] leading-tight text-slate-500">{n.sub}</div>}
+                            {n.sub && <div className="mt-0.5 text-[10px] leading-tight text-slate-600">{n.sub}</div>}
                             {showDemo && <div className="mt-1 border-t border-slate-100 pt-0.5 text-[10px] leading-tight text-emerald-700">Demo: {n.demo}</div>}
                           </button>
                         );
@@ -243,14 +249,14 @@ export default function LakehouseDiagram() {
               <div className="mt-2 rounded-xl bg-rose-50/60 p-1.5 ring-1 ring-inset ring-rose-100">
                 <div className="flex items-baseline gap-2 px-1">
                   <div className="text-[11px] font-bold uppercase tracking-wide text-slate-600">{COMPUTE_TITLE}</div>
-                  <div className="text-[10px] text-slate-500">What every step above runs on</div>
+                  <div className="text-[10px] text-slate-600">What every step above runs on</div>
                 </div>
                 <div className="mt-1 grid grid-cols-4 gap-1.5">
                   {ITEMS.filter((n) => n.col === 7).map((n) => (
-                    <button key={n.id} onClick={() => { setStep(null); setSel(n.id); }}
+                    <button key={n.id} data-on={sel === n.id} onClick={() => { setStep(null); setSel(n.id); revealIfStacked(detail.current); }}
                       className={`rounded-lg border-2 bg-white px-2 py-1.5 text-left transition ${sel === n.id ? "border-sky-500 shadow-md ring-2 ring-sky-200" : "border-slate-200 hover:border-slate-400"}`}>
                       <div className="text-xs font-semibold leading-tight">{n.label}</div>
-                      {n.sub && <div className="mt-0.5 text-[10px] leading-tight text-slate-500">{n.sub}</div>}
+                      {n.sub && <div className="mt-0.5 text-[10px] leading-tight text-slate-600">{n.sub}</div>}
                       {showDemo && <div className="mt-1 border-t border-slate-100 pt-0.5 text-[10px] leading-tight text-emerald-700">Demo: {n.demo}</div>}
                     </button>
                   ))}
@@ -271,7 +277,7 @@ export default function LakehouseDiagram() {
           </div>
         </Card>
 
-        <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] items-start gap-4">
+        <div ref={detail} className="grid scroll-mt-24 grid-cols-1 items-start gap-4 @mid:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
           <div className="space-y-3">
           {step !== null && (
             <div className="rounded-xl border-2 border-sky-400 bg-sky-50 p-3 text-sm">
@@ -286,7 +292,7 @@ export default function LakehouseDiagram() {
                 <dt className="font-semibold text-indigo-700">On Databricks</dt><dd className="text-slate-800">{item.db}</dd>
               </div>
               <div className="rounded-lg bg-slate-50 p-2">
-                <dt className="font-semibold text-slate-500">In this demo</dt><dd className="text-slate-800">{item.demo}</dd>
+                <dt className="font-semibold text-slate-600">In this demo</dt><dd className="text-slate-800">{item.demo}</dd>
               </div>
             </dl>
             {item.tables && (
@@ -304,7 +310,7 @@ export default function LakehouseDiagram() {
       </div>
 
       <LearnOnly>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 @mid:grid-cols-2">
           <LearnNote title="What moves data between layers">
             <ul className="space-y-1">
               <li>• <b>Into Bronze:</b> Auto Loader for files, Structured Streaming for Kafka/Event Hubs, CDC (Lakeflow Connect, Fivetran, Debezium) for SAP/OMS/CIS. Store as received, append-only.</li>

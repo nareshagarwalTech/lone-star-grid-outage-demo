@@ -82,7 +82,7 @@ export function AnswerCacheCard() {
       {err && <ErrorBox error={err} />}
       {s && (
         <>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-4">
             <Kpi label="Hit rate" tip="Share of questions answered from the cache, out of all that looked in it." value={s.hit_rate === null ? "—" : `${Math.round(s.hit_rate * 100)}%`} hint={`${s.hits - s.similar_hits} same question, ${s.similar_hits} same meaning, of ${s.hits + s.misses}`} />
             <Kpi label="Misses" tip="Questions that found no reusable answer and went to the model, with the reasons." value={s.misses} hint={reasons.map(([r, n]) => `${n} ${REASON[r]}`).join(", ") || "none yet"} />
             <Kpi label="Time saved" tip="For each hit: how long the answer first took to write, minus how long the reuse took, added up." value={secs(s.saved_ms)} hint="against the first answer" />
@@ -92,7 +92,7 @@ export function AnswerCacheCard() {
             <p className="mt-4 text-sm text-slate-500">Nothing is stored. Ask a question twice to see a miss, then a hit.</p>
           ) : (
             <div className="mt-4 max-h-80 overflow-auto">
-              <table className="w-full text-xs tabular-nums">
+              <table className="@max-wide:min-w-[40rem] w-full text-xs tabular-nums">
                 <thead className="sticky top-0 bg-white">
                   <tr className="border-b border-slate-200 text-left text-slate-500">
                     {[["Key", "Cache key"], ["Question"], ["Dropped when"], ["Age"], ["Hits", "Cache hits"], ["Saved"]].map(([h, k]) => <th key={h} className="px-2 py-1.5 font-medium">{h === "Question" ? h : <Term k={k}>{h}</Term>}</th>)}
@@ -103,7 +103,7 @@ export function AnswerCacheCard() {
                     <tr key={e.key} className="border-b border-slate-100 align-top">
                       <td className="px-2 py-1.5"><code className="rounded bg-slate-100 px-1 text-[11px]">{e.key.slice(0, 8)}</code></td>
                       <td className="px-2 py-1.5 text-slate-800">
-                        {asked.get(e.key) ?? <span className="text-slate-400">Asked outside this tab</span>}
+                        {asked.get(e.key) ?? <span className="text-slate-500">Asked outside this tab</span>}
                         {e.scope === "conversation" && <span className="ml-1 text-slate-500">(this conversation only)</span>}
                       </td>
                       <td className="px-2 py-1.5 text-slate-600">

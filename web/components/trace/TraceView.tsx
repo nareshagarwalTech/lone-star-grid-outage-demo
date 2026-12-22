@@ -87,21 +87,21 @@ function Step({ s, t, open, toggle }: { s: RunStep; t: RunTrace; open: boolean; 
   const span = Math.max(1, t.active_ms);
   const next = s.next && (stepDoc(t.kind, s.next.to)?.name ?? s.next.to);
   return (
-    <li id={`step-${s.n}`} className="scroll-mt-20 border-t border-slate-100 first:border-t-0">
-      <button type="button" onClick={toggle} aria-expanded={open} className={`grid w-full grid-cols-[1.5rem_minmax(0,1fr)_7rem_4.5rem_4.5rem] items-center gap-3 px-4 py-2.5 text-left hover:bg-slate-50 ${s.status === "skipped" ? "opacity-70" : ""}`}>
+    <li id={`step-${s.n}`} className="scroll-mt-20 border-t max-lg:scroll-mt-24 border-slate-100 first:border-t-0">
+      <button type="button" onClick={toggle} aria-expanded={open} className={`grid w-full grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 @2xl:grid-cols-[1.5rem_minmax(0,1fr)_7rem_4.5rem_4.5rem] @2xl:gap-3 py-2.5 text-left hover:bg-slate-50 ${s.status === "skipped" ? "opacity-90" : ""}`}>
         <span className={`grid h-6 w-6 place-items-center rounded-full text-[11px] font-semibold tabular-nums ${s.status === "skipped" ? "bg-slate-200 text-slate-700" : `${st.dot} ${s.status === "warning" ? "text-slate-950" : "text-white"}`}`}>{s.n}</span>
         <span className="min-w-0">
           <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-900">{doc?.name ?? s.label}{again && <Pill tone="bg-amber-100 text-amber-900">{s.id === "human_approval_gate" ? "Resumed" : s.id === "route-question" ? "Changed" : `Try ${Math.max(2, s.attempt)}`}</Pill>}{st.text && <Pill tone={st.tone}>{st.text}</Pill>}</span>
           <span className="block text-xs leading-relaxed text-slate-600">{s.summary || (s.next?.why ?? doc?.does)}</span>
         </span>
-        <span className="relative h-2 rounded-full bg-slate-100" aria-hidden>
+        <span className="relative h-2 rounded-full bg-slate-100 @max-2xl:hidden" aria-hidden>
           {s.at_ms !== null && s.ms !== null && <span className="absolute inset-y-0 rounded-full bg-sky-500" style={{ left: `${Math.min(97, (s.at_ms / span) * 100)}%`, width: `${Math.max(3, Math.min(100 - (s.at_ms / span) * 100, (s.ms / span) * 100))}%` }} />}
         </span>
         <span className="text-right text-xs tabular-nums text-slate-600">{s.ms !== null ? fmtMs(s.ms) : s.status === "skipped" ? "" : "not timed"}</span>
-        <span className="text-right text-xs tabular-nums text-slate-600">{usd > 0 ? fmtUsd(usd) : ""}</span>
+        <span className="text-right text-xs tabular-nums text-slate-600 @max-2xl:col-start-3 @max-2xl:empty:hidden">{usd > 0 ? fmtUsd(usd) : ""}</span>
       </button>
       {open && (
-        <div className="mx-4 mb-4 space-y-4 rounded-lg bg-slate-50 p-4 ring-1 ring-slate-200 sm:ml-[3.25rem]">
+        <div className="mx-4 mb-4 space-y-4 rounded-lg bg-slate-50 p-4 ring-1 ring-slate-200 @xl:ml-[3.25rem] @max-xl:mx-2 @max-xl:p-3">
           {doc && <div className="max-w-3xl space-y-1 text-[13px] leading-relaxed text-slate-700"><p><b className="text-slate-900">What it does.</b> {doc.does}</p><p><b className="text-slate-900">Why it is here.</b> {doc.why}</p></div>}
           {s.too_large ? <p className="text-xs text-slate-600">This run was too large to keep the values of each step.</p> : s.status !== "skipped" && (
             <>
@@ -158,7 +158,7 @@ export function TraceView({ id, step }: { id: string; step?: string | null }) {
   return (
     <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
       <div className="space-y-2 border-b border-slate-200 p-4">
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex items-start justify-between gap-4 @max-xl:flex-wrap @max-xl:gap-2">
           <h2 className="min-w-0 break-words text-lg font-semibold text-slate-900">{runName(t)}</h2>
           <div className="flex shrink-0 gap-2">
             {(t.status === "waiting" || judging) && <Button variant="secondary" onClick={load}>Refresh</Button>}

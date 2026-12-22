@@ -103,14 +103,14 @@ export default function Storm() {
         subtitle="Forecast-only scoring: only forecast_* columns from the scenario feed reach the model — observed weather is excluded and enforced by automated leakage tests."
         right={health?.mode.startsWith("storm:") ? <Button variant="secondary" hint="Every page goes back to the everyday forecast scores." loading={leaving} onClick={backToNormal}>Back to Normal Day</Button> : undefined} />
       {err && <ErrorBox error={err} />}
-      <div className="grid grid-cols-[minmax(0,1fr)_320px] gap-4">
-        <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 gap-4 @wide:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="grid grid-cols-1 gap-3 @xl:grid-cols-3">
           {SCEN.map((s) => (
             <button key={s.id} onClick={() => setStorm(s.id)}
               className={`rounded-xl border-2 p-4 text-left transition ${storm === s.id ? "border-rose-500 bg-rose-50" : "border-slate-200 bg-white hover:border-slate-300"}`}>
               <div className="text-sm font-semibold">{s.name}</div>
               <div className="mt-1 text-xs text-slate-600">{s.desc}</div>
-              <div className="mt-2 text-[11px] uppercase tracking-wide text-slate-400">72h forecast scenario</div>
+              <div className="mt-2 text-[11px] uppercase tracking-wide text-slate-600">72h forecast scenario</div>
             </button>
           ))}
         </div>
@@ -131,14 +131,14 @@ export default function Storm() {
       {scoring && !res && <Skeleton className="mt-4 h-64" label="Scoring 1,200 segments with forecast-only features…" />}
       {res && plan && (
         <Refreshing active={scoring} label="Re-scoring storm…">
-          <div className="mt-4 grid grid-cols-5 gap-3">
+          <div className="mt-4 grid grid-cols-2 gap-3 [&>:last-child]:col-span-2 @3xl:grid-cols-5 @3xl:[&>:last-child]:col-span-1">
             <Kpi label="Flagged High / Critical" value={fmtNum(res.flagged)} tone="rose" hint={`vs ${fmtNum(normal?.flagged)} on a normal day`} />
             <Kpi label="Assigned to crews" value={`${fmtNum(plan.assigned)} / ${fmtNum(plan.capacity)}`} hint={`${plan.crews} crews × ${plan.segments_per_crew}`} />
             <Kpi label="Unpatrolled flagged" value={fmtNum(plan.unpatrolled_flagged)} tone="amber" hint="beyond crew capacity" />
             <Kpi label="Expected cust. covered" value={fmtNum(plan.assigned_expected_customers)} tone="emerald" hint="Σ prob × customers" />
             <Kpi label="Expected cust. unpatrolled" value={fmtNum(plan.unpatrolled_expected_customers)} tone="rose" hint="residual risk surfaced" />
           </div>
-          <div className="mt-4 grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-4">
+          <div className="mt-4 grid grid-cols-1 gap-4 @mid:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
             <MapPanel scores={scores} selected={sel} onSelect={setSel} height={460} />
             <div className="space-y-4">
               <Card title="Band shift vs. normal day" subtitle={`${fmtNum(res.band_changed)} segments changed band · mean Δ ${(res.mean_delta_prob * 100).toFixed(1)} pts`}>

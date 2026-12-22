@@ -31,8 +31,8 @@ function RunList() {
       ) : (
         <ul className="-mx-4 -my-2">{d.traces.map((r) => (
           <li key={r.id} className="border-t border-slate-100 first:border-t-0">
-            <Link href={`/traces?id=${encodeURIComponent(r.id)}`} className="flex items-center gap-4 px-4 py-2.5 hover:bg-slate-50">
-              <span className="min-w-0 flex-1">
+            <Link href={`/traces?id=${encodeURIComponent(r.id)}`} className="flex items-center gap-4 px-4 py-2.5 hover:bg-slate-50 @max-xl:flex-wrap @max-xl:gap-x-2 @max-xl:gap-y-1">
+              <span className="min-w-0 flex-1 @max-xl:basis-full">
                 <span className="line-clamp-2 break-words text-sm font-medium text-slate-900">{runName(r)}</span>
                 <span className="text-xs tabular-nums text-slate-600">{new Date(r.created).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} · {r.steps} steps · {r.llm_calls} {r.llm_calls === 1 ? "Claude call" : "Claude calls"} · {fmtMs(r.active_ms)} · {fmtUsd(r.usd)}</span>
               </span>
