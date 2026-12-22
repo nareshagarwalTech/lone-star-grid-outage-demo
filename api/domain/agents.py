@@ -711,6 +711,7 @@ def run_events(graph_name: str, request: str, storm_id: str | None = None, bypas
             elif mode == "updates" and "__interrupt__" in chunk:
                 payload = chunk["__interrupt__"][0].value
                 state = g.get_state(cfg).values
+                _ensure_tables()  # Reset Demo during the run removes them
                 db.execute("INSERT INTO meta.agent_approvals VALUES (?, ?, ?, 'PENDING', ?, NULL, NULL, NULL)",
                            [thread_id, graph_name, datetime.now(timezone.utc).replace(tzinfo=None),
                             json.dumps(_approval_payload(state, payload), default=str)])

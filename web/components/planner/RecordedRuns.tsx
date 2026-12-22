@@ -41,7 +41,7 @@ export function RecordedRuns({ data, openId, onOpen }: { data: Recorded; openId:
           );
         })}
       </ul>
-      <p className="mt-2 text-xs text-slate-500">{s.goals} goals, one run each. That is enough to find faults, but too few to quote as a success rate.</p>
+      <p className="mt-2 text-xs text-slate-500">{s.goals} goals, one run each, after the instructions were improved once using these same goals. That is enough to find faults, but too few to quote as a success rate.</p>
     </Card>
   );
 }

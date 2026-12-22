@@ -5,7 +5,7 @@ import { Button, Card, InfoTip, LearnNote } from "@/components/ui";
 import { fmtNum } from "@/lib/api";
 import { comparisonText, requirementLines, type Comparison, type Outcome, type PlanCheck, type PlanCrew, type PlanView, type Requirements } from "@/lib/planner";
 
-export type Decision = "waiting" | "approved" | "rejected" | "lost" | "recorded";
+export type Decision = "saving" | "waiting" | "approved" | "rejected" | "lost" | "recorded";
 
 export function Understood({ r }: { r: Requirements }) {
   return (
@@ -90,9 +90,10 @@ function Versus({ plan, c }: { plan: PlanView; c: Comparison }) {
 }
 
 const ENDED: Record<Exclude<Decision, "waiting">, { text: string; tone: string }> = {
+  saving: { text: "Saving the plan so that you can decide…", tone: "bg-sky-50 text-sky-900" },
   approved: { text: "Approved. The plan is saved. No crews were sent: the Storm Duty Officer does that.", tone: "bg-emerald-50 text-emerald-900" },
   rejected: { text: "Rejected. Nothing was saved.", tone: "bg-slate-100 text-slate-800" },
-  lost: { text: "The server restarted, so this plan can no longer be approved. Nothing was saved. Run the goal again to get a new one.", tone: "bg-amber-50 text-amber-900" },
+  lost: { text: "This plan can no longer be approved, because the demo was reset or the server restarted. Nothing was saved. Run the goal again to get a new one.", tone: "bg-amber-50 text-amber-900" },
   recorded: { text: "This is a recording of an earlier run, so there is nothing to approve.", tone: "bg-slate-100 text-slate-800" },
 };
 
@@ -126,7 +127,7 @@ export function PlanResult({ o, decision, onDecide }: { o: Outcome; decision: De
         <div className="text-sm leading-relaxed text-slate-800">
           <p>{x?.summary}</p>
           {!!x?.tradeoffs?.length && <><p className="mt-2 font-semibold text-slate-900">What it gives up</p><ul className="list-disc space-y-0.5 pl-5">{x.tradeoffs.map((t) => <li key={t}>{t}</li>)}</ul></>}
-          <p className="mt-1 text-xs text-slate-500">{x?.written_by === "code" ? "This summary was written by code, not by Claude." : "Written by Claude. Every number in it was checked against the tool results."}</p>
+          <p className="mt-1 text-xs text-slate-500">{x?.written_by === "code" ? "This summary was written by code, not by Claude." : "Written by Claude. Code checked that every number came from a tool, but not the wording around it. Trust the checks and figures below first."}</p>
         </div>
         {decision === "waiting" ? (
           <div className="rounded-lg border-2 border-violet-300 bg-violet-50 p-3">

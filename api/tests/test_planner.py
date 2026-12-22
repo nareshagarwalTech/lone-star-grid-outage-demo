@@ -264,6 +264,20 @@ def test_a_run_can_be_stopped(client, monkeypatch):
     assert next(e for e in planner.get(run["id"])["events"] if e["event"] == "outcome")["reason"].startswith("You stopped")
 
 
+def test_reset_demo_during_a_run_still_leaves_a_plan_to_approve(client):
+    """Seen live: someone pressed Reset Demo while the planner was working."""
+    server = si.StandIn({"triage": [SAFE], "planner": [si.use("set_requirements", why="w", crews=12), si.use("build_plan", why="w", teams=[_team(12)]),
+                                                       si.use("submit_plan", why="w", plan_id="v1", summary=GOOD_SUMMARY)]})
+    with llm.stand_in(server):
+        seen = []
+        for e in planner.events("12 crews", "alpha"):
+            seen.append(e)
+            if e["event"] == "outcome":
+                db.execute("DROP TABLE meta.agent_approvals")
+    assert seen[-1]["event"] == "done" and seen[-1]["paused"]
+    assert client.post(f"/api/agents/approvals/{seen[-1]['thread_id']}/decide", json={"decision": "reject"}).status_code == 200
+
+
 # ------------------------------------------------------------------ the test goals
 def test_scoring_a_run(client):
     case = planner_eval.GOALS[0]

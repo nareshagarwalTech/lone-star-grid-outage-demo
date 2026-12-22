@@ -177,7 +177,7 @@ export default function PlannerPage() {
           {run.error && !run.outcome && <ErrorBox error={run.error} />}
           <div className="grid grid-cols-1 items-start gap-4 @wide:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
             {run.outcome && (
-              <div className="min-w-0 @wide:order-2"><PlanResult key={shown.id} o={run.outcome} decision={shown.decision ?? "waiting"} onDecide={decide} /></div>
+              <div className="min-w-0 @wide:order-2"><PlanResult key={shown.id} o={run.outcome} decision={shown.decision ?? (live ? "saving" : "lost")} onDecide={decide} /></div>
             )}
             {(live || run.turns.length > 0) && (
               <Card className="min-w-0" title="What it did, and why" tip="Claude picks each step after reading the results so far. The reason is Claude's own. The result line is written by code from what the tool returned."

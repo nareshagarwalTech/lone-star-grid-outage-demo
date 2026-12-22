@@ -112,7 +112,7 @@ export const HOW_IT_WORKS: Record<string, HowItWorks> = {
         tech: "LangGraph interrupt(). The write happens in save_plan, after the approval. No tool can dispatch." },
     ],
     tryIt: "Run Hospitals first, then Avoid high wind, and compare which tools the agent chose.",
-    goodToKnow: "For a simple goal the fixed ranked list is just as good and costs nothing. The page says so when that happens. A server restart loses plans that are waiting for approval.",
+    goodToKnow: "For a simple goal the fixed ranked list is about as good and costs nothing. The page shows the difference every time. A server restart loses plans that are waiting for approval.",
   },
   "/rag-quality": {
     what: "Scores for how well the Ask assistant finds the right text and sticks to it.",
