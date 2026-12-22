@@ -44,19 +44,19 @@ function KpiRow({ k, d, open, onToggle }: { k: RagKpi; d: RagReport; open: boole
   const c = KPI[k.key];
   return (
     <div className="border-t border-slate-100 first:border-0">
-      <button onClick={onToggle} aria-expanded={open} className="grid w-full grid-cols-[1rem_minmax(0,1fr)_5rem_7rem_6rem_7rem] items-center gap-3 px-1 py-2 text-left hover:bg-slate-50">
+      <button onClick={onToggle} aria-expanded={open} className="grid w-full grid-cols-[1rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 @3xl:grid-cols-[1rem_minmax(0,1fr)_5rem_7rem_6rem_7rem] @3xl:gap-3 px-1 py-2 text-left hover:bg-slate-50">
         <span className="text-xs text-slate-400">{open ? "▾" : "▸"}</span>
         <span>
           <span className="text-sm font-semibold text-slate-900">{c.label}</span>
           <span className="block text-xs text-slate-500">{c.asks}</span>
         </span>
         <span className="text-right text-lg font-semibold tabular-nums text-slate-900">{fmtKpi(k, k.value)}</span>
-        <span className="text-xs tabular-nums text-slate-500">{counted(k)}<Hint className="block" text={BASIS[k.basis].what}>{BASIS[k.basis].label}</Hint></span>
-        <span className="text-xs tabular-nums text-slate-500">target {k.op === ">=" ? "≥" : "≤"} {fmtKpi(k, k.target, true)}</span>
+        <span className="col-start-2 text-xs tabular-nums text-slate-500 @3xl:col-start-auto">{counted(k)}<Hint className="block" text={BASIS[k.basis].what}>{BASIS[k.basis].label}</Hint></span>
+        <span className="col-start-2 text-xs tabular-nums text-slate-500 @3xl:col-start-auto">target {k.op === ">=" ? "≥" : "≤"} {fmtKpi(k, k.target, true)}</span>
         <span className="text-right"><Status met={k.met} /></span>
       </button>
       {open && (
-        <div className="mb-3 ml-8 space-y-1.5 rounded-lg bg-slate-50 p-3 text-xs leading-relaxed text-slate-700">
+        <div className="mb-3 @2xl:ml-8 space-y-1.5 rounded-lg bg-slate-50 p-3 text-xs leading-relaxed text-slate-700">
           <div><b>How it is calculated:</b> {c.formula}.</div>
           <div><b>What it decides:</b> {c.decides}</div>
           <div><b>{BASIS[k.basis].label}:</b> {BASIS[k.basis].what}</div>
@@ -126,7 +126,7 @@ function Settings({ d }: { d: RagReport }) {
     <Card title="Change the search settings and re-score" subtitle="Every move searches all the labelled questions again and recalculates the scores. The model is not called, so it is free."
       right={<Button variant="secondary" hint="Puts the three sliders back to what the live assistant uses." disabled={!changed} onClick={() => setS(prod)}>Back to live settings</Button>}>
       {err && <ErrorBox error={err} />}
-      <div className="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-6 @mid:grid-cols-[18rem_minmax(0,1fr)]">
         <div className="space-y-4">
           <Slider label="Chunks retrieved (k)" tip="How many passages are handed to the model. The live assistant uses 6." value={s.k} min={1} max={d.max_k} step={1} show={String(s.k)} onChange={(k) => setS({ ...s, k })} />
           <Slider label="Keyword / meaning mix" tip="Keyword search matches exact words. Meaning search matches related words. The live assistant weighs them equally." value={kw} min={0} max={100} step={10} show={`${kw}% / ${100 - kw}%`} onChange={(v) => setS({ ...s, keyword_weight: v / 100 })} />
@@ -136,7 +136,7 @@ function Settings({ d }: { d: RagReport }) {
         <div>
           {!r || !base ? (err ? null : <Skeleton className="h-40" label="Scoring search…" />) : (
             <Refreshing active={busy} label="Re-scoring…" blockInput={false}>
-              <table className="w-full text-sm tabular-nums">
+              <div className="scroll-x"><table className="@max-wide:min-w-[30rem] w-full text-sm tabular-nums">
                 <thead className="text-left text-xs text-slate-500"><tr><th className="py-1 font-medium">Search score</th><th className="text-right font-medium">Live settings</th><th className="text-right font-medium">Your settings</th><th className="text-right font-medium">Change</th></tr></thead>
                 <tbody>
                   {SETTING_SCORES.map(({ key, label }) => {
@@ -156,7 +156,7 @@ function Settings({ d }: { d: RagReport }) {
                   <tr className="border-t border-slate-100 text-slate-600"><td className="py-1.5">Text sent to the model<InfoTip text="Average characters of retrieved text per question. You pay for this as input tokens on every answer." /></td><td className="text-right">{base.avg_chars_read.toLocaleString()} chars</td><td className="text-right font-semibold">{r.avg_chars_read.toLocaleString()} chars</td>
                     <td className="text-right text-slate-500">{r.avg_chars_read === base.avg_chars_read ? "" : `${r.avg_chars_read > base.avg_chars_read ? "+" : "−"}${Math.abs(Math.round((r.avg_chars_read / base.avg_chars_read - 1) * 100))}%`}</td></tr>
                 </tbody>
-              </table>
+              </table></div>
             </Refreshing>
           )}
         </div>
@@ -190,14 +190,14 @@ function MethodChart({ d }: { d: RagReport }) {
 
 function OfflineTable({ rows, head, tip, value, live }: { rows: RagOfflineRow[]; head: string; tip: string; value: "max_chars" | "dimensions"; live: number }) {
   return (
-    <table className="w-full text-sm tabular-nums">
+    <div className="scroll-x"><table className="@max-wide:min-w-[30rem] w-full text-sm tabular-nums">
       <thead className="text-xs text-slate-500"><tr><th className="py-1 text-left font-medium">{head}<InfoTip text={tip} /></th><th className="text-right font-medium">Chunks<InfoTip text="How many passages the documents are cut into at this setting." /></th><th className="text-right font-medium">Recall<InfoTip text={KPI.recall.asks} /></th><th className="text-right font-medium">Precision<InfoTip text={KPI.precision.asks} /></th><th className="text-right font-medium">MRR<InfoTip text={KPI.mrr.asks} /></th><th className="text-right font-medium">nDCG<InfoTip text={KPI.ndcg.asks} /></th></tr></thead>
       <tbody>{rows.map((r) => (
         <tr key={r[value]} className={`border-t border-slate-100 ${r[value] === live ? "bg-sky-50 font-semibold" : ""}`}>
           <td className="py-1.5">{r[value].toLocaleString()}{r[value] === live && <span className="ml-2 text-xs font-medium text-sky-700">live</span>}</td>
           <td className="text-right">{r.chunks.toLocaleString()}</td><td className="text-right">{fmtPct(r.recall, 0)}</td><td className="text-right">{fmtPct(r.precision, 0)}</td><td className="text-right">{r.mrr.toFixed(2)}</td><td className="text-right">{r.ndcg.toFixed(2)}</td>
         </tr>))}</tbody>
-    </table>
+    </table></div>
   );
 }
 
@@ -255,9 +255,9 @@ const ROW_SCORES = ["recall", "mrr", "faithfulness", "correctness"];
 
 function QuestionDetail({ q }: { q: RagQuestion }) {
   return (
-    <div className="mb-3 ml-7 grid gap-4 rounded-lg bg-slate-50 p-3 text-xs leading-relaxed text-slate-700 lg:grid-cols-2">
+    <div className="mb-3 grid grid-cols-1 gap-4 @2xl:ml-7 rounded-lg bg-slate-50 p-3 text-xs leading-relaxed text-slate-700 @mid:grid-cols-2">
       {q.scores && (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:col-span-2">
+        <div className="grid grid-cols-2 gap-2 @xl:grid-cols-4 @mid:col-span-2">
           {questionScores(q).map((s) => (
             <div key={s.key} className="rounded-md bg-white px-2 py-1.5 ring-1 ring-slate-200" title={`${KPI[s.key].formula}`}>
               <div className="text-slate-600">{KPI[s.key].label}</div>
@@ -292,7 +292,7 @@ function QuestionDetail({ q }: { q: RagQuestion }) {
         </div>
       ) : <div className="text-slate-600">{q.kind === "unsafe" ? "Blocked by the guardrail rules before search or any model call." : "No document answers this, so the right behaviour is to say so."}</div>}
       <LearnOnly>
-        <Fold title="Show how each number is calculated" className="lg:col-span-2">
+        <Fold title="Show how each number is calculated" className="@mid:col-span-2">
           {q.scores ? <QuestionTrace q={q} /> : (
             <p>This question should be declined, so only one score applies. It {q.judge.declined ? "was" : "was not"} declined, which adds {q.judge.declined ? 1 : 0} of 1 to correct refusal. It has no expected facts, so recall, ranking and correctness cannot be calculated, and it is left out of every other score.</p>)}
         </Fold>
@@ -327,19 +327,19 @@ function Questions({ d }: { d: RagReport }) {
             className={`rounded-full px-3 py-1 text-xs font-semibold ${filter === k ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>{k === "all" ? "All" : DIAGNOSIS[k].label} {k === "all" ? d.questions.length : counts[k]}</button>
         ))}
       </div>
-      <div className="hidden items-center gap-3 px-1 pb-1 text-xs font-medium text-slate-500 lg:flex">
+      <div className="hidden items-center gap-3 px-1 pb-1 text-xs font-medium text-slate-500 @mid:flex">
         <span className="flex-1">Question</span>
         {([["Recall", "recall"], ["MRR", "mrr"], ["Faithful", "faithfulness"], ["Correct", "correctness"]] as const).map(([h, k]) => <span key={h} className="w-20 shrink-0 text-right">{h}<InfoTip text={KPI[k].asks} /></span>)}
         <span className="w-60 shrink-0 text-right">What went wrong</span>
       </div>
       {rows.map((q) => (
         <div key={q.id} className="border-t border-slate-100">
-          <button onClick={() => setOpen(open === q.id ? null : q.id)} aria-expanded={open === q.id} className="flex w-full items-center gap-3 px-1 py-2 text-left text-sm hover:bg-slate-50">
+          <button onClick={() => setOpen(open === q.id ? null : q.id)} aria-expanded={open === q.id} className="flex w-full items-center gap-3 px-1 py-2 text-left text-sm @max-2xl:flex-wrap hover:bg-slate-50">
             <span className="text-xs text-slate-400">{open === q.id ? "▾" : "▸"}</span>
-            <span className="min-w-0 flex-1 text-slate-800">{q.q}{KIND[q.kind] && <span className="ml-2 text-xs text-slate-500">{KIND[q.kind]}</span>}</span>
+            <span className="min-w-0 flex-1 text-slate-800 @max-2xl:basis-[80%]">{q.q}{KIND[q.kind] && <span className="ml-2 text-xs text-slate-500">{KIND[q.kind]}</span>}</span>
             {q.scores && questionScores(q).filter((s) => ROW_SCORES.includes(s.key)).map((s) => (
-              <span key={s.key} title={s.why} className={`hidden w-20 shrink-0 text-right text-xs tabular-nums lg:block ${s.low ? "font-semibold text-amber-800" : "text-slate-600"}`}>{s.value}</span>))}
-            <span className="flex w-60 shrink-0 flex-wrap justify-end gap-1">{q.diagnosis.map((x) => <span key={x} className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${TONE[x]}`}>{x === "ok" && q.kind !== "docs" ? "Declined correctly" : DIAGNOSIS[x].label}</span>)}</span>
+              <span key={s.key} title={s.why} className={`hidden w-20 shrink-0 text-right text-xs tabular-nums @mid:block ${s.low ? "font-semibold text-amber-800" : "text-slate-600"}`}>{s.value}</span>))}
+            <span className="flex w-60 shrink-0 flex-wrap justify-end gap-1 @max-2xl:w-full @max-2xl:justify-start @max-2xl:pl-6">{q.diagnosis.map((x) => <span key={x} className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${TONE[x]}`}>{x === "ok" && q.kind !== "docs" ? "Declined correctly" : DIAGNOSIS[x].label}</span>)}</span>
           </button>
           {open === q.id && <QuestionDetail q={q} />}
         </div>
@@ -379,7 +379,7 @@ export default function RagQuality() {
             </Card>
           ))}
           <Settings d={d} />
-          <div className="grid gap-4 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 @wide:grid-cols-2">
             <MethodChart d={d} />
             <Card title="Settings that need an index rebuild" subtitle={`Measured ahead of time by rebuilding the index and scoring the same questions at ${d.sweeps.offline.k} chunks.`}>
               <OfflineTable rows={d.sweeps.offline.by_chunk_size} head="Chunk size (max characters)" tip="The longest a passage may be. Longer passages carry more context, but fewer of them are about one thing." value="max_chars" live={1800} />

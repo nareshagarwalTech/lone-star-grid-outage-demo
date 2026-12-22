@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { revealIfStacked } from "@/lib/layout";
 import { useApp } from "@/components/AppState";
 import { Button, Card, ErrorBox, Hint, LearnNote, LearnOnly, PageHeader, Skeleton, fmtElapsed, useElapsed } from "@/components/ui";
 import { api, fmtUsd } from "@/lib/api";
@@ -75,7 +76,7 @@ function Detail({ s, run, error, busy, blocked, onRun }: {
   return (
     <div className="min-w-0 space-y-4">
       <Card title={s.title} right={<OutcomePill outcome={s.outcome} />}>
-        <dl className="grid grid-cols-[170px_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
+        <dl className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm @xl:grid-cols-[130px_minmax(0,1fr)] @wide:grid-cols-[170px_minmax(0,1fr)] @max-xl:[&_dt]:-mb-2">
           {rows.map(([k, v]) => <div key={k} className="contents"><dt className="font-medium text-slate-500">{k}</dt><dd className="text-slate-800">{v}</dd></div>)}
           {(learning || !plain) && (
             <div className="contents"><dt className="font-medium text-slate-500">In the code</dt>
@@ -93,7 +94,7 @@ function Detail({ s, run, error, busy, blocked, onRun }: {
       {error && <ErrorBox error={error} />}
       {run && !run.as_expected && <ErrorBox error="This run did not end the way the description says. The result below is what really happened." />}
       {run && (
-        <div className={`grid gap-4 transition-opacity ${busy ? "opacity-50" : ""} ${run.phases.length > 1 ? "xl:grid-cols-2" : ""}`}>
+        <div className={`grid gap-4 transition-opacity ${busy ? "opacity-50" : ""} ${run.phases.length > 1 ? "@wide:grid-cols-2" : ""}`}>
           {run.phases.map((p) => <PhaseCard key={p.label} p={p} />)}
         </div>
       )}
@@ -125,7 +126,7 @@ function JudgeExam({ judge }: { judge: FailureCatalogue["judge"] }) {
             {exam.failed > 0 && ` ${exam.failed} could not be judged.`}
             <span className="text-slate-500"> Cost {fmtUsd(exam.usd)}, tested {new Date(exam.ran_at).toLocaleString()}.</span>
           </p>
-          <table className="mt-3 w-full text-left text-[13px]">
+          <div className="scroll-x"><table className="@max-wide:min-w-[36rem] mt-3 w-full text-left text-[13px]">
             <thead className="text-xs text-slate-500"><tr><th className="py-1 font-medium">Answer given to the judge</th><th className="font-medium">Planted mistake</th><th className="font-medium">Judge said</th></tr></thead>
             <tbody>
               {exam.rows.map((r) => {
@@ -141,7 +142,7 @@ function JudgeExam({ judge }: { judge: FailureCatalogue["judge"] }) {
                 );
               })}
             </tbody>
-          </table>
+          </table></div>
         </>
       )}
     </Card>
@@ -171,6 +172,7 @@ export default function Failures() {
     setPicked(id);
     window.history.replaceState(null, "", `?id=${id}`);
     // The app header is sticky: bring the title back when it is scrolled under it.
+    revealIfStacked(detail.current); // on a phone the details are below the list
     if ((detail.current?.getBoundingClientRect().top ?? 80) < 80) detail.current?.scrollIntoView({ block: "start" });
   };
   const run = async (id: string) => {
@@ -207,7 +209,7 @@ export default function Failures() {
             ))}
             {only && <button onClick={() => setOnly(null)} className="px-2 text-sm text-sky-700 hover:underline">Show all {data.scenarios.length}</button>}
           </div>
-          <div className="grid grid-cols-[320px_minmax(0,1fr)] items-start gap-4">
+          <div className="grid grid-cols-1 items-start gap-4 @mid:grid-cols-[280px_minmax(0,1fr)] @wide:grid-cols-[320px_minmax(0,1fr)]">
             <nav aria-label="Scenarios" className="rounded-xl border border-slate-200 bg-white p-2 shadow-sm">
               {groups.map((g) => (
                 <div key={g} className="mb-2 last:mb-0">
@@ -221,7 +223,7 @@ export default function Failures() {
                 </div>
               ))}
             </nav>
-            <div ref={detail} className="min-w-0 scroll-mt-20 space-y-4">
+            <div ref={detail} className="min-w-0 scroll-mt-20 space-y-4 max-lg:scroll-mt-24">
               {current && <Detail key={current.id} s={current} run={runs[current.id]} error={errors[current.id]} busy={busy === current.id}
                 blocked={busy !== null && busy !== current.id} onRun={() => run(current.id)} />}
               <JudgeExam judge={data.judge} />

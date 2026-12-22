@@ -1,5 +1,16 @@
 @import "tailwindcss";
 
+/* Layout follows the width the page content really has, not the device: <Shell> makes the area next to
+   the sidebar a container, and pages use these container breakpoints.
+   @mid (800px): room for a side panel next to the content. @wide (1024px): the full laptop layout. */
+@theme {
+  --container-mid: 50rem;
+  --container-wide: 64rem;
+}
+
+/* A phone held sideways: very little height, so the header and panels go compact. */
+@custom-variant short (@media (max-height: 480px) and (max-width: 1023px));
+
 :root {
   color-scheme: light;
 }
@@ -33,3 +44,25 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .lsg-flow { animation: none; }
 }
+
+/* Wide tables and diagrams scroll inside their card, never the page. The soft shadow shows there is more. */
+.scroll-x {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  background:
+    linear-gradient(to right, #fff 30%, transparent) left / 32px 100% no-repeat local,
+    linear-gradient(to left, #fff 30%, transparent) right / 32px 100% no-repeat local,
+    linear-gradient(to right, rgb(15 23 42 / 0.14), transparent) left / 12px 100% no-repeat scroll,
+    linear-gradient(to left, rgb(15 23 42 / 0.14), transparent) right / 12px 100% no-repeat scroll;
+}
+
+/* iPhones zoom the page when a focused field has text smaller than 16px. */
+@media (pointer: coarse) {
+  input:not([type="range"], [type="checkbox"]), select, textarea { font-size: 16px !important; }
+  /* Pressing and holding a button shows its explanation, so keep the system's own hold menu away. */
+  .hold-hint { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+}
+
+/* A long option must not make its select wider than the space it sits in. */
+select { max-width: 100%; }

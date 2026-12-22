@@ -134,7 +134,7 @@ export function QuestionTrace({ q }: { q: RagQuestion }) {
           </tbody></table>
         </Panel>
         <p className="mb-1 mt-2"><b>nDCG in detail.</b> A chunk is worth the number of facts it holds, divided by log₂(position + 1), so the same chunk is worth less further down. The best order takes the {t.k} chunks with the most facts from the whole library.</p>
-        <div className="grid gap-2 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2 @mid:grid-cols-2">
           <Panel>
             <div className="py-1 font-semibold text-slate-900">Our order</div>
             {t.chunks.map((c) => <div key={c.rank} className={`tabular-nums ${c.gain ? "" : "text-slate-400"}`}>{c.rank}. {c.gain} {c.gain === 1 ? "fact" : "facts"} ÷ log₂({c.rank + 1}) = {c.gain} ÷ {n2(c.discount)} = {n2(c.value)}</div>)}

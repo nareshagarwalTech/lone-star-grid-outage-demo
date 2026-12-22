@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { api, fmtNum, fmtPct } from "@/lib/api";
 import type { SegmentDetail } from "@/lib/types";
 import { useApp } from "./AppState";
 import { CriticalBadge } from "./PatrolPlanTable";
 import { RiskPill, ShapBars, Skeleton, Term } from "./ui";
+
+const never = () => () => undefined;
 
 export function SegmentDrawer({ segmentId, onClose }: { segmentId: string | null; onClose: () => void }) {
   const [d, setD] = useState<SegmentDetail | null>(null);
@@ -24,16 +27,19 @@ export function SegmentDrawer({ segmentId, onClose }: { segmentId: string | null
   const open = !!segmentId;
   const f = d?.features ?? {};
   const num = (k: string) => (typeof f[k] === "number" ? (f[k] as number) : null);
-  return (
-    <div className={`fixed inset-y-0 right-0 z-[1000] w-[440px] transform border-l border-slate-200 bg-white shadow-2xl transition-transform duration-300 ${open ? "translate-x-0" : "translate-x-full"}`}>
+  // Portalled: the page area is a size container, and in some browsers "fixed" inside one follows it, not the screen.
+  const inBrowser = useSyncExternalStore(never, () => true, () => false);
+  if (!inBrowser) return null;
+  return createPortal(
+    <div className={`fixed inset-y-0 right-0 z-[1000] flex w-[440px] max-w-full flex-col border-l border-slate-200 bg-white text-slate-900 shadow-2xl transition-[translate,visibility] duration-300 ${open ? "translate-x-0" : "invisible translate-x-full"}`}>
       <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
         <div>
           <div className="text-xs uppercase tracking-wide text-slate-500">Segment detail</div>
           <div className="text-lg font-semibold">{segmentId}</div>
         </div>
-        <button onClick={onClose} aria-label="Close" className="rounded-md px-2 py-1 text-slate-500 hover:bg-slate-100">✕</button>
+        <button onClick={onClose} aria-label="Close" className="rounded-md px-2 py-1 text-slate-500 hover:bg-slate-100 max-lg:px-4 max-lg:py-2">✕</button>
       </div>
-      <div className="h-[calc(100%-64px)] overflow-y-auto px-5 py-4">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         {err && <div className="text-sm text-rose-600">{err}</div>}
         {!d && !err && <div className="space-y-3"><Skeleton className="h-20" spinner={false} /><Skeleton className="h-48" label="Explaining this segment (TreeSHAP)…" /></div>}
         {d && (
@@ -48,7 +54,7 @@ export function SegmentDrawer({ segmentId, onClose }: { segmentId: string | null
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-lg bg-slate-50 p-3">
                 <div className="text-xs text-slate-500"><Term>Calibrated 72h outage probability</Term></div>
-                <div className="mt-1 flex items-center gap-2">
+                <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span className="text-3xl font-semibold tabular-nums">{fmtPct(d.calibrated_prob)}</span>
                   <RiskPill band={d.band} />
                 </div>
@@ -109,6 +115,6 @@ export function SegmentDrawer({ segmentId, onClose }: { segmentId: string | null
           </div>
         )}
       </div>
-    </div>
-  );
+    </div>,
+    document.body);
 }

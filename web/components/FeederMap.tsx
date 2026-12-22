@@ -20,6 +20,17 @@ function FitTo({ bounds }: { bounds: LatLngBoundsExpression | null }) {
   return null;
 }
 
+/** Leaflet only watches the window. The map also changes size when the layout around it does (menu, columns, folding). */
+function FollowSize() {
+  const map = useMap();
+  useEffect(() => {
+    const watch = new ResizeObserver(() => map.invalidateSize({ pan: false }));
+    watch.observe(map.getContainer());
+    return () => watch.disconnect();
+  }, [map]);
+  return null;
+}
+
 export default function FeederMap({
   geo, scores, selected, onSelect, filter, hoveredFeeder, onHoverFeeder, height = 560,
 }: {
@@ -51,8 +62,10 @@ export default function FeederMap({
     (a, b) => order.indexOf(scores[a.segment_id]?.band ?? "Low") - order.indexOf(scores[b.segment_id]?.band ?? "Low"));
 
   return (
-    <MapContainer center={[29.8, -95.42]} zoom={10} preferCanvas style={{ height, width: "100%" }} scrollWheelZoom>
+    <MapContainer center={[29.8, -95.42]} zoom={10} preferCanvas style={{ "--map-h": `${height}px`, width: "100%" } as React.CSSProperties}
+      className="h-[var(--map-h)] max-lg:h-[max(240px,min(var(--map-h),62dvh))]" /* below a laptop, leave some page around the map so a finger can still scroll past it */ scrollWheelZoom>
       <TileLayer attribution='&copy; OpenStreetMap contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" opacity={0.55} />
+      <FollowSize />
       <FitTo bounds={bounds} />
       {segs.map((s) => {
         const sc = scores[s.segment_id];

@@ -54,7 +54,7 @@ export default function WhatIf() {
       <PageHeader step="Explain · Try it" title="What-If Storm Simulator"
         subtitle="Dial in a hypothetical 72h forecast and the real champion LightGBM + isotonic calibrator re-scores all 1,200 segments live. Nothing is saved; operations are unaffected." />
       {err && <ErrorBox error={err} />}
-      <div className="grid grid-cols-[320px_minmax(0,1fr)] gap-4">
+      <div className="grid grid-cols-1 gap-4 @mid:grid-cols-[300px_minmax(0,1fr)] @wide:grid-cols-[320px_minmax(0,1fr)]">
         <div className="space-y-4">
           <Card title="Forecast inputs" subtitle="72h max gust, total rain, peak lightning"
             right={loading ? <span className="flex items-center gap-1.5 text-xs font-medium text-sky-700"><Spinner className="h-3 w-3" /> Scoring…</span> : r ? <span className="text-xs text-emerald-700">✓ Up to date</span> : undefined}>
@@ -88,14 +88,14 @@ export default function WhatIf() {
         <div className="space-y-4">
           {!r ? <Skeleton className="h-96" label="Scoring 1,200 segments with the what-if forecast…" /> : (
             <>
-              <div className="grid grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 gap-3 @wide:grid-cols-4">
                 <Kpi label="Segments flagged (≥25%)" value={fmtNum(r.flagged)} hint={`normal day: ${r.baseline_flagged}`} tone={r.flagged > r.patrol.capacity ? "rose" : "sky"} />
                 <Kpi label="Critical / High" value={`${r.bands.Critical} / ${r.bands.High}`} hint={`${r.bands.Medium} medium`} tone="amber" />
                 <Kpi label="Patrol capacity" value={`${r.patrol.assigned}/${r.patrol.capacity}`} hint={r.patrol.unpatrolled ? `${r.patrol.unpatrolled} flagged left unpatrolled` : "all flagged segments covered"} tone={r.patrol.unpatrolled ? "rose" : "emerald"} />
                 <Kpi label="Expected customers at risk" value={fmtNum(Math.round(r.customers_at_risk))} hint="Σ prob × customers (flagged)" />
               </div>
               <Card title="Mean 72h outage probability by zone" subtitle="Hypothetical forecast vs normal day">
-                <div className="h-60">
+                <div className="scroll-x"><div className="@max-wide:min-w-[40rem] h-60">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={r.zones.map((z) => ({ zone: z.zone.replace(" ", "\n"), normal: z.base_mean, whatif: z.mean_prob }))}>
                       <CartesianGrid strokeDasharray="3 3" vertical={false} />
@@ -107,11 +107,11 @@ export default function WhatIf() {
                       <Bar dataKey="whatif" name="What-if forecast" fill="#0ea5e9" isAnimationActive={false} />
                     </BarChart>
                   </ResponsiveContainer>
-                </div>
+                </div></div>
               </Card>
               <Card title="Top segments to patrol" subtitle="Ranked by probability × customers, with the model's own reasons">
                 {r.top.length === 0 ? <p className="text-sm text-slate-500">No segment crosses the 25% flag threshold under this forecast.</p> : (
-                  <table className="w-full text-xs tabular-nums">
+                  <div className="scroll-x"><table className="@max-wide:min-w-[38rem] w-full text-xs tabular-nums">
                     <thead className="text-left uppercase text-slate-500"><tr><th className="py-1"><Term>Segment</Term></th><th><Term>Zone</Term></th><th className="text-right"><Term>Normal</Term></th><th className="text-right"><Term>What-if</Term></th><th className="pl-2"><Term>Band</Term></th><th className="text-right"><Term align="right">Cust.</Term></th><th className="pl-3"><Term>Top reasons (TreeSHAP)</Term></th></tr></thead>
                     <tbody>
                       {r.top.map((s) => (
@@ -126,7 +126,7 @@ export default function WhatIf() {
                         </tr>
                       ))}
                     </tbody>
-                  </table>
+                  </table></div>
                 )}
               </Card>
             </>

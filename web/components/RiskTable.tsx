@@ -7,8 +7,8 @@ import { RiskPill } from "./ui";
 
 export function RiskTable({ rows, onSelect, selected }: { rows: ScoreRow[]; onSelect: (id: string) => void; selected: string | null }) {
   return (
-    <div className="overflow-hidden rounded-lg border border-slate-200">
-      <table className="w-full text-sm">
+    <div className="scroll-x rounded-lg border border-slate-200 @wide:overflow-hidden">
+      <table className="w-full @max-wide:min-w-[42rem] text-sm">
         <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
           <tr>
             <th className="px-3 py-2"><Term k="Risk rank">#</Term></th><th className="px-3 py-2"><Term>Segment</Term></th><th className="px-3 py-2"><Term>Feeder</Term></th>
@@ -22,7 +22,7 @@ export function RiskTable({ rows, onSelect, selected }: { rows: ScoreRow[]; onSe
               className={`cursor-pointer border-t border-slate-100 hover:bg-sky-50 ${selected === r.segment_id ? "bg-sky-50" : ""}`}>
               <td className="px-3 py-1.5 tabular-nums text-slate-400">{i + 1}</td>
               <td className="px-3 py-1.5 font-medium">{r.segment_id}</td>
-              <td className="px-3 py-1.5 text-slate-600">{r.feeder_id}</td>
+              <td className="px-3 py-1.5 text-slate-600 @max-wide:whitespace-nowrap">{r.feeder_id}</td>
               <td className="px-3 py-1.5 text-right font-semibold tabular-nums">{fmtPct(r.calibrated_prob)}</td>
               <td className="px-3 py-1.5"><RiskPill band={r.band} /></td>
               <td className="px-3 py-1.5 text-right tabular-nums">{fmtNum(r.customers)}</td>

@@ -32,7 +32,7 @@ export default function Audit() {
           {kinds.map((k) => <option key={k} value={k}>{k || "All kinds"}</option>)}
         </select>}>
         {!rows ? <Skeleton className="h-64" label="Loading audit log…" /> : (
-          <table className="w-full text-sm">
+          <div className="scroll-x"><table className="@max-wide:min-w-[44rem] w-full text-sm">
             <thead className="text-left text-xs uppercase text-slate-500">
               <tr><th className="py-1">#</th><th>Time (UTC)</th><th><Term>Kind</Term></th><th><Term>Actor</Term></th><th>Summary</th><th><Term>Payload</Term></th></tr>
             </thead>
@@ -53,7 +53,7 @@ export default function Audit() {
                 </Fragment>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </Card>
     </div>

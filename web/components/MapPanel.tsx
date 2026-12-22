@@ -10,7 +10,7 @@ import type { SegScore } from "./FeederMap";
 // Leaflet touches `window` on import, so it is loaded client-only.
 const FeederMap = dynamic(() => import("./FeederMap"), {
   ssr: false,
-  loading: () => <Skeleton className="h-[560px]" label="Loading map…" />,
+  loading: () => <Skeleton className="h-[560px] max-lg:h-[max(240px,min(560px,62dvh))]" label="Loading map…" />,
 });
 
 let geoCache: GeoResponse | null = null;
@@ -30,13 +30,13 @@ export function MapPanel({ scores, selected, onSelect, height = 560 }: {
     return m;
   }, [scores]);
   return (
-    <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-      <div className="absolute left-14 top-3 z-[500] flex items-center gap-2">
+    <div className="relative isolate overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className="absolute left-14 top-3 z-[500] flex items-center gap-2 @max-xl:right-3">
         <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Search feeder, segment or zone…"
-          className="w-64 rounded-lg border border-slate-300 bg-white/95 px-3 py-1.5 text-sm shadow-sm outline-none focus:ring-2 focus:ring-sky-300" />
+          className="w-64 min-w-0 rounded-lg border border-slate-300 bg-white/95 px-3 py-1.5 text-sm shadow-sm outline-none focus:ring-2 focus:ring-sky-300" />
         {hovered && <span className="rounded-md bg-slate-900/85 px-2 py-1 text-xs text-white">Feeder {hovered}</span>}
       </div>
-      <div className="absolute bottom-3 left-3 z-[500] rounded-lg bg-white/95 px-3 py-2 text-xs shadow">
+      <div className="absolute bottom-3 left-3 z-[500] rounded-lg bg-white/95 px-3 py-2 text-xs shadow @max-xl:px-2 @max-xl:py-1 @max-xl:text-[11px] short:hidden">
         <div className="mb-1 font-semibold text-slate-700"><Term k="Risk colours">72h outage risk</Term></div>
         {(["Critical", "High", "Medium", "Low"] as const).map((b) => (
           <div key={b} className="flex items-center gap-2">
@@ -51,7 +51,7 @@ export function MapPanel({ scores, selected, onSelect, height = 560 }: {
         <FeederMap geo={geo} scores={byId} selected={selected} onSelect={onSelect} filter={filter}
           hoveredFeeder={hovered} onHoverFeeder={setHovered} height={height} />
       ) : (
-        <Skeleton className="h-[560px]" label="Loading feeder map and risk scores…" />
+        <Skeleton className="h-[560px] max-lg:h-[max(240px,min(560px,62dvh))]" label="Loading feeder map and risk scores…" />
       )}
     </div>
   );

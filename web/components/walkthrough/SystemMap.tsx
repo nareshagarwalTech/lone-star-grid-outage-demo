@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { centerInScroller, revealIfStacked } from "@/lib/layout";
 import { Button, Card, LearnNote } from "@/components/ui";
 
 /**
@@ -231,17 +232,20 @@ export default function SystemMap() {
   const connected = new Set<string>();
   if (focus) m.edges.forEach((e) => { if (e.from === focus || e.to === focus) { connected.add(e.from); connected.add(e.to); } });
   const shownId = step !== null ? m.trace.edges[Math.min(step, m.trace.edges.length - 1)][1] : sel;
+  const scroller = useRef<HTMLDivElement>(null);
+  const detail = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (step !== null) centerInScroller(scroller.current, scroller.current?.querySelector(`[data-node="${shownId}"]`)); }, [step, shownId]);
   const node = m.nodes.find((n) => n.id === shownId) ?? m.nodes[0];
   const ins = m.edges.filter((e) => e.to === node.id).map((e) => m.nodes.find((n) => n.id === e.from)!);
   const outs = m.edges.filter((e) => e.from === node.id).map((e) => m.nodes.find((n) => n.id === e.to)!);
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-[minmax(0,1fr)_320px] gap-4">
-        <Card title="Detailed architecture" subtitle="Hover a component to see what it talks to. Click for details. Trace follows one request end to end."
+      <div className="grid grid-cols-1 gap-4 @wide:grid-cols-[minmax(0,1fr)_320px]">
+        <Card title="Detailed architecture" subtitle="Hover or tap a component to see what it talks to. Trace follows one request end to end."
           right={
-            <div className="flex items-center gap-2">
-              <div className="flex rounded-lg bg-slate-100 p-0.5">
+            <div className="flex flex-wrap items-center gap-2 @wide:flex-nowrap">
+              <div className="flex max-w-full flex-wrap rounded-lg bg-slate-100 p-0.5">
                 {([["app", "This app (as built)"], ["databricks", "Production on Databricks"]] as const).map(([id, l]) => (
                   <button key={id} onClick={() => switchView(id)}
                     className={`whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-semibold transition ${view === id ? "bg-white text-slate-900 shadow" : "text-slate-500"}`}>{l}</button>
@@ -252,7 +256,8 @@ export default function SystemMap() {
               </Button>
             </div>
           }>
-          <svg viewBox={`0 0 ${VW} ${vh}`} className="block h-auto w-full select-none" onMouseLeave={() => setHover(null)}>
+          <div ref={scroller} className="scroll-x">
+          <svg viewBox={`0 0 ${VW} ${vh}`} className="block h-auto w-full min-w-[54rem] select-none @wide:min-w-0" onPointerLeave={() => setHover(null)}>
             <defs>
               <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8" /></marker>
               <marker id="ahOn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0284c7" /></marker>
@@ -288,8 +293,8 @@ export default function SystemMap() {
               const lit = traceNodes.has(n.id) || (focus !== null && connected.has(n.id)) || isSel;
               const dim = (focus !== null && !connected.has(n.id) && focus !== n.id) || (step !== null && !traceNodes.has(n.id));
               return (
-                <g key={n.id} transform={`translate(${q.x},${q.y})`} opacity={dim ? 0.35 : 1} className="cursor-pointer"
-                  onMouseEnter={() => step === null && setHover(n.id)} onClick={() => { setStep(null); setSel(n.id); }}>
+                <g key={n.id} transform={`translate(${q.x},${q.y})`} opacity={dim ? 0.35 : 1} className="cursor-pointer" data-node={n.id}
+                  onPointerEnter={(e) => e.pointerType !== "touch" && step === null && setHover(n.id)} onClick={() => { setStep(null); setSel(n.id); revealIfStacked(detail.current); }}>
                   <rect width={NW} height={NH} rx={10} fill="#fff" stroke={isSel ? "#0284c7" : lit ? "#38bdf8" : (n.tone ?? "#cbd5e1")} strokeWidth={isSel ? 2.6 : lit ? 2 : 1.2} />
                   {n.tone && <rect width={5} height={NH} rx={2} fill={n.tone} />}
                   <foreignObject x={8} y={5} width={NW - 14} height={NH - 10}>
@@ -302,16 +307,17 @@ export default function SystemMap() {
               );
             })}
           </svg>
+          </div>
           <div className="mt-2 grid gap-1.5">
             {m.bars.map((b) => (
-              <div key={b.label} className="flex items-start gap-3 rounded-lg bg-slate-50 px-3 py-1.5 text-[11px] text-slate-700" style={{ boxShadow: `inset 3px 0 0 ${b.tone}` }}>
+              <div key={b.label} className="flex items-start gap-3 rounded-lg bg-slate-50 px-3 @max-xl:flex-col @max-xl:gap-0.5 py-1.5 text-[11px] text-slate-700" style={{ boxShadow: `inset 3px 0 0 ${b.tone}` }}>
                 <div className="w-36 shrink-0 font-bold" style={{ color: b.tone }}>{b.label}</div>
                 <div className="flex-1">{b.text}</div>
               </div>
             ))}
           </div>
         </Card>
-        <div className="space-y-3">
+        <div ref={detail} className="min-w-0 scroll-mt-24 space-y-3">
           {step !== null && (
             <div className="rounded-xl border-2 border-sky-400 bg-sky-50 p-3 text-sm">
               <div className="text-[11px] font-bold uppercase text-sky-700">Trace · step {Math.min(step + 1, m.trace.text.length)}/{m.trace.text.length}</div>

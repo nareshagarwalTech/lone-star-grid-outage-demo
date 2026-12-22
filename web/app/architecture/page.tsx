@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { centerInScroller, revealIfStacked } from "@/lib/layout";
 import { useApp } from "@/components/AppState";
 import { Button, Card, PageHeader } from "@/components/ui";
 import { api, fmtNum } from "@/lib/api";
@@ -94,6 +95,7 @@ function Architecture({ live }: { live: ArchLive | null }) {
   const [platform, setPlatform] = useState<Platform>("demo");
   const [sel, setSel] = useState("score");
   const [step, setStep] = useState<number | null>(null);
+  const detail = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (step === null) return;
     if (step >= JOURNEY.length) { setStep(null); return; }
@@ -105,10 +107,10 @@ function Architecture({ live }: { live: ArchLive | null }) {
   const path = useMemo(() => new Set(step === null ? [] : JOURNEY.slice(0, step + 1)), [step]);
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_340px] gap-4">
+    <div className="grid grid-cols-1 gap-4 @wide:grid-cols-[minmax(0,1fr)_340px]">
       <Card title="System architecture" subtitle="Click any box. Switch platform to see the same design on enterprise services."
         right={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 @wide:flex-nowrap">
             <div className="flex rounded-lg bg-slate-100 p-0.5">
               {PLATFORMS.map((p) => (
                 <button key={p.id} onClick={() => setPlatform(p.id)}
@@ -123,14 +125,14 @@ function Architecture({ live }: { live: ArchLive | null }) {
         <div className="space-y-1.5">
           {LANES.map((lane, li) => (
             <div key={lane}>
-              <div className={`flex items-stretch gap-2 rounded-xl ${LANE_TONE[li]} p-2`}>
-                <div className="flex w-24 shrink-0 items-center text-[11px] font-bold uppercase tracking-wide text-slate-500">{lane}</div>
-                <div className="grid flex-1 gap-2" style={{ gridTemplateColumns: `repeat(${NODES.filter((n) => n.lane === li).length}, minmax(0, 1fr))` }}>
+              <div className={`flex items-stretch gap-2 rounded-xl ${LANE_TONE[li]} p-2 @max-2xl:flex-col @max-2xl:gap-1`}>
+                <div className="flex w-24 shrink-0 @max-2xl:w-auto items-center text-[11px] font-bold uppercase tracking-wide text-slate-500">{lane}</div>
+                <div className="grid flex-1 grid-cols-2 gap-2 @2xl:grid-cols-[repeat(var(--lane-n),minmax(0,1fr))]" style={{ "--lane-n": NODES.filter((n) => n.lane === li).length } as React.CSSProperties}>
                   {NODES.filter((n) => n.lane === li).map((n) => {
                     const active = sel === n.id;
                     const onPath = path.has(n.id);
                     return (
-                      <button key={n.id} onClick={() => { setStep(null); setSel(n.id); }}
+                      <button key={n.id} onClick={() => { setStep(null); setSel(n.id); revealIfStacked(detail.current); }}
                         className={`rounded-lg border-2 bg-white px-2 py-1.5 text-left transition ${active ? "border-sky-500 shadow-md ring-2 ring-sky-200" : onPath ? "border-sky-300" : "border-slate-200 hover:border-slate-400"}`}>
                         <div className="text-xs font-semibold leading-tight">{n.label}</div>
                         <div className={`mt-0.5 line-clamp-2 text-[10px] leading-tight ${platform === "demo" ? "text-slate-500" : "text-indigo-700"}`}>{n.map[platform]}</div>
@@ -143,12 +145,12 @@ function Architecture({ live }: { live: ArchLive | null }) {
               {li < LANES.length - 1 && <div className="text-center text-xs leading-3 text-slate-300">▼</div>}
             </div>
           ))}
-          <div className="flex items-center gap-2 rounded-lg border border-dashed border-amber-400 bg-amber-50 px-3 py-1.5 text-xs text-amber-900">
+          <div className="flex items-center gap-2 rounded-lg border border-dashed @max-2xl:block border-amber-400 bg-amber-50 px-3 py-1.5 text-xs text-amber-900">
             <span className="font-bold">↺ Feedback loop:</span> Field findings → Gold labels → features updated → segment rescored → patrol plan adjusts. In production, the labels would also train the next model.
           </div>
         </div>
       </Card>
-      <div className="space-y-3">
+      <div ref={detail} className="min-w-0 scroll-mt-24 space-y-3">
         {step !== null && (
           <div className="rounded-xl border-2 border-sky-400 bg-sky-50 p-3 text-sm">
             <div className="text-[11px] font-bold uppercase text-sky-700">Storm journey · step {Math.min(step + 1, JOURNEY.length)}/{JOURNEY.length}</div>
@@ -179,6 +181,8 @@ function Architecture({ live }: { live: ArchLive | null }) {
 function BusinessFlow() {
   const [sel, setSel] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const scroller = useRef<HTMLDivElement>(null);
+  useEffect(() => { centerInScroller(scroller.current, scroller.current?.querySelector("[data-on=true]")); }, [sel]);
   useEffect(() => {
     if (!playing) return;
     const t = setTimeout(() => setSel((s) => { if (s >= FLOW.length - 1) { setPlaying(false); return s; } return s + 1; }), 2400);
@@ -189,7 +193,7 @@ function BusinessFlow() {
     <div className="space-y-4">
       <Card title="Storm-day business flow" subtitle="Who does what, when. Click a step, or play it."
         right={<Button hint="Steps through the storm day from the forecast to the review." variant={playing ? "secondary" : "primary"} onClick={() => { if (!playing) setSel(0); setPlaying(!playing); }}>{playing ? "■ Stop" : "▶ Play the storm day"}</Button>}>
-        <div className="overflow-x-auto">
+        <div ref={scroller} className="scroll-x">
           <div className="min-w-[1000px]">
             <div className="grid grid-cols-[150px_repeat(9,minmax(0,1fr))] gap-1 text-center text-[10px] font-semibold text-slate-500">
               <div />
@@ -201,7 +205,7 @@ function BusinessFlow() {
                 {FLOW.map((s, i) => (
                   <div key={i} className="h-full border-l border-dashed border-slate-200 px-0.5">
                     {s.lane === lane && (
-                      <button onClick={() => { setPlaying(false); setSel(i); }}
+                      <button data-on={sel === i} onClick={() => { setPlaying(false); setSel(i); }}
                         className={`w-full rounded-lg border-2 px-1.5 py-2 text-[11px] font-semibold leading-tight transition ${sel === i ? "border-sky-500 bg-sky-50 text-sky-900 shadow" : i < sel ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-slate-200 bg-white hover:border-slate-400"}`}>
                         <span className="mr-1 text-slate-400">{i + 1}</span>{s.title}
                       </button>
@@ -213,7 +217,7 @@ function BusinessFlow() {
           </div>
         </div>
       </Card>
-      <div className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-4">
+      <div className="grid grid-cols-1 gap-4 @mid:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Card title={`${sel + 1}. ${f.title}`} subtitle={`${f.t} · ${f.lane}`}>
           <p className="text-sm text-slate-700">{f.detail}</p>
           <div className="mt-2 rounded bg-slate-50 px-2 py-1 text-xs"><b>Measured by:</b> {f.kpi}</div>
@@ -243,7 +247,7 @@ export default function ArchitecturePage() {
     <div>
       <PageHeader step="Explain · How it works" title="Architecture & Business Flow"
         subtitle="How data moves from grid feeds to a decision, who acts at each step, and how the same design maps onto Azure, AWS or Databricks." />
-      <div className="mb-4 flex gap-1 rounded-lg bg-slate-200/60 p-1 text-sm font-semibold" style={{ width: "fit-content" }}>
+      <div className="mb-4 flex max-w-full flex-wrap gap-1 rounded-lg bg-slate-200/60 p-1 text-sm font-semibold" style={{ width: "fit-content" }}>
         {([["arch", "System architecture"], ["lakehouse", "Databricks end-to-end"], ["flow", "Business flow"]] as const).map(([id, label]) => (
           <button key={id} onClick={() => setTab(id)} className={`rounded-md px-4 py-1.5 transition ${tab === id ? "bg-white shadow" : "text-slate-600"}`}>{label}</button>
         ))}

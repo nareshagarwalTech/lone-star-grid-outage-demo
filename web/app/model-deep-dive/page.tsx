@@ -7,8 +7,8 @@ import { DATA_SOURCES, DEEP_SECTIONS, GLOSSARY, type Block } from "@/lib/deepdiv
 
 function Table({ head, rows }: { head: string[]; rows: string[][] }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-200">
-      <table className="w-full text-left text-[12.5px]">
+    <div className="scroll-x rounded-lg border border-slate-200">
+      <table className="w-full text-left text-[12.5px] @max-wide:min-w-[40rem]">
         <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
           <tr>{head.map((h) => <th key={h} className="px-3 py-2 font-semibold">{h}</th>)}</tr>
         </thead>
@@ -53,13 +53,13 @@ export default function ModelDeepDive() {
         <div className="mt-3"><Link href="/" className="text-xs font-semibold text-sky-700 hover:underline">Back to Live Grid Map</Link></div>
       </div>
     );
-  const card = "space-y-3 rounded-xl border border-slate-200 bg-white p-5 text-[13px] leading-relaxed text-slate-700 shadow-sm";
+  const card = "space-y-3 rounded-xl border border-slate-200 bg-white p-5 text-[13px] @max-xl:p-4 leading-relaxed text-slate-700 shadow-sm";
   return (
     <div>
       <PageHeader step="Learning · Technical" title="Model Deep-Dive"
         subtitle="Everything an ML expert may ask about the model: plain-English glossary, where each data feed comes from, and the design choices, metrics, caveats and weaknesses. Numbers are from the current seed-42 run. Only visible in Learning mode." />
-      <div className="grid grid-cols-[220px_minmax(0,1fr)] gap-6">
-        <nav className="sticky top-20 h-fit space-y-1 text-sm">
+      <div className="grid grid-cols-1 gap-6 @mid:grid-cols-[180px_minmax(0,1fr)] @wide:grid-cols-[220px_minmax(0,1fr)]">
+        <nav className="h-fit gap-x-1 text-sm @max-mid:flex @max-mid:flex-wrap @mid:sticky @mid:top-24 @mid:space-y-1 @wide:top-20">
           {NAV.map((n) => (
             <a key={n.id} href={`#${n.id}`} className="block rounded-md px-2 py-1 text-slate-600 hover:bg-white hover:text-slate-900">{n.title}</a>
           ))}
@@ -83,8 +83,8 @@ export default function ModelDeepDive() {
             <h2 className="mb-2 text-xs font-bold uppercase tracking-wider text-violet-700">Data feeds: what each one tells the model, and where it comes from</h2>
             <div className={card}>
               <p>Every feed in this demo is synthetic. In a real utility most predictive data is internal; weather is the main public exception. Rule of thumb: <span className="font-semibold text-slate-900">weather tells you when; internal asset, vegetation and reliability data tell you where.</span></p>
-              <div className="overflow-x-auto rounded-lg border border-slate-200">
-                <table className="w-full text-left text-[12.5px]">
+              <div className="scroll-x rounded-lg border border-slate-200">
+                <table className="w-full text-left text-[12.5px] @max-wide:min-w-[40rem]">
                   <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
                     <tr>{["Feed", "What it tells the model", "Features", "Real-world source", "Access"].map((h) => <th key={h} className="px-3 py-2 font-semibold">{h}</th>)}</tr>
                   </thead>

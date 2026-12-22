@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { revealIfStacked } from "@/lib/layout";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, ReferenceLine } from "recharts";
 import { useApp } from "@/components/AppState";
 import { Card, ErrorBox, LearnNote, PageHeader, Skeleton, Term } from "@/components/ui";
@@ -22,7 +23,7 @@ const STEPS: Step[] = [
       <>
         <p>Every training row is one <b>segment on one day</b>. The label is <b>1</b> if the OMS shows a sustained outage on that segment in the
           following 72 hours <span className="font-mono text-xs">[t, t+3 days)</span>, else <b>0</b>. Outages are rare, so the classes are imbalanced.</p>
-        <div className="mt-3 grid grid-cols-3 gap-2">
+        <div className="mt-3 grid grid-cols-1 gap-2 @xl:grid-cols-3">
           <Fact k="Positive rows" v={fmtNum(o.data.positives)} /><Fact k="True 72h outage rate" v={fmtPct(o.data.population_rate, 1)} /><Fact k="Rate in sampled training set" v={fmtPct(o.data.base_rate, 1)} />
         </div>
       </>
@@ -36,7 +37,7 @@ const STEPS: Step[] = [
         <p>{o.features.total} features from 13 feeds, each defined once in a registry with its <b>point-in-time rule</b>. For day t, counts use the
           half-open window <span className="font-mono text-xs">[t-w, t)</span>, so nothing from day t or later can leak in. Weather enters only as the
           <b> forecast issued at t</b>, never the weather that actually happened.</p>
-        <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
+        <div className="mt-3 grid grid-cols-1 gap-2 text-xs @xl:grid-cols-2">
           {Object.entries(o.features.groups).map(([g, fs]) => (
             <div key={g} className="rounded-lg bg-slate-50 p-2"><div className="font-semibold capitalize">{g} · {fs.length}</div><div className="text-slate-600">{fs.join(", ")}</div></div>
           ))}
@@ -53,7 +54,7 @@ const STEPS: Step[] = [
         <p>Two years × 1,200 segments would be ~870k rows, mostly quiet. We keep <b>every storm-window row and every positive</b>, sample
           <b> {Math.round(o.data.quiet_sample_rate * 100)}%</b> of quiet rows every 3 days, and give sampled rows a weight of
           <b> {(1 / o.data.quiet_sample_rate).toFixed(1)}×</b> so the model and the calibrator still see the true population.</p>
-        <div className="mt-3 grid grid-cols-3 gap-2">
+        <div className="mt-3 grid grid-cols-1 gap-2 @xl:grid-cols-3">
           <Fact k="Training rows" v={fmtNum(o.data.rows)} /><Fact k="Storm-window rows" v={fmtNum(o.data.storm_rows)} /><Fact k="Window" v={`${o.data.date_start.slice(0, 7)} → ${o.data.date_end.slice(0, 7)}`} />
         </div>
       </>
@@ -85,7 +86,7 @@ const STEPS: Step[] = [
         <p><b>Champion:</b> LightGBM gradient-boosted trees with <b>monotone constraints</b>, so more wind, more momentaries or less clearance can
           never lower risk. <b>Challenger:</b> scaled logistic regression on the identical split, so the gain from complexity is visible.
           A <b>no-weather</b> fallback is trained too, for when the weather feed fails.</p>
-        <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
+        <div className="mt-3 grid grid-cols-1 gap-2 text-xs @xl:grid-cols-2">
           <div className="rounded-lg bg-emerald-50 p-2"><b>Always increases risk:</b> {o.features.monotone_up.join(", ")}</div>
           <div className="rounded-lg bg-sky-50 p-2"><b>Always decreases risk:</b> {o.features.monotone_down.join(", ")}</div>
         </div>
@@ -131,23 +132,23 @@ const STEPS: Step[] = [
         <p>Accuracy is meaningless when only {fmtPct(o.data.population_rate, 1)} of segment-days have an outage: predicting &quot;never&quot; is {fmtPct(1 - o.data.population_rate, 0)} accurate. We use <b>PR-AUC</b> (ranking quality on rare events),
           <b> precision at patrol capacity</b> (of the 96 segments crews can visit, how many really fail) and <b>Leave-One-Storm-Out</b>:
           retrain without a storm, then predict it.</p>
-        <table className="mt-3 w-full text-xs tabular-nums">
+        <div className="scroll-x"><table className="@max-wide:min-w-[28rem] mt-3 w-full text-xs tabular-nums">
           <thead className="text-left uppercase text-slate-500"><tr><th>Model</th><th className="text-right"><Term align="right">PR-AUC</Term></th><th className="text-right"><Term align="right">ROC-AUC</Term></th><th className="text-right"><Term align="right">Prec @ capacity</Term></th><th className="text-right"><Term align="right">Brier</Term></th></tr></thead>
           <tbody>
             {([["Champion · LightGBM", o.champion], ["Challenger · LogReg", o.challenger], ["Fallback · no weather", o.no_weather]] as const).map(([n, m]) => (
               <tr key={n} className="border-t border-slate-100"><td className="py-1">{n}</td><td className="text-right font-semibold">{m.pr_auc.toFixed(3)}</td><td className="text-right">{m.roc_auc.toFixed(3)}</td><td className="text-right">{fmtPct(m.precision_at_capacity, 1)}</td><td className="text-right">{m.brier_score.toFixed(4)}</td></tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
         <div className="mt-3 text-xs font-semibold text-slate-600">Leave-One-Storm-Out backtest</div>
-        <table className="mt-1 w-full text-xs tabular-nums">
+        <div className="scroll-x"><table className="@max-wide:min-w-[28rem] mt-1 w-full text-xs tabular-nums">
           <thead className="text-left uppercase text-slate-500"><tr><th><Term>Held-out storm</Term></th><th className="text-right"><Term>Rows</Term></th><th className="text-right"><Term>Outages</Term></th><th className="text-right"><Term align="right">PR-AUC</Term></th><th className="text-right"><Term align="right">Prec @ capacity</Term></th></tr></thead>
           <tbody>
             {o.loso.map((l) => (
               <tr key={l.storm_id} className="border-t border-slate-100"><td className="py-1">{l.storm_id}</td><td className="text-right">{fmtNum(l.n)}</td><td className="text-right">{l.positives}</td><td className="text-right font-semibold">{l.pr_auc.toFixed(3)}</td><td className="text-right">{fmtPct(l.precision_at_capacity, 1)}</td></tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       </>
     ),
     enterprise: "A promotion gate compares candidate vs champion on these exact metrics plus a held-out storm; a model-risk reviewer signs off.",
@@ -181,7 +182,7 @@ const STEPS: Step[] = [
       <>
         <p>The run is saved with all artifacts (booster, calibrators, challenger, fallback) and metrics under <span className="font-mono text-xs">{o.run_id}</span>.
           Scoring loads the active version; every new forecast issuance re-scores all segments, and patrol findings re-score single segments instantly.</p>
-        <div className="mt-3 grid grid-cols-3 gap-2">
+        <div className="mt-3 grid grid-cols-1 gap-2 @xl:grid-cols-3">
           <Fact k="Training time" v={o.train_seconds ? `${o.train_seconds.toFixed(1)} s` : "—"} /><Fact k="Feature version" v={o.feature_version} /><Fact k="Models per run" v="4" />
         </div>
       </>
@@ -213,6 +214,7 @@ export default function Training() {
   const [o, setO] = useState<O | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [sel, setSel] = useState(0);
+  const detail = useRef<HTMLDivElement>(null);
   useEffect(() => {
     api.trainingOverview().then(setO).catch((e) => setErr(String(e instanceof Error ? e.message : e)));
   }, [version]);
@@ -223,12 +225,12 @@ export default function Training() {
         subtitle="Ten steps from raw outage records to a calibrated, explainable risk score, with live numbers from the model that is running right now." />
       {err && <ErrorBox error={err} />}
       {!o ? <Skeleton className="h-96" label="Loading training pipeline…" /> : (
-        <div className="grid grid-cols-[300px_minmax(0,1fr)] gap-4">
+        <div className="grid grid-cols-1 gap-4 @mid:grid-cols-[300px_minmax(0,1fr)]">
           <Card title="Training pipeline" subtitle={`Active model ${o.run_id}`}>
             <ol className="space-y-1">
               {STEPS.map((st, i) => (
                 <li key={st.id}>
-                  <button onClick={() => setSel(i)}
+                  <button onClick={() => { setSel(i); revealIfStacked(detail.current); }}
                     className={`flex w-full gap-2 rounded-lg px-2 py-1.5 text-left transition ${sel === i ? "bg-slate-900 text-white" : "hover:bg-slate-100"}`}>
                     <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] font-bold ${sel === i ? "bg-sky-400 text-slate-950" : i < sel ? "bg-emerald-500 text-white" : "bg-slate-200 text-slate-600"}`}>{i + 1}</span>
                     <span>
@@ -240,7 +242,7 @@ export default function Training() {
               ))}
             </ol>
           </Card>
-          <div className="space-y-4">
+          <div ref={detail} className="min-w-0 scroll-mt-24 space-y-4">
             <Card title={`${sel + 1}. ${s.title}`} subtitle={s.short}
               right={<div className="flex gap-1">
                 <button disabled={sel === 0} onClick={() => setSel(sel - 1)} className="rounded-md px-2 py-1 text-sm ring-1 ring-slate-300 disabled:opacity-40">← Back</button>

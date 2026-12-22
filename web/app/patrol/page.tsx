@@ -85,7 +85,7 @@ export default function Patrol() {
           : "Field findings — including NO_ISSUE_FOUND negatives — are stored in gold_patrol_labels, update the segment's real model features, and trigger an immediate LightGBM rescore."}
         right={<span className="text-xs text-slate-500">Active mode: <b>{health ? modeLabel(health.mode) : "—"}</b></span>} />
       {err && <ErrorBox error={err} />}
-      <div className="grid grid-cols-[380px_minmax(0,1fr)] gap-4">
+      <div className="grid grid-cols-1 gap-4 @mid:grid-cols-[320px_minmax(0,1fr)] @wide:grid-cols-[380px_minmax(0,1fr)]">
         <div className="space-y-4">
           <Card title="Quick Finding" subtitle={plain ? "Report a finding for the selected segment in one click" : "1-click finding on the selected (default: #1 ranked) patrol segment"}>
             {top ? (
@@ -130,7 +130,7 @@ export default function Patrol() {
             </div>
           </Card>
         </div>
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           {submitting ? (
             <Skeleton className="h-64" label={plain ? "Saving the finding and recalculating risk…" : "Appending label, rebuilding features and rescoring (TreeSHAP)…"} />
           ) : result ? (
@@ -139,7 +139,7 @@ export default function Patrol() {
               {(() => { const x = explainChange(result); return (
                 <div className={`mb-3 rounded-lg p-3 text-sm ${x.tone}`}><div className="font-semibold">{x.headline}</div><div className="mt-0.5">{x.body}</div></div>
               ); })()}
-              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4">
+              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 @xl:gap-4">
                 <div className="rounded-lg bg-slate-50 p-3 text-center">
                   <div className="text-xs text-slate-500"><Term>Before</Term></div>
                   <div className="text-3xl font-semibold tabular-nums">{fmtPct(result.before_score)}</div>
@@ -159,7 +159,7 @@ export default function Patrol() {
                   </span>
                 ))}
               </div>
-              <div className="mt-4 grid grid-cols-2 gap-6">
+              <div className="mt-4 grid grid-cols-1 gap-6 @wide:grid-cols-2">
                 <div><div className="mb-2 text-sm font-semibold">{plain ? <Term k="SHAP before">Why it was risky (before)</Term> : <Term>SHAP before</Term>}</div><ShapBars items={result.before_shap.slice(0, 6)} max={maxAbs} /></div>
                 <div><div className="mb-2 text-sm font-semibold">{plain ? <Term k="SHAP after">Why it is risky (after)</Term> : <Term>SHAP after</Term>}</div><ShapBars items={result.after_shap.slice(0, 6)} max={maxAbs} /></div>
               </div>
@@ -172,7 +172,7 @@ export default function Patrol() {
           </Card>
           <Card title={plain ? "Findings reported so far" : "Patrol labels (gold_patrol_labels)"} tip={explain("Patrol labels (gold_patrol_labels)")?.what}>
             {labels.length === 0 ? <p className="text-sm text-slate-500">No findings logged yet.</p> : (
-              <table className="w-full text-sm tabular-nums">
+              <div className="scroll-x"><table className="@max-wide:min-w-[34rem] w-full text-sm tabular-nums">
                 <thead className="text-left text-xs uppercase text-slate-500"><tr><th className="py-1"><Term>Segment</Term></th><th><Term>Finding</Term></th><th><Term>Sev</Term></th><th><Term k="Patrol crew">Crew</Term></th><th className="text-right"><Term>Before</Term></th><th className="text-right"><Term>After</Term></th></tr></thead>
                 <tbody>
                   {labels.map((l) => (
@@ -182,7 +182,7 @@ export default function Patrol() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
             )}
           </Card>
         </div>

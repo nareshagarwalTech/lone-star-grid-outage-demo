@@ -34,10 +34,10 @@ const PLAIN_STATE: Record<NodeState, string> = {
 
 function Pipeline({ nodes, states, latencies, plain }: { nodes: string[]; states: Record<string, NodeState>; latencies: Record<string, number>; plain: boolean }) {
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className="grid grid-cols-2 gap-1.5 @md:grid-cols-3 @2xl:flex @2xl:flex-wrap @2xl:items-center">
       {nodes.map((n, i) => (
-        <div key={n} className="flex items-center gap-1.5">
-          <div className={`min-w-[104px] rounded-lg border-2 px-2.5 py-1.5 text-center transition ${NODE_STYLE[states[n] ?? "idle"]}`}>
+        <div key={n} className="flex min-w-0 items-stretch gap-1.5 @2xl:items-center">
+          <div className={`min-w-[104px] rounded-lg @max-2xl:min-w-0 @max-2xl:flex-1 border-2 px-2.5 py-1.5 text-center transition ${NODE_STYLE[states[n] ?? "idle"]}`}>
             {plain ? (
               <>
                 <div className="text-[10px] font-semibold opacity-60">STEP {i + 1}</div>
@@ -51,7 +51,7 @@ function Pipeline({ nodes, states, latencies, plain }: { nodes: string[]; states
               </>
             )}
           </div>
-          {i < nodes.length - 1 && <span className="text-slate-300">→</span>}
+          {i < nodes.length - 1 && <span className="text-slate-300 @max-2xl:hidden">→</span>}
         </div>
       ))}
     </div>
@@ -116,7 +116,7 @@ function ApprovalCard({ a, onDecide, plain, shownRun }: {
           {a.payload.retry_count > 0 && <p className="mt-1 text-xs text-amber-800">The automatic double-check sent the first draft back {a.payload.retry_count} time{a.payload.retry_count > 1 ? "s" : ""} to fix a mistake before showing it to you.</p>}
         </div>
       )}
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3 @wide:flex-nowrap">
         <div>
           <div className="text-xs font-semibold uppercase tracking-wide text-violet-700">{plain ? "Draft for review" : "Pending human approval · LangGraph interrupt()"}</div>
           <div className="text-sm font-semibold">{a.graph_name === "steward" ? "Data-Quality Steward proposal" : `Storm briefing · ${a.payload.context?.scenario_name ?? ""}`}</div>
@@ -125,7 +125,7 @@ function ApprovalCard({ a, onDecide, plain, shownRun }: {
               {a.thread_id === shownRun ? "The run shown above" : "From an earlier run"}</span>}
           </div>
         </div>
-        <div className="flex flex-col items-end gap-1 text-[11px]">
+        <div className="flex flex-col items-end gap-1 text-[11px] @max-xl:flex-row @max-xl:flex-wrap">
           <span className="rounded bg-slate-900 px-1.5 py-0.5 font-semibold text-white">Draft: {tierName(main?.model_id)}</span>
           {fast && <span className="rounded bg-slate-200 px-1.5 py-0.5 font-semibold text-slate-700">Guardrail: {tierName(fast.model_id)}</span>}
           <span className={`rounded px-1.5 py-0.5 font-semibold ${a.payload.cache_hit ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>
@@ -144,7 +144,7 @@ function ApprovalCard({ a, onDecide, plain, shownRun }: {
       )}
       <textarea value={text} onChange={(e) => setText(e.target.value)} rows={steward ? 8 : 12} readOnly={steward}
         className={`mt-3 w-full rounded-lg border border-slate-300 p-2 font-mono text-xs leading-relaxed${steward ? " bg-slate-50 text-slate-600" : ""}`} />
-      <div className="mt-2 flex items-center justify-between">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
         <span className="text-[11px] text-slate-500">{plain ? "" : a.graph_name === "steward" ? "Approve writes ONLY to silver_quarantine." : "Approve marks the briefing ISSUED (edits are kept)."}</span>
         <div className="flex gap-2">
           <Button variant="secondary" hint="Ends this run. Nothing is changed, and the decision is recorded." disabled={!!busy} loading={busy === "reject"} onClick={() => go("reject")}>Reject</Button>
@@ -303,7 +303,7 @@ export default function Agents() {
   const story = log.map((e) => narrate(e, graph)).filter((x): x is NonNullable<ReturnType<typeof narrate>> => x !== null);
   const TONE = { info: "text-slate-700", ok: "text-emerald-700", warn: "text-amber-700", bad: "text-rose-700 font-semibold", ask: "text-violet-700 font-semibold" };
   const techPanel = (
-        <div className="mt-3 grid grid-cols-3 gap-3 text-xs">
+        <div className="mt-3 grid grid-cols-1 gap-3 text-xs @3xl:grid-cols-3">
           <div className="rounded-lg bg-slate-50 p-2">
             <div className="font-semibold text-slate-700">Hybrid RAG hits</div>
             {rag.length === 0 ? <div className="text-slate-400">—</div> : rag.map((h) => (
@@ -345,7 +345,7 @@ export default function Agents() {
       <Card tip="Pick an assistant, then run it. It stops and waits for a person before anything takes effect." title={plain ? "Run an assistant" : "Run a governed workflow"}
         subtitle={plain ? "Pick an assistant and press Run. The steps light up as it works." : status ? `Routing: drafts → ${status.models.main} · guardrail triage → ${status.models.fast}` : ""}
         right={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 @wide:flex-nowrap">
             <select value={graph} disabled={running} onChange={(e) => { setGraph(e.target.value as "briefing" | "steward"); clearSteps(); }} className="rounded-md border border-slate-300 px-2 py-1 text-sm">
               <option value="briefing">{plain ? "Storm briefing assistant" : "Storm-Briefing Graph"}</option>
               <option value="steward">{plain ? "Data clean-up assistant" : "Data-Quality Steward Graph"}</option>
@@ -376,7 +376,7 @@ export default function Agents() {
         )}
         {running && (
           <div className="mt-3 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2">
-            <div className="flex items-center justify-between gap-3 text-xs text-sky-900">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-sky-900">
               <span className="flex items-center gap-2 font-medium">
                 <Spinner className="h-3.5 w-3.5 text-sky-600" />
                 {activeNode
@@ -403,7 +403,7 @@ export default function Agents() {
         ) : techPanel}
       </Card>
 
-      <div className="mt-4 grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-4">
+      <div className="mt-4 grid grid-cols-1 gap-4 @wide:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <div className="space-y-4">
           <Card tip={explain("Approval queue")?.what} title={`${plain ? "Waiting for your decision" : "Approval Queue"}${approvals ? ` · ${approvals.length} pending` : ""}`} subtitle={plain ? "Each item is paused until a person approves, edits or rejects it. Nothing takes effect before that." : "Graphs are paused at human_approval_gate; decisions resume them via Command(resume=…)"}>
             {!approvals ? <Skeleton className="h-32" label="Loading approval queue…" /> : approvals.length === 0 ? <p className="text-sm text-slate-500">Nothing pending. Run a workflow above.</p> : (
@@ -411,7 +411,7 @@ export default function Agents() {
             )}
           </Card>
           <Card tip="One row per phase of each run: the model used, tokens, estimated cost, retries and the outcome." title={plain ? "Activity log" : "Agent traces"} subtitle={plain ? "Every run is recorded: which AI model, how long, retries, and what was decided." : "Persisted to DuckDB agent_traces (LangSmith tracing also enabled when configured)"}>
-            <table className="w-full text-xs tabular-nums">
+            <div className="scroll-x"><table className="@max-wide:min-w-[48rem] w-full text-xs tabular-nums">
               <thead className="text-left uppercase text-slate-500"><tr><th className="py-1"><Term>Thread</Term></th><th><Term>Phase</Term></th><th><Term k="AI model">Model</Term></th><th><Term>Cache</Term></th><th className="text-right"><Term align="right">Tokens in/out</Term></th><th className="text-right"><Term>Est. cost</Term></th><th className="pr-3 text-right"><Term align="right">Retries</Term></th><th><Term>Guardrail</Term></th><th><Term k="Run status">Status</Term></th></tr></thead>
               <tbody>
                 {traces.slice(0, 12).map((t) => (
@@ -426,7 +426,7 @@ export default function Agents() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           </Card>
         </div>
         <div className="space-y-4">
@@ -460,7 +460,7 @@ export default function Agents() {
           </Card>
           <Card tip="The same search the assistants use to find company procedures." title={plain ? "Search the procedures" : "RAG Inspector"} subtitle={plain ? "Type a question to see which company procedures the assistant would read. It matches exact words and similar meaning, then combines both." : "BM25 (lexical) + TF-IDF→SVD (semantic) fused with Reciprocal Rank Fusion (k=60)"}>
             <div className="flex gap-2">
-              <input value={q} onChange={(e) => setQ(e.target.value)} className="flex-1 rounded-md border border-slate-300 px-2 py-1 text-sm" />
+              <input value={q} onChange={(e) => setQ(e.target.value)} className="min-w-0 flex-1 rounded-md border border-slate-300 px-2 py-1 text-sm" />
               <Button variant="secondary" loading={action === "rag"} onClick={searchRag}>Search</Button>
             </div>
             <div className={`mt-2 space-y-2 transition-opacity ${action === "rag" ? "opacity-50" : ""}`}>

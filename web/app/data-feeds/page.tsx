@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { revealIfStacked } from "@/lib/layout";
 import { useApp } from "@/components/AppState";
 import { Card, ErrorBox, Kpi, PageHeader, Skeleton, Term } from "@/components/ui";
 import { api, fmtNum } from "@/lib/api";
@@ -76,13 +77,13 @@ function FeedDetail({ f }: { f: Feed }) {
   const [tab, setTab] = useState<"overview" | "sample" | "ingest">("overview");
   return (
     <div>
-      <div className="mb-3 flex gap-1 rounded-lg bg-slate-100 p-0.5 text-xs font-semibold" style={{ width: "fit-content" }}>
+      <div className="mb-3 flex max-w-full flex-wrap gap-1 rounded-lg bg-slate-100 p-0.5 text-xs font-semibold" style={{ width: "fit-content" }}>
         {([["overview", "Purpose & value"], ["sample", "Sample data"], ["ingest", "Ingestion tools"]] as const).map(([id, label]) => (
           <button key={id} onClick={() => setTab(id)} className={`rounded-md px-3 py-1 transition ${tab === id ? "bg-white shadow" : "text-slate-500"}`}>{label}</button>
         ))}
       </div>
       {tab === "overview" && (
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 @wide:grid-cols-2">
           <div>
             <div className="rounded-xl border border-sky-200 bg-sky-50 p-3">
               <div className="text-[11px] font-bold uppercase text-sky-700">What it is</div>
@@ -124,7 +125,7 @@ function FeedDetail({ f }: { f: Feed }) {
       )}
       {tab === "sample" && <SampleData f={f} />}
       {tab === "ingest" && (
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 @wide:grid-cols-2">
           <div>
             <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Ingestion tools</div>
             <div className="mt-1 space-y-1.5">
@@ -152,6 +153,7 @@ export default function DataFeeds() {
   const [d, setD] = useState<FeedCatalog | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [sel, setSel] = useState("lidar");
+  const detail = useRef<HTMLDivElement>(null);
   useEffect(() => {
     api.feeds().then(setD).catch((e) => setErr(String(e instanceof Error ? e.message : e)));
   }, [version]);
@@ -168,17 +170,17 @@ export default function DataFeeds() {
       {err && <ErrorBox error={err} />}
       {!d || !cur || !totals ? <Skeleton className="h-96" label="Loading data feed catalog…" /> : (
         <>
-          <div className="mb-4 grid grid-cols-4 gap-3">
+          <div className="mb-4 grid grid-cols-2 gap-3 @3xl:grid-cols-4">
             <Kpi label="Input feeds" value={String(d.feeds.length)} hint="3 new: LiDAR, line sensors, poles" />
             <Kpi label="Raw rows ingested" value={fmtNum(totals.rows)} hint="Bronze, as delivered" />
             <Kpi label="Rows quarantined" value={String(totals.q)} hint="with reason codes, never dropped" tone="rose" />
             <Kpi label="Model features covered" value={`${d.feature_coverage.covered}/${d.feature_coverage.total}`} hint="every feature traces to a feed" tone="emerald" />
           </div>
-          <div className="grid grid-cols-[300px_minmax(0,1fr)] gap-4">
+          <div className="grid grid-cols-1 gap-4 @mid:grid-cols-[280px_minmax(0,1fr)] @wide:grid-cols-[300px_minmax(0,1fr)]">
             <Card title="Feeds" subtitle="Click a feed">
               <div className="space-y-1">
                 {d.feeds.map((f) => (
-                  <button key={f.id} onClick={() => setSel(f.id)}
+                  <button key={f.id} onClick={() => { setSel(f.id); revealIfStacked(detail.current); }}
                     className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-sm transition ${cur.id === f.id ? "bg-slate-900 text-white" : "hover:bg-slate-100"}`}>
                     <span>
                       <span className="font-medium">{f.name}</span>
@@ -190,14 +192,16 @@ export default function DataFeeds() {
                 ))}
               </div>
             </Card>
-            <Card title={cur.name} subtitle={`Bronze table: ${cur.bronze}`}>
+            <div ref={detail} className="min-w-0 scroll-mt-24">
+            <Card className="h-full" title={cur.name} subtitle={`Bronze table: ${cur.bronze}`}>
               <FeedDetail f={cur} />
             </Card>
+            </div>
           </div>
 
           <Card className="mt-4" title="Feed → feature → model map" subtitle="Which feed feeds which model feature">
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs">
+            <div className="scroll-x">
+              <table className="@max-wide:min-w-[44rem] w-full text-xs">
                 <thead className="text-left uppercase text-slate-500"><tr><th className="py-1">Feed</th><th><Term>Latency (enterprise)</Term></th><th>Features</th></tr></thead>
                 <tbody>
                   {d.feeds.map((f) => (
@@ -213,8 +217,8 @@ export default function DataFeeds() {
           </Card>
 
           <Card className="mt-4" title="Ingestion tools at a glance" subtitle="How each feed would be brought in on each platform (click a row for details)">
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs">
+            <div className="scroll-x">
+              <table className="@max-wide:min-w-[44rem] w-full text-xs">
                 <thead className="text-left uppercase text-slate-500"><tr><th className="py-1 pr-2">Feed</th><th className="pr-2"><Term k="Ingestion pattern">Pattern</Term></th><th className="pr-2">Azure</th><th className="pr-2">AWS</th><th>Databricks</th></tr></thead>
                 <tbody>
                   {d.feeds.map((f) => (
@@ -237,7 +241,7 @@ export default function DataFeeds() {
           </Card>
 
           <Card className="mt-4" title="Next feeds for an enterprise roll-out" subtitle="Not modelled here: what each would add and the capability it unlocks">
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 gap-3 @xl:grid-cols-2 @mid:grid-cols-3">
               {d.extensions.map((x) => (
                 <div key={x.name} className="rounded-xl border border-dashed border-slate-300 p-3">
                   <div className="text-sm font-semibold">{x.name}</div>

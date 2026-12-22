@@ -123,7 +123,7 @@ export default function Playground() {
           <button key={p.name} title={p.plainWhy} onClick={() => change({ ...ov, ...p.apply(base) }, p.name)}
             className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 transition ${preset === p.name ? "bg-sky-600 text-white ring-sky-600" : "bg-slate-50 text-slate-700 ring-slate-200 hover:bg-sky-50"}`}>{p.name}</button>
         ))}
-        <span className="ml-auto flex items-center gap-2">
+        <span className="ml-auto flex flex-wrap items-center gap-2 @max-xl:ml-0">
           <label className="flex items-center gap-1 text-xs text-slate-600"><input type="checkbox" checked={live} onChange={(e) => setLive(e.target.checked)} /> Live<InfoTip text="On: the model runs again each time you move a slider. Off: it waits until you press Run model." /></label>
           <Button variant="secondary" hint="Puts every slider back to this line's real values." onClick={() => { setOv({}); setPreset(null); void runNow(seg, {}); }}>↺ Reset sliders</Button>
           <Button hint="Scores this line with your settings. Nothing is saved." onClick={() => runNow(seg, ov)} loading={busy}>{busy ? "Running model…" : "▶ Run model"}</Button>
@@ -133,7 +133,7 @@ export default function Playground() {
 
       {!res ? <Skeleton className="h-96" label="Running the model on a power line…" /> : (
         <Refreshing active={busy} blockInput={false} label={plain ? "Running the model…" : "Scoring: features → LightGBM → isotonic → TreeSHAP…"}>
-        <div className="grid grid-cols-[340px_minmax(0,1fr)] gap-4">
+        <div className="grid grid-cols-1 gap-4 @mid:grid-cols-[290px_minmax(0,1fr)] @wide:grid-cols-[340px_minmax(0,1fr)]">
           {/* sliders */}
           <Card tip="The facts you can change for this line. The rest of the 26 keep their real values." title={plain ? "Change the conditions" : "Input overrides"} subtitle={plain ? "The grey tick is today's real value." : "Tick = baseline value from Gold."}>
             <div className="space-y-4">
@@ -168,7 +168,7 @@ export default function Playground() {
             <Outcome res={res} st={st} plain={plain} />
             <div className="flex justify-between text-[11px] text-slate-500"><span>{plain ? "How the model got there, step by step" : "Pipeline trace"}</span><span>total {res.total_ms} ms · nothing saved</span></div>
             {/* pipeline strip */}
-            <div className="flex items-stretch gap-1 rounded-xl border border-slate-200 bg-slate-950 p-2">
+            <div className="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-950 p-2 @md:grid-cols-4 @wide:flex @wide:items-stretch">
               {res.stages.map((s, i) => (
                 <div key={s.key} className="flex min-w-0 flex-1 items-center gap-1">
                   <div className={`min-w-0 flex-1 rounded-lg px-1.5 py-1.5 text-center transition-all duration-300 ${i < lit ? "bg-sky-500 text-white shadow-[0_0_14px_rgba(14,165,233,0.7)]" : "bg-slate-800 text-slate-500"}`}>
@@ -176,14 +176,14 @@ export default function Playground() {
                     <div className="text-[11px] font-semibold leading-tight">{plain ? STAGE_META[s.key].plain : STAGE_META[s.key].tech}</div>
                     <div className="text-[10px] tabular-nums opacity-80">{s.ms} ms</div>
                   </div>
-                  {i < res.stages.length - 1 && <span className={`text-xs ${i < lit - 1 ? "text-sky-400" : "text-slate-600"}`}>▶</span>}
+                  {i < res.stages.length - 1 && <span className={`text-xs ${i < lit - 1 ? "text-sky-400" : "text-slate-600"} @max-wide:hidden`}>▶</span>}
                 </div>
               ))}
               
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 @wide:grid-cols-2">
               {res.stages.map((s, i) => (
-                <StageCard key={s.key} s={s} res={res} plain={plain} on={i < lit} className={s.key === "shap" || s.key === "features" ? "col-span-2" : ""} />
+                <StageCard key={s.key} s={s} res={res} plain={plain} on={i < lit} className={s.key === "shap" || s.key === "features" ? "@wide:col-span-2" : ""} />
               ))}
             </div>
           </div>
@@ -197,10 +197,10 @@ export default function Playground() {
 function Outcome({ res, st, plain }: { res: PgResult; st: Record<PgStage["key"], PgStage>; plain: boolean }) {
   const p = st.calibration.prob!, b = st.band.band!, ec = st.band.expected_customers!, pr = st.patrol;
   return (
-    <div className="grid grid-cols-4 gap-3">
+    <div className="grid grid-cols-2 gap-3 @wide:grid-cols-4">
       <div className="col-span-2 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
         <div className="text-xs font-medium uppercase tracking-wide text-slate-500"><Term k="Chance of an outage in 72h">{plain ? "Chance of an outage in 72h" : "Calibrated P(outage, 72h)"}</Term> · {res.segment.segment_id}</div>
-        <div className="mt-1 flex items-center gap-3">
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="text-4xl font-bold tabular-nums transition-all" style={{ color: BAND_COLORS[b.value].hex }}>{fmtPct(p.value, 1)}</span>
           <RiskPill band={b.value} />
           <span className="text-sm text-slate-500">was {fmtPct(p.base, 1)} {delta(p.base, p.value, 1, true)}</span>
@@ -256,7 +256,7 @@ function StageBody({ s, res, plain }: { s: PgStage; res: PgResult; plain: boolea
       const show = ch.length ? ch : s.features!.slice(0, 6);
       return (
         <div>
-          <div className="grid grid-cols-3 gap-x-4 gap-y-0.5 text-xs">{show.map((f) => (
+          <div className="grid grid-cols-1 gap-x-4 @lg:grid-cols-2 @wide:grid-cols-3 gap-y-0.5 text-xs">{show.map((f) => (
             <div key={f.name} className={`flex justify-between gap-2 rounded px-1 ${ch.includes(f) ? "bg-sky-50" : ""}`}>
               <span className="truncate text-slate-600">{plain ? f.label : <span className="font-mono">{f.name}</span>}</span>
               <span className="tabular-nums">{ch.includes(f) ? <>{f.base.toFixed(2)} → <b>{f.value.toFixed(2)}</b></> : f.value.toFixed(2)}</span></div>))}</div>
@@ -303,7 +303,7 @@ function StageBody({ s, res, plain }: { s: PgStage; res: PgResult; plain: boolea
           {rows.map((r) => {
             const up = r.value >= 0, w = (Math.abs(r.value) / mx) * 50, wb = (Math.abs(r.base) / mx) * 50;
             return (
-              <div key={r.feature} className="grid grid-cols-[220px_minmax(0,1fr)_70px] items-center gap-2 text-xs">
+              <div key={r.feature} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_70px] @wide:grid-cols-[220px_minmax(0,1fr)_70px] items-center gap-2 text-xs">
                 <span className="truncate text-right text-slate-600" title={r.text}>{plain ? r.text : <span className="font-mono">{r.feature}</span>}</span>
                 <div className="relative h-4 rounded bg-slate-50">
                   <span className="absolute left-1/2 top-0 h-full w-px bg-slate-300" />

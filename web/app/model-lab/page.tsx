@@ -18,7 +18,7 @@ function ModelCard({ name, kind, m, champion }: { name: string; kind: string; m:
         </div>
         {champion && <span className="rounded-full bg-sky-600 px-2 py-0.5 text-xs font-semibold text-white">Active</span>}
       </div>
-      <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+      <div className="mt-3 grid grid-cols-2 gap-2 text-center @md:grid-cols-3">
         {[
           ["PR-AUC", m.pr_auc.toFixed(3)], ["ROC-AUC", m.roc_auc.toFixed(3)], ["Precision@96", fmtPct(m.precision_at_capacity, 0)],
           ["Recall@0.25", fmtPct(m.recall_at_threshold, 0)], ["Brier", m.brier_score.toFixed(4)], ["Base rate", fmtPct(m.base_rate, 1)],
@@ -104,7 +104,7 @@ export default function ModelLab() {
         right={<Button hint="Trains new models on the current data in the background, takes a few minutes on the hosted demo, then scores every segment again. The old model keeps working until it is done." onClick={retrain} loading={training}>{training ? `Retraining… ${job?.progress ?? 0}%` : "Retrain models"}</Button>} />
       {training && (
         <div className="mb-4 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3" role="status">
-          <div className="flex items-center justify-between gap-3 text-sm text-sky-900">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm text-sky-900">
             <span className="flex items-center gap-2 font-medium"><Spinner className="h-4 w-4 text-sky-600" /> Retraining LightGBM + isotonic calibrator · {job?.step ?? "starting"}…</span>
             <span className="tabular-nums text-xs text-sky-700">{job?.progress ?? 0}% · {fmtElapsed(Math.round(job?.elapsed_seconds ?? 0))} elapsed</span>
           </div>
@@ -112,21 +112,21 @@ export default function ModelLab() {
           <p className="mt-1.5 text-xs text-sky-800/80">Runs in the background on the API. The current model keeps serving until the new one is ready; metrics below refresh automatically.</p>
         </div>
       )}
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 @mid:grid-cols-2">
         <ModelCard champion name="LightGBM — Segment 72h Risk" kind="LGBMClassifier · scale_pos_weight · monotone constraints · Isotonic calibration" m={run.champion_metrics} />
         <ModelCard name="Logistic Regression baseline" kind="StandardScaler + LogisticRegression · same split & features" m={run.challenger_metrics} />
       </div>
 
-      <div className="mt-4 grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-4">
+      <div className="mt-4 grid grid-cols-1 gap-4 @wide:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <Card title="Decision threshold ROI" subtitle="Validation window (chronological 20% hold-out, population-weighted)">
           <div className="flex items-center gap-4">
-            <input type="range" aria-label="Threshold" min={0} max={curve.length - 1} value={thrIdx} onChange={(e) => setThrIdx(Number(e.target.value))} className="flex-1 accent-sky-600" />
+            <input type="range" aria-label="Threshold" min={0} max={curve.length - 1} value={thrIdx} onChange={(e) => setThrIdx(Number(e.target.value))} className="min-w-0 flex-1 accent-sky-600" />
             <div className="w-28 rounded-lg bg-slate-900 px-3 py-1.5 text-center text-white">
               <div className="text-[10px] uppercase tracking-wide text-slate-400"><Term>Threshold</Term></div>
               <div className="text-xl font-semibold tabular-nums">{pt.threshold.toFixed(2)}</div>
             </div>
           </div>
-          <div className="mt-3 grid grid-cols-4 gap-3">
+          <div className="mt-3 grid grid-cols-2 gap-3 @2xl:grid-cols-4">
             <Kpi label="Precision" value={fmtPct(pt.precision, 0)} />
             <Kpi label="Recall" value={fmtPct(pt.recall, 0)} />
             <Kpi label="Flagged segs / day" value={fmtNum(pt.flagged_per_day, 1)} tone="amber" />
@@ -173,9 +173,9 @@ export default function ModelLab() {
         </Card>
       </div>
 
-      <div className="mt-4 grid grid-cols-3 gap-4">
+      <div className="mt-4 grid grid-cols-1 gap-4 @mid:grid-cols-2 @wide:grid-cols-3 @mid:@max-wide:[&>:last-child]:col-span-2">
         <Card title="Leave-One-Storm-Out backtest" subtitle="Each historical storm held out; model trained on the rest">
-          <table className="w-full text-sm tabular-nums">
+          <div className="scroll-x"><table className="@max-wide:min-w-[22rem] w-full text-sm tabular-nums">
             <thead className="text-left text-xs uppercase text-slate-500"><tr><th className="py-1"><Term k="Held-out storm">Storm</Term></th><th className="text-right"><Term align="right">PR-AUC</Term></th><th className="text-right"><Term align="right">ROC</Term></th><th className="text-right"><Term align="right">P@96</Term></th><th className="text-right"><Term align="right">Base</Term></th></tr></thead>
             <tbody>
               {run.loso.map((l) => (
@@ -188,7 +188,7 @@ export default function ModelLab() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
           <p className="mt-2 text-xs text-slate-500">H1 squall line · H2 tropical rain · H3 Gulf tropical system</p>
         </Card>
         <Card title="Secondary & fallback models">
@@ -196,12 +196,12 @@ export default function ModelLab() {
             <div>
               <div className="font-semibold">Momentary escalation (event-level LightGBM)</div>
               <div className="text-xs text-slate-500">P(momentary → sustained outage within 24h) · {fmtNum(run.escalation_metrics.n_events)} events</div>
-              <div className="mt-1 flex gap-4 tabular-nums"><span>PR-AUC <b>{run.escalation_metrics.pr_auc.toFixed(3)}</b></span><span>ROC <b>{run.escalation_metrics.roc_auc.toFixed(3)}</b></span><span>Base <b>{fmtPct(run.escalation_metrics.base_rate)}</b></span></div>
+              <div className="mt-1 flex flex-wrap gap-x-4 tabular-nums"><span>PR-AUC <b>{run.escalation_metrics.pr_auc.toFixed(3)}</b></span><span>ROC <b>{run.escalation_metrics.roc_auc.toFixed(3)}</b></span><span>Base <b>{fmtPct(run.escalation_metrics.base_rate)}</b></span></div>
             </div>
             <div className="border-t border-slate-100 pt-3">
               <div className="font-semibold">No-weather fallback (segment_risk_no_weather)</div>
               <div className="text-xs text-slate-500">Excludes forecast_* and soil_saturation — used if the weather feed fails</div>
-              <div className="mt-1 flex gap-4 tabular-nums"><span>PR-AUC <b>{run.no_weather_metrics.pr_auc.toFixed(3)}</b></span><span>ROC <b>{run.no_weather_metrics.roc_auc.toFixed(3)}</b></span></div>
+              <div className="mt-1 flex flex-wrap gap-x-4 tabular-nums"><span>PR-AUC <b>{run.no_weather_metrics.pr_auc.toFixed(3)}</b></span><span>ROC <b>{run.no_weather_metrics.roc_auc.toFixed(3)}</b></span></div>
             </div>
           </div>
         </Card>
@@ -219,9 +219,9 @@ export default function ModelLab() {
         </Card>
       </div>
       <Card className="mt-4" title="Feature registry (single source of truth)" subtitle="Every feature with its point-in-time rule — features for date t only use events strictly before t">
-        <div className="grid grid-cols-2 gap-x-6 text-xs">
+        <div className="grid grid-cols-1 gap-x-6 text-xs @wide:grid-cols-2">
           {run.features.map((f) => (
-            <div key={f.name} className="flex justify-between gap-2 border-b border-slate-100 py-1">
+            <div key={f.name} className="flex flex-wrap justify-between gap-x-2 border-b border-slate-100 py-1">
               <span><span className="font-mono">{f.name}</span> <span className="text-slate-400">· {f.group}</span></span>
               <span className="text-right text-slate-500">{f.pit_rule}</span>
             </div>

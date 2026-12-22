@@ -82,7 +82,7 @@ export function AnswerCacheCard() {
       {err && <ErrorBox error={err} />}
       {s && (
         <>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-4">
             <Kpi label="Hit rate" tip="Share of questions answered from the cache, out of all that looked in it." value={s.hit_rate === null ? "—" : `${Math.round(s.hit_rate * 100)}%`} hint={`${s.hits - s.similar_hits} same question, ${s.similar_hits} same meaning, of ${s.hits + s.misses}`} />
             <Kpi label="Misses" tip="Questions that found no reusable answer and went to the model, with the reasons." value={s.misses} hint={reasons.map(([r, n]) => `${n} ${REASON[r]}`).join(", ") || "none yet"} />
             <Kpi label="Time saved" tip="For each hit: how long the answer first took to write, minus how long the reuse took, added up." value={secs(s.saved_ms)} hint="against the first answer" />
@@ -92,7 +92,7 @@ export function AnswerCacheCard() {
             <p className="mt-4 text-sm text-slate-500">Nothing is stored. Ask a question twice to see a miss, then a hit.</p>
           ) : (
             <div className="mt-4 max-h-80 overflow-auto">
-              <table className="w-full text-xs tabular-nums">
+              <table className="@max-wide:min-w-[40rem] w-full text-xs tabular-nums">
                 <thead className="sticky top-0 bg-white">
                   <tr className="border-b border-slate-200 text-left text-slate-500">
                     {[["Key", "Cache key"], ["Question"], ["Dropped when"], ["Age"], ["Hits", "Cache hits"], ["Saved"]].map(([h, k]) => <th key={h} className="px-2 py-1.5 font-medium">{h === "Question" ? h : <Term k={k}>{h}</Term>}</th>)}

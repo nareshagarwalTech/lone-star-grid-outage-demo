@@ -68,7 +68,7 @@ export default function DataHub() {
       {!t ? <Skeleton className="h-64" label="Loading Bronze / Silver / Gold tables…" /> : (
         <Refreshing active={rebuilding} label="Rebuilding Bronze → Silver → Gold…">
         <div className="space-y-4">
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-3">
             {(["bronze", "silver", "gold"] as const).map((tier) => (
               <div key={tier} className={`rounded-xl border-2 p-4 ${TIER_STYLE[tier]}`}>
                 <div className="flex items-baseline justify-between">
@@ -78,17 +78,17 @@ export default function DataHub() {
                 <p className="mb-2 mt-1 text-xs text-slate-600">{TIER_DESC[tier]}</p>
                 {t.tables.filter((x) => x.tier === tier).map((x) => (
                   <button key={x.table} onClick={() => setPick({ tier, table: x.table })}
-                    className={`flex w-full justify-between rounded px-2 py-1 text-left text-xs hover:bg-white ${pick.table === x.table ? "bg-white font-semibold" : ""}`}>
-                    <span className="font-mono">{x.table}</span>
+                    className={`flex w-full justify-between gap-2 rounded px-2 py-1 pointer-coarse:py-2 text-left text-xs hover:bg-white ${pick.table === x.table ? "bg-white font-semibold" : ""}`}>
+                    <span className="min-w-0 break-words font-mono">{x.table}</span>
                     <span className="tabular-nums">{fmtNum(x.rows)}</span>
                   </button>
                 ))}
               </div>
             ))}
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 @wide:grid-cols-2">
             <Card title="Seeded defects vs. Silver quarantine" subtitle={`${fmtNum(totalQ)} rows quarantined · every injected defect accounted for`}>
-              <table className="w-full text-sm">
+              <div className="scroll-x"><table className="@max-wide:min-w-[34rem] w-full text-sm">
                 <thead className="text-left text-xs uppercase text-slate-500">
                   <tr><th className="py-1"><Term>Defect injected in Bronze</Term></th><th className="pr-2 text-right"><Term>Injected</Term></th><th className="pr-2 text-right"><Term>Caught</Term></th><th className="pl-3"><Term>Rule / reason code</Term></th></tr>
                 </thead>
@@ -110,11 +110,11 @@ export default function DataHub() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
               <div className="sr-only">{JSON.stringify(MANIFEST_TO_REASON)}</div>
             </Card>
             <Card title="Silver rule metrics" subtitle="Pass / quarantine counts per rule">
-              <table className="w-full text-sm">
+              <div className="scroll-x"><table className="@max-wide:min-w-[34rem] w-full text-sm">
                 <thead className="text-left text-xs uppercase text-slate-500">
                   <tr><th className="py-1"><Term>Rule</Term></th><th><Term>Source</Term></th><th className="text-right"><Term>Passed</Term></th><th className="text-right"><Term align="right">Quarantined</Term></th></tr>
                 </thead>
@@ -128,7 +128,7 @@ export default function DataHub() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
               <div className="mt-3 flex flex-wrap gap-2 text-xs">
                 {t.cause_mix.map((c) => (
                   <span key={c.cause_code} className="rounded-full bg-slate-100 px-2 py-0.5">{c.cause_code} <b className="tabular-nums">{fmtNum(c.n)}</b></span>
