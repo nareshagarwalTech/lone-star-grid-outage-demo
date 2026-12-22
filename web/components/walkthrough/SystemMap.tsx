@@ -330,11 +330,11 @@ export default function SystemMap() {
             <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
               <div>
                 <div className="mb-1 font-semibold text-slate-500">Receives from</div>
-                {ins.length ? ins.map((n) => <button key={n.id} onClick={() => setSel(n.id)} className="block text-left text-sky-700 hover:underline">← {n.label}</button>) : <span className="text-slate-400">—</span>}
+                {ins.length ? ins.map((n) => <button key={n.id} onClick={() => setSel(n.id)} className="block text-left text-sky-700 hover:underline">← {n.label}</button>) : <span className="text-slate-500">—</span>}
               </div>
               <div>
                 <div className="mb-1 font-semibold text-slate-500">Sends to</div>
-                {outs.length ? outs.map((n) => <button key={n.id} onClick={() => setSel(n.id)} className="block text-left text-sky-700 hover:underline">→ {n.label}</button>) : <span className="text-slate-400">—</span>}
+                {outs.length ? outs.map((n) => <button key={n.id} onClick={() => setSel(n.id)} className="block text-left text-sky-700 hover:underline">→ {n.label}</button>) : <span className="text-slate-500">—</span>}
               </div>
             </div>
             {node.href && <Link href={node.href} className="mt-3 inline-block text-sm font-semibold text-sky-700 hover:underline">Open this in the demo →</Link>}

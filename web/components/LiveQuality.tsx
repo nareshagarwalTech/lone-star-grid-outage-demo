@@ -145,7 +145,7 @@ export function LiveAnswers() {
               return (
                 <div key={a.id} className="border-t border-slate-100">
                   <button onClick={() => setOpen(open === a.id ? null : a.id)} aria-expanded={open === a.id} className="flex w-full items-center gap-3 px-1 py-2 text-left text-sm hover:bg-slate-50">
-                    <span className="text-xs text-slate-400">{open === a.id ? "▾" : "▸"}</span>
+                    <span className="text-xs text-slate-500">{open === a.id ? "▾" : "▸"}</span>
                     <span className="min-w-0 flex-1 break-words text-slate-800">{a.question}</span>
                     <span className="shrink-0 text-xs tabular-nums text-slate-500">{f.den ? `${f.num} of ${f.den} claims backed · ` : ""}{when(a.ts)}</span>
                     <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${p.tone}`}>{p.text}</span>

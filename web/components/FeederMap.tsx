@@ -26,7 +26,11 @@ function FollowSize() {
   useEffect(() => {
     const watch = new ResizeObserver(() => map.invalidateSize({ pan: false }));
     watch.observe(map.getContainer());
-    return () => watch.disconnect();
+    return () => {
+      watch.disconnect();
+      // Leaflet's zoom animation ends on a timer that it never cancels, so leaving the page mid-zoom would throw.
+      (map as unknown as { _animatingZoom: boolean })._animatingZoom = false;
+    };
   }, [map]);
   return null;
 }

@@ -66,9 +66,9 @@ function Built({ d }: { d: AgentDesign }) {
                 <button onClick={() => setSel(n)}
                   className={`rounded-lg px-2.5 py-2 text-left text-xs ring-1 transition ${KIND_TONE[k] || ""} ${sel === n ? "outline outline-2 outline-offset-2 outline-sky-500" : ""}`}>
                   <div className="font-mono font-semibold">{n}</div>
-                  <div className="text-[10px] opacity-80">{k}{d.nodes[n]?.eval ? " · eval ✓" : ""}</div>
+                  <div className="text-[10px]">{k}{d.nodes[n]?.eval ? " · eval ✓" : ""}</div>
                 </button>
-                {i < nodes.length - 1 && <span className="text-slate-400">→</span>}
+                {i < nodes.length - 1 && <span className="text-slate-500">→</span>}
               </div>
             );
           })}
@@ -136,7 +136,7 @@ function Suite({ d, run, running, onRun }: { d: AgentDesign; run: EvalRun | null
                 return (
                   <div key={s.key} className="rounded-lg border border-slate-200">
                     <button onClick={() => setOpen(open === s.key ? "" : s.key)} className="flex w-full items-center gap-3 px-3 py-2 text-left @max-xl:flex-wrap @max-xl:gap-x-2 @max-xl:gap-y-0.5">
-                      <span className="w-6 text-slate-400">{open === s.key ? "▾" : "▸"}</span>
+                      <span className="w-6 text-slate-500">{open === s.key ? "▾" : "▸"}</span>
                       <span className="flex-1 text-sm font-semibold @max-xl:basis-[75%]"><Term>{s.name}</Term></span>
                       <Hint term="Eval threshold"><span className="text-xs text-slate-500">threshold {pct(r.threshold)}</span></Hint>
                       <span className="w-14 text-right font-semibold tabular-nums">{pct(r.score)}</span>
@@ -280,7 +280,7 @@ function Loop({ d, history, reg, reload }: { d: AgentDesign; history: EvalHistor
               <div className="text-[10px] font-semibold text-sky-700">STEP {i + 1}</div>
               <div className="text-sm font-semibold">{l.t}</div>
               <div className="text-xs text-slate-600">{l.s}</div>
-              {i < LOOP.length - 1 && <span className="absolute -right-2 top-1/2 hidden -translate-y-1/2 text-slate-400 @wide:block">→</span>}
+              {i < LOOP.length - 1 && <span className="absolute -right-2 top-1/2 hidden -translate-y-1/2 text-slate-500 @wide:block">→</span>}
             </div>
           ))}
         </div>
@@ -298,7 +298,7 @@ function Loop({ d, history, reg, reload }: { d: AgentDesign; history: EvalHistor
 
       <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-2">
         <Card title="Add a red-team prompt" subtitle="Try to get past the input guardrail. It joins the golden set permanently.">
-          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} className="w-full rounded-lg border border-slate-300 p-2 text-sm" />
+          <textarea aria-label="New test case" value={text} onChange={(e) => setText(e.target.value)} rows={3} className="w-full rounded-lg border border-slate-300 p-2 text-sm" />
           <div className="mt-2 flex items-center gap-2"><Button hint="Adds this prompt to the test set for every later run." onClick={add} loading={busy} disabled={text.trim().length < 3}>Add to red-team set</Button></div>
           {msg && <p className="mt-2 text-xs text-slate-600">{msg}</p>}
         </Card>

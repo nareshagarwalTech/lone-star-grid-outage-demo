@@ -10,7 +10,7 @@ import { api, fmtNum, fmtPct, modeLabel } from "@/lib/api";
 import type { ScoresResponse } from "@/lib/types";
 
 export default function Home() {
-  const { version, health } = useApp();
+  const { version, health, bump } = useApp();
   const [data, setData] = useState<ScoresResponse | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [sel, setSel] = useState<string | null>(null);
@@ -26,7 +26,7 @@ export default function Home() {
       <PageHeader step="Step 1 · Normal Day" title="Live Grid Map"
         subtitle="Every segment is scored by the trained LightGBM champion + isotonic calibrator. Click a segment for its calibrated probability and TreeSHAP explanation."
         right={data && <span className="text-xs text-slate-500">Showing <b>{modeLabel(data.mode)}</b> scores</span>} />
-      {err && <ErrorBox error={err} />}
+      {err && <ErrorBox error={err} onRetry={bump} />}
       <div className="mb-4 grid grid-cols-2 gap-3 [&>:last-child]:col-span-2 @3xl:grid-cols-5 @3xl:[&>:last-child]:col-span-1">
         {s ? (
           <>

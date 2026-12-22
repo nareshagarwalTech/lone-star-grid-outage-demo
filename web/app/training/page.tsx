@@ -210,20 +210,20 @@ const STEPS: Step[] = [
 ];
 
 export default function Training() {
-  const { version } = useApp();
+  const { version, bump } = useApp();
   const [o, setO] = useState<O | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [sel, setSel] = useState(0);
   const detail = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    api.trainingOverview().then(setO).catch((e) => setErr(String(e instanceof Error ? e.message : e)));
+    api.trainingOverview().then((x) => { setO(x); setErr(null); }).catch((e) => setErr(String(e instanceof Error ? e.message : e)));
   }, [version]);
   const s = STEPS[sel];
   return (
     <div>
       <PageHeader step="Explain · The model" title="How We Train the Model"
         subtitle="Ten steps from raw outage records to a calibrated, explainable risk score, with live numbers from the model that is running right now." />
-      {err && <ErrorBox error={err} />}
+      {err && <ErrorBox error={err} onRetry={bump} />}
       {!o ? <Skeleton className="h-96" label="Loading training pipeline…" /> : (
         <div className="grid grid-cols-1 gap-4 @mid:grid-cols-[300px_minmax(0,1fr)]">
           <Card title="Training pipeline" subtitle={`Active model ${o.run_id}`}>

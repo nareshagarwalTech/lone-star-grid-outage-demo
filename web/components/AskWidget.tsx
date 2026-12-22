@@ -10,7 +10,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { AskChat } from "./AskChat";
 
-export function AskWidget({ open, setOpen }: { open: boolean; setOpen: React.Dispatch<React.SetStateAction<boolean>> }) {
+export function AskWidget({ open, setOpen, draft }: { open: boolean; draft: string; setOpen: React.Dispatch<React.SetStateAction<boolean>> }) {
   const path = usePathname();
   const panel = useRef<HTMLDivElement>(null);
 
@@ -52,7 +52,7 @@ export function AskWidget({ open, setOpen }: { open: boolean; setOpen: React.Dis
                 className="rounded-md px-2 py-1 text-sm text-slate-300 max-lg:px-3 max-lg:py-2 hover:bg-slate-800 hover:text-white">✕</button>
             </div>
           </header>
-          <AskChat compact />
+          <AskChat key={draft} compact draft={draft} />
         </div>
       )}
       <button onClick={() => setOpen((o) => !o)} aria-label={open ? "Close Ask Lone Star Grid" : "Open Ask Lone Star Grid"}

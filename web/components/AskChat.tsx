@@ -178,7 +178,7 @@ const STEP_ICON: Record<AssistantStep["status"], { icon: string; tone: string }>
   done: { icon: "✓", tone: "text-emerald-700" },
   failed: { icon: "✕", tone: "text-rose-700" },
   blocked: { icon: "⛔", tone: "text-rose-700" },
-  skipped: { icon: "–", tone: "text-slate-400" },
+  skipped: { icon: "–", tone: "text-slate-500" },
   warning: { icon: "!", tone: "text-amber-700" },
 };
 
@@ -216,7 +216,7 @@ function SqlBlock({ sql, table, compact, max = 20 }: { sql?: string; table?: Sql
             </tbody>
           </table>
           {(table.row_count > max || table.truncated) && (
-            <div className="bg-slate-50 px-1.5 py-0.5 text-[10px] text-slate-400">
+            <div className="bg-slate-50 px-1.5 py-0.5 text-[10px] text-slate-500">
               Showing {Math.min(max, table.rows.length)} of {table.row_count}{table.truncated ? "+ (capped)" : ""} rows
             </div>
           )}
@@ -266,14 +266,14 @@ function Steps({ steps, live, compact, defaultOpen = false }:
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline justify-between gap-2">
                       <span className={`font-medium ${st.status === "running" ? "text-sky-800" : "text-slate-800"}`}>{st.label}</span>
-                      {st.ms !== null && <span className="shrink-0 tabular-nums text-[10px] text-slate-400">{st.ms < 1000 ? `${st.ms} ms` : `${(st.ms / 1000).toFixed(1)} s`}</span>}
+                      {st.ms !== null && <span className="shrink-0 tabular-nums text-[10px] text-slate-500">{st.ms < 1000 ? `${st.ms} ms` : `${(st.ms / 1000).toFixed(1)} s`}</span>}
                     </div>
                     {st.detail && <div className="text-slate-500">{st.detail}</div>}
                     {st.data.llm && <CostChip c={st.data.llm} />}
                     {(st.data.sql || st.data.table) && <SqlBlock sql={st.data.sql} table={st.data.table} compact={compact} max={8} />}
                     {st.data.hits && st.data.hits.length > 0 && (
                       <table className="mt-1 w-full text-[10px] text-slate-500">
-                        <thead><tr className="text-left text-slate-400"><th className="font-normal">chunk</th><th className="font-normal"><Term k="BM25 rank">BM25</Term></th><th className="font-normal"><Term k="Semantic rank">semantic</Term></th><th className="font-normal"><Term k="RRF score">RRF</Term></th></tr></thead>
+                        <thead><tr className="text-left text-slate-500"><th className="font-normal">chunk</th><th className="font-normal"><Term k="BM25 rank">BM25</Term></th><th className="font-normal"><Term k="Semantic rank">semantic</Term></th><th className="font-normal"><Term k="RRF score">RRF</Term></th></tr></thead>
                         <tbody>
                           {st.data.hits.map((h) => (
                             <tr key={h.citation}>
@@ -295,7 +295,7 @@ function Steps({ steps, live, compact, defaultOpen = false }:
               </li>
             );
           })}
-          {!live && total > 0 && <li className="pl-6 text-[10px] text-slate-400">Timed steps total {(total / 1000).toFixed(1)} s</li>}
+          {!live && total > 0 && <li className="pl-6 text-[10px] text-slate-500">Timed steps total {(total / 1000).toFixed(1)} s</li>}
         </ol>
       )}
     </div>
@@ -351,7 +351,7 @@ function Sources({ a, sources, open, setOpen, idBase }:
                     {s.verified ? "✓ verified" : "? unverified"}
                   </span>
                 )}
-                {body && <span className="shrink-0 text-[10px] text-slate-400">{isOpen ? "▾" : "▸"}</span>}
+                {body && <span className="shrink-0 text-[10px] text-slate-500">{isOpen ? "▾" : "▸"}</span>}
               </button>
               {isOpen && (
                 <div className="border-t border-slate-200 px-2 py-1.5">
@@ -375,7 +375,7 @@ function Sources({ a, sources, open, setOpen, idBase }:
             <div key={h.chunk_id} className="rounded-lg bg-slate-50 p-2 text-xs text-slate-600">
               <div className="mb-0.5 font-medium text-slate-800">{h.source_path} § {h.section}</div>
               <div className="line-clamp-3 whitespace-pre-line">{h.snippet}</div>
-              <div className="mt-1 text-[10px] text-slate-400">BM25 #{h.bm25_rank} · semantic #{h.semantic_rank} · RRF {h.rrf_score.toFixed(4)}</div>
+              <div className="mt-1 text-[10px] text-slate-500">BM25 #{h.bm25_rank} · semantic #{h.semantic_rank} · RRF {h.rrf_score.toFixed(4)}</div>
             </div>
           ))}
         </div>
@@ -452,9 +452,9 @@ export function useAssistantStatus() {
 }
 
 /** The chat itself; `compact` for the floating panel (smaller type, scrolls inside the panel). */
-export function AskChat({ compact = false }: { compact?: boolean }) {
+export function AskChat({ compact = false, draft = "" }: { compact?: boolean; draft?: string }) {
   const [turns, setTurns] = useTurns();
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(draft); // `draft` is only filled in, never sent on its own
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -525,10 +525,10 @@ export function AskChat({ compact = false }: { compact?: boolean }) {
                     {t.meta.backend === "local" && t.meta.sql ? "API text-to-SQL" : BACKEND_LABEL[t.meta.backend].text}
                   </span>
                 </Hint>
-                {!compact && t.meta.model && <span className="text-slate-400">{t.meta.model}</span>}
-                {t.meta.tools_used.length > 0 && <span className="text-slate-400">tools: {[...new Set(t.meta.tools_used)].join(", ")}</span>}
+                {!compact && t.meta.model && <span className="text-slate-500">{t.meta.model}</span>}
+                {t.meta.tools_used.length > 0 && <span className="text-slate-500">tools: {[...new Set(t.meta.tools_used)].join(", ")}</span>}
                 {t.meta.cache && <CacheBadge c={t.meta.cache} />}
-                <span className="text-slate-400">{t.meta.latency_ms < 100 ? `${t.meta.latency_ms} ms` : `${(t.meta.latency_ms / 1000).toFixed(1)} s`}</span>
+                <span className="text-slate-500">{t.meta.latency_ms < 100 ? `${t.meta.latency_ms} ms` : `${(t.meta.latency_ms / 1000).toFixed(1)} s`}</span>
                 {t.meta.cost && (
                   <span className="rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-900 ring-1 ring-amber-200"
                     title={`Estimated at list prices as of ${t.meta.cost.as_of} (Databricks at $${t.meta.cost.dbu_usd}/DBU); not a bill. ${t.meta.cost.input_tokens.toLocaleString()} input + ${t.meta.cost.output_tokens.toLocaleString()} output tokens over ${t.meta.cost.calls} LLM call(s).`}>
@@ -559,7 +559,7 @@ export function AskChat({ compact = false }: { compact?: boolean }) {
             <Steps steps={live.steps} live compact={compact} />
             {live.text
               ? <div className="relative"><Answer text={live.text} live /><span className="ml-0.5 inline-block h-4 w-1.5 animate-pulse bg-slate-400 align-text-bottom" /></div>
-              : <div className="text-sm text-slate-400">Waiting for the first words…</div>}
+              : <div className="text-sm text-slate-500">Waiting for the first words…</div>}
           </div>
         )}
         {err && <ErrorBox error={err} />}

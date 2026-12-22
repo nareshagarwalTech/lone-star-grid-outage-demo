@@ -116,7 +116,7 @@ export default function WhatIf() {
                     <tbody>
                       {r.top.map((s) => (
                         <tr key={s.segment_id} className="border-t border-slate-100 align-top">
-                          <td className="py-1.5 font-mono">{s.segment_id}<div className="text-[10px] text-slate-400">{s.feeder_id}</div></td>
+                          <td className="py-1.5 font-mono">{s.segment_id}<div className="text-[10px] text-slate-500">{s.feeder_id}</div></td>
                           <td>{s.zone}</td>
                           <td className="text-right text-slate-500">{fmtPct(s.base_prob, 1)}</td>
                           <td className="text-right font-semibold">{fmtPct(s.prob, 1)}</td>

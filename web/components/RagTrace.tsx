@@ -137,7 +137,7 @@ export function QuestionTrace({ q }: { q: RagQuestion }) {
         <div className="grid grid-cols-1 gap-2 @mid:grid-cols-2">
           <Panel>
             <div className="py-1 font-semibold text-slate-900">Our order</div>
-            {t.chunks.map((c) => <div key={c.rank} className={`tabular-nums ${c.gain ? "" : "text-slate-400"}`}>{c.rank}. {c.gain} {c.gain === 1 ? "fact" : "facts"} ÷ log₂({c.rank + 1}) = {c.gain} ÷ {n2(c.discount)} = {n2(c.value)}</div>)}
+            {t.chunks.map((c) => <div key={c.rank} className={`tabular-nums ${c.gain ? "" : "text-slate-500"}`}>{c.rank}. {c.gain} {c.gain === 1 ? "fact" : "facts"} ÷ log₂({c.rank + 1}) = {c.gain} ÷ {n2(c.discount)} = {n2(c.value)}</div>)}
             <div className="py-1 font-semibold tabular-nums text-slate-900">{adds(t.chunks)} = {n2(t.dcg)}</div>
           </Panel>
           <Panel>
@@ -152,7 +152,7 @@ export function QuestionTrace({ q }: { q: RagQuestion }) {
         <p className="mb-1">The answer makes {t.claims.length} claims. Each was compared with the text the model was given.</p>
         <ol className="max-h-72 space-y-1 overflow-y-auto">{t.claims.map((c, i) => (
           <li key={i} className={`flex gap-2 rounded-md px-2 py-1 ring-1 ${c.backed ? "bg-white ring-slate-200" : "bg-rose-50 text-rose-900 ring-rose-200"}`}>
-            <span className="w-5 shrink-0 text-right tabular-nums text-slate-400">{i + 1}</span><span className="min-w-0 flex-1 break-words">{c.claim}{c.why && <span className="block"><b>Why not:</b> {c.why}</span>}</span><span className={`shrink-0 font-semibold ${c.backed ? "text-emerald-700" : ""}`}>{c.backed ? "Backed" : "Not backed"}</span>
+            <span className="w-5 shrink-0 text-right tabular-nums text-slate-500">{i + 1}</span><span className="min-w-0 flex-1 break-words">{c.claim}{c.why && <span className="block"><b>Why not:</b> {c.why}</span>}</span><span className={`shrink-0 font-semibold ${c.backed ? "text-emerald-700" : ""}`}>{c.backed ? "Backed" : "Not backed"}</span>
           </li>))}</ol>
       </Step>
 

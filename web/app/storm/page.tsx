@@ -110,7 +110,7 @@ export default function Storm() {
               className={`rounded-xl border-2 p-4 text-left transition ${storm === s.id ? "border-rose-500 bg-rose-50" : "border-slate-200 bg-white hover:border-slate-300"}`}>
               <div className="text-sm font-semibold">{s.name}</div>
               <div className="mt-1 text-xs text-slate-600">{s.desc}</div>
-              <div className="mt-2 text-[11px] uppercase tracking-wide text-slate-400">72h forecast scenario</div>
+              <div className="mt-2 text-[11px] uppercase tracking-wide text-slate-600">72h forecast scenario</div>
             </button>
           ))}
         </div>

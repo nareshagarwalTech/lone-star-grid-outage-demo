@@ -25,7 +25,7 @@ export default function InterviewPrep() {
         subtitle="Short, spoken-style answers to the questions most likely to come up, with a link to the screen that proves each one. Only visible in Learning mode."
         right={<button onClick={() => { setAll((a) => !a); setOpen({}); }} className="rounded-lg px-3 py-1.5 text-xs font-semibold ring-1 ring-slate-300 hover:bg-white">{all ? "Collapse all" : "Expand all"}</button>} />
       <div className="grid grid-cols-1 gap-6 @mid:grid-cols-[180px_minmax(0,1fr)] @wide:grid-cols-[220px_minmax(0,1fr)]">
-        <nav className="h-fit gap-x-1 text-sm @max-mid:flex @max-mid:flex-wrap @mid:sticky @mid:top-24 @mid:space-y-1 @wide:top-20">
+        <nav aria-label="On this page" className="h-fit gap-x-1 text-sm @max-mid:flex @max-mid:flex-wrap @mid:sticky @mid:top-24 @mid:space-y-1 @wide:top-20">
           {QA_BANK.map((s, i) => (
             <a key={s.title} href={`#sec-${i}`} className="block rounded-md px-2 py-1 text-slate-600 hover:bg-white hover:text-slate-900">{s.title}</a>
           ))}
@@ -42,7 +42,7 @@ export default function InterviewPrep() {
                       <button onClick={() => setOpen((o) => ({ ...o, [k]: !isOpen(k) }))}
                         className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-sm font-semibold text-slate-900 hover:bg-slate-50">
                         <span>{it.q}</span>
-                        <span className="text-xs text-slate-400">{isOpen(k) ? "▴" : "▾"}</span>
+                        <span className="text-xs text-slate-500">{isOpen(k) ? "▴" : "▾"}</span>
                       </button>
                       {isOpen(k) && (
                         <div className="space-y-2 px-4 pb-4 text-[13px] leading-relaxed text-slate-700">

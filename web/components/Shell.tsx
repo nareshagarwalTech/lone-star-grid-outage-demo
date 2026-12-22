@@ -2,40 +2,20 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, modeLabel } from "@/lib/api";
 import { useApp } from "./AppState";
 import { PAGE_NOTES } from "@/lib/learning";
 import { HOW_IT_WORKS } from "@/lib/howItWorks";
 import { Hint, Spinner, TouchTitles } from "./ui";
+import { pageLabel } from "@/lib/nav";
+import { useDismiss, usePersisted } from "@/lib/persist";
 import { AskWidget } from "./AskWidget";
+import { QuickSearch } from "./QuickSearch";
+import { SegmentDrawer } from "./SegmentDrawer";
+import { Sidebar } from "./Sidebar";
 
 export const BANNER = "Synthetic demo data — fictional utility. Not an EY or Eversource system.";
-
-const NAV = [
-  { href: "/", label: "Live Grid Map" },
-  { href: "/data-hub", label: "Reliability Data Hub" },
-  { href: "/model-lab", label: "Model Lab & ROI" },
-  { href: "/storm", label: "Storm Operations" },
-  { href: "/patrol", label: "Patrol Feedback" },
-];
-const OPS = [
-  { href: "/agents", label: "LangGraph Agents", icon: "✦" },
-  { href: "/rag-quality", label: "RAG Quality", icon: "◈" },
-  { href: "/drift", label: "Drift & Resilience", icon: "≈" },
-  { href: "/failures", label: "Failure Scenarios", icon: "⚠" },
-  { href: "/audit", label: "Audit & Traces", icon: "☰" },
-];
-const EXPLAIN = [
-  { href: "/walkthrough", label: "End-to-End Walkthrough", icon: "▶" },
-  { href: "/architecture", label: "Architecture & Flow", icon: "◇" },
-  { href: "/data-feeds", label: "Data Feeds", icon: "≋" },
-  { href: "/training", label: "How We Train", icon: "◎" },
-  { href: "/playground", label: "Model Playground", icon: "◉" },
-  { href: "/what-if", label: "What-If Simulator", icon: "⚡" },
-  { href: "/agent-evals", label: "How Agents Work", icon: "✦" },
-  { href: "/ask", label: "Ask Lone Star Grid", icon: "?" },
-];
 
 const GUIDE = [
   { href: "/", cue: "Normal day: 1,200 segments scored by the trained LightGBM. Click the top segment → calibrated probability + SHAP." },
@@ -45,145 +25,13 @@ const GUIDE = [
   { href: "/patrol", cue: "Quick Finding on the #1 segment → live LightGBM rescore + SHAP diff, appended to gold_patrol_labels." },
 ];
 
-function SettingsMenu() {
-  const { learning, setLearning, plain, setPlain } = useApp();
-  const [open, setOpen] = useState(false);
-  return (
-    <div className="relative">
-      <button onClick={() => setOpen((o) => !o)} aria-label="Settings" title="Settings"
-        className="grid h-6 w-6 place-items-center rounded-md text-sm max-lg:h-10 max-lg:w-10 max-lg:text-lg text-slate-500 hover:bg-slate-800 hover:text-slate-200">⚙</button>
-      {open && (
-        <div className="absolute bottom-8 left-0 z-50 w-60 max-lg:bottom-11 max-lg:left-auto max-lg:right-0 rounded-xl border border-slate-700 bg-slate-900 p-3 text-xs text-slate-300 shadow-xl">
-          <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Settings</div>
-          <div className="mb-1 text-slate-400">Presentation</div>
-          <div className="flex rounded-lg bg-slate-800 p-0.5 font-semibold">
-            {([[false, "Demo"], [true, "Learning"]] as [boolean, string][]).map(([v, l]) => (
-              <button key={l} onClick={() => { setLearning(v); setOpen(false); }}
-                className={`flex-1 rounded-md px-2 py-1 ${learning === v ? "bg-slate-950 text-white shadow-sm" : "text-slate-400 hover:text-slate-200"}`}>{l}</button>
-            ))}
-          </div>
-          <p className="mt-1 leading-snug text-slate-500">Shortcut: Ctrl/⌘ + Shift + L</p>
-          <div className="mb-1 mt-3 text-slate-400">Explanations</div>
-          <div className="flex rounded-lg bg-slate-800 p-0.5 font-semibold">
-            {([[true, "Plain English"], [false, "Technical"]] as [boolean, string][]).map(([v, l]) => (
-              <button key={l} onClick={() => setPlain(v)}
-                className={`flex-1 rounded-md px-2 py-1 ${plain === v ? "bg-slate-950 text-white shadow-sm" : "text-slate-400 hover:text-slate-200"}`}>{l}</button>
-            ))}
-          </div>
-          <p className="mt-1 leading-snug text-slate-500">Plain English for any audience; Technical shows model, rule and pipeline details.</p>
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** Always visible from 1024px wide. Below that it is a menu that slides in over the page (opened from the top bar). */
-function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const path = usePathname();
-  const { health, learning } = useApp();
-  const closeRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    closeRef.current?.focus({ preventScroll: true });
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
-  return (
-    <>
-    {open && <div className="fixed inset-0 z-[55] bg-slate-950/50 lg:hidden" onClick={onClose} aria-hidden />}
-    <aside id="main-menu" onClick={(e) => { if ((e.target as Element).closest("a")) onClose(); }}
-      className={`fixed inset-y-0 left-0 z-30 flex w-60 flex-col bg-slate-950 text-slate-300 max-lg:z-[60] max-lg:w-72 max-lg:max-w-[85vw] max-lg:overscroll-contain max-lg:pb-[env(safe-area-inset-bottom)] max-lg:pl-[env(safe-area-inset-left)] max-lg:shadow-2xl max-lg:transition-[translate,visibility] max-lg:duration-200 short:overflow-y-auto ${open ? "" : "max-lg:invisible max-lg:-translate-x-full"}`}>
-      <div className="relative border-b border-slate-800 px-5 py-4">
-        <button ref={closeRef} onClick={onClose} aria-label="Close menu"
-          className="absolute right-2 top-2 grid h-10 w-10 place-items-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white lg:hidden">✕</button>
-        <div className="flex items-center gap-2">
-          <div className="grid h-8 w-8 place-items-center rounded-lg bg-amber-400 text-lg font-black text-slate-950">★</div>
-          <div>
-            <div className="text-sm font-semibold leading-tight text-white">Lone Star Grid</div>
-            <div className="text-[11px] leading-tight text-slate-400">— Demo Utility</div>
-          </div>
-        </div>
-        <div className="mt-2 text-[10px] uppercase tracking-wider text-slate-500">Grid Operations Control Center</div>
-      </div>
-      <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-4 max-lg:[&_a]:py-2.5 short:flex-none short:overflow-visible">
-        {NAV.map((n, i) => {
-          const active = n.href === "/" ? path === "/" : path.startsWith(n.href);
-          return (
-            <Hint key={n.href} text={HOW_IT_WORKS[n.href].what} side="right" className="block">
-            <Link href={n.href}
-              className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${active ? "bg-slate-800 text-white" : "hover:bg-slate-900 hover:text-white"}`}>
-              <span className={`grid h-5 w-5 place-items-center rounded text-[11px] font-semibold tabular-nums ${active ? "bg-sky-500 text-white" : "bg-slate-800 text-slate-400"}`}>{i + 1}</span>
-              <span className="flex-1">{n.label}</span>
-            </Link>
-            </Hint>
-          );
-        })}
-        <div className="px-3 pb-1 pt-4 text-[10px] font-semibold uppercase tracking-wider text-slate-500">AI Agents &amp; Ops</div>
-        {OPS.map((n) => {
-          const active = path.startsWith(n.href);
-          return (
-            <Hint key={n.href} text={HOW_IT_WORKS[n.href].what} side="right" className="block">
-            <Link href={n.href}
-              className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${active ? "bg-slate-800 text-white" : "hover:bg-slate-900 hover:text-white"}`}>
-              <span className={`grid h-5 w-5 place-items-center rounded text-[11px] ${active ? "bg-emerald-400 text-slate-950" : "bg-slate-800 text-slate-400"}`}>{n.icon}</span>
-              <span className="flex-1">{n.label}</span>
-              {n.href === "/agents" && (health?.pending_approvals ?? 0) > 0 && (
-                <span className="rounded-full bg-amber-400 px-1.5 text-[11px] font-bold text-slate-950">{health?.pending_approvals}</span>
-              )}
-            </Link>
-            </Hint>
-          );
-        })}
-        <div className="px-3 pb-1 pt-4 text-[10px] font-semibold uppercase tracking-wider text-slate-500">How it works</div>
-        {EXPLAIN.map((n) => {
-          const active = path.startsWith(n.href);
-          return (
-            <Hint key={n.href} text={HOW_IT_WORKS[n.href].what} side="right" className="block">
-            <Link href={n.href}
-              className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${active ? "bg-slate-800 text-white" : "hover:bg-slate-900 hover:text-white"}`}>
-              <span className={`grid h-5 w-5 place-items-center rounded text-[11px] ${active ? "bg-amber-400 text-slate-950" : "bg-slate-800 text-slate-400"}`}>{n.icon}</span>
-              <span className="flex-1">{n.label}</span>
-            </Link>
-            </Hint>
-          );
-        })}
-        {learning && (
-          <>
-            <div className="px-3 pb-1 pt-4 text-[10px] font-semibold uppercase tracking-wider text-violet-400">Learning</div>
-            <Hint text={HOW_IT_WORKS["/traces"].what} side="right" className="block">
-            <Link href="/traces"
-              className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${path.startsWith("/traces") ? "bg-slate-800 text-white" : "hover:bg-slate-900 hover:text-white"}`}>
-              <span className={`grid h-5 w-5 place-items-center rounded text-[11px] ${path.startsWith("/traces") ? "bg-violet-400 text-slate-950" : "bg-slate-800 text-violet-300"}`}>⇣</span>
-              <span className="flex-1">Step-by-Step Traces</span>
-            </Link>
-            </Hint>
-            <Link href="/interview-prep"
-              className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${path.startsWith("/interview-prep") ? "bg-slate-800 text-white" : "hover:bg-slate-900 hover:text-white"}`}>
-              <span className={`grid h-5 w-5 place-items-center rounded text-[11px] ${path.startsWith("/interview-prep") ? "bg-violet-400 text-slate-950" : "bg-slate-800 text-violet-300"}`}>?</span>
-              <span className="flex-1">Interview Q&amp;A</span>
-            </Link>
-            <Link href="/model-deep-dive"
-              className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${path.startsWith("/model-deep-dive") ? "bg-slate-800 text-white" : "hover:bg-slate-900 hover:text-white"}`}>
-              <span className={`grid h-5 w-5 place-items-center rounded text-[11px] ${path.startsWith("/model-deep-dive") ? "bg-violet-400 text-slate-950" : "bg-slate-800 text-violet-300"}`}>∑</span>
-              <span className="flex-1">Model Deep-Dive</span>
-            </Link>
-          </>
-        )}
-      </nav>
-      <div className="flex items-start gap-2 border-t border-slate-800 px-5 py-3 text-[11px] leading-relaxed text-slate-500">
-        <span className="flex-1">Fictional utility · synthetic data only. LightGBM + Isotonic + TreeSHAP; LangGraph for SOP reasoning.</span>
-        <SettingsMenu />
-      </div>
-    </aside>
-    </>
-  );
-}
-
 function ResetButton({ compact = false }: { compact?: boolean }) {
   const { bump, toast, setBusy, busy } = useApp();
   const [open, setOpen] = useState(false);
   const [resetting, setResetting] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const close = useCallback(() => setOpen(false), []);
+  useDismiss(box, open, close);
   const go = async () => {
     setOpen(false);
     setResetting(true);
@@ -200,16 +48,16 @@ function ResetButton({ compact = false }: { compact?: boolean }) {
     }
   };
   return (
-    <div className="relative">
+    <div ref={box} className="relative">
       <Hint text="Back to the normal-day baseline in about a second: baseline model and scores, failure drills off, patrol findings and approvals cleared. It asks first.">
-      <button onClick={() => setOpen((o) => !o)} disabled={!!busy}
+      <button onClick={() => setOpen((o) => !o)} disabled={!!busy} aria-expanded={open}
         className={`inline-flex items-center gap-1.5 rounded-lg font-medium ring-1 ring-slate-300 hover:bg-slate-50 disabled:opacity-50 ${compact ? "px-2 py-0.5 text-xs" : "px-3 py-1.5 text-sm"}`}>
         {resetting && <Spinner className={compact ? "h-3 w-3" : "h-3.5 w-3.5"} />}
         {resetting ? "Resetting…" : "Reset Demo"}
       </button>
       </Hint>
       {open && (
-        <div className={`absolute right-0 z-50 w-72 whitespace-normal rounded-xl border border-slate-200 bg-white p-3 text-sm shadow-lg ${compact ? "bottom-8" : "top-10"}`}>
+        <div role="group" aria-label="Confirm reset" className={`absolute right-0 z-50 w-72 whitespace-normal rounded-xl border border-slate-200 bg-white p-3 text-sm shadow-lg ${compact ? "bottom-8" : "top-10"}`}>
           <div className="font-semibold text-slate-900">Reset the demo?</div>
           <p className="mt-1 text-xs text-slate-500">Restores the normal-day baseline in about a second: baseline model and scores, failure toggles off, patrol findings and approvals cleared. Nothing is retrained.</p>
           <div className="mt-3 flex justify-end gap-2">
@@ -247,7 +95,7 @@ const BAR_BUTTON = "h-9 shrink-0 rounded-lg px-2.5 text-sm font-semibold lg:hidd
 
 /** One row on a laptop. Below 1024px the banner gets its own line, and the menu, the demo guide and Ask are opened
  *  from here, so nothing floats over the page. */
-function TopBar({ menuOpen, onMenu, onGuide, onAsk }: { menuOpen: boolean; onMenu: () => void; onGuide: () => void; onAsk: () => void }) {
+function TopBar({ menuButton, menuOpen, onMenu, onGuide, onAsk }: { menuButton: React.RefObject<HTMLButtonElement | null>; menuOpen: boolean; onMenu: () => void; onGuide: () => void; onAsk: () => void }) {
   const { healthError, learning, busy, health } = useApp();
   const path = usePathname();
   const working = !!busy || !!healthError || !health;
@@ -258,7 +106,7 @@ function TopBar({ menuOpen, onMenu, onGuide, onAsk }: { menuOpen: boolean; onMen
           <div className="lsg-indeterminate absolute inset-y-0 w-1/3 bg-sky-500" />
         </div>
       )}
-      <button onClick={onMenu} aria-label="Open menu" aria-expanded={menuOpen} aria-controls="main-menu"
+      <button ref={menuButton} onClick={onMenu} aria-label="Open menu" aria-expanded={menuOpen} aria-controls="main-menu"
         className="-ml-2 grid h-9 w-10 shrink-0 place-items-center rounded-lg text-xl text-slate-700 hover:bg-slate-100 lg:hidden">☰</button>
       <span className="mr-auto min-w-0 flex-1 basis-0 truncate text-sm font-semibold text-slate-900 max-md:hidden lg:hidden short:hidden">Lone Star Grid — Demo Utility</span>
       <div className="flex items-center gap-3 max-lg:order-last max-lg:w-full max-lg:flex-wrap max-lg:gap-x-3 max-lg:gap-y-1 short:order-none short:w-auto short:min-w-0 short:flex-1">
@@ -280,12 +128,12 @@ function TopBar({ menuOpen, onMenu, onGuide, onAsk }: { menuOpen: boolean; onMen
 function Footer() {
   const { health } = useApp();
   return (
-    <footer className="flex items-center justify-between gap-4 border-t border-slate-200 bg-white px-6 py-2 text-xs text-slate-500 max-lg:items-end max-lg:px-4">
+    <footer className="flex items-center justify-between gap-4 border-t border-slate-200 bg-white px-6 py-2 text-xs text-slate-500 max-lg:items-end max-lg:px-4 lg:pr-32">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1 tabular-nums">
         <Hint focusable text="The number that generates the synthetic data. The same seed always gives the same data."><span>SEED <b className="text-slate-800">{health?.active_seed ?? "—"}</b></span></Hint>
         <Hint focusable text="Id of the trained model that produced the scores you see. It changes after a retrain."><span>Model <b className="text-slate-800">{health?.active_model_version ?? "—"}</b></span></Hint>
         <Hint focusable text="Which forecast the scores are for: a normal day or one of the storms."><span>Scoring mode <b className="text-slate-800">{health ? modeLabel(health.mode) : "—"}{health?.weather_degraded ? " (no-weather fallback)" : ""}</b></span></Hint>
-        <span className="text-slate-400">{BANNER}</span>
+        <span className="text-slate-500">{BANNER}</span>
       </div>
       <div className="shrink-0 whitespace-nowrap"><ResetButton compact /></div>
     </footer>
@@ -313,12 +161,12 @@ function DemoGuideDock({ small, onSmallClose }: { small: boolean; onSmallClose: 
         5-Min Demo Guide
       </button>
     )}
-    <div className={`fixed bottom-20 right-5 z-40 w-80 rounded-xl border border-slate-200 bg-white shadow-xl max-lg:bottom-[max(0.75rem,env(safe-area-inset-bottom))] max-lg:right-3 max-sm:left-3 max-sm:w-auto ${small ? "" : "max-lg:hidden"} ${hidden ? "lg:hidden" : ""}`}>
+    <section aria-label="Demo guide" className={`fixed bottom-20 right-5 z-40 w-80 rounded-xl border border-slate-200 bg-white shadow-xl max-lg:bottom-[max(0.75rem,env(safe-area-inset-bottom))] max-lg:right-3 max-sm:left-3 max-sm:w-auto ${small ? "" : "max-lg:hidden"} ${hidden ? "lg:hidden" : ""}`}>
       <div className="flex items-center justify-between border-b border-slate-100 px-3 py-2">
         <button className="text-xs font-semibold text-slate-800" onClick={() => setOpen((o) => !o)}>
           5-Min Demo Guide · Step {idx + 1}/5 {open ? "▾" : "▸"}
         </button>
-        <button className="text-xs text-slate-400 hover:text-slate-700 max-lg:hidden" onClick={() => setHidden(true)}>Hide</button>
+        <button className="text-xs text-slate-500 hover:text-slate-700 max-lg:hidden" onClick={() => setHidden(true)}>Hide</button>
         <button className="-my-1 px-2 py-1 text-xs text-slate-500 lg:hidden" onClick={onSmallClose}>Close</button>
       </div>
       {open && (
@@ -330,33 +178,23 @@ function DemoGuideDock({ small, onSmallClose }: { small: boolean; onSmallClose: 
           </div>
         </div>
       )}
-    </div>
+    </section>
     </>
   );
 }
-
-const PANEL_KEY = "howItWorksOpen";
-const PANEL_EVENT = "lsg-how-panel";
-const panelOpen = () => { try { return localStorage.getItem(PANEL_KEY) !== "0"; } catch { return true; } };
-const subscribePanel = (cb: () => void) => {
-  window.addEventListener(PANEL_EVENT, cb);
-  return () => window.removeEventListener(PANEL_EVENT, cb);
-};
 
 /** Learning mode only: what the page does, step by step, with the interview notes folded inside.
  *  Open or closed is remembered across pages and visits. */
 function HowItWorksPanel() {
   const { learning, plain } = useApp();
   const path = usePathname();
-  const open = useSyncExternalStore(subscribePanel, panelOpen, () => true);
+  const [saved, setSaved] = usePersisted("howItWorksOpen", "1");
+  const open = saved !== "0";
   const [notes, setNotes] = useState(false);
   const h = HOW_IT_WORKS[path];
   const n = PAGE_NOTES[path];
   if (!learning || !h) return null;
-  const toggle = () => {
-    try { localStorage.setItem(PANEL_KEY, open ? "0" : "1"); } catch { /* private window: the choice is not kept */ }
-    window.dispatchEvent(new Event(PANEL_EVENT));
-  };
+  const toggle = () => setSaved(open ? "0" : "1");
   return (
     <section className="mb-4 rounded-xl border border-violet-200 bg-violet-50/70 text-sm text-slate-700">
       <button onClick={toggle} aria-expanded={open} aria-controls="how-it-works" className="flex w-full items-baseline justify-between gap-4 px-4 py-2.5 text-left">
@@ -404,17 +242,18 @@ function HowItWorksPanel() {
 }
 
 function Toasts() {
-  const { toasts, busy } = useApp();
+  const { toasts, dismissToast, busy } = useApp();
   return (
-    <div className="fixed left-1/2 top-16 z-50 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-col items-center gap-2 max-lg:top-24 short:top-14">
+    <div role="status" aria-live="polite" className="fixed left-1/2 top-16 z-50 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-col items-center gap-2 max-lg:top-24 short:top-14">
       {busy && (
         <div className="flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm text-white shadow-lg">
           <Spinner className="h-3.5 w-3.5" /> {busy}
         </div>
       )}
       {toasts.map((t) => (
-        <div key={t.id} className={`rounded-lg px-4 py-2 text-sm shadow-lg ${t.kind === "error" ? "bg-rose-600 text-white" : t.kind === "info" ? "bg-sky-600 text-white" : "bg-emerald-600 text-white"}`}>
-          {t.text}
+        <div key={t.id} role={t.kind === "error" ? "alert" : undefined} className={`flex items-start gap-3 rounded-lg py-2 pl-4 pr-2 text-sm text-white shadow-lg ${t.kind === "error" ? "bg-rose-700" : t.kind === "info" ? "bg-sky-700" : "bg-emerald-700"}`}>
+          <span className="min-w-0 [overflow-wrap:anywhere]">{t.text}</span>
+          <button onClick={() => dismissToast(t.id)} aria-label="Dismiss message" className="-my-0.5 rounded px-2 py-0.5 hover:bg-white/20">✕</button>
         </div>
       ))}
     </div>
@@ -432,21 +271,51 @@ function DegradedBanner() {
 }
 
 export function Shell({ children }: { children: React.ReactNode }) {
+  const path = usePathname();
   const [menu, setMenu] = useState(false);
   const [ask, setAsk] = useState(false);
+  const [draft, setDraft] = useState(""); // a question handed over by the quick search
   const [guide, setGuide] = useState(false); // below 1024px only; the laptop dock keeps its own state
+  const [search, setSearch] = useState(false);
+  const [segment, setSegment] = useState<string | null>(null);
+  const [saved, setSaved] = usePersisted("navRail", "0");
+  const rail = saved === "1";
+  const menuButton = useRef<HTMLButtonElement>(null);
   const closeMenu = useCallback(() => setMenu(false), []);
+  const toggleRail = useCallback(() => setSaved(rail ? "0" : "1"), [rail, setSaved]);
+
+  // The keyboard goes back to the menu button when the slide-in menu closes.
+  useEffect(() => { const button = menuButton.current; if (menu) return () => button?.focus({ preventScroll: true }); }, [menu]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
+      const k = e.key.toLowerCase();
+      if (k === "k") { e.preventDefault(); setMenu(false); setSearch((s) => !s); }
+      else if (k === "b" && window.innerWidth >= 1024) { e.preventDefault(); toggleRail(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [toggleRail]);
+
   return (
     <div className="min-h-dvh bg-slate-50 text-slate-900">
-      <Sidebar open={menu} onClose={closeMenu} />
-      <div className="@container flex min-h-dvh flex-col lg:ml-60">
-        <TopBar menuOpen={menu} onMenu={() => setMenu(true)} onGuide={() => { setAsk(false); setGuide((g) => !g); }} onAsk={() => { setGuide(false); setAsk((a) => !a); }} />
+      <title>{`${pageLabel(path) ?? "Page not found"} · Lone Star Grid — Demo Utility`}</title>
+      <a href="#content" className="sr-only z-[70] rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to the page content</a>
+      <Sidebar open={menu} onClose={closeMenu} rail={rail} onRail={toggleRail} onSearch={() => { setMenu(false); setSearch(true); }} />
+      {/* While the slide-in menu is open the page behind it cannot be reached with the keyboard. */}
+      <div inert={menu} className={`@container flex min-h-dvh flex-col lg:transition-[margin] lg:duration-200 ${rail ? "lg:ml-16" : "lg:ml-60"}`}>
+        <TopBar menuButton={menuButton} menuOpen={menu} onMenu={() => setMenu(true)} onGuide={() => { setAsk(false); setGuide((g) => !g); }} onAsk={() => { setGuide(false); setAsk((a) => !a); }} />
         <DegradedBanner />
-        <main className="flex-1 px-6 py-5 max-lg:px-4 max-lg:py-4"><HowItWorksPanel />{children}</main>
+        <main id="content" tabIndex={-1} className="flex-1 px-6 py-5 outline-none max-lg:px-4 max-lg:py-4"><HowItWorksPanel />{children}</main>
         <Footer />
       </div>
       <GuideIfLearning small={guide} onSmallClose={() => setGuide(false)} />
-      <AskWidget open={ask} setOpen={setAsk} />
+      <AskWidget open={ask} setOpen={setAsk} draft={draft} />
+      {search && (
+        <QuickSearch onClose={() => setSearch(false)} onSegment={setSegment}
+          onAsk={path.startsWith("/ask") ? undefined : (q) => { setDraft(q); setGuide(false); setAsk(true); }} />
+      )}
+      <SegmentDrawer segmentId={segment} onClose={() => setSegment(null)} />
       <TouchTitles />
       <Toasts />
     </div>

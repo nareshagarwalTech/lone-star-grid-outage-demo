@@ -16,7 +16,7 @@ function ModelCard({ name, kind, m, champion }: { name: string; kind: string; m:
           <div className="text-base font-semibold">{name}</div>
           <div className="text-xs text-slate-500">{kind}</div>
         </div>
-        {champion && <span className="rounded-full bg-sky-600 px-2 py-0.5 text-xs font-semibold text-white">Active</span>}
+        {champion && <span className="rounded-full bg-sky-700 px-2 py-0.5 text-xs font-semibold text-white">Active</span>}
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2 text-center @md:grid-cols-3">
         {[
@@ -40,7 +40,7 @@ export default function ModelLab() {
   const [thrIdx, setThrIdx] = useState(4);
   const [job, setJob] = useState<TrainJob | null>(null);
   useEffect(() => {
-    api.run("active").then(setRun).catch((e) => setErr(String(e)));
+    api.run("active").then((x) => { setRun(x); setErr(null); }).catch((e) => setErr(String(e)));
   }, [version]);
 
   const polling = useRef(false);
@@ -91,7 +91,7 @@ export default function ModelLab() {
   };
   const training = job?.status === "running";
 
-  if (err) return <ErrorBox error={err} />;
+  if (err) return <ErrorBox error={err} onRetry={bump} />;
   if (!run) return <Skeleton className="h-96" label="Loading model metrics…" />;
   const curve = run.threshold_curve;
   const pt = curve[Math.min(thrIdx, curve.length - 1)];
@@ -122,7 +122,7 @@ export default function ModelLab() {
           <div className="flex items-center gap-4">
             <input type="range" aria-label="Threshold" min={0} max={curve.length - 1} value={thrIdx} onChange={(e) => setThrIdx(Number(e.target.value))} className="min-w-0 flex-1 accent-sky-600" />
             <div className="w-28 rounded-lg bg-slate-900 px-3 py-1.5 text-center text-white">
-              <div className="text-[10px] uppercase tracking-wide text-slate-400"><Term>Threshold</Term></div>
+              <div className="text-[10px] uppercase tracking-wide text-slate-300"><Term>Threshold</Term></div>
               <div className="text-xl font-semibold tabular-nums">{pt.threshold.toFixed(2)}</div>
             </div>
           </div>
@@ -222,7 +222,7 @@ export default function ModelLab() {
         <div className="grid grid-cols-1 gap-x-6 text-xs @wide:grid-cols-2">
           {run.features.map((f) => (
             <div key={f.name} className="flex flex-wrap justify-between gap-x-2 border-b border-slate-100 py-1">
-              <span><span className="font-mono">{f.name}</span> <span className="text-slate-400">· {f.group}</span></span>
+              <span><span className="font-mono">{f.name}</span> <span className="text-slate-500">· {f.group}</span></span>
               <span className="text-right text-slate-500">{f.pit_rule}</span>
             </div>
           ))}

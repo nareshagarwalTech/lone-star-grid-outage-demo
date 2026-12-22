@@ -98,9 +98,11 @@ function Architecture({ live }: { live: ArchLive | null }) {
   const detail = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (step === null) return;
-    if (step >= JOURNEY.length) { setStep(null); return; }
-    setSel(JOURNEY[step]);
-    const t = setTimeout(() => setStep((s) => (s === null ? null : s + 1)), 2600);
+    const next = step + 1;
+    const t = setTimeout(() => {
+      if (next >= JOURNEY.length) setStep(null);
+      else { setStep(next); setSel(JOURNEY[next]); }
+    }, 2600);
     return () => clearTimeout(t);
   }, [step]);
   const node = NODES.find((n) => n.id === sel)!;
@@ -114,10 +116,10 @@ function Architecture({ live }: { live: ArchLive | null }) {
             <div className="flex rounded-lg bg-slate-100 p-0.5">
               {PLATFORMS.map((p) => (
                 <button key={p.id} onClick={() => setPlatform(p.id)}
-                  className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${platform === p.id ? "bg-white text-slate-900 shadow" : "text-slate-500"}`}>{p.label}</button>
+                  className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${platform === p.id ? "bg-white text-slate-900 shadow" : "text-slate-600"}`}>{p.label}</button>
               ))}
             </div>
-            <Button hint="Lights up the boxes in the order a storm passes through them." variant={step === null ? "primary" : "secondary"} onClick={() => setStep(step === null ? 0 : null)}>
+            <Button hint="Lights up the boxes in the order a storm passes through them." variant={step === null ? "primary" : "secondary"} onClick={() => { if (step !== null) setStep(null); else { setStep(0); setSel(JOURNEY[0]); } }}>
               {step === null ? "▶ Play a storm through it" : "■ Stop"}
             </Button>
           </div>
@@ -126,7 +128,7 @@ function Architecture({ live }: { live: ArchLive | null }) {
           {LANES.map((lane, li) => (
             <div key={lane}>
               <div className={`flex items-stretch gap-2 rounded-xl ${LANE_TONE[li]} p-2 @max-2xl:flex-col @max-2xl:gap-1`}>
-                <div className="flex w-24 shrink-0 @max-2xl:w-auto items-center text-[11px] font-bold uppercase tracking-wide text-slate-500">{lane}</div>
+                <div className="flex w-24 shrink-0 @max-2xl:w-auto items-center text-[11px] font-bold uppercase tracking-wide text-slate-600">{lane}</div>
                 <div className="grid flex-1 grid-cols-2 gap-2 @2xl:grid-cols-[repeat(var(--lane-n),minmax(0,1fr))]" style={{ "--lane-n": NODES.filter((n) => n.lane === li).length } as React.CSSProperties}>
                   {NODES.filter((n) => n.lane === li).map((n) => {
                     const active = sel === n.id;
@@ -163,7 +165,7 @@ function Architecture({ live }: { live: ArchLive | null }) {
           <dl className="mt-3 space-y-2 text-xs">
             {PLATFORMS.map((p) => (
               <div key={p.id} className={`rounded-lg p-2 ${p.id === platform ? "bg-indigo-50 ring-1 ring-indigo-200" : "bg-slate-50"}`}>
-                <dt className="font-semibold text-slate-500">{p.label}</dt><dd className="text-slate-800">{node.map[p.id]}</dd>
+                <dt className="font-semibold text-slate-600">{p.label}</dt><dd className="text-slate-800">{node.map[p.id]}</dd>
               </div>
             ))}
           </dl>
@@ -207,7 +209,7 @@ function BusinessFlow() {
                     {s.lane === lane && (
                       <button data-on={sel === i} onClick={() => { setPlaying(false); setSel(i); }}
                         className={`w-full rounded-lg border-2 px-1.5 py-2 text-[11px] font-semibold leading-tight transition ${sel === i ? "border-sky-500 bg-sky-50 text-sky-900 shadow" : i < sel ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-slate-200 bg-white hover:border-slate-400"}`}>
-                        <span className="mr-1 text-slate-400">{i + 1}</span>{s.title}
+                        <span className="mr-1 text-slate-500">{i + 1}</span>{s.title}
                       </button>
                     )}
                   </div>
@@ -241,6 +243,7 @@ export default function ArchitecturePage() {
   const { version } = useApp();
   const [tab, setTab] = useState<"arch" | "lakehouse" | "flow">("arch");
   const [live, setLive] = useState<ArchLive | null>(null);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- the address is only known in the browser
   useEffect(() => { if (new URLSearchParams(window.location.search).get("tab") === "lakehouse") setTab("lakehouse"); }, []);
   useEffect(() => { api.archLive().then(setLive).catch(() => setLive(null)); }, [version]);
   return (

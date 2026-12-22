@@ -88,7 +88,7 @@ function Step({ s, t, open, toggle }: { s: RunStep; t: RunTrace; open: boolean; 
   const next = s.next && (stepDoc(t.kind, s.next.to)?.name ?? s.next.to);
   return (
     <li id={`step-${s.n}`} className="scroll-mt-20 border-t max-lg:scroll-mt-24 border-slate-100 first:border-t-0">
-      <button type="button" onClick={toggle} aria-expanded={open} className={`grid w-full grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 @2xl:grid-cols-[1.5rem_minmax(0,1fr)_7rem_4.5rem_4.5rem] @2xl:gap-3 py-2.5 text-left hover:bg-slate-50 ${s.status === "skipped" ? "opacity-70" : ""}`}>
+      <button type="button" onClick={toggle} aria-expanded={open} className={`grid w-full grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 @2xl:grid-cols-[1.5rem_minmax(0,1fr)_7rem_4.5rem_4.5rem] @2xl:gap-3 py-2.5 text-left hover:bg-slate-50 ${s.status === "skipped" ? "opacity-90" : ""}`}>
         <span className={`grid h-6 w-6 place-items-center rounded-full text-[11px] font-semibold tabular-nums ${s.status === "skipped" ? "bg-slate-200 text-slate-700" : `${st.dot} ${s.status === "warning" ? "text-slate-950" : "text-white"}`}`}>{s.n}</span>
         <span className="min-w-0">
           <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-900">{doc?.name ?? s.label}{again && <Pill tone="bg-amber-100 text-amber-900">{s.id === "human_approval_gate" ? "Resumed" : s.id === "route-question" ? "Changed" : `Try ${Math.max(2, s.attempt)}`}</Pill>}{st.text && <Pill tone={st.tone}>{st.text}</Pill>}</span>

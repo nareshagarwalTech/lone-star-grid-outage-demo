@@ -188,7 +188,7 @@ export function RiskPill({ band }: { band: Band }) {
 
 function ShapCaption() {
   const { plain } = useApp();
-  return <div className="pt-1 text-[11px] text-slate-400">{plain ? "Red bars push the risk up, blue bars push it down. Longer bar = bigger effect." : "TreeSHAP log-odds contributions · rose pushes risk up, blue pushes risk down"}</div>;
+  return <div className="pt-1 text-[11px] text-slate-500">{plain ? "Red bars push the risk up, blue bars push it down. Longer bar = bigger effect." : "TreeSHAP log-odds contributions · rose pushes risk up, blue pushes risk down"}</div>;
 }
 
 /** Label text followed by a glossary tooltip when one exists. */
@@ -360,10 +360,14 @@ export function PageHeader({ step, title, subtitle, right }: {
   );
 }
 
-export function ErrorBox({ error }: { error: string }) {
+/** What went wrong, in words. Pass `onRetry` where loading again can help. */
+export function ErrorBox({ error, onRetry }: { error: string; onRetry?: () => void }) {
+  const text = error.replace(/^(\w*Error: )+/, "");
+  const offline = /failed to fetch|load failed|networkerror|unreachable|^50[234]/i.test(text);
   return (
-    <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-      {error}
+    <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+      <span className="min-w-0 [overflow-wrap:anywhere]">{offline ? "The demo server did not answer. It may be waking up, which can take a minute." : text}</span>
+      {onRetry && <button onClick={onRetry} className="rounded-lg bg-white px-3 py-1.5 font-medium text-slate-800 ring-1 ring-slate-300 hover:bg-slate-50">Try again</button>}
     </div>
   );
 }

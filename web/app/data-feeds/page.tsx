@@ -31,17 +31,16 @@ function SampleData({ f }: { f: Feed }) {
   const [s, setS] = useState<FeedSample | null>(null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
-    setS(null);
-    api.feedSample(f.id).then(setS).catch((e) => setErr(String(e instanceof Error ? e.message : e)));
+    api.feedSample(f.id).then((x) => { setS(x); setErr(null); }).catch((e) => setErr(String(e instanceof Error ? e.message : e)));
   }, [f.id]);
   return (
     <div className="space-y-4">
       <div>
-        <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">1 · How it arrives from the source <span className="normal-case text-slate-400">({f.wire_format})</span></div>
+        <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">1 · How it arrives from the source <span className="normal-case text-slate-500">({f.wire_format})</span></div>
         <pre className="mt-1 overflow-x-auto rounded-lg bg-slate-950 p-3 font-mono text-[11px] leading-relaxed text-emerald-200">{f.wire_example}</pre>
       </div>
       <div>
-        <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">2 · As it lands in Bronze here <span className="normal-case text-slate-400">(5 real rows from {f.bronze})</span></div>
+        <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">2 · As it lands in Bronze here <span className="normal-case text-slate-500">(5 real rows from {f.bronze})</span></div>
         {err && <ErrorBox error={err} />}
         {!s ? <Skeleton className="mt-1 h-32" label="Loading sample rows…" /> : (
           <div className="mt-1 overflow-x-auto rounded-lg border border-slate-200">
@@ -79,7 +78,7 @@ function FeedDetail({ f }: { f: Feed }) {
     <div>
       <div className="mb-3 flex max-w-full flex-wrap gap-1 rounded-lg bg-slate-100 p-0.5 text-xs font-semibold" style={{ width: "fit-content" }}>
         {([["overview", "Purpose & value"], ["sample", "Sample data"], ["ingest", "Ingestion tools"]] as const).map(([id, label]) => (
-          <button key={id} onClick={() => setTab(id)} className={`rounded-md px-3 py-1 transition ${tab === id ? "bg-white shadow" : "text-slate-500"}`}>{label}</button>
+          <button key={id} onClick={() => setTab(id)} className={`rounded-md px-3 py-1 transition ${tab === id ? "bg-white shadow" : "text-slate-600"}`}>{label}</button>
         ))}
       </div>
       {tab === "overview" && (
@@ -123,7 +122,7 @@ function FeedDetail({ f }: { f: Feed }) {
           </div>
         </div>
       )}
-      {tab === "sample" && <SampleData f={f} />}
+      {tab === "sample" && <SampleData key={f.id} f={f} />}
       {tab === "ingest" && (
         <div className="grid grid-cols-1 gap-4 @wide:grid-cols-2">
           <div>
@@ -155,7 +154,7 @@ export default function DataFeeds() {
   const [sel, setSel] = useState("lidar");
   const detail = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    api.feeds().then(setD).catch((e) => setErr(String(e instanceof Error ? e.message : e)));
+    api.feeds().then((x) => { setD(x); setErr(null); }).catch((e) => setErr(String(e instanceof Error ? e.message : e)));
   }, [version]);
   const cur = useMemo(() => d?.feeds.find((f) => f.id === sel) ?? d?.feeds[0], [d, sel]);
   const totals = useMemo(() => d && {

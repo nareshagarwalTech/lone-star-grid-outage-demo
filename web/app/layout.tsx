@@ -4,7 +4,7 @@ import { AppStateProvider } from "@/components/AppState";
 import { Shell } from "@/components/Shell";
 
 export const metadata: Metadata = {
-  title: "Lone Star Grid — Demo Utility · Outage Risk",
+  // The title is set per page in <Shell>.
   description: "Synthetic demo data — fictional utility. Not an EY or Eversource system.",
 };
 

@@ -59,7 +59,7 @@ export default function ModelDeepDive() {
       <PageHeader step="Learning · Technical" title="Model Deep-Dive"
         subtitle="Everything an ML expert may ask about the model: plain-English glossary, where each data feed comes from, and the design choices, metrics, caveats and weaknesses. Numbers are from the current seed-42 run. Only visible in Learning mode." />
       <div className="grid grid-cols-1 gap-6 @mid:grid-cols-[180px_minmax(0,1fr)] @wide:grid-cols-[220px_minmax(0,1fr)]">
-        <nav className="h-fit gap-x-1 text-sm @max-mid:flex @max-mid:flex-wrap @mid:sticky @mid:top-24 @mid:space-y-1 @wide:top-20">
+        <nav aria-label="On this page" className="h-fit gap-x-1 text-sm @max-mid:flex @max-mid:flex-wrap @mid:sticky @mid:top-24 @mid:space-y-1 @wide:top-20">
           {NAV.map((n) => (
             <a key={n.id} href={`#${n.id}`} className="block rounded-md px-2 py-1 text-slate-600 hover:bg-white hover:text-slate-900">{n.title}</a>
           ))}

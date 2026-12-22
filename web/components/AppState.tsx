@@ -18,6 +18,7 @@ interface AppCtx {
   bump: () => void;
   toast: (text: string, kind?: Toast["kind"]) => void;
   toasts: Toast[];
+  dismissToast: (id: number) => void;
   busy: string | null;
   setBusy: (b: string | null) => void;
   /** Plain-English view for non-technical audiences (default) vs Technical view. Persisted in localStorage. */
@@ -96,11 +97,12 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     return () => clearInterval(t);
   }, [refresh]);
 
+  const dismissToast = useCallback((id: number) => setToasts((ts) => ts.filter((t) => t.id !== id)), []);
   const toast = useCallback((text: string, kind: Toast["kind"] = "success") => {
     const id = Date.now() + Math.random();
     setToasts((ts) => [...ts, { id, kind, text }]);
-    setTimeout(() => setToasts((ts) => ts.filter((t) => t.id !== id)), 4200);
-  }, []);
+    setTimeout(() => dismissToast(id), kind === "error" ? 9000 : 4200); // an error needs time to be read
+  }, [dismissToast]);
 
   const bump = useCallback(() => {
     setVersion((v) => v + 1);
@@ -108,8 +110,8 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   }, [refresh]);
 
   const value = useMemo(
-    () => ({ health, healthError, version, refresh, bump, toast, toasts, busy, setBusy, plain, setPlain, learning, setLearning }),
-    [health, healthError, version, refresh, bump, toast, toasts, busy, plain, setPlain, learning, setLearning],
+    () => ({ health, healthError, version, refresh, bump, toast, toasts, dismissToast, busy, setBusy, plain, setPlain, learning, setLearning }),
+    [health, healthError, version, refresh, bump, toast, toasts, dismissToast, busy, plain, setPlain, learning, setLearning],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -84,7 +84,7 @@ export default function Patrol() {
           ? "When a crew checks a line, they report what they found. The system updates that segment's details straight away, re-scores its risk, and saves the finding, including when nothing was wrong."
           : "Field findings — including NO_ISSUE_FOUND negatives — are stored in gold_patrol_labels, update the segment's real model features, and trigger an immediate LightGBM rescore."}
         right={<span className="text-xs text-slate-500">Active mode: <b>{health ? modeLabel(health.mode) : "—"}</b></span>} />
-      {err && <ErrorBox error={err} />}
+      {err && <ErrorBox error={err} onRetry={bump} />}
       <div className="grid grid-cols-1 gap-4 @mid:grid-cols-[320px_minmax(0,1fr)] @wide:grid-cols-[380px_minmax(0,1fr)]">
         <div className="space-y-4">
           <Card title="Quick Finding" subtitle={plain ? "Report a finding for the selected segment in one click" : "1-click finding on the selected (default: #1 ranked) patrol segment"}>
@@ -145,7 +145,7 @@ export default function Patrol() {
                   <div className="text-3xl font-semibold tabular-nums">{fmtPct(result.before_score)}</div>
                   <RiskPill band={result.before_band} />
                 </div>
-                <div className="text-2xl text-slate-400">→</div>
+                <div className="text-2xl text-slate-500">→</div>
                 <div className={`rounded-lg p-3 text-center ${result.after_score > result.before_score ? "bg-rose-50" : "bg-emerald-50"}`}>
                   <div className="text-xs text-slate-500"><Term>After</Term></div>
                   <div className="text-3xl font-semibold tabular-nums">{fmtPct(result.after_score)}</div>

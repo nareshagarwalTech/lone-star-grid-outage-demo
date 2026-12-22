@@ -32,7 +32,7 @@ export function MapPanel({ scores, selected, onSelect, height = 560 }: {
   return (
     <div className="relative isolate overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       <div className="absolute left-14 top-3 z-[500] flex items-center gap-2 @max-xl:right-3">
-        <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Search feeder, segment or zone…"
+        <input type="search" aria-label="Search the map" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Search feeder, segment or zone…"
           className="w-64 min-w-0 rounded-lg border border-slate-300 bg-white/95 px-3 py-1.5 text-sm shadow-sm outline-none focus:ring-2 focus:ring-sky-300" />
         {hovered && <span className="rounded-md bg-slate-900/85 px-2 py-1 text-xs text-white">Feeder {hovered}</span>}
       </div>
@@ -42,7 +42,7 @@ export function MapPanel({ scores, selected, onSelect, height = 560 }: {
           <div key={b} className="flex items-center gap-2">
             <span className="inline-block h-1.5 w-5 rounded" style={{ background: BAND_COLORS[b].hex }} />
             <span>{b}</span>
-            <span className="text-slate-400">{{ Critical: "≥45%", High: "25–45%", Medium: "12–25%", Low: "<12%" }[b]}</span>
+            <span className="text-slate-500">{{ Critical: "≥45%", High: "25–45%", Medium: "12–25%", Low: "<12%" }[b]}</span>
           </div>
         ))}
         <div className="mt-1 flex items-center gap-2"><span className="inline-block h-2.5 w-2.5 rounded-full border-2 border-slate-900 bg-amber-400" /> Substation</div>

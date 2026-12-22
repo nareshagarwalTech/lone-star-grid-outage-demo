@@ -31,7 +31,7 @@ export default function DataHub() {
   const [pick, setPick] = useState({ tier: "silver", table: "silver_quarantine" });
 
   useEffect(() => {
-    api.hubTables().then(setT).catch((e) => setErr(String(e)));
+    api.hubTables().then((x) => { setT(x); setErr(null); }).catch((e) => setErr(String(e)));
   }, [version]);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -64,7 +64,7 @@ export default function DataHub() {
       <PageHeader step="Step 2 · Governed data" title="Reliability Data Hub"
         subtitle="DuckDB medallion hub. Every seeded data defect is caught in Silver with a reason code — nothing is silently dropped."
         right={<Button hint="Runs all three layers again from the raw data. Counts stay the same, because the same input always gives the same output." onClick={rebuild} loading={rebuilding}>{rebuilding ? "Rebuilding hub…" : "Rebuild hub (idempotent)"}</Button>} />
-      {err && <ErrorBox error={err} />}
+      {err && <ErrorBox error={err} onRetry={bump} />}
       {!t ? <Skeleton className="h-64" label="Loading Bronze / Silver / Gold tables…" /> : (
         <Refreshing active={rebuilding} label="Rebuilding Bronze → Silver → Gold…">
         <div className="space-y-4">
@@ -72,7 +72,7 @@ export default function DataHub() {
             {(["bronze", "silver", "gold"] as const).map((tier) => (
               <div key={tier} className={`rounded-xl border-2 p-4 ${TIER_STYLE[tier]}`}>
                 <div className="flex items-baseline justify-between">
-                  <h3 className="text-sm font-bold uppercase tracking-wider"><Term k={tier[0].toUpperCase() + tier.slice(1)}>{tier}</Term></h3>
+                  <h2 className="text-sm font-bold uppercase tracking-wider"><Term k={tier[0].toUpperCase() + tier.slice(1)}>{tier}</Term></h2>
                   <span className="text-xs text-slate-500">{tier === "bronze" ? "→" : tier === "silver" ? "→" : ""}</span>
                 </div>
                 <p className="mb-2 mt-1 text-xs text-slate-600">{TIER_DESC[tier]}</p>
@@ -124,7 +124,7 @@ export default function DataHub() {
                       <td className="py-1.5 font-mono text-xs">{r.rule}</td>
                       <td className="text-xs text-slate-500">{r.source_table}</td>
                       <td className="text-right">{fmtNum(r.passed)}</td>
-                      <td className={`text-right ${r.quarantined ? "font-semibold text-rose-600" : "text-slate-400"}`}>{fmtNum(r.quarantined)}</td>
+                      <td className={`text-right ${r.quarantined ? "font-semibold text-rose-600" : "text-slate-500"}`}>{fmtNum(r.quarantined)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -138,7 +138,7 @@ export default function DataHub() {
           </div>
           <Card title={<span><Term>Sample rows</Term> · <span className="font-mono">{pick.tier}.{pick.table}</span></span>} subtitle="Click any table above to inspect it">
             {!sample ? <Skeleton className="h-40" label="Loading sample rows…" /> : sample.rows.length === 0 ? <div className="text-sm text-slate-500">No rows.</div> : (
-              <div className="max-h-80 overflow-auto">
+              <div tabIndex={0} role="region" aria-label="Sample rows" className="max-h-80 overflow-auto">
                 <table className="w-full text-xs">
                   <thead className="sticky top-0 bg-slate-50 text-left">
                     <tr>{sample.columns.map((c) => <th key={c} className="whitespace-nowrap px-2 py-1 font-mono">{c}</th>)}</tr>

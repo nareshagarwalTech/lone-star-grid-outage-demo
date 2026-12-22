@@ -109,7 +109,7 @@ export default function Player({ live }: { live: ArchLive | null }) {
             </div>
             <h2 className="text-xl font-semibold text-white">{scene.title}</h2>
           </div>
-          <div className="hidden text-right text-[11px] leading-tight text-slate-500 md:block">
+          <div className="hidden text-right text-[11px] leading-tight text-slate-400 md:block">
             Lone Star Grid — Demo Utility<br />Synthetic demo data · fictional utility
           </div>
         </div>
@@ -151,7 +151,7 @@ export default function Player({ live }: { live: ArchLive | null }) {
           <div className="ml-auto flex flex-wrap items-center gap-1">
             {SPEEDS.map((s) => (
               <button key={s} onClick={() => setSpeed(s)}
-                className={`rounded px-1.5 py-0.5 text-xs font-semibold ${speed === s ? "bg-slate-700 text-white" : "text-slate-500 hover:text-slate-300"}`}>{s}×</button>
+                className={`rounded px-1.5 py-0.5 text-xs font-semibold ${speed === s ? "bg-slate-700 text-white" : "text-slate-400 hover:text-slate-200"}`}>{s}×</button>
             ))}
             {scene.href && <Link href={scene.href} className="ml-2 rounded-md px-2 py-1 text-xs font-semibold text-sky-400 hover:bg-slate-800">Open this screen →</Link>}
             <button onClick={fullscreen} className="ml-1 rounded-md px-2 py-1 hover:bg-slate-800" title="Fullscreen (F)">⛶</button>
@@ -166,11 +166,11 @@ export default function Player({ live }: { live: ArchLive | null }) {
           const active = scene.chapter === ch;
           return (
             <div key={ch} className={`rounded-xl border bg-white p-2 ${active ? "border-sky-400 ring-2 ring-sky-100" : "border-slate-200"}`}>
-              <div className={`mb-1 text-[10px] font-bold uppercase tracking-wide ${active ? "text-sky-700" : "text-slate-400"}`}>{ch}</div>
+              <div className={`mb-1 text-[10px] font-bold uppercase tracking-wide ${active ? "text-sky-700" : "text-slate-500"}`}>{ch}</div>
               {list.map(({ s, i }) => (
                 <button key={s.id} onClick={() => { go(i); setPlaying(true); }}
                   className={`block w-full rounded px-1.5 py-1 text-left text-[11px] leading-snug ${i === idx ? "bg-sky-50 font-semibold text-sky-900" : i < idx ? "text-slate-500 hover:bg-slate-50" : "text-slate-700 hover:bg-slate-50"}`}>
-                  <span className="mr-1 tabular-nums text-slate-400">{i + 1}</span>{s.title}
+                  <span className="mr-1 tabular-nums text-slate-500">{i + 1}</span>{s.title}
                 </button>
               ))}
             </div>

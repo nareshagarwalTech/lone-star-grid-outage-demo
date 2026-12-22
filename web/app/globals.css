@@ -66,3 +66,12 @@ body {
 
 /* A long option must not make its select wider than the space it sits in. */
 select { max-width: 100%; }
+
+/* The same clear outline for everything the keyboard can reach. Fields that draw their own ring keep it. */
+:where(a, button, summary, select, textarea, input, [tabindex="0"]):focus-visible { outline: 2px solid #0284c7; outline-offset: 2px; }
+aside :where(a, button):focus-visible { outline-color: #38bdf8; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  .animate-pulse { animation: none; }
+}

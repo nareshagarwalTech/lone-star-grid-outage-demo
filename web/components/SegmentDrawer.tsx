@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { api, fmtNum, fmtPct } from "@/lib/api";
 import type { SegmentDetail } from "@/lib/types";
@@ -20,24 +20,36 @@ export function SegmentDrawer({ segmentId, onClose }: { segmentId: string | null
     let live = true;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setD(null);
+    setErr(null);
     api.segment(segmentId).then((x) => live && setD(x)).catch((e) => live && setErr(String(e)));
     return () => { live = false; };
   }, [segmentId, version]);
 
   const open = !!segmentId;
+  const closeButton = useRef<HTMLButtonElement>(null);
+  // The keyboard moves into the panel when it opens and back to where it was when it closes.
+  useEffect(() => {
+    if (!open) return;
+    const before = document.activeElement as HTMLElement | null;
+    closeButton.current?.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => { window.removeEventListener("keydown", onKey); before?.focus?.({ preventScroll: true }); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- pages pass a new onClose each render; it always does the same
+  }, [open]);
   const f = d?.features ?? {};
   const num = (k: string) => (typeof f[k] === "number" ? (f[k] as number) : null);
   // Portalled: the page area is a size container, and in some browsers "fixed" inside one follows it, not the screen.
   const inBrowser = useSyncExternalStore(never, () => true, () => false);
   if (!inBrowser) return null;
   return createPortal(
-    <div className={`fixed inset-y-0 right-0 z-[1000] flex w-[440px] max-w-full flex-col border-l border-slate-200 bg-white text-slate-900 shadow-2xl transition-[translate,visibility] duration-300 ${open ? "translate-x-0" : "invisible translate-x-full"}`}>
+    <div role="dialog" aria-label={`Segment ${segmentId ?? ""}`} className={`fixed inset-y-0 right-0 z-[1000] flex w-[440px] max-w-full flex-col border-l border-slate-200 bg-white text-slate-900 shadow-2xl transition-[translate,visibility] duration-300 ${open ? "translate-x-0" : "invisible translate-x-full"}`}>
       <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
         <div>
           <div className="text-xs uppercase tracking-wide text-slate-500">Segment detail</div>
           <div className="text-lg font-semibold">{segmentId}</div>
         </div>
-        <button onClick={onClose} aria-label="Close" className="rounded-md px-2 py-1 text-slate-500 hover:bg-slate-100 max-lg:px-4 max-lg:py-2">✕</button>
+        <button ref={closeButton} onClick={onClose} aria-label="Close" className="rounded-md px-2 py-1 text-slate-500 hover:bg-slate-100 max-lg:px-4 max-lg:py-2">✕</button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         {err && <div className="text-sm text-rose-600">{err}</div>}

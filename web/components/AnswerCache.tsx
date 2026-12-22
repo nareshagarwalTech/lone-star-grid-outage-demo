@@ -103,7 +103,7 @@ export function AnswerCacheCard() {
                     <tr key={e.key} className="border-b border-slate-100 align-top">
                       <td className="px-2 py-1.5"><code className="rounded bg-slate-100 px-1 text-[11px]">{e.key.slice(0, 8)}</code></td>
                       <td className="px-2 py-1.5 text-slate-800">
-                        {asked.get(e.key) ?? <span className="text-slate-400">Asked outside this tab</span>}
+                        {asked.get(e.key) ?? <span className="text-slate-500">Asked outside this tab</span>}
                         {e.scope === "conversation" && <span className="ml-1 text-slate-500">(this conversation only)</span>}
                       </td>
                       <td className="px-2 py-1.5 text-slate-600">

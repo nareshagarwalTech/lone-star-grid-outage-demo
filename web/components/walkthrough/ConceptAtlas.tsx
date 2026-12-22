@@ -43,7 +43,7 @@ export default function ConceptAtlas() {
 
       <div className="grid grid-cols-1 items-start gap-4 @wide:grid-cols-[minmax(0,1fr)_340px]">
         <Card title="Concept map" subtitle="Click a concept for what it is, how Lone Star Grid uses it and where the code lives."
-          right={<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search concepts…"
+          right={<input type="search" aria-label="Search concepts" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search concepts…"
             className="w-52 rounded-lg border border-slate-300 px-2.5 py-1 text-sm outline-none focus:border-sky-500" />}>
           <div className="grid grid-cols-1 gap-3 @xl:grid-cols-2 @mid:grid-cols-3">
             {CATEGORIES.map((g) => {
@@ -52,7 +52,7 @@ export default function ConceptAtlas() {
                 <div key={g.id} className="rounded-xl border border-slate-200 p-2.5" style={{ boxShadow: `inset 3px 0 0 ${g.tone}` }}>
                   <div className="mb-1.5 flex items-center justify-between">
                     <div className="text-[11px] font-bold uppercase tracking-wide" style={{ color: g.tone }}>{g.title}</div>
-                    <div className="text-[10px] tabular-nums text-slate-400">{items.filter((x) => x.status === "built" || x.status === "ondemand").length}/{items.length}</div>
+                    <div className="text-[10px] tabular-nums text-slate-500">{items.filter((x) => x.status === "built" || x.status === "ondemand").length}/{items.length}</div>
                   </div>
                   <div className="flex flex-wrap gap-1">
                     {items.map((x) => {

@@ -98,7 +98,7 @@ export default function Drift() {
     <div>
       <PageHeader step="AI Agents & Ops · MLOps" title="Drift & Resilience"
         subtitle="Feature PSI and KS tests against the training baseline, score-distribution shift, the real Champion vs. Challenger comparison, and failure-mode drills." />
-      {err && <ErrorBox error={err} />}
+      {err && <ErrorBox error={err} onRetry={bump} />}
       {!d ? <Skeleton className="h-96" label="Computing drift report…" /> : (
         <>
           <div className="mb-4 grid grid-cols-1 gap-3 @2xs:grid-cols-2 @3xl:grid-cols-4">
@@ -106,7 +106,7 @@ export default function Drift() {
             <Kpi label="Features drifting (PSI > 0.2)" value={String(d.retraining_drivers.length)} hint={`of ${d.features.length} model features`} />
             <Kpi label="Score PSI" value={d.score_shift.psi.toFixed(3)} hint={`mean ${fmtPct(d.score_shift.baseline_mean, 1)} → ${fmtPct(d.score_shift.current_mean, 1)}`} />
             <div className={`rounded-xl border-2 p-4 ${d.retraining_recommended ? "border-rose-400 bg-rose-50" : "border-emerald-300 bg-emerald-50"}`}>
-              <div className="text-xs font-semibold uppercase tracking-wide text-slate-500"><Term>Retraining monitor</Term></div>
+              <div className="text-xs font-semibold uppercase tracking-wide text-slate-600"><Term>Retraining monitor</Term></div>
               <div className={`mt-1 text-lg font-bold [overflow-wrap:anywhere] @max-md:text-base ${d.retraining_recommended ? "text-rose-700" : "text-emerald-700"}`}>
                 {d.retraining_recommended ? "Retraining Recommended" : "Stable"}
               </div>

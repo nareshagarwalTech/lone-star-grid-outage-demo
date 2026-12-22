@@ -45,7 +45,7 @@ function KpiRow({ k, d, open, onToggle }: { k: RagKpi; d: RagReport; open: boole
   return (
     <div className="border-t border-slate-100 first:border-0">
       <button onClick={onToggle} aria-expanded={open} className="grid w-full grid-cols-[1rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 @3xl:grid-cols-[1rem_minmax(0,1fr)_5rem_7rem_6rem_7rem] @3xl:gap-3 px-1 py-2 text-left hover:bg-slate-50">
-        <span className="text-xs text-slate-400">{open ? "▾" : "▸"}</span>
+        <span className="text-xs text-slate-500">{open ? "▾" : "▸"}</span>
         <span>
           <span className="text-sm font-semibold text-slate-900">{c.label}</span>
           <span className="block text-xs text-slate-500">{c.asks}</span>
@@ -78,9 +78,9 @@ function ExampleStrip() {
       <p>A question needs three facts: A, B and C. Search returns these three chunks, in this order. A fourth chunk that holds C exists but was not found.</p>
       <div className="my-2 flex flex-wrap gap-2">
         {chunks.map((c) => (
-          <div key={c.n} className={`rounded-lg px-3 py-1.5 ring-1 ${c.facts ? "bg-white ring-violet-300" : "bg-slate-100 text-slate-500 ring-slate-200"}`}><b>{c.n}.</b> {c.text}</div>
+          <div key={c.n} className={`rounded-lg px-3 py-1.5 ring-1 ${c.facts ? "bg-white ring-violet-300" : "bg-slate-100 text-slate-600 ring-slate-200"}`}><b>{c.n}.</b> {c.text}</div>
         ))}
-        <div className="rounded-lg border border-dashed border-slate-400 px-3 py-1.5 text-slate-500">Missed: holds fact C</div>
+        <div className="rounded-lg border border-dashed border-slate-400 px-3 py-1.5 text-slate-700">Missed: holds fact C</div>
       </div>
       <p>Recall 67%, precision 67%, MRR 0.50, nDCG 0.56. Open any score below to see the sum.</p>
     </LearnNote>
@@ -147,7 +147,7 @@ function Settings({ d }: { d: RagReport }) {
                         <td className="py-1.5">{label}<InfoTip text={KPI[key].asks} /></td>
                         <td className="text-right text-slate-500">{fmtScore(key, base.scores[key])}</td>
                         <td className="text-right font-semibold">{fmtScore(key, r.scores[key])}</td>
-                        <td className={`text-right ${flat ? "text-slate-400" : delta > 0 ? "text-emerald-700" : "text-rose-700"}`}>
+                        <td className={`text-right ${flat ? "text-slate-500" : delta > 0 ? "text-emerald-700" : "text-rose-700"}`}>
                           {flat ? "no change" : `${delta > 0 ? "▲" : "▼"} ${RANKING.has(key) ? Math.abs(delta).toFixed(2) : `${Math.abs(delta * 100).toFixed(0)} ${Math.abs(delta * 100) < 1.5 ? "pt" : "pts"}`}`}</td>
                       </tr>
                     );
@@ -284,9 +284,9 @@ function QuestionDetail({ q }: { q: RagQuestion }) {
             <div className="mb-1 font-semibold text-slate-900">What search returned</div>
             <ol className="space-y-1">{q.chunks.map((c) => (
               <li key={c.rank} className="flex gap-2 rounded-md bg-white px-2 py-1 ring-1 ring-slate-200">
-                <span className="text-slate-400">{c.rank}</span>
+                <span className="text-slate-500">{c.rank}</span>
                 <span className="min-w-0 flex-1 break-words"><span className="font-mono">{c.source}</span> <span className="text-slate-500">{c.section}</span></span>
-                <span className={`shrink-0 ${c.facts.length ? "font-semibold text-emerald-700" : "text-slate-400"}`}>{c.facts.length ? `fact ${c.facts.map((f) => f + 1).join(", ")}` : "not useful"}</span>
+                <span className={`shrink-0 ${c.facts.length ? "font-semibold text-emerald-700" : "text-slate-500"}`}>{c.facts.length ? `fact ${c.facts.map((f) => f + 1).join(", ")}` : "not useful"}</span>
               </li>))}</ol>
           </div>
         </div>
@@ -335,7 +335,7 @@ function Questions({ d }: { d: RagReport }) {
       {rows.map((q) => (
         <div key={q.id} className="border-t border-slate-100">
           <button onClick={() => setOpen(open === q.id ? null : q.id)} aria-expanded={open === q.id} className="flex w-full items-center gap-3 px-1 py-2 text-left text-sm @max-2xl:flex-wrap hover:bg-slate-50">
-            <span className="text-xs text-slate-400">{open === q.id ? "▾" : "▸"}</span>
+            <span className="text-xs text-slate-500">{open === q.id ? "▾" : "▸"}</span>
             <span className="min-w-0 flex-1 text-slate-800 @max-2xl:basis-[80%]">{q.q}{KIND[q.kind] && <span className="ml-2 text-xs text-slate-500">{KIND[q.kind]}</span>}</span>
             {q.scores && questionScores(q).filter((s) => ROW_SCORES.includes(s.key)).map((s) => (
               <span key={s.key} title={s.why} className={`hidden w-20 shrink-0 text-right text-xs tabular-nums @mid:block ${s.low ? "font-semibold text-amber-800" : "text-slate-600"}`}>{s.value}</span>))}

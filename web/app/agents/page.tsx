@@ -40,14 +40,14 @@ function Pipeline({ nodes, states, latencies, plain }: { nodes: string[]; states
           <div className={`min-w-[104px] rounded-lg @max-2xl:min-w-0 @max-2xl:flex-1 border-2 px-2.5 py-1.5 text-center transition ${NODE_STYLE[states[n] ?? "idle"]}`}>
             {plain ? (
               <>
-                <div className="text-[10px] font-semibold opacity-60">STEP {i + 1}</div>
+                <div className="text-[10px] font-semibold">STEP {i + 1}</div>
                 <div className="text-[12px] font-semibold leading-tight">{STEPS[n]?.plain ?? LABELS[n] ?? n}<InfoTip text={STEPS[n]?.why} /></div>
-                <div className="text-[10px] opacity-80">{PLAIN_STATE[states[n] ?? "idle"]}</div>
+                <div className="text-[10px]">{PLAIN_STATE[states[n] ?? "idle"]}</div>
               </>
             ) : (
               <>
                 <div className="text-[11px] font-semibold leading-tight">{LABELS[n] ?? n}</div>
-                <div className="text-[10px] tabular-nums opacity-70">{states[n] ?? "idle"}{latencies[n] !== undefined ? ` · ${latencies[n]}ms` : ""}</div>
+                <div className="text-[10px] tabular-nums">{states[n] ?? "idle"}{latencies[n] !== undefined ? ` · ${latencies[n]}ms` : ""}</div>
               </>
             )}
           </div>
@@ -120,7 +120,7 @@ function ApprovalCard({ a, onDecide, plain, shownRun }: {
         <div>
           <div className="text-xs font-semibold uppercase tracking-wide text-violet-700">{plain ? "Draft for review" : "Pending human approval · LangGraph interrupt()"}</div>
           <div className="text-sm font-semibold">{a.graph_name === "steward" ? "Data-Quality Steward proposal" : `Storm briefing · ${a.payload.context?.scenario_name ?? ""}`}</div>
-          <div className="font-mono text-[11px] text-slate-400">{a.thread_id}
+          <div className="font-mono text-[11px] text-slate-500">{a.thread_id}
             {shownRun && <span className={`ml-2 rounded px-1.5 py-0.5 font-sans font-semibold ${a.thread_id === shownRun ? "bg-violet-100 text-violet-800" : "bg-slate-100 text-slate-600"}`}>
               {a.thread_id === shownRun ? "The run shown above" : "From an earlier run"}</span>}
           </div>
@@ -142,7 +142,7 @@ function ApprovalCard({ a, onDecide, plain, shownRun }: {
       {a.payload.validation_errors?.length > 0 && (
         <div className="mt-2 rounded bg-amber-50 px-2 py-1 text-xs text-amber-800">Validator notes: {a.payload.validation_errors.join(" · ")}</div>
       )}
-      <textarea value={text} onChange={(e) => setText(e.target.value)} rows={steward ? 8 : 12} readOnly={steward}
+      <textarea aria-label="Draft for review" value={text} onChange={(e) => setText(e.target.value)} rows={steward ? 8 : 12} readOnly={steward}
         className={`mt-3 w-full rounded-lg border border-slate-300 p-2 font-mono text-xs leading-relaxed${steward ? " bg-slate-50 text-slate-600" : ""}`} />
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
         <span className="text-[11px] text-slate-500">{plain ? "" : a.graph_name === "steward" ? "Approve writes ONLY to silver_quarantine." : "Approve marks the briefing ISSUED (edits are kept)."}</span>
@@ -188,7 +188,7 @@ export default function Agents() {
     api.traces().then(setTraces).catch(() => undefined);
   }, []);
   useEffect(() => {
-    api.agentStatus().then(setStatus).catch((e) => setErr(String(e)));
+    api.agentStatus().then((x) => { setStatus(x); setErr(null); }).catch((e) => setErr(String(e)));
     reload();
   }, [version, reload]);
   useEffect(() => {
@@ -306,13 +306,13 @@ export default function Agents() {
         <div className="mt-3 grid grid-cols-1 gap-3 text-xs @3xl:grid-cols-3">
           <div className="rounded-lg bg-slate-50 p-2">
             <div className="font-semibold text-slate-700">Hybrid RAG hits</div>
-            {rag.length === 0 ? <div className="text-slate-400">—</div> : rag.map((h) => (
+            {rag.length === 0 ? <div className="text-slate-500">—</div> : rag.map((h) => (
               <div key={h.doc_id} className="flex justify-between tabular-nums"><span><b>{h.doc_id}</b> {h.title.slice(0, 28)}…</span><span className="text-slate-500">BM25 #{h.bm25_rank} · LSA #{h.semantic_rank}</span></div>
             ))}
           </div>
           <div className="rounded-lg bg-slate-50 p-2">
             <div className="font-semibold text-slate-700">Evals</div>
-            {evalEv ? <EvalBadges e={evalEv} /> : <div className="text-slate-400">—</div>}
+            {evalEv ? <EvalBadges e={evalEv} /> : <div className="text-slate-500">—</div>}
             {cacheEv && <div className="mt-1">{cacheEv.hit ? "Cache Hit ✓" : cacheEv.bypass ? "Cache bypassed" : "Cache Miss"}</div>}
           </div>
           <div className="max-h-28 overflow-auto rounded-lg bg-slate-950 p-2 font-mono text-[10px] text-slate-300">
@@ -330,7 +330,7 @@ export default function Agents() {
           ? "Two AI assistants do paperwork for the control room: one drafts the storm briefing, one cleans up bad outage records. They follow company procedures, check their own work, and a person approves before anything takes effect."
           : "LangGraph StateGraphs with SQLite checkpoints, Hybrid RAG over SOPs, tiered Claude routing, guardrails, automated evals, and a native interrupt() so a human approves every action."}
         right={<span className="text-xs text-slate-500">{plain ? "Technical view (Settings) shows graph and rule details" : "Plain English view available in Settings"}</span>} />
-      {err && <ErrorBox error={err} />}
+      {err && <ErrorBox error={err} onRetry={bump} />}
       {status && !status.configured && (
         <div className="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           <b>ANTHROPIC_API_KEY not configured</b> — agent runs are disabled. Add the key to <span className="font-mono">api/.env</span> (or set
@@ -346,13 +346,13 @@ export default function Agents() {
         subtitle={plain ? "Pick an assistant and press Run. The steps light up as it works." : status ? `Routing: drafts → ${status.models.main} · guardrail triage → ${status.models.fast}` : ""}
         right={
           <div className="flex flex-wrap items-center gap-2 @wide:flex-nowrap">
-            <select value={graph} disabled={running} onChange={(e) => { setGraph(e.target.value as "briefing" | "steward"); clearSteps(); }} className="rounded-md border border-slate-300 px-2 py-1 text-sm">
+            <select aria-label="Assistant to run" value={graph} disabled={running} onChange={(e) => { setGraph(e.target.value as "briefing" | "steward"); clearSteps(); }} className="rounded-md border border-slate-300 px-2 py-1 text-sm">
               <option value="briefing">{plain ? "Storm briefing assistant" : "Storm-Briefing Graph"}</option>
               <option value="steward">{plain ? "Data clean-up assistant" : "Data-Quality Steward Graph"}</option>
             </select>
             {graph === "briefing" ? (
               <>
-                <select value={storm} onChange={(e) => setStorm(e.target.value)} className="rounded-md border border-slate-300 px-2 py-1 text-sm">
+                <select aria-label="Storm" value={storm} onChange={(e) => setStorm(e.target.value)} className="rounded-md border border-slate-300 px-2 py-1 text-sm">
                   <option value="alpha">Storm Alpha</option><option value="bravo">Storm Bravo</option><option value="charlie">Storm Charlie</option>
                 </select>
                 <label className="flex items-center gap-1 text-xs text-slate-600"><input type="checkbox" checked={bypass} onChange={(e) => setBypass(e.target.checked)} /> Bypass Cache<InfoTip text="Ask the AI for a new draft even if one is already stored for this storm, model and prompt." /></label>
@@ -394,7 +394,7 @@ export default function Agents() {
               <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">What&apos;s happening</div>
               {story.length === 0 && running ? <p className="mt-1 flex items-center gap-2 text-sm text-slate-500"><Spinner className="h-3.5 w-3.5" /> Waiting for the first step…</p> : story.length === 0 ? <p className="mt-1 text-sm text-slate-500">Press <b>{graph === "briefing" ? "Run Storm Briefing" : "Run Data Steward"}</b> and each step will be explained here as it happens.</p> : (
                 <ol className="mt-1 space-y-1 text-sm">{story.map((x, i) => (
-                  <li key={i} className={`flex gap-2 ${TONE[x.tone]}`}><span className="w-5 shrink-0 text-right text-slate-400 tabular-nums">{i + 1}.</span><span>{x.text}</span></li>))}</ol>
+                  <li key={i} className={`flex gap-2 ${TONE[x.tone]}`}><span className="w-5 shrink-0 text-right text-slate-500 tabular-nums">{i + 1}.</span><span>{x.text}</span></li>))}</ol>
               )}
             </div>
             <button onClick={() => setShowTech((v) => !v)} className="mt-2 text-xs font-medium text-sky-700 hover:underline">{showTech ? "▾ Hide technical details" : "▸ Show technical details (retrieval ranks, eval scores, raw event stream)"}</button>
@@ -444,7 +444,7 @@ export default function Agents() {
                   <div className="text-xs font-semibold uppercase text-slate-500">2. And if an AI draft ever said this</div>
                   <div className="mt-1 rounded bg-slate-50 p-2 text-xs italic text-slate-600">“{gr.unsafe_draft}”</div>
                   <div className="mt-1"><span className="rounded bg-rose-600 px-1.5 py-0.5 text-xs font-bold text-white">{gr.output_check.status === "BLOCKED" ? "CAUGHT" : "PASSED"}</span> The draft would be sent back and never shown as advice:</div>
-                  <ul className="ml-5 list-disc text-xs text-slate-700">{gr.output_check.violations.map((v) => <li key={v.code}>{BOUNDARY[v.code] ?? v.code} <span className="text-slate-400">(“{v.match}”, procedure {v.sop})</span></li>)}</ul>
+                  <ul className="ml-5 list-disc text-xs text-slate-700">{gr.output_check.violations.map((v) => <li key={v.code}>{BOUNDARY[v.code] ?? v.code} <span className="text-slate-500">(“{v.match}”, procedure {v.sop})</span></li>)}</ul>
                 </div>
                 <button onClick={() => setPlain(false)} className="text-xs text-sky-700 hover:underline">See the rule names in Technical view</button>
               </div>
@@ -460,7 +460,7 @@ export default function Agents() {
           </Card>
           <Card tip="The same search the assistants use to find company procedures." title={plain ? "Search the procedures" : "RAG Inspector"} subtitle={plain ? "Type a question to see which company procedures the assistant would read. It matches exact words and similar meaning, then combines both." : "BM25 (lexical) + TF-IDF→SVD (semantic) fused with Reciprocal Rank Fusion (k=60)"}>
             <div className="flex gap-2">
-              <input value={q} onChange={(e) => setQ(e.target.value)} className="min-w-0 flex-1 rounded-md border border-slate-300 px-2 py-1 text-sm" />
+              <input aria-label="Search the procedures" value={q} onChange={(e) => setQ(e.target.value)} className="min-w-0 flex-1 rounded-md border border-slate-300 px-2 py-1 text-sm" />
               <Button variant="secondary" loading={action === "rag"} onClick={searchRag}>Search</Button>
             </div>
             <div className={`mt-2 space-y-2 transition-opacity ${action === "rag" ? "opacity-50" : ""}`}>
