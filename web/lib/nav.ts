@@ -20,7 +20,7 @@ export const NAV_GROUPS: NavGroup[] = [
   ] },
   { id: "how", label: "How it works", accent: "bg-amber-400 text-slate-950", items: [
     { href: "/walkthrough", label: "End-to-End Walkthrough", icon: "▶", find: "animation video tour databricks concepts" },
-    { href: "/architecture", label: "Architecture & Flow", icon: "◇", find: "azure aws databricks lakehouse diagram" },
+    { href: "/architecture", label: "Architecture & Flow", icon: "◇", find: "ai diagram high level low level flow rag agents claude azure aws databricks lakehouse" },
     { href: "/data-feeds", label: "Data Feeds", icon: "≋", find: "lidar scada ami oms weather sensors" },
     { href: "/training", label: "How We Train", icon: "◎", find: "pipeline leakage label" },
     { href: "/playground", label: "Model Playground", icon: "◉", find: "sliders try features" },

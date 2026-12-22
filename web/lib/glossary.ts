@@ -153,7 +153,6 @@ const G: Record<string, Tip> = {
   "Audit log": { what: "Every state-changing action (rescoring, quarantine, approval, drills) with who, when and what changed." },
   "Guardrails": { what: "Input checks (prompt injection, unauthorised commands) and output checks (no dispatch, switching or customer contact)." },
   "Run a governed workflow": { what: "Start an agent. It drafts, validates and evaluates, then pauses for human approval before anything is written." },
-  "System architecture": { what: "Each box is a component of this demo. Switch the view to see the Azure, AWS or Databricks equivalent." },
   "Storm-day business flow": { what: "Who does what on a storm day, from forecast to patrols to lessons learned, and where the model and agents help." },
   "Two LangGraph agents, one pattern": { what: "Both agents follow the same chain: guardrail, tools and retrieval, LLM draft, validators, evals, human approval, commit, audit." },
   "Eval suite: one eval per stage": { what: "Each agent stage is scored against a small golden set with a pass threshold. A release ships only if every stage passes." },

@@ -188,20 +188,20 @@ export const HOW_IT_WORKS: Record<string, HowItWorks> = {
     what: "An animated tour from raw data to an approved storm plan.",
     steps: [
       { title: "Watch", plain: "Short scenes follow the data from the grid to a decision.", tech: "SVG scenes driven by one timeline. Some use live numbers from the API." },
-      { title: "Explore", plain: "The architecture tab shows every part and what it talks to.", tech: "Component graph with request traces." },
+      { title: "Explore", plain: "The AI architecture link opens every part and every path.", tech: "Zoomable component map with playable flows." },
       { title: "Look up", plain: "The Databricks tab explains each idea and whether it is built.", tech: "Concepts with a build status and the code location." },
     ],
     tryIt: "Press play, or use the arrow keys to step through the scenes.",
     goodToKnow: "The caption wording follows the Plain English / Technical setting.",
   },
   "/architecture": {
-    what: "The parts of the system, how data moves between them, and who acts at each step.",
+    what: "Every part of the system, every path through it, and what happens when something fails.",
     steps: [
-      { title: "Sources to scores", plain: "Data flows from the feeds, through cleaning, to the model.", tech: "Bronze → Silver → Gold in DuckDB, then LightGBM scoring." },
-      { title: "Scores to decisions", plain: "Scores become a patrol plan, and people approve the actions.", tech: "Patrol ranking, LangGraph agents and a human approval gate." },
-      { title: "Same design elsewhere", plain: "Switch platform to see which cloud service would do each job.", tech: "The same components mapped to Azure, AWS and Databricks." },
+      { title: "See the whole", plain: "The high-level map shows how data, the risk model, Claude and people fit together.", tech: "One API on Render, two Claude models, DuckDB and SQLite, with Databricks as an option." },
+      { title: "Zoom in", plain: "Open a part to see what is inside it.", tech: "Seven low-level views. Each part names the code behind it, and a test checks that the code still exists." },
+      { title: "Play a flow", plain: "Follow one question, storm or plan from start to finish, or watch one fail.", tech: "Steps follow the code's own order, including retries, fallbacks and the approval pause." },
     ],
-    tryIt: "Click any box for details, or play a storm through the diagram.",
+    tryIt: "Play \"Someone asks a question\", then zoom into Ask and play a failure.",
     goodToKnow: "The website runs the Demo version. The Azure and AWS views are designs, not running systems.",
   },
   "/data-feeds": {

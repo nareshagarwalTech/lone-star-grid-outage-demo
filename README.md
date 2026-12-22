@@ -28,8 +28,9 @@ An end-to-end AI/ML capability demo for a fictional distribution utility:
   groundedness/faithfulness evaluator self-tests, output-boundary detection, a 7-point briefing rubric, plus latency,
   retry, cache and token metrics from traces), and the **feedback loop**: human rejections and edits are promoted to
   regression cases, new red-team prompts join the golden set, and every run is kept in history. Deterministic, no key needed.
-- **Explain the system (P2):** interactive **Architecture & Business Flow** (same design on This demo / Azure / AWS /
-  Databricks, with a "play a storm through it" walkthrough and live counts), **Data Feeds** catalog (13 feeds → 26
+- **Explain the system (P2):** interactive **AI architecture** (a high-level map that zooms into seven low-level views, with
+  playable flows for normal runs and failures; `web/lib/aiArchitecture.ts`, kept true to the code by
+  `test_architecture_map.py`), the Databricks design, an Azure / AWS / Databricks comparison and the storm-day business flow, **Data Feeds** catalog (13 feeds → 26
   features, live row/quarantine counts, how a real utility sources, ingests and governs each), and a **What-If Storm
   Simulator** that re-scores all segments with the real model for any forecast (nothing persisted). Each feed shows its
   purpose, the value it adds, a sample record as it arrives on the wire plus real Bronze rows and a quarantined example,

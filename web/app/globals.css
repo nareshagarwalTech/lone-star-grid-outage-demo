@@ -75,3 +75,24 @@ aside :where(a, button):focus-visible { outline-color: #38bdf8; }
   *, ::before, ::after { transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
   .animate-pulse { animation: none; }
 }
+
+/* AI architecture diagram (/architecture): models breathe, the chosen part pops, zooming moves the camera. */
+@keyframes lsg-breathe { 50% { transform: scale(1.12); } }
+@keyframes lsg-orbit { to { transform: rotate(360deg); } }
+@keyframes lsg-neuron { 0%, 60%, 100% { opacity: 0.45; } 25% { opacity: 1; } }
+@keyframes lsg-pop { from { opacity: 0; transform: translateY(4px); } }
+@keyframes lsg-arrive { from { opacity: 0; transform: scale(0.82); } }
+@keyframes lsg-drop { from { top: 0; opacity: 0; } 30% { opacity: 1; } to { top: 100%; opacity: 0; } }
+.lsg-breathe { animation: lsg-breathe 4s ease-in-out infinite; }
+.lsg-orbit { animation: lsg-orbit 18s linear infinite; }
+.lsg-neuron { animation: lsg-neuron 2.4s ease-in-out infinite; }
+.lsg-pop { animation: lsg-pop 0.35s ease-out both; }
+.lsg-arrive { animation: lsg-arrive 0.45s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.lsg-drop { animation: lsg-drop 1.1s linear infinite; }
+.arch-pop { transition: transform 0.2s; }
+.arch-focus { opacity: 0; }
+.arch-node:hover .arch-pop { transform: scale(1.1); }
+.arch-node:focus-visible .arch-focus { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .lsg-breathe, .lsg-orbit, .lsg-neuron, .lsg-pop, .lsg-arrive, .lsg-drop { animation: none; }
+}
