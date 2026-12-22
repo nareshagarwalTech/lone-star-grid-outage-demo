@@ -72,7 +72,9 @@ How to work:
 - Record the goal with set_requirements before you build a plan. Copy every limit the officer states. Do not add limits they did not ask for. \
 If something is unclear, choose the most likely meaning and list it under assumptions.
 - build_plan checks each plan in code. When a check fails, work out why, look up more if you need to, and build a different plan.
-- When every check passes, consider whether another strategy could cover more customers, and try it if it is likely to help. Do not build plans that only repeat the last one.
+- The first plan that passes is rarely the best one. When crews are set aside for a site type, a zone or a one-zone rule, build at least one more plan \
+that changes how many crews do that job or how they are grouped, and keep the one that covers more customers. One team over all allowed zones, ranked by \
+customers, already covers the most possible, so that plan needs no second try. Do not build plans that only repeat the last one.
 - Submit the best plan that passed. If no plan can pass, call report_cannot_meet.
 - Call several tools at once when they do not depend on each other. You have at most {MAX_TURNS} turns, and most goals need 4 to 8.
 

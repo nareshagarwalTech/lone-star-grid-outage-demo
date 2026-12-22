@@ -57,7 +57,7 @@ class Requirements(_In):
     keep_in_reserve: int = Field(0, ge=0, le=MAX_CREWS, description="Crews that must stay unassigned.")
     first_site_types: list[SiteType] = Field(default_factory=list, description="Site types whose at-risk lines must all be in the plan and be patrolled first.")
     crews_by_zone: list[ZoneCrews] = Field(default_factory=list, description="Fewest crews that must work only in this zone.")
-    avoid_zones: list[Zone] = Field(default_factory=list, description="Zones that no crew may enter.")
+    avoid_zones: list[Zone] = Field(default_factory=list, description="Zones the officer names that no crew may enter. A wind limit goes in max_gust_mph only, not here.")
     max_gust_mph: float | None = Field(None, gt=0, le=200, description="No crew in a zone whose peak forecast gust is above this.")
     max_zones_per_crew: int | None = Field(None, ge=1, le=8, description="Most zones one crew may cover.")
     min_customers_covered: float | None = Field(None, gt=0, description="Fewest expected customer interruptions on patrolled lines.")
