@@ -80,6 +80,17 @@ export const PAGE_NOTES: Record<string, PageNote> = {
       "Routing: the large model drafts and synthesises; the fast model runs guardrail and triage checks.",
     ],
   },
+  "/planner": {
+    title: "Storm Planner: what makes it an agent",
+    points: [
+      "A workflow has its steps in code. An agent chooses them. The briefing and steward assistants are workflows, and this is an agent: compare the tools used for two different goals.",
+      "The model is trusted with strategy, not with facts or limits. Numbers come from tools, code counts the crews, and a plan that breaks a limit can't be submitted.",
+      "Every loop needs an exit: a cap on turns, time and cost, a tool for saying 'this can't be done', and a stop button.",
+      "Always compare with something simple. The ranked list is free and instant, so the agent is only worth its cost when the goal has limits the list can't express.",
+      "The tools know nothing about Claude or LangGraph, so an MCP server could offer the same ones.",
+    ],
+    say: "I let the model decide how to reach the goal, and I let code decide whether it got there. If the agent isn't better than a sorted list, the page says so.",
+  },
   "/drift": {
     title: "Drift & Resilience: running it in production",
     points: [

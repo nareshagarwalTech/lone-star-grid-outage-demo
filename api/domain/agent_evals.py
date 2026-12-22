@@ -361,7 +361,7 @@ def regression() -> dict:
         out.append({"case_id": c["case_id"], "kind": c["kind"], "source": c["source"], "note": c["note"],
                     "text": c["text"][:300], "ok": bool(ok), "verdict": verdict, "created_at": str(c["created_at"])[:19]})
     decided = db.query_rows("""SELECT thread_id, graph_name, status, decision FROM meta.agent_approvals
-                               WHERE decision IN ('reject', 'edit') ORDER BY decided_at DESC LIMIT 10""")
+                               WHERE decision IN ('reject', 'edit') AND graph_name<>'planner' ORDER BY decided_at DESC LIMIT 10""")
     promoted = {c["source"] for c in cases}
     return {"cases": out, "promotable": [d | {"promoted": d["thread_id"] in promoted} for d in decided]}
 
