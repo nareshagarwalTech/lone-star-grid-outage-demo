@@ -184,7 +184,8 @@ export default function Agents() {
   const clearSteps = () => { showRun(null); setLog([]); setStates({}); setLat({}); };
 
   const reload = useCallback(() => {
-    api.approvals("PENDING").then(setApprovals).catch(() => setApprovals([]));
+    api.approvals("PENDING").then((rows) => setApprovals(rows.filter((r) => r.graph_name === "steward" || r.graph_name === "briefing"))) // the Storm Planner has its own page
+      .catch(() => setApprovals([]));
     api.traces().then(setTraces).catch(() => undefined);
   }, []);
   useEffect(() => {

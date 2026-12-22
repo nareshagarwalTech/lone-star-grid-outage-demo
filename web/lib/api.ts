@@ -1,4 +1,5 @@
 // Typed client. Always relative /api/* paths: next.config.ts proxies them server-side.
+import type { PlannerRun, PlannerStatus, Recorded } from "@/lib/planner";
 import type { Exam, FailureCatalogue, ScenarioRun } from "@/lib/failures";
 import type {
   AgentDesign, EvalRun, EvalHistory, Regression, PgResult, PgSegment,
@@ -114,6 +115,11 @@ export const api = {
   drift: () => request<DriftReport>("/api/drift"),
   weatherFeed: (degraded: boolean) => post<Record<string, unknown>>("/api/failure/weather-feed", { degraded }),
   gisConnectivity: (corrupted: boolean) => post<Record<string, unknown>>("/api/failure/gis-connectivity", { corrupted }),
+  plannerStatus: () => request<PlannerStatus>("/api/planner"),
+  plannerRecorded: () => request<Recorded>("/api/planner/recorded"),
+  plannerStart: (goal: string, storm_id: string) => post<PlannerRun>("/api/planner/runs", { goal, storm_id }),
+  plannerRun: (id: string, after: number) => request<PlannerRun>(`/api/planner/runs/${encodeURIComponent(id)}?after=${after}`, undefined, false),
+  plannerStop: (id: string) => post<{ id: string; state: string }>(`/api/planner/runs/${encodeURIComponent(id)}/stop`),
   health: () => request<Health>("/api/health", undefined, false),
   seedReset: (seed?: number) => post<Record<string, unknown>>("/api/seed/reset", seed === undefined ? {} : { seed }),
   hubRebuild: () => post<Record<string, unknown>>("/api/hub/rebuild"),

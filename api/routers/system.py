@@ -13,7 +13,7 @@ router = APIRouter(prefix="/api", tags=["system"])
 def pending_approvals() -> int:
     try:
         if db.table_exists("meta", "agent_approvals"):
-            return int(db.scalar("SELECT COUNT(*) FROM meta.agent_approvals WHERE status='PENDING'") or 0)
+            return int(db.scalar("SELECT COUNT(*) FROM meta.agent_approvals WHERE status='PENDING' AND graph_name<>'planner'") or 0)
     except Exception:
         pass
     return 0

@@ -16,6 +16,12 @@ An end-to-end AI/ML capability demo for a fictional distribution utility:
 - **P1 (M7–M8):** LangGraph agents with Hybrid RAG, guardrails, evals and human-in-the-loop `interrupt()`,
   drift monitoring, failure-mode toggles, deploy.
 
+- **Storm Planner (`/planner`):** an agent that turns a plain-words goal ("12 crews, hospitals first") into a patrol plan.
+  Claude chooses which tools to call and in what order; code checks every plan against the goal's limits and refuses a plan
+  that breaks one. It only proposes: a person approves, and nothing dispatches a crew. Each run stops at 14 decisions,
+  4 minutes or $0.20, and all runs share a daily cap (`PLANNER_DAILY_USD`, default 2). Every plan is compared with the fixed
+  ranked list. Test goals: `cd api && python -m domain.planner_eval <api url>` (real Claude calls, costs money).
+
 - **How Agents Work (P4):** how the two LangGraph agents are built (click any node: what it does and which eval guards it),
   a runnable **eval suite with one eval per stage** (hybrid RAG recall@3/MRR vs BM25-only and semantic-only, input
   guardrail block and false-positive rates on a red-team set, validator accuracy on seeded-bad structured output,
@@ -106,6 +112,7 @@ cd web && npm run build           # must pass cleanly (Leaflet is loaded with ne
 | Weather-feed kill → no-weather model + `degraded_no_weather`; GIS corruption → 40 `UNSCORED`, excluded from patrol, restore rescores | `tests/test_drift_failure_p1.py` |
 | New feeds never silently drop (Bronze = Silver + quarantine for LiDAR, sensors, poles) | `tests/test_hub.py` |
 | Agent eval suite meets every stage threshold; red-team prompts and human decisions flow into regression cases | `tests/test_agents_p1_evals.py` |
+| Storm Planner: limits checked in code, invented numbers refused, step/time/cost limits, approval before any write | `tests/test_planner.py` |
 | Feed catalog covers every model feature; what-if is monotone in gust, zone-scoped and not persisted | `tests/test_insights.py` |
 | Cold start: empty `DATA_DIR` auto-seeds + trains in the FastAPI lifespan before serving | `tests/test_drift_failure_p1.py::test_cold_start_auto_bootstrap` |
 

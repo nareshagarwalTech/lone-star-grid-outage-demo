@@ -53,14 +53,15 @@ def test_catalogue_has_plain_text_for_every_scenario(client):
 
 
 def test_sandbox_writes_stay_private(client):
+    mode = db.get_state("mode")  # whatever earlier tests left behind
     n = db.scalar("SELECT COUNT(*) FROM silver.silver_outages")
     with db.sandbox(("silver.silver_outages",)) as box:
         db.execute("DELETE FROM silver.silver_outages")
-        db.set_state("mode", "storm:alpha")
+        db.set_state("mode", "changed in the copy")
         assert db.scalar("SELECT COUNT(*) FROM silver.silver_outages") == 0
         assert box.dir.exists()
     assert db.scalar("SELECT COUNT(*) FROM silver.silver_outages") == n
-    assert db.get_state("mode") != "storm:alpha"
+    assert db.get_state("mode") == mode
     assert not box.dir.exists()
 
 

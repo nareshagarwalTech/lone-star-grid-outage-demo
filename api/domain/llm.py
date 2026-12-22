@@ -13,6 +13,7 @@ so the demo flow still runs with no network; tests install an override.
 """
 from __future__ import annotations
 
+import json
 import os
 import time
 from contextlib import contextmanager
@@ -136,3 +137,38 @@ def stream_text(system: str, user: str, tier: str = "main", usage: dict | None =
                       "input_tokens": final.usage.input_tokens,
                       "output_tokens": final.usage.output_tokens, "stop_reason": final.stop_reason,
                       "latency_ms": int((time.time() - t0) * 1000)})
+
+
+def converse(system: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]], max_tokens: int = 6000,
+             effort: str = "medium", timeout: float | None = None) -> tuple[Any, dict[str, Any]]:
+    """One turn of a conversation in which Claude may ask for tools (Anthropic SDK). Returns the message and its usage.
+
+    The caller runs the tools and sends the growing conversation back. Earlier turns are never edited, so the prompt
+    cache keeps working and Claude's thinking blocks stay valid. `usage["cost"]` includes cache writes and reads."""
+    if mode() != "live":
+        raise RuntimeError("ANTHROPIC_API_KEY not configured")
+    import anthropic
+
+    from . import pricing
+
+    call = {"model": model_id("main"), "tier": "main", "system": system, "mode": "live", "max_tokens": max_tokens,
+            "user": json.dumps(messages[-1]["content"], default=str) if messages else ""}
+    opts = _client_options() | ({"timeout": timeout} if timeout else {})
+    t0 = time.time()
+    try:
+        msg = anthropic.Anthropic(**opts).messages.create(
+            model=model_id("main"), max_tokens=max_tokens, system=system, messages=messages, tools=tools,
+            output_config={"effort": effort}, cache_control={"type": "ephemeral"})
+    except Exception as e:
+        capture.record("llm", **call, error=f"{type(e).__name__}: {str(e)[:500]}")
+        raise
+    u = msg.usage
+    written, read = u.cache_creation_input_tokens or 0, u.cache_read_input_tokens or 0
+    cost = pricing.cost(model_id("main"), u.input_tokens, u.output_tokens, cache_write_tokens=written, cache_read_tokens=read)
+    info = {"model_id": model_id("main"), "input_tokens": u.input_tokens, "output_tokens": u.output_tokens,
+            "cache_write_tokens": written, "cache_read_tokens": read, "stop_reason": msg.stop_reason,
+            "latency_ms": int((time.time() - t0) * 1000)}
+    if capture.active():
+        capture.record("llm", **call, usage=info, cost=cost,
+                       output=[b.to_dict() for b in msg.content if b.type in ("text", "tool_use")])
+    return msg, {**info, "cost": cost}

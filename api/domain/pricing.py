@@ -4,7 +4,8 @@ Synthetic demo data — fictional utility. Not an EY or Eversource system.
 
 Prices are list prices in USD per 1M tokens, checked on 14 Dec 2026:
   * Claude (Anthropic API, first-party):   https://www.anthropic.com/pricing (Sonnet 5.5 $2 / $10, Haiku 5.5 $0.10 /
-    $0.50 up to 100K-token prompts, Opus 5.5 $4 / $20). Cache reads and batch discounts are ignored.
+    $0.50 up to 100K-token prompts, Opus 5.5 $4 / $20). Prompt caching is counted where a caller reports it (the Storm
+    Planner): writes cost 1.25x the input price, reads $0.10 on Sonnet 5.5 and $0.20 on Opus 5.5. No batch discounts.
   * Databricks Foundation Model APIs, pay-per-token, billed in DBUs per 1M tokens (Model Serving SKU):
     https://learn.microsoft.com/en-us/azure/databricks/resources/pricing (Llama 3.3 70B 7.143 / 21.429 DBU,
     GTE Large 1.857 DBU input). Converted at DATABRICKS_DBU_USD (default $0.07 per DBU, the list rate for serverless
@@ -18,16 +19,17 @@ import os
 from typing import Any
 
 AS_OF = "2026-12-14"
+CACHE_WRITE = 1.25  # times the input price, for a cache that lasts 5 minutes
 CLAUDE_SOURCE = "https://www.anthropic.com/pricing"
 DATABRICKS_SOURCE = "https://learn.microsoft.com/en-us/azure/databricks/resources/pricing"
 
 # model id -> (input, output) in USD per 1M tokens, or DBUs per 1M tokens when unit == "dbu"
 PRICES: dict[str, dict[str, Any]] = {
-    "claude-sonnet-5-5": {"label": "Claude Sonnet 5.5", "input": 2.00, "output": 10.00, "unit": "usd",
+    "claude-sonnet-5-5": {"label": "Claude Sonnet 5.5", "input": 2.00, "output": 10.00, "cache_read": 0.10, "unit": "usd",
                           "source": CLAUDE_SOURCE},
     "claude-haiku-5-5": {"label": "Claude Haiku 5.5", "input": 0.10, "output": 0.50, "unit": "usd",
                          "source": CLAUDE_SOURCE},
-    "claude-opus-5-5": {"label": "Claude Opus 5.5", "input": 4.00, "output": 20.00, "unit": "usd",
+    "claude-opus-5-5": {"label": "Claude Opus 5.5", "input": 4.00, "output": 20.00, "cache_read": 0.20, "unit": "usd",
                         "source": CLAUDE_SOURCE},
     "databricks-meta-llama-3-3-70b-instruct": {"label": "Llama 3.3 70B (Databricks)", "input": 7.143,
                                                "output": 21.429, "unit": "dbu", "source": DATABRICKS_SOURCE},
@@ -67,13 +69,19 @@ def estimate_tokens(text: str) -> int:
     return max(1, round(len(text or "") / 4))
 
 
-def cost(model: str | None, input_tokens: int, output_tokens: int, tokens_estimated: bool = False) -> dict:
-    """One LLM call: model, tokens and estimated USD (usd is None when the model has no price in the table)."""
+def cost(model: str | None, input_tokens: int, output_tokens: int, tokens_estimated: bool = False,
+         cache_write_tokens: int = 0, cache_read_tokens: int = 0) -> dict:
+    """One LLM call: model, tokens and estimated USD (usd is None when the model has no price in the table).
+    `input_tokens` leaves out cached tokens, as the Claude API does. A model with no cache-read price pays full price."""
     pm = per_million(model)
     k = _key(model)
-    usd = None if pm is None else (input_tokens * pm[0] + output_tokens * pm[1]) / 1_000_000
+    usd = None if pm is None else (
+        (input_tokens + CACHE_WRITE * cache_write_tokens) * pm[0] + output_tokens * pm[1]
+        + cache_read_tokens * PRICES[k].get("cache_read", pm[0])) / 1_000_000
     return {"model": model, "label": PRICES[k]["label"] if k else (model or "unknown"),
             "input_tokens": int(input_tokens), "output_tokens": int(output_tokens),
+            **({"cache_write_tokens": int(cache_write_tokens), "cache_read_tokens": int(cache_read_tokens)}
+               if cache_write_tokens or cache_read_tokens else {}),
             "usd": None if usd is None else round(usd, 6), "tokens_estimated": bool(tokens_estimated),
             "price_per_million": None if pm is None else {"input": round(pm[0], 4), "output": round(pm[1], 4)}}
 

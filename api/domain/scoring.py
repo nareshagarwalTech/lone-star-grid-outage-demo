@@ -19,6 +19,8 @@ SCORE_COLUMNS = [
     "calibrated_prob", "band", "top_reasons", "shap_json", "model_version", "escalation_prob",
     "expected_customer_impact", "degraded_no_weather", "unscored_reason",
 ]
+PLAN_COLUMNS = ["segment_id", "feeder_id", "substation_id", "zone", "customers", "calibrated_prob", "band",
+                "expected_customer_impact", "top_reasons"]
 
 
 class LeakageError(RuntimeError):
@@ -207,22 +209,24 @@ def _boost_reason(r) -> str | None:
 
 
 def patrol_plan(crews: int = 12, segments_per_crew: int = 8, mode: str | None = None,
-                critical_priority: bool = True, reserved_crews: int | None = None) -> dict:
+                critical_priority: bool = True, reserved_crews: int | None = None,
+                scores: pd.DataFrame | None = None) -> dict:
     """Rank flagged segments for patrol. Risk comes from the model; consequence is a business layer.
 
     priority_score = calibrated_prob x customers x criticality_weight (1 for ordinary segments).
     With critical_priority on, critical-load segments also join the list at a lower probability
     (criticality.CRITICAL_THRESHOLD) and `reserved_crews` crews are held for them first.
+    `scores` ranks scores held in memory (the output of _score_frame) instead of the saved ones.
     """
     mode = mode or db.get_state("mode", "normal") or "normal"
     reserved_crews = criticality.DEFAULT_RESERVED_CREWS if reserved_crews is None else reserved_crews
     reserved_crews = max(0, min(int(reserved_crews), crews)) if critical_priority else 0
     floor = min(FLAG_THRESHOLD, criticality.CRITICAL_THRESHOLD) if critical_priority else FLAG_THRESHOLD
-    df = db.query_df(
-        """SELECT segment_id, feeder_id, substation_id, zone, customers, calibrated_prob, band,
-                  expected_customer_impact, top_reasons
-           FROM gold.gold_scores WHERE mode=? AND calibrated_prob >= ? AND unscored_reason IS NULL""",
-        [mode, floor])
+    if scores is not None:
+        df = scores.loc[(scores.calibrated_prob >= floor) & scores.unscored_reason.isna(), PLAN_COLUMNS].reset_index(drop=True)
+    else:
+        df = db.query_df(f"SELECT {', '.join(PLAN_COLUMNS)} FROM gold.gold_scores "
+                         "WHERE mode=? AND calibrated_prob >= ? AND unscored_reason IS NULL", [mode, floor])
     crit = df.segment_id.map(criticality.for_segment)
     for k in ("critical_site", "critical_type", "critical_label", "critical_role"):
         df[k] = crit.map(lambda c, k=k: c[k] if c else None)

@@ -12,6 +12,7 @@ export const NAV_GROUPS: NavGroup[] = [
   ] },
   { id: "ops", label: "AI Agents & Ops", accent: "bg-emerald-400 text-slate-950", items: [
     { href: "/agents", label: "LangGraph Agents", icon: "✦", find: "briefing steward approval human guardrail" },
+    { href: "/planner", label: "Storm Planner", icon: "➤", find: "agent goal tools crews plan hospitals approve" },
     { href: "/rag-quality", label: "RAG Quality", icon: "◈", find: "recall precision faithfulness evaluation judge" },
     { href: "/drift", label: "Drift & Resilience", icon: "≈", find: "psi monitoring weather feed fallback" },
     { href: "/failures", label: "Failure Scenarios", icon: "⚠", find: "negative break error" },

@@ -66,6 +66,14 @@ export const AGENT_STEPS: Record<string, StepDoc> = {
   execute_approved_quarantine: { name: "Apply the approved fix", does: "Moves the approved records to quarantine, with the original row kept.",
     why: "The write is in its own step after the approval, so it happens once and only when approved." },
   issue_briefing: { name: "Publish the briefing", does: "Saves the approved text as the official briefing.", why: "The write is in its own step after the approval, so it happens once and only when approved." },
+  check_goal: { name: "Safety check on the goal", does: "The fixed patterns and a small Claude model both read the goal. Planning words such as “send 3 crews to Clear Lake first” are fine here. An order to act now is not.",
+    why: "The planner can only propose, so its rules can be a little looser about crews, but never about acting without a person." },
+  choose_next: { name: "Claude decides what to do", does: "Claude gets the goal and everything the tools have returned so far, and asks for the next tool or tools, with a reason.",
+    why: "This is what makes it an agent. The order of the steps is not in the code." },
+  use_tools: { name: "Run the tools Claude asked for", does: "Code checks each input, runs the tool and sends the result back. A plan is checked against every limit here, and one that breaks a limit is refused.",
+    why: "Claude picks the strategy. Code owns the facts and the limits." },
+  save_plan: { name: "Save the approved plan", does: "Writes the plan to the database if a person approved it. It sends nobody.",
+    why: "The write is in its own step after the approval, so it happens once and only when approved." },
   audit_log: { name: "Record the result", does: "Adds one row to the audit log: what happened, the scores and who decided.", why: "Anyone can check later what was done and why." },
 };
 

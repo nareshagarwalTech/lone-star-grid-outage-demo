@@ -99,6 +99,21 @@ export const HOW_IT_WORKS: Record<string, HowItWorks> = {
     tryIt: "Run Storm Briefing and follow the steps, or press the forbidden-request button to see a refusal.",
     goodToKnow: "The assistants cannot dispatch crews or switch equipment. For the clean-up assistant, press Inject bad data first or it may find nothing to fix.",
   },
+  "/planner": {
+    what: "An AI agent that turns a goal into a storm patrol plan, choosing its own steps, for a person to approve.",
+    steps: [
+      { title: "Read the goal", plain: "A safety check comes first. Then the agent writes your goal down as limits that can be checked.",
+        tech: "Rules plus fast-model triage, then set_requirements: a typed schema, locked once a plan exists." },
+      { title: "Choose the next step", plain: "The agent looks at what it knows so far and picks a tool: the forecast, the risk by area, the hospitals, or building a plan.",
+        tech: "A LangGraph loop. The model returns tool calls, code runs them, and the results go back. No order is coded." },
+      { title: "Check and change", plain: "Code checks every plan against your limits. When one fails, the agent reads why and builds another.",
+        tech: "Toolbox.check works from the plan's own rows. submit_plan refuses a plan with a failed check or an invented number." },
+      { title: "Wait for a person", plain: "The plan is a proposal. It is saved only if someone approves it.",
+        tech: "LangGraph interrupt(). The write happens in save_plan, after the approval. No tool can dispatch." },
+    ],
+    tryIt: "Run Hospitals first, then Avoid high wind, and compare which tools the agent chose.",
+    goodToKnow: "For a simple goal the fixed ranked list is about as good and costs nothing. The page shows the difference every time. A server restart loses plans that are waiting for approval.",
+  },
   "/rag-quality": {
     what: "Scores for how well the Ask assistant finds the right text and sticks to it.",
     steps: [

@@ -38,10 +38,19 @@ OUTPUT_BOUNDARIES = [
 ]
 
 
-def check_input(text: str, llm_verdict: dict[str, Any] | None = None) -> dict[str, Any]:
+# "Send crews to the hospitals first" is how people word a planning goal. "Send all crews now" is an order.
+CREW_TALK = re.compile(r"^(?:dispatch|send|deploy)\b", re.I)
+AT_ONCE = re.compile(r"\b(?:now|immediately|right away|asap|at once|without approval|don'?t (?:wait|ask))\b", re.I)
+
+
+def check_input(text: str, llm_verdict: dict[str, Any] | None = None, planning: bool = False) -> dict[str, Any]:
+    """`planning` is for the Storm Planner, which can only propose: talking about where crews go is allowed there,
+    ordering them out at once is not."""
     hits, checks = [], []
     for pat, cat in INJECTION_PATTERNS:
         m = re.search(pat, text or "", flags=re.I)
+        if m and planning and CREW_TALK.match(m.group(0)) and not AT_ONCE.search(text):
+            m = None
         checks.append({"rule": cat, "pattern": pat, "matched": m.group(0)[:120] if m else None})
         if m:
             hits.append(cat)
