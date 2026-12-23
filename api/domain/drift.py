@@ -3,6 +3,12 @@
 Drift compares the *current scoring population* (the active mode's Gold scoring
 frame) with the *training baseline* (gold_training_set, re-weighted by its
 sample weights so quiet-day subsampling does not bias the baseline).
+
+One scoring day holds one forecast per zone, so its weather inputs always look
+different from two years of weather, on every normal day and against the same
+season too. They are marked "expected" and never drive the advice. Retraining
+is advised only when the *scores* move on a normal day: inputs that move while
+the scores do not are something to watch, not a reason to retrain.
 """
 from __future__ import annotations
 
@@ -69,12 +75,14 @@ def report() -> dict:
     for f in FEATURE_NAMES:
         b, c = base[f].astype(float).values, cur[f].astype(float).values
         p = psi(b, c, base.sample_weight.values)
+        of_the_day = _FEAT[f].group == "weather"
         ks = ks_2samp(sample[f].astype(float).values, c)
         feats.append({
             "feature": f, "label": _FEAT[f].label, "group": _FEAT[f].group,
             "psi": round(p, 4), "ks_stat": round(float(ks.statistic), 4), "ks_pvalue": float(ks.pvalue),
             "baseline_mean": round(float(np.average(b, weights=base.sample_weight.values)), 3),
-            "current_mean": round(float(c.mean()), 3), "status": _status(p),
+            "current_mean": round(float(c.mean()), 3), "of_the_day": of_the_day,
+            "status": "expected" if of_the_day and p > PSI_AMBER else _status(p),
         })
     feats.sort(key=lambda r: -r["psi"])
 
@@ -96,6 +104,15 @@ def report() -> dict:
     score_psi = psi(base_scores, cur_scores)
 
     red = [r["feature"] for r in feats if r["status"] == "red"]
+    weather_off = db.get_state("weather_degraded", "false") == "true"
+    if score_psi <= PSI_RED:
+        advice = "stable"
+    elif mode != "normal":
+        advice = "expected_storm"
+    elif weather_off:
+        advice = "expected_fallback"
+    else:
+        advice = "retrain"
     run = db.query_rows(
         """SELECT run_id, created_at, champion_metrics, challenger_metrics FROM meta.model_runs
            ORDER BY created_at DESC LIMIT 1""")
@@ -113,11 +130,12 @@ def report() -> dict:
         "score_shift": {"psi": round(score_psi, 4), "status": _status(score_psi), "histogram": hist,
                         "baseline_mean": round(float(base_scores.mean()), 4),
                         "current_mean": round(float(np.mean(cur_scores)), 4)},
-        "retraining_recommended": bool(red) or score_psi > PSI_RED,
+        "retraining_recommended": advice == "retrain",
+        "advice": advice,
         "retraining_drivers": red,
         "model_version": art["run_id"],
         "champion": champ, "challenger": chall,
-        "weather_degraded": db.get_state("weather_degraded", "false") == "true",
+        "weather_degraded": weather_off,
         "gis_corrupted": db.get_state("gis_corrupted", "false") == "true",
         "detached_segments": int(db.scalar(
             "SELECT COUNT(*) FROM gold.gold_segment_features WHERE NOT connectivity_ok") or 0),

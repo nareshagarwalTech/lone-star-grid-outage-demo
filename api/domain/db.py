@@ -44,6 +44,11 @@ def _connect() -> duckdb.DuckDBPyConnection:
         for schema in ("bronze", "silver", "gold", "meta"):
             _conn.execute(f"CREATE SCHEMA IF NOT EXISTS {schema}")
         _ensure_meta_tables(_conn)
+        # Claude writes some of the SQL that runs here. Nothing in the app needs DuckDB to open files or addresses, so
+        # that is switched off for the whole process, and the setting is locked so a query cannot switch it back on.
+        for setting in ("python_enable_replacements", "enable_external_access"):
+            _conn.execute(f"SET {setting} = false")
+        _conn.execute("SET lock_configuration = true")
     return _conn
 
 

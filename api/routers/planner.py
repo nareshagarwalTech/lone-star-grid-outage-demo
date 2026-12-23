@@ -9,6 +9,7 @@ from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from domain import db, planner
+from routers.system import require_budget
 
 router = APIRouter(prefix="/api/planner", tags=["planner"])
 RECORDED = Path(__file__).resolve().parents[1] / "domain" / "planner_runs.json"
@@ -35,6 +36,7 @@ def start(req: RunRequest) -> dict:
     s = planner.status()
     if not s["ready"]:
         raise HTTPException(503, s["message"])
+    require_budget()
     if not db.table_exists("gold", "gold_segment_features"):
         raise HTTPException(409, "Demo data not seeded yet. Use Reset Demo.")
     try:

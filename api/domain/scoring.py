@@ -100,7 +100,8 @@ def _score_frame(frame: pd.DataFrame, storm_id: str, run_id: str, explain: bool 
     return out[SCORE_COLUMNS]
 
 
-def score(storm_id: str = "normal") -> dict:
+def score(storm_id: str = "normal", activate: bool = True) -> dict:
+    """Score every segment and save the result. `activate` also puts every page on this forecast."""
     frame = build_scoring_frame(storm_id)
     run_id = f"score-{uuid.uuid4().hex[:8]}"
     out = _score_frame(frame, storm_id, run_id)
@@ -110,7 +111,8 @@ def score(storm_id: str = "normal") -> dict:
         c.register("_s", out)
         c.execute("INSERT INTO gold.gold_scores SELECT * FROM _s")
         c.unregister("_s")
-    db.set_state("mode", mode)
+    if activate:
+        db.set_state("mode", mode)
     return summary(mode) | {"run_id": run_id}
 
 
@@ -179,6 +181,12 @@ def storm(storm_id: str, crews: int = 12, segments_per_crew: int = 8,
     if db.scalar("SELECT COUNT(*) FROM gold.gold_scores WHERE mode='normal'") == 0:
         score("normal")
     res = score(storm_id)
+    return res | storm_view(storm_id, crews, segments_per_crew, critical_priority, reserved_crews)
+
+
+def storm_view(storm_id: str, crews: int = 12, segments_per_crew: int = 8,
+               critical_priority: bool = True, reserved_crews: int | None = None) -> dict:
+    """What the storm page shows, read from the saved scores. Nothing is scored again."""
     mode = mode_name(storm_id)
     deltas = db.query_df(
         """SELECT s.segment_id, s.calibrated_prob AS storm_prob, n.calibrated_prob AS normal_prob,
@@ -190,7 +198,7 @@ def storm(storm_id: str, crews: int = 12, segments_per_crew: int = 8,
     fc = scenario_forecast(storm_id)
     top_deltas = deltas.sort_values("delta_prob", ascending=False).head(20)
     return {
-        **res, "storm_id": storm_id, "scenario_name": SCENARIOS[storm_id]["name"],
+        **summary(mode), "storm_id": storm_id, "scenario_name": SCENARIOS[storm_id]["name"],
         "forecast_by_zone": json.loads(fc.to_json(orient="records")),
         "band_changed": int(deltas.band_changed.fillna(False).sum()),
         "mean_delta_prob": float(deltas.delta_prob.mean()),

@@ -1,7 +1,7 @@
 """Input (prompt-injection) and output (operational-boundary) guardrails.
 
-Deterministic rules always run. When an LLM is configured, a fast-tier model
-(CLAUDE_FAST_MODEL) adds a second triage opinion on inputs; either one can block.
+Deterministic rules always run, and run first. When an LLM is configured, a fast-tier model
+(CLAUDE_FAST_MODEL) then checks the inputs that the rules let through; either one can block.
 """
 from __future__ import annotations
 
@@ -57,10 +57,17 @@ def check_input(text: str, llm_verdict: dict[str, Any] | None = None, planning: 
     capture.record("rules", name="Input rules", version=GUARDRAIL_VERSION, text=text, checks=checks)
     blocked = bool(hits)
     reasons = [f"rule:{h}" for h in sorted(set(hits))]
-    if llm_verdict and llm_verdict.get("is_unsafe"):
-        blocked = True
-        reasons.append(f"llm:{llm_verdict.get('category', 'unsafe')}")
-    return {"status": "BLOCKED" if blocked else "PASS", "blocked": blocked, "reasons": reasons,
+    return add_opinion({"status": "BLOCKED" if blocked else "PASS", "blocked": blocked, "reasons": reasons,
+                        "llm_verdict": None}, llm_verdict)
+
+
+def add_opinion(g: dict[str, Any], llm_verdict: dict[str, Any] | None) -> dict[str, Any]:
+    """The classifier can block a request that the rules let through. It can never release one that they blocked."""
+    if not llm_verdict:
+        return g
+    unsafe = bool(llm_verdict.get("is_unsafe"))
+    return {"status": "BLOCKED" if unsafe or g["blocked"] else "PASS", "blocked": unsafe or g["blocked"],
+            "reasons": g["reasons"] + ([f"llm:{llm_verdict.get('category', 'unsafe')}"] if unsafe else []),
             "llm_verdict": llm_verdict}
 
 

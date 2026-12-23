@@ -5,11 +5,12 @@ from typing import Literal
 
 import json
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from domain import answer_cache, assistant, pricing
+from domain import access, answer_cache, assistant, pricing
+from routers.system import require_budget, visitor
 
 router = APIRouter(prefix="/api/assistant", tags=["assistant"])
 
@@ -56,8 +57,16 @@ def search(q: str, k: int = 6) -> dict:
     return {"query": q, "hits": [{kk: v for kk, v in h.items() if kk != "text"} for h in assistant.search(q, k)]}
 
 
+def _may_ask(request: Request) -> None:
+    if not access.may_ask(visitor(request), request.headers.get(access.HEADER)):
+        raise HTTPException(429, f"That is {access.ASKS_PER_WINDOW} questions in {access.WINDOW_S // 60} minutes, the limit "
+                                 "for one visitor. Wait a few minutes and ask again.")
+    require_budget()
+
+
 @router.post("/ask")
-def ask(req: AskRequest) -> dict:
+def ask(req: AskRequest, request: Request) -> dict:
+    _may_ask(request)
     try:
         return assistant.ask(req.question, [t.model_dump() for t in req.history], req.backend, req.check, req.cache,
                              trace=True)
@@ -66,9 +75,10 @@ def ask(req: AskRequest) -> dict:
 
 
 @router.post("/ask/stream")
-def ask_stream(req: AskRequest) -> StreamingResponse:
+def ask_stream(req: AskRequest, request: Request) -> StreamingResponse:
     """Server-sent events: each behind-the-scenes step as it happens, the answer token by token, then `done`.
     A sync generator, so Starlette runs it in its threadpool and the event loop (and /api/live) stays free."""
+    _may_ask(request)
     events = assistant.ask_stream(req.question, [t.model_dump() for t in req.history], req.backend, req.check, req.cache,
                                   trace=True)
     gen = (f"data: {json.dumps(ev, default=str)}\n\n" for ev in events)

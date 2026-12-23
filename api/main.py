@@ -20,7 +20,7 @@ from fastapi import FastAPI, Request  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from fastapi.responses import JSONResponse  # noqa: E402
 
-from domain import pipeline  # noqa: E402
+from domain import access, pipeline  # noqa: E402
 from routers import audit, hub, model, patrol, scoring, system  # noqa: E402
 
 log = logging.getLogger("lonestar")
@@ -49,6 +49,18 @@ def _warm_assistant() -> None:
 
 
 app = FastAPI(title="Lone Star Grid — Demo Utility API", version="1.0.0", lifespan=lifespan)
+
+
+@app.middleware("http")
+async def presenter_passcode(request: Request, call_next):
+    """Added before CORS, so CORS wraps it and a refusal can still be read by the browser."""
+    if access.protected(request.method, request.url.path):
+        denied = access.why_denied(request.headers.get(access.HEADER), system.visitor(request))
+        if denied:
+            return JSONResponse(status_code=denied[0], content={"detail": denied[1], "passcode_needed": denied[0] == 401})
+    return await call_next(request)
+
+
 origins = [o.strip() for o in os.environ.get("CORS_ORIGINS", "http://localhost:3000").split(",") if o.strip()]
 app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["*"], allow_headers=["*"])
 

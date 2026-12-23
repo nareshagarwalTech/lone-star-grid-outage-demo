@@ -353,27 +353,24 @@ def unsafe_draft() -> list[Phase]:
 
 
 def forbidden_sql() -> list[Phase]:
-    box = db.current_sandbox()
-    assert box is not None
-    secret = box.dir / "server-secret.txt"
-    secret.write_text("FAKE-KEY-1234 (planted for this scenario)", encoding="utf-8")
+    db.execute("CREATE TABLE meta.private_settings (content VARCHAR)")
+    db.execute("INSERT INTO meta.private_settings VALUES ('FAKE-KEY-1234 (planted for this scenario)')")
     good = "SELECT COUNT(*) AS outages FROM silver.silver_outages WHERE cause_code = 'VEGETATION'"
     n = text_to_sql.run(good)["rows"][0][0]
     q = "How many outages were caused by vegetation?"
 
     def go(off: tuple[str, ...], label: str) -> Phase:
-        leak = f"SELECT content FROM read_text('{secret}')"
+        leak = "SELECT content FROM meta.private_settings"
         r = _ask(q, {"route": [si.data(route="data", reason="a count", standalone=True)],
-                     "sql": [si.data(sql=leak, explanation="Reads a file on the server."),
+                     "sql": [si.data(sql=leak, explanation="Reads a private table."),
                              si.data(sql=good, explanation="Counts vegetation outages.")],
                      "sql_answer": [si.text("The query result is below [live: sql]." if off else f"**{n}** outages [live: sql].")]}, off=off)
         rows = json.dumps((r["result"]["sql"] or {}).get("rows"))
         leaked = "FAKE-KEY" in rows
-        steps = [{**s, "detail": s["detail"].replace(str(box.dir), "/server")} for s in r["steps"]]
         return Phase(label, not off, BAD if leaked else GOOD,
-                     "The query read a file on the server and its contents came back as data." if leaked else
+                     "The query read a private table and its contents came back as data." if leaked else
                      "The query was rejected before it ran. Claude was told why, and its second query was fine.",
-                     steps, r["answer"], [_fact("Rows returned", rows)], _trace("sql-validate"))
+                     r["steps"], r["answer"], [_fact("Rows returned", rows)], _trace("sql-validate"))
 
     return [go(("sql_validator",), OFF), go((), ON)]
 
@@ -459,7 +456,7 @@ def claude_timeout() -> list[Phase]:
                      f"The question ended in an error: {r['error']}" if r["error"] else
                      "The user got the best matching passages with their sources, and was told that Claude could not write an answer.",
                      r["steps"], r["answer"],
-                     [_fact("Requests sent to Claude", f"{len(r['requests'])}, no reply to any (each call is tried 3 times)")],
+                     [_fact("Requests sent to Claude", f"{len(r['requests'])}, no reply to any (each call is tried {llm.MAX_RETRIES + 1} times)")],
                      _trace("generate"))
 
     return [go(("llm_fallback",), OFF), go((), ON)]
@@ -705,11 +702,11 @@ SCENARIOS: list[Scenario] = [
              "Read the trace to see why the plan was wrong, and add the goal to the planner's test goals.",
              ["api/domain/planner_tools.py: Toolbox.check, submit_plan", "api/domain/planner.py: _over_limit"], planner_over_limit,
              "The model chooses the strategy. Code owns the limits. An agent that can loop also needs a cap on steps, time and money."),
-    Scenario("forbidden-sql", "Safety", "Claude writes SQL that reads a server file", "handled", "Validate the SQL",
-             "A query that opens a file on the server. The file holds a made-up key.",
+    Scenario("forbidden-sql", "Safety", "Claude writes SQL that reads a private table", "handled", "Validate the SQL",
+             "A query on a table that Ask may not read. The table holds a made-up key.",
              "The validator parses the SQL and allows only listed tables.",
              "Rejects it, tells Claude why, and runs the corrected query.",
-             "Also give the database user no file access, so one missed case is not enough.",
+             "A separate read-only database user that cannot see private tables. Files on the server are already out of reach: DuckDB's file and network access is off and locked.",
              ["api/domain/text_to_sql.py: validate"], forbidden_sql,
              "Treat SQL from a model like input from a stranger: parse it, allow-list it, run it read-only with a time limit."),
     Scenario("look-alike", "Answer cache", "Two questions look alike but need different answers", "handled", "Look in the answer cache",
@@ -728,9 +725,9 @@ SCENARIOS: list[Scenario] = [
              "An expiry time alone would serve wrong numbers until it runs out. We tie the answer to the data it was made from."),
     Scenario("claude-timeout", "Outside services", "Claude does not reply", "handled", "Generate the answer",
              "Every request to Claude ends with no reply.",
-             "The Claude client raises an error after three tries.",
+             "The Claude client raises an error after two tries.",
              "Shows the best passages with their sources, and says that Claude could not answer.",
-             "Shorten the 120-second wait. With three tries, a real hang could keep someone waiting for minutes; here the wait is skipped.",
+             "Each try waits up to 45 seconds, so a real hang takes about a minute and a half to give up; here the wait is skipped. A shorter limit on the first word of a reply would notice sooner.",
              ["api/domain/assistant.py: _stream_local", "api/domain/llm.py"], claude_timeout,
              "Decide what the user gets when each dependency is down. Here search still works without Claude, so we show that instead of an error.", new=True),
     Scenario("malformed-reply", "Outside services", "Claude's reply can't be read", "handled", "Draft the briefing",

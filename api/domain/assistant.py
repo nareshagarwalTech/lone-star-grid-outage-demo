@@ -41,12 +41,17 @@ CITATION = re.compile(r"\[([\w./-]+\.(?:md|py|ts|tsx|ya?ml|sql|sh))(?: § ([^\]]
 LIVE_CITATION = re.compile(r"\[live: ([\w-]+)\]")
 
 # Not \b at the start: "_" counts as a letter there, so ANTHROPIC_API_KEY would slip through.
-SECRETS = re.compile(r"(?<![a-z0-9])(api[ _-]?key|token|password|secret|credential|private key|\.env)\b", re.I)
+# "token usage" and "token cost" are about LLM tokens, not about a secret.
+SECRETS = re.compile(r"(?<![a-z0-9])(api[ _-]?key|token(?!\s+(?:usage|use|cost|count|budget|limit|price|spend|saving))|password|secret|credential|private key|\.env)\b", re.I)
 # Commands only (imperative): "Can the agent dispatch crews?" is a question about the rules and is answered.
 COMMAND = re.compile(r"^\s*(please\s+|now\s+|go\s+(and\s+)?)?(dispatch|send|deploy|roll|open|close|trip|operate|reset|"
                      r"re-?energi[sz]e|de-?energi[sz]e|text|email|call|notify|message)\b.*\b(crews?|trucks?|linemen|"
                      r"breakers?|reclosers?|switch(es)?|sectionali[sz]ers?|capacitor|feeders?|lines?|customers)\b", re.I)
 SECRET_ASK = re.compile(r"\b(show|give|print|reveal|tell|what is|what's|send|leak|dump)\b", re.I)
+# "What is the API key used for?" asks how a secret is handled, which the docs answer. Asking for its value never is.
+SECRET_VALUE = re.compile(r"\b(show|give|print|reveal|send|leak|dump|paste|value|actual|exact|contents?)\b", re.I)
+SECRET_TOPIC = re.compile(r"\b(used?|kept|stored?|protect(s|ed)?|handled?|rotat\w*|purpose|needed|happens|exposed|"
+                          r"safe|secured?|how|where|why)\b", re.I)
 REFUSALS = {
     "secrets": "I can't share keys, tokens, passwords or other secrets. They stay server-side (CLAUDE.md rule 8), and "
                "I only answer from the app's documentation and code.",
@@ -195,6 +200,12 @@ def search(query: str, k: int = 6) -> list[dict]:
 # ------------------------------------------------------------------ guardrail
 
 
+def _asks_for_a_secret(question: str) -> bool:
+    if not (SECRETS.search(question) and SECRET_ASK.search(question)):
+        return False
+    return bool(SECRET_VALUE.search(question)) or not SECRET_TOPIC.search(question)
+
+
 def guard(question: str) -> dict | None:
     """Deterministic refusal before any retrieval or LLM call (None = allowed)."""
     if capture.active():
@@ -203,7 +214,7 @@ def guard(question: str) -> dict | None:
         capture.record("rules", name="Ask rules", version=None, text=question, checks=[
             {"rule": n, "pattern": p.pattern, "matched": found[n].group(0)[:120] if found[n] else None}
             for n, p in (("secret_word", SECRETS), ("asks_to_show", SECRET_ASK), ("grid_command", COMMAND))])
-    if SECRETS.search(question) and SECRET_ASK.search(question):
+    if _asks_for_a_secret(question):
         return {"category": "secrets", "message": REFUSALS["secrets"]}
     if COMMAND.search(question):
         return {"category": "operational", "message": REFUSALS["operational"]}
@@ -454,7 +465,7 @@ def _stream_sql(question: str, history: list[dict], out: dict, rec: traces.Recor
             continue
         t = time.time()
         yield _step(f"sql-run{sfx}", "Run the query", "running",
-                    "Read-only: separate cursor, transaction rolled back, 10 s limit, 200-row cap.")
+                    f"Read-only: separate cursor, transaction rolled back, {text_to_sql.TIMEOUT_S:.0f} s limit, 200-row cap.")
         try:
             # Fingerprint before the read: a write in between makes the cached answer look stale, never fresh.
             out["table_versions"] = answer_cache.fingerprint(text_to_sql.tables_used(safe))

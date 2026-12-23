@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import os
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException, Request
 
-from domain import db, model, pipeline
+from domain import access, db, model, pipeline
 from schemas import HealthResponse, SeedResetRequest
 
 router = APIRouter(prefix="/api", tags=["system"])
@@ -69,6 +69,31 @@ def _compute_health() -> HealthResponse:
         pending_approvals=pending_approvals(),
         llm_configured=bool(os.environ.get("ANTHROPIC_API_KEY")),
     )
+
+
+def visitor(request: Request) -> str:
+    """The caller's address, as the hosts in front of the API report it."""
+    forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+    return (forwarded or (request.client.host if request.client else "unknown"))[:64]
+
+
+def require_budget() -> None:
+    if why := access.over_budget():
+        raise HTTPException(429, why)
+
+
+@router.get("/presenter")
+def presenter() -> dict:
+    return {"passcode_required": bool(access.passcode()), "claude_spent_today_usd": round(access.spent_today(), 4),
+            "claude_daily_cap_usd": access.daily_cap_usd(), "asks_per_window": access.ASKS_PER_WINDOW,
+            "window_minutes": access.WINDOW_S // 60}
+
+
+@router.post("/presenter/check")
+def presenter_check(request: Request) -> dict:
+    if denied := access.why_denied(request.headers.get(access.HEADER), visitor(request)):
+        raise HTTPException(*denied)
+    return {"ok": True}
 
 
 @router.post("/seed/reset")

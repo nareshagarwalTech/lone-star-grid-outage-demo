@@ -17,6 +17,7 @@ import hashlib
 import json
 import operator
 import sqlite3
+import threading
 import time
 import uuid
 from datetime import datetime, timezone
@@ -186,7 +187,9 @@ def _branch(after: str, to: str, why: str) -> str:
 def guardrail_in(state: AgentState) -> dict:
     text = state.get("request", "")
     verdict, calls = None, []
-    if llm.mode() in {"live", "mock"}:
+    # The fixed rules decide first. Claude is only asked about a request that they let through.
+    g = guardrails.check_input(text)
+    if not g["blocked"] and llm.mode() in {"live", "mock"}:
         try:
             v, info = llm.structured(
                 GuardrailVerdict,
@@ -198,7 +201,7 @@ def guardrail_in(state: AgentState) -> dict:
             calls.append({"node": "guardrail_in", "tier": "fast", **info})
         except Exception as e:  # rules still protect if the fast model is unavailable
             verdict = {"is_unsafe": False, "category": "triage_unavailable", "reason": str(e)[:160]}
-    g = guardrails.check_input(text, verdict)
+    g = guardrails.add_opinion(g, verdict)
     _emit("guardrail", stage="input", **g)
     return {"guardrail": g, "model_calls": calls, "status": "BLOCKED" if g["blocked"] else "RUNNING"}
 
@@ -258,7 +261,7 @@ def audit_log(state: AgentState) -> dict:
                 {"thread_id": state["thread_id"], "status": status, "decision": state.get("decision"),
                  "eval_scores": state.get("eval_scores"), "guardrail": state.get("guardrail"),
                  "result": state.get("result")},
-                actor="human:approver" if dec else f"agent:{state['graph_name']}")
+                actor=f"human:{(state.get('decision') or {}).get('approver') or 'unnamed'}" if dec else f"agent:{state['graph_name']}")
     return {"status": status}
 
 
@@ -397,7 +400,7 @@ def load_storm_context(state: AgentState) -> dict:
     sid = state.get("storm_id") or "alpha"
     mode = f"storm:{sid}"
     if not db.scalar("SELECT COUNT(*) FROM gold.gold_scores WHERE mode=?", [mode]):
-        scoring.storm(sid)
+        scoring.score(sid, activate=False)  # the other pages stay on the forecast they are showing
     plan = scoring.patrol_plan(12, 8, mode)
     fc = scoring.scenario_forecast(sid)
     top_feeders = []
@@ -436,7 +439,8 @@ BRIEFING_SYSTEM = (
 
 
 def _prompt_hash(ctx: dict, hits: list) -> str:
-    payload = json.dumps({"ctx": ctx, "sops": [h["doc_id"] for h in hits], "pv": PROMPT_VERSION}, sort_keys=True, default=str)
+    payload = json.dumps({"ctx": ctx, "sops": [[h["doc_id"], h["text"]] for h in hits], "pv": PROMPT_VERSION,
+                          "system": BRIEFING_SYSTEM, "claude": [llm.mode(), llm.model_id("main")]}, sort_keys=True, default=str)
     return hashlib.sha256(payload.encode()).hexdigest()[:16]
 
 
@@ -565,6 +569,7 @@ def _ensure_tables() -> None:
     db.execute("""CREATE TABLE IF NOT EXISTS meta.agent_approvals (
         thread_id VARCHAR PRIMARY KEY, graph_name VARCHAR, created_at TIMESTAMP, status VARCHAR, payload VARCHAR,
         decided_at TIMESTAMP, decision VARCHAR, edited_text VARCHAR)""")
+    db.execute("ALTER TABLE meta.agent_approvals ADD COLUMN IF NOT EXISTS approver VARCHAR")
     db.execute("""CREATE TABLE IF NOT EXISTS meta.agent_traces (
         trace_id VARCHAR, thread_id VARCHAR, graph_name VARCHAR, phase VARCHAR, created_at TIMESTAMP, model_tier VARCHAR,
         model_id VARCHAR, prompt_version VARCHAR, cache_hit BOOLEAN, node_latencies_ms VARCHAR, input_tokens INTEGER,
@@ -712,7 +717,8 @@ def run_events(graph_name: str, request: str, storm_id: str | None = None, bypas
                 payload = chunk["__interrupt__"][0].value
                 state = g.get_state(cfg).values
                 _ensure_tables()  # Reset Demo during the run removes them
-                db.execute("INSERT INTO meta.agent_approvals VALUES (?, ?, ?, 'PENDING', ?, NULL, NULL, NULL)",
+                db.execute("INSERT INTO meta.agent_approvals (thread_id, graph_name, created_at, status, payload) "
+                           "VALUES (?, ?, ?, 'PENDING', ?)",
                            [thread_id, graph_name, datetime.now(timezone.utc).replace(tzinfo=None),
                             json.dumps(_approval_payload(state, payload), default=str)])
                 _write_trace(thread_id, graph_name, "run", state)
@@ -756,7 +762,36 @@ def _approval_payload(state: dict, payload: dict) -> dict:
             "anomalies": state.get("anomalies")}
 
 
-def decide(thread_id: str, decision: str, edited_text: str | None = None) -> dict:
+_deciding: set[str] = set()
+_DECIDING_LOCK = threading.Lock()
+
+
+def decide(thread_id: str, decision: str, edited_text: str | None = None, approver: str | None = None) -> dict:
+    """Resume a paused run with a person's decision. Two people can't both decide the same run."""
+    with _DECIDING_LOCK:
+        if thread_id in _deciding:
+            raise ValueError(f"Someone else is deciding {thread_id} right now")
+        _deciding.add(thread_id)
+    try:
+        return _decide(thread_id, decision, edited_text, (approver or "").strip()[:60] or None)
+    finally:
+        with _DECIDING_LOCK:
+            _deciding.discard(thread_id)
+
+
+def _check_edit(text: str | None) -> None:
+    """A person's edit passes the same safety rules as Claude's draft before it can be issued."""
+    if not (text or "").strip():
+        raise ValueError("The edited briefing is empty")
+    if not safeguards.on("output_guardrail"):
+        return
+    broken = guardrails.check_output(text or "")["violations"]
+    if broken:
+        raise ValueError("The edited text can't be issued because it tells someone to act: "
+                         + "; ".join(f'"{v["match"]}" ({v["sop"]})' for v in broken) + ". Change it and approve again.")
+
+
+def _decide(thread_id: str, decision: str, edited_text: str | None, approver: str | None) -> dict:
     _ensure_tables()
     rows = db.query_rows("SELECT * FROM meta.agent_approvals WHERE thread_id=?", [thread_id])
     if not rows:
@@ -767,10 +802,12 @@ def decide(thread_id: str, decision: str, edited_text: str | None = None) -> dic
         raise ValueError("decision must be approve, reject or edit")
     if decision == "edit" and rows[0]["graph_name"] == "planner":
         raise ValueError("A plan can be approved or rejected. To change it, plan again with a new goal.")
+    if decision == "edit" and rows[0]["graph_name"] == "briefing":
+        _check_edit(edited_text)
     g = _graph(rows[0]["graph_name"])
     cfg = {"configurable": {"thread_id": thread_id}}
     resume = {"decision": "approve" if decision == "edit" and rows[0]["graph_name"] == "steward" else decision,
-              "edited_text": edited_text if decision == "edit" else None}
+              "edited_text": edited_text if decision == "edit" else None, "approver": approver}
     rec = traces.resume(thread_id, f"{rows[0]['graph_name']} run {thread_id}")
     rec.body["facts"].update({"graph": rows[0]["graph_name"], "decision": decision, "waited_s": round((
         datetime.now(timezone.utc).replace(tzinfo=None) - datetime.fromisoformat(
@@ -784,8 +821,8 @@ def decide(thread_id: str, decision: str, edited_text: str | None = None) -> dic
     except Exception as e:
         rec.finish("failed", f"{type(e).__name__}: {str(e)[:300]}")
         raise
-    db.execute("UPDATE meta.agent_approvals SET status=?, decided_at=?, decision=?, edited_text=? WHERE thread_id=?",
-               [final.get("status", "DONE"), datetime.now(timezone.utc).replace(tzinfo=None), decision, edited_text, thread_id])
+    db.execute("UPDATE meta.agent_approvals SET status=?, decided_at=?, decision=?, edited_text=?, approver=? WHERE thread_id=?",
+               [final.get("status", "DONE"), datetime.now(timezone.utc).replace(tzinfo=None), decision, edited_text, approver, thread_id])
     _write_trace(thread_id, rows[0]["graph_name"], "resume", final)
     return {"thread_id": thread_id, "status": final.get("status"), "result": final.get("result")}
 

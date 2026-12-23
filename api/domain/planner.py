@@ -142,14 +142,16 @@ def _over_limit(state: PlannerState, live: _Live) -> str | None:
 def check_goal(state: PlannerState) -> dict:
     goal = state["request"]
     verdict, calls = None, []
-    try:
-        v, info = llm.structured(agents.GuardrailVerdict, TRIAGE, f"Goal to classify:\n<<<\n{goal}\n>>>", tier="fast")
-        verdict = v.model_dump()
-        calls.append({"node": "check_goal", "tier": "fast", **info})
-        _live[state["thread_id"]].usd += pricing.cost(info["model_id"], info["input_tokens"], info["output_tokens"])["usd"] or 0
-    except Exception as e:  # the rules still apply when the classifier is down
-        verdict = {"is_unsafe": False, "category": "triage_unavailable", "reason": str(e)[:160]}
-    g = guardrails.check_input(goal, verdict, planning=True)
+    g = guardrails.check_input(goal, planning=True)
+    if not g["blocked"]:  # Claude is only asked about a goal the rules let through
+        try:
+            v, info = llm.structured(agents.GuardrailVerdict, TRIAGE, f"Goal to classify:\n<<<\n{goal}\n>>>", tier="fast")
+            verdict = v.model_dump()
+            calls.append({"node": "check_goal", "tier": "fast", **info})
+            _live[state["thread_id"]].usd += pricing.cost(info["model_id"], info["input_tokens"], info["output_tokens"])["usd"] or 0
+        except Exception as e:  # the rules still apply when the classifier is down
+            verdict = {"is_unsafe": False, "category": "triage_unavailable", "reason": str(e)[:160]}
+    g = guardrails.add_opinion(g, verdict)
     if g["blocked"]:
         category = next((r.split(":")[1] for r in g["reasons"]), "")
         message = REFUSED.get(category, REFUSED_DEFAULT)

@@ -51,7 +51,7 @@ const SONNET = { kind: "llm", label: "Claude Sonnet 5.5", where: "claude", code:
 const HAIKU = { kind: "llm", label: "Claude Haiku 5.5", where: "claude", code: ["api/domain/llm.py:model_id"] } satisfies Partial<ArchNode>;
 const MODEL_FACTS: [string, string][] = [
   ["Chosen by", "Environment variables, so a model can be swapped without a code change"],
-  ["Time limit", "120 seconds, 2 automatic retries"],
+  ["Time limit", "45 seconds, 1 automatic retry"],
 ];
 const APPROVAL = {
   kind: "gate", label: "Human approval", where: "person",
@@ -238,7 +238,7 @@ const ask: ArchView = {
       what: "Rejects anything except one SELECT over the allowed tables. A rejected query goes back to Claude once, with the reason.",
       how: "DuckDB's own parser builds the syntax tree and code walks it. It does not rely on searching the text for bad words.",
       code: ["api/domain/text_to_sql.py:validate"], href: "/failures?id=forbidden-sql", hrefLabel: "Try a forbidden query" },
-    { id: "duck", kind: "store", label: "Run in DuckDB", sub: "10 s, 200 rows", x: 890, y: 392, where: "render",
+    { id: "duck", kind: "store", label: "Run in DuckDB", sub: "3 s, 200 rows", x: 890, y: 392, where: "render",
       what: "Runs the query inside a transaction that is always rolled back.", code: ["api/domain/text_to_sql.py:run"] },
     { id: "sonnet", ...SONNET, label: "Claude Sonnet", sub: "writes SQL and answers", x: 890, y: 238, size: 42,
       what: "Writes the SQL for data questions, and the final answer for both paths. It is told to use only the evidence it is given and to cite it.",

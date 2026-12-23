@@ -27,10 +27,34 @@ def db_ready(seeded, monkeypatch):
     "SELECT * FROM read_csv('/etc/passwd')", "SELECT * FROM meta.app_state", "SELECT getenv('HOME')",
     "SELECT * FROM (SELECT * FROM meta.audit_log)", "SELECT * FROM 'data.parquet'",
     "SELECT * FROM information_schema.tables", "SELECT * FROM silver_outages",
+    # a WITH name must not vouch for the same name outside its own scope, or inside its own definition
+    "SELECT * FROM (WITH \"/etc/passwd\" AS (SELECT 1) SELECT * FROM \"/etc/passwd\") t, \"/etc/passwd\"",
+    "SELECT * FROM (WITH duckdb_settings AS (SELECT 1) SELECT * FROM duckdb_settings) t, duckdb_settings",
+    "WITH duckdb_settings AS (SELECT * FROM duckdb_settings) SELECT * FROM duckdb_settings",
+    "WITH a AS (SELECT * FROM b), b AS (SELECT 1) SELECT * FROM a",
 ])
 def test_validator_rejects_anything_but_allow_listed_selects(db_ready, sql):
     with pytest.raises(text_to_sql.SQLRejected):
         text_to_sql.validate(sql)
+
+
+@pytest.mark.parametrize("sql", [
+    "WITH a AS (SELECT 1 AS x), b AS (SELECT * FROM a) SELECT * FROM b UNION ALL SELECT * FROM a",
+    "WITH RECURSIVE t AS (SELECT 1 AS n UNION ALL SELECT n + 1 FROM t WHERE n < 3) SELECT * FROM t",
+    "WITH a AS (SELECT 1 AS x) SELECT (SELECT MAX(x) FROM a) FROM silver.silver_segments ORDER BY (SELECT x FROM a)",
+])
+def test_with_queries_still_work(db_ready, sql):
+    assert text_to_sql.run(text_to_sql.validate(sql))["row_count"] >= 2
+
+
+@pytest.mark.parametrize("sql", [
+    "SELECT * FROM read_csv('/etc/passwd')", "SELECT * FROM '/etc/passwd.csv'", "COPY (SELECT 1) TO '/tmp/lsg-leak.csv'",
+    "ATTACH '/tmp/lsg-other.db'", "INSTALL httpfs", "SET enable_external_access = true",
+])
+def test_the_database_itself_cannot_reach_files_or_unlock_that(db_ready, sql):
+    """Even when the check is skipped: this is the second wall."""
+    with text_to_sql.db.locked() as c, pytest.raises(Exception, match="(?i)disabled|locked|permission"):
+        c.execute(sql).fetchall()
 
 
 def test_validated_select_runs_read_only_and_caps_rows(db_ready):
