@@ -1,0 +1,52 @@
+// The same design on Azure, AWS and Databricks: which managed service would do each job. Designs, not running systems.
+export type Platform = "demo" | "azure" | "aws" | "databricks";
+export const PLATFORMS: { id: Platform; label: string }[] = [
+  { id: "demo", label: "This demo" }, { id: "azure", label: "Azure" }, { id: "aws", label: "AWS" }, { id: "databricks", label: "Databricks" },
+];
+export const LANES = ["Sources", "Ingest", "Governed lakehouse", "ML platform", "GenAI layer", "People & systems"];
+export interface PlatformRow { id: string; label: string; lane: number; what: string; map: Record<Platform, string> }
+
+export const PLATFORM_ROWS: PlatformRow[] = [
+  { id: "ot", label: "Grid telemetry", lane: 0, what: "SCADA/ADMS events, AMI meters and line sensors. The earliest warning signals.",
+    map: { demo: "Seeded generators (SCADA, AMI, line sensors)", azure: "ADMS / PI historian via DMZ; Azure IoT Hub for sensors", aws: "ADMS / PI historian via DMZ; AWS IoT Core for sensors", databricks: "Same OT sources; Databricks on the customer's cloud" } },
+  { id: "it", label: "Enterprise systems", lane: 0, what: "OMS outages, EAM asset registry, GIS topology, pole inspections, vegetation work.",
+    map: { demo: "Seeded OMS, EAM, GIS, vegetation, pole tables", azure: "Oracle NMS / Maximo / ArcGIS via Data Factory CDC", aws: "Oracle NMS / Maximo / ArcGIS via DMS + Glue", databricks: "Lakeflow Connect / partner CDC into Delta" } },
+  { id: "env", label: "Weather & LiDAR", lane: 0, what: "Observed weather, 72h forecasts (each issuance versioned) and annual LiDAR flights.",
+    map: { demo: "Seeded weather, 3 storm scenarios, 4 LiDAR flights", azure: "Vendor APIs (DTN, NWS) via Functions; LiDAR drops to ADLS", aws: "Vendor APIs via Lambda; LiDAR drops to S3", databricks: "Auto Loader on vendor drops" } },
+  { id: "field", label: "Field findings", lane: 0, what: "Crew patrol results, including 'no issue found'. Ground truth that closes the loop.",
+    map: { demo: "/patrol screen → gold_patrol_labels", azure: "Field Maps / Maximo Mobile → API Management → Functions", aws: "Field app → API Gateway → Lambda", databricks: "App → Model Serving / SQL endpoint" } },
+  { id: "stream", label: "Streaming ingest", lane: 1, what: "Low-latency events (seconds): SCADA, AMI last gasps, sensor anomalies.",
+    map: { demo: "Batch load on Reset Demo", azure: "Event Hubs (Kafka API) / IoT Hub → ADX for hot telemetry", aws: "Kinesis Data Streams or MSK; IoT Core", databricks: "Structured Streaming / DLT from Kafka (watermarks, checkpoints)" } },
+  { id: "batch", label: "Batch / CDC ingest", lane: 1, what: "Daily or hourly loads: OMS CDC, assets, inspections, forecasts, LiDAR.",
+    map: { demo: "hub.load_bronze()", azure: "Data Factory / Fabric pipelines", aws: "Glue, AppFlow, DMS", databricks: "Lakeflow / Auto Loader" } },
+  { id: "bronze", label: "Bronze (raw)", lane: 2, what: "Everything exactly as delivered, with ingest time and source system. Replayable.",
+    map: { demo: "DuckDB bronze schema", azure: "ADLS Gen2 + Delta (Fabric OneLake / Databricks)", aws: "S3 + Iceberg/Delta", databricks: "Delta tables in Unity Catalog" } },
+  { id: "silver", label: "Silver + quarantine", lane: 2, what: "Conformed, deduped, validated. Bad rows go to quarantine with a reason code, never silently dropped.",
+    map: { demo: "silver schema + silver_quarantine", azure: "Databricks expectations / Fabric DQ; Purview", aws: "Glue Data Quality; Lake Formation", databricks: "DLT expectations; Unity Catalog lineage" } },
+  { id: "gold", label: "Gold features (PIT)", lane: 2, what: "Point-in-time features: for day t only data before t. Same definitions for training and scoring.",
+    map: { demo: "gold_segment_features / gold_training_set", azure: "Azure ML managed feature store / Databricks FS", aws: "SageMaker Feature Store", databricks: "Databricks Feature Store (online + offline)" } },
+  { id: "compute", label: "Compute", lane: 2, what: "Where the transformations run: serverless by default, job clusters for scheduled work, interactive clusters for people exploring.",
+    map: { demo: "One FastAPI process with DuckDB on Render", azure: "Azure Databricks job clusters on spot VMs, or Synapse / Fabric Spark pools", aws: "EMR on EC2 spot, EMR Serverless or Glue", databricks: "Serverless jobs; job clusters with autoscale + spot workers; interactive clusters with auto-stop" } },
+  { id: "train", label: "Train & backtest", lane: 3, what: "LightGBM champion vs LogReg challenger, isotonic calibration, Leave-One-Storm-Out backtest, TreeSHAP.",
+    map: { demo: "model.train() < 25 s", azure: "Azure ML pipelines + MLflow", aws: "SageMaker Pipelines + Experiments", databricks: "Jobs + MLflow" } },
+  { id: "registry", label: "Model registry", lane: 3, what: "Versioned champion with metrics; promotion needs to beat the champion on a held-out storm, plus human sign-off.",
+    map: { demo: "meta.model_runs + data/models/{run}", azure: "Azure ML registry (approval stages)", aws: "SageMaker Model Registry", databricks: "Unity Catalog model registry (@champion aliases replace stages)" } },
+  { id: "score", label: "Scoring", lane: 3, what: "Normal-day, storm (forecast-only, leakage-guarded) and what-if scoring; patrol plan capped at crew capacity.",
+    map: { demo: "FastAPI /api/scoring/*", azure: "Azure ML batch endpoint triggered by Event Grid", aws: "SageMaker Batch Transform via EventBridge", databricks: "Model Serving + Jobs" } },
+  { id: "drift", label: "Drift & resilience", lane: 3, what: "PSI/KS per feature, score shift, retrain flag; no-weather fallback and UNSCORED on broken GIS.",
+    map: { demo: "drift.py + failure toggles", azure: "Azure ML model monitoring", aws: "SageMaker Model Monitor + Clarify", databricks: "Lakehouse Monitoring" } },
+  { id: "rag", label: "Hybrid RAG (SOPs)", lane: 4, what: "BM25 + semantic search over operating procedures, fused with RRF; every claim cites an SOP.",
+    map: { demo: "rank-bm25 + TF-IDF/SVD + RRF", azure: "Azure AI Search (hybrid + semantic ranker)", aws: "OpenSearch hybrid / Bedrock Knowledge Bases", databricks: "Mosaic AI Vector Search (hybrid)" } },
+  { id: "agents", label: "LangGraph agents", lane: 4, what: "Storm-briefing and data-steward graphs with checkpoints, retries and an interrupt() for human approval.",
+    map: { demo: "LangGraph + SqliteSaver; Claude Sonnet/Haiku", azure: "LangGraph on Container Apps; Claude in Microsoft Foundry; Postgres checkpoints", aws: "LangGraph on Bedrock AgentCore; Claude on Bedrock", databricks: "Mosaic AI Agent Framework; Claude via external models" } },
+  { id: "guard", label: "Guardrails & evals", lane: 4, what: "Prompt-injection block in, operational-boundary block out (no dispatch, switching or customer contact); groundedness evals.",
+    map: { demo: "guardrails.py + evals.py", azure: "Content Safety / Prompt Shields + Foundry evaluations", aws: "Bedrock Guardrails + evaluations", databricks: "Agent Evaluation + AI Gateway guardrails" } },
+  { id: "ops", label: "Ops control room", lane: 5, what: "Map, storm operations, patrol plan, approvals. A human decides; the system recommends.",
+    map: { demo: "Next.js on Vercel", azure: "Static Web Apps / App Service + Entra ID", aws: "Amplify / CloudFront + Cognito/IAM IC", databricks: "Databricks Apps or the utility's portal" } },
+  { id: "wo", label: "Work orders & alerts", lane: 5, what: "Approved patrol plan becomes work orders; leadership gets residual-risk briefing.",
+    map: { demo: "CSV export", azure: "Logic Apps → Maximo / SAP PM; Teams", aws: "Step Functions → Maximo / SAP PM; SNS", databricks: "Workflows → EAM API" } },
+  { id: "network", label: "Network & identity", lane: 5, what: "Who can reach the platform and the data, and over which network path. Role-based access at catalog, schema, table and column level.",
+    map: { demo: "Public HTTPS; API keys stay server-side", azure: "VNet injection, Private Link, private endpoints on ADLS and Key Vault; Entra ID groups", aws: "Customer VPC, PrivateLink, S3 VPC endpoints; IAM Identity Center groups", databricks: "Private Link front and back end, NCC for serverless; SCIM groups with Unity Catalog grants (RBAC)" } },
+  { id: "audit", label: "Audit & observability", lane: 5, what: "Append-only audit of every action; agent traces with tokens, latency, cache, guardrail status.",
+    map: { demo: "meta.audit_log + agent_traces", azure: "Azure Monitor / App Insights; Purview; LangSmith", aws: "CloudWatch / X-Ray; LangSmith", databricks: "System tables + MLflow tracing" } },
+];
