@@ -130,6 +130,17 @@ def test_unsafe_edit_is_not_issued_and_the_run_keeps_waiting(mock_llm):
     assert db.scalar("SELECT actor FROM meta.audit_log WHERE summary LIKE ? ORDER BY audit_id DESC LIMIT 1", [f"%{tid}%"]) == "human:Dana"
 
 
+def test_the_saved_state_shows_the_pause_and_then_the_end(client, mock_llm):
+    tid = _events(agents.stream_run("briefing", "Prepare the storm briefing", "alpha"))[0]["thread_id"]
+    paused = client.get(f"/api/agents/approvals/{tid}/checkpoints").json()
+    assert paused["waiting_at"] == ["human_approval_gate"] and paused["interrupted"]
+    assert len(paused["saved"]) >= 5 and "draft" in " ".join(paused["state"])
+    agents.decide(tid, "reject")
+    ended = client.get(f"/api/agents/approvals/{tid}/checkpoints").json()
+    assert ended["waiting_at"] == [] and len(ended["saved"]) > len(paused["saved"])
+    assert client.get("/api/agents/approvals/graph-none/checkpoints").status_code == 404
+
+
 def test_a_briefing_leaves_the_app_on_the_forecast_it_was_showing(mock_llm):
     db.set_state("mode", "normal")
     db.execute("DELETE FROM gold.gold_scores WHERE mode='storm:charlie'")

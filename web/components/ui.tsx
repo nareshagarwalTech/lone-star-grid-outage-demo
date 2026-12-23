@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { explain, type Tip } from "@/lib/glossary";
 import { TIP_DETAIL } from "@/lib/learning";
 import { useApp } from "./AppState";
+import { HoodButton } from "./HoodButton";
 
 export const BAND_COLORS: Record<Band, { pill: string; hex: string }> = {
   Low: { pill: "bg-emerald-50 text-emerald-700 ring-emerald-200", hex: "#10b981" },
@@ -355,7 +356,7 @@ export function PageHeader({ step, title, subtitle, right }: {
         <h1 className="text-xl font-semibold text-slate-900">{title}</h1>
         {subtitle && <p className="mt-0.5 max-w-3xl text-sm text-slate-500">{subtitle}</p>}
       </div>
-      {right}
+      <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">{right}<HoodButton /></div>
     </div>
   );
 }

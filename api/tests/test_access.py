@@ -43,6 +43,12 @@ def test_every_write_route_is_protected_unless_listed(locked):
                        "/api/agents/guardrail-test", "/api/presenter/check", "/api/failures/{scenario_id}/run"}
 
 
+def test_the_list_of_everyones_questions_needs_the_passcode(client, locked):
+    assert client.get("/api/traces").status_code == 401 and client.get("/api/traces/").status_code == 401
+    assert client.get("/api/traces", headers={access.HEADER: access.passcode()}).status_code == 200
+    assert client.get("/api/traces/unknown").status_code == 404  # one run stays open to whoever has its id
+
+
 def test_guessing_the_passcode_is_slowed_down(client, locked):
     codes = [client.post("/api/seed/reset", headers={access.HEADER: str(i)}).status_code for i in range(access.WRONG_PER_WINDOW + 1)]
     assert codes[-1] == 429 and set(codes[:-1]) == {401}

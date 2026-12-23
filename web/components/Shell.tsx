@@ -17,6 +17,7 @@ import { PasscodeDialog } from "./PasscodeDialog";
 import { QuickSearch } from "./QuickSearch";
 import { SegmentDrawer } from "./SegmentDrawer";
 import { Sidebar } from "./Sidebar";
+import { UnderHood } from "./UnderHood";
 
 export const BANNER = "Synthetic demo data — fictional utility. Not an EY or Eversource system.";
 
@@ -324,6 +325,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           onAsk={path.startsWith("/ask") ? undefined : (q) => { setDraft(q); setGuide(false); setAsk(true); }} />
       )}
       <SegmentDrawer segmentId={segment} onClose={() => setSegment(null)} />
+      <UnderHood />
       <TouchTitles />
       <PasscodeDialog />
       <Toasts />

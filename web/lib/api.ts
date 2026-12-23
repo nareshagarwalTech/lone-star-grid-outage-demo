@@ -2,6 +2,7 @@
 import type { PlannerRun, PlannerStatus, Recorded } from "@/lib/planner";
 import type { Exam, FailureCatalogue, ScenarioRun } from "@/lib/failures";
 import type {
+  Checkpoints, Gate, McpView, RunSummary,
   AgentDesign, EvalRun, EvalHistory, Regression, PgResult, PgSegment,
   AgentEvent, AgentStatus, AnswerCacheStats, AssistantAnswer, AssistantEvent, AssistantStatus, ArchLive, DriftReport, FeedCatalog, FeedSample, TrainingOverview, WhatIfResult, AgentTrace, Approval, RagHit,
   AuditEntry, FindingResult, GeoResponse, Health, HubTables, ModelRun, PatrolLabel, PatrolOptions, PatrolPlan,
@@ -176,6 +177,8 @@ export const api = {
   ragSearch: (q: string, k = 5) => request<{ query: string; hits: RagHit[] }>(`/api/rag/search?q=${encodeURIComponent(q)}&k=${k}`),
   agentStatus: () => request<AgentStatus>("/api/agents/status"),
   approvals: (status?: string) => request<Approval[]>(`/api/agents/approvals${status ? `?status=${status}` : ""}`),
+  checkpoints: (id: string) => request<Checkpoints>(`/api/agents/approvals/${encodeURIComponent(id)}/checkpoints`),
+  mcp: () => request<McpView>("/api/planner/mcp"),
   decide: (thread_id: string, decision: "approve" | "reject" | "edit", edited_text?: string, approver?: string) =>
     post<{ thread_id: string; status: string; result: Record<string, unknown> }>(
       `/api/agents/approvals/${thread_id}/decide`, { decision, edited_text, approver }),

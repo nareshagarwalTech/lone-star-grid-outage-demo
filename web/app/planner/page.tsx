@@ -1,13 +1,13 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/components/AppState";
 import { Path, Timeline } from "@/components/planner/Timeline";
 import { PlanResult, type Decision } from "@/components/planner/PlanResult";
 import { RecordedRuns } from "@/components/planner/RecordedRuns";
-import { Button, Card, ErrorBox, LearnOnly, PageHeader, ProgressBar, fmtElapsed } from "@/components/ui";
+import { Button, Card, ErrorBox, PageHeader, ProgressBar, fmtElapsed } from "@/components/ui";
 import { api, ApiError, fmtUsd } from "@/lib/api";
+import { openTrace, setRunOnScreen } from "@/lib/hood";
 import { usePersisted } from "@/lib/persist";
 import { readRun, type PlannerEvent, type PlannerStatus, type Recorded, type RecordedRun } from "@/lib/planner";
 import { EXAMPLES, type StormId } from "@/lib/plannerExamples";
@@ -141,6 +141,8 @@ export default function PlannerPage() {
   };
 
   const live = !!shown?.live;
+  const traceable = shown && !shown.live && !shown.recorded ? shown.id : null;
+  useEffect(() => { setRunOnScreen("/planner", traceable); }, [traceable]);
   const limits = status?.limits;
   const waiting = !live ? null : offline ? "Connection lost. The run goes on at the server. Trying again…" : !run.started ? "Scoring every power line for this storm…"
     : run.thinking ? "Deciding what to do next…" : "Working…";
@@ -189,7 +191,7 @@ export default function PlannerPage() {
                 <div className="mb-3"><Path calls={run.calls} results={run.results} /></div>
                 <p className="sr-only" role="status">{waiting ?? (kind ? "The run has ended." : "")}</p>
                 <Timeline turns={run.turns} results={run.results} waiting={waiting} />
-                {!live && !shown.recorded && <LearnOnly><Link href={`/traces?id=${shown.id}`} className="mt-3 inline-block text-xs font-semibold text-violet-700 hover:underline">Full trace: every prompt, reply and cost →</Link></LearnOnly>}
+                {traceable && <button onClick={() => openTrace(traceable)} className="mt-3 text-xs font-semibold text-sky-800 hover:underline">Full trace: every prompt, reply and cost</button>}
               </Card>
             )}
           </div>

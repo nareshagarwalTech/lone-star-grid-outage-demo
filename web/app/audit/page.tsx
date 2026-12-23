@@ -7,7 +7,7 @@ import { api } from "@/lib/api";
 import type { AuditEntry } from "@/lib/types";
 
 const KIND_STYLE: Record<string, string> = {
-  PATROL_FINDING: "bg-sky-50 text-sky-700", STORM_SCORING: "bg-rose-50 text-rose-700", MODEL_TRAIN: "bg-violet-50 text-violet-700",
+  PATROL_FINDING: "bg-sky-50 text-sky-700", STORM_SCORING: "bg-rose-50 text-rose-700", MODEL_TRAIN: "bg-violet-50 text-violet-700", MODEL_ACTIVATED: "bg-violet-100 text-violet-900",
   SEED_RESET: "bg-amber-50 text-amber-700", AGENT_DECISION: "bg-emerald-50 text-emerald-700", GUARDRAIL: "bg-rose-100 text-rose-800",
 };
 
@@ -23,7 +23,7 @@ export default function Audit() {
   }, [kind, version]);
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   const shown = rows?.filter((r) => { const all = `${r.audit_id} ${r.kind} ${r.actor} ${r.summary}`.toLowerCase(); return words.every((w) => all.includes(w)); });
-  const kinds = ["", "SEED_RESET", "BOOTSTRAP", "HUB_REBUILD", "MODEL_TRAIN", "SCORING_RUN", "STORM_SCORING", "PATROL_FINDING",
+  const kinds = ["", "SEED_RESET", "BOOTSTRAP", "HUB_REBUILD", "MODEL_TRAIN", "MODEL_ACTIVATED", "SCORING_RUN", "STORM_SCORING", "PATROL_FINDING",
     "PATROL_PLAN_EXPORT", "AGENT_RUN", "AGENT_DECISION", "GUARDRAIL", "FAILURE_TOGGLE"];
   return (
     <div>

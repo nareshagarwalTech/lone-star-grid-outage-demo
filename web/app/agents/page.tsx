@@ -1,13 +1,15 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useApp } from "@/components/AppState";
-import { Button, Card, ErrorBox, LearnOnly, PageHeader, ProgressBar, Skeleton, Spinner, Term, InfoTip, fmtElapsed, useElapsed } from "@/components/ui";
+import { Button, Card, ErrorBox, PageHeader, ProgressBar, Skeleton, Spinner, Term, InfoTip, fmtElapsed, useElapsed } from "@/components/ui";
 import { api, ApiError, fmtUsd, fmtNum, fmtPct } from "@/lib/api";
 import { explain } from "@/lib/glossary";
 import type { AgentEvent, AgentStatus, AgentTrace, Approval, RagHit } from "@/lib/types";
 import { agentRun, useAgentRun, type AgentRunState, type Graph, type NodeState } from "@/lib/agentRun";
+import { PastDecisions } from "@/components/PastDecisions";
+import { openTrace, setRunOnScreen } from "@/lib/hood";
+import { usePersisted } from "@/lib/persist";
 import { BOUNDARY, STEPS, narrate, plainReasons } from "@/lib/agentNarration";
 
 const LABELS: Record<string, string> = {
@@ -76,9 +78,10 @@ type Decision = "approve" | "reject" | "edit";
 type DecisionOutcome = { status: string; written?: number };
 
 function ApprovalCard({ a, onDecide, plain, shownRun }: {
-  a: Approval; onDecide: (a: Approval, d: Decision, editedText?: string) => Promise<void>; plain: boolean; shownRun: string | null;
+  a: Approval; onDecide: (a: Approval, d: Decision, editedText?: string, approver?: string) => Promise<void>; plain: boolean; shownRun: string | null;
 }) {
   const [text, setText] = useState(a.payload.draft_text);
+  const [name, setName] = usePersisted("approverName", "");
   const [busy, setBusy] = useState<"approve" | "reject" | null>(null);
   const main = a.payload.model_calls?.filter((c) => c.tier === "main").slice(-1)[0];
   const fast = a.payload.model_calls?.find((c) => c.tier === "fast");
@@ -86,7 +89,7 @@ function ApprovalCard({ a, onDecide, plain, shownRun }: {
     setBusy(d);
     const edited = text !== a.payload.draft_text;
     try {
-      await onDecide(a, d === "approve" && edited ? "edit" : d, d === "approve" && edited ? text : undefined);
+      await onDecide(a, d === "approve" && edited ? "edit" : d, d === "approve" && edited ? text : undefined, name.trim() || undefined);
     } finally {
       setBusy(null);
     }
@@ -145,7 +148,8 @@ function ApprovalCard({ a, onDecide, plain, shownRun }: {
         className={`mt-3 w-full rounded-lg border border-slate-300 p-2 font-mono text-xs leading-relaxed${steward ? " bg-slate-50 text-slate-600" : ""}`} />
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
         <span className="text-[11px] text-slate-500">{plain ? "" : a.graph_name === "steward" ? "Approve writes ONLY to silver_quarantine." : "Approve marks the briefing ISSUED (edits are kept)."}</span>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <input aria-label="Your name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="Your name, for the log" className="w-44 rounded-lg border border-slate-300 px-2 py-1.5 text-sm" />
           <Button variant="secondary" hint="Ends this run. Nothing is changed, and the decision is recorded." disabled={!!busy} loading={busy === "reject"} onClick={() => go("reject")}>Reject</Button>
           <Button hint={steward ? "Moves the listed records to quarantine, where they are kept, and records the decision." : "Marks the briefing as issued, with your edits, and records the decision."} disabled={!!busy} loading={busy === "approve"} onClick={() => go("approve")}>{text !== a.payload.draft_text ? "Approve with edits" : "Approve"}</Button>
         </div>
@@ -159,7 +163,9 @@ export default function Agents() {
   const [status, setStatus] = useState<AgentStatus | null>(null);
   const { graph, storm, running, states, latencies: lat, log, id: shownRun, error: runError } = useAgentRun();
   const [bypass, setBypass] = useState(false);
+  useEffect(() => { setRunOnScreen("/agents", running ? null : shownRun); }, [running, shownRun]);
   const [approvals, setApprovals] = useState<Approval[] | null>(null);
+  const [past, setPast] = useState<Approval[]>([]);
   const [traces, setTraces] = useState<AgentTrace[]>([]);
   const [q, setQ] = useState("high wind vegetation crew dispatch authority");
   const [hits, setHits] = useState<RagHit[]>([]);
@@ -173,6 +179,7 @@ export default function Agents() {
   const queueRef = useRef<HTMLDivElement>(null);
 
   const reload = useCallback(() => {
+    api.approvals().then((rows) => setPast(rows.filter((r) => r.status !== "PENDING" && (r.graph_name === "steward" || r.graph_name === "briefing")))).catch(() => {});
     api.approvals("PENDING").then((rows) => setApprovals(rows.filter((r) => r.graph_name === "steward" || r.graph_name === "briefing"))) // the Storm Planner has its own page
       .catch(() => setApprovals([]));
     api.traces().then(setTraces).catch(() => undefined);
@@ -244,7 +251,7 @@ export default function Agents() {
   }, [status, approvals, reopen]);
 
   /** Send a decision and carry the step boxes through to the end of that run. */
-  const decide = async (a: Approval, decision: Decision, editedText?: string) => {
+  const decide = async (a: Approval, decision: Decision, editedText?: string, approver?: string) => {
     const id = a.thread_id;
     const ids = status?.nodes[a.graph_name] ?? [];
     const gate = ids.indexOf("human_approval_gate");
@@ -266,7 +273,7 @@ export default function Agents() {
     if (onScreen()) stepsRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
 
     try {
-      const r = await api.decide(id, decision, editedText);
+      const r = await api.decide(id, decision, editedText, approver);
       finish({ status: r.status, written: r.result?.written as number | undefined });
     } catch (e) {
       // The reply can be lost after the server acted, so ask the server where the run stands before reporting a failure.
@@ -383,9 +390,7 @@ export default function Agents() {
           </div>
         )}
         {shownRun && !running && (
-          <LearnOnly>
-            <Link href={`/traces?id=${shownRun}`} className="mt-3 inline-block text-xs font-semibold text-violet-700 hover:underline">Full trace: what went in and out of every step →</Link>
-          </LearnOnly>
+          <button onClick={() => openTrace(shownRun)} className="mt-3 text-xs font-semibold text-sky-800 hover:underline">Full trace: what went in and out of every step</button>
         )}
         {running && (
           <div className="mt-3 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2">
@@ -423,6 +428,7 @@ export default function Agents() {
               <div className="space-y-3">{approvals.map((a) => <ApprovalCard key={a.thread_id} a={a} onDecide={decide} plain={plain} shownRun={shownRun} />)}</div>
             )}
           </Card>
+          <PastDecisions rows={past} />
           <Card tip="One row per phase of each run: the model used, tokens, estimated cost, retries and the outcome." title={plain ? "Activity log" : "Agent traces"} subtitle={plain ? "Every run is recorded: which AI model, how long, retries, and what was decided." : "Persisted to DuckDB agent_traces (LangSmith tracing also enabled when configured)"}>
             <div className="scroll-x"><table className="@max-wide:min-w-[48rem] w-full text-xs tabular-nums">
               <thead className="text-left uppercase text-slate-500"><tr><th className="py-1"><Term>Thread</Term></th><th><Term>Phase</Term></th><th><Term k="AI model">Model</Term></th><th><Term>Cache</Term></th><th className="text-right"><Term align="right">Tokens in/out</Term></th><th className="text-right"><Term>Est. cost</Term></th><th className="pr-3 text-right"><Term align="right">Retries</Term></th><th><Term>Guardrail</Term></th><th><Term k="Run status">Status</Term></th></tr></thead>
@@ -435,7 +441,7 @@ export default function Agents() {
                     <td className="text-right text-amber-800" title={(t.model_calls ?? []).map((c) => `${c.label ?? c.model_id}: ${fmtUsd(c.usd)}`).join("\n")}>{fmtUsd(t.cost_usd ?? 0)}</td>
                     <td className="pr-3 text-right">{t.retry_count}</td>
                     <td className={t.guardrail_status === "BLOCKED" ? "font-semibold text-rose-600" : "text-emerald-700"}>{t.guardrail_status}</td>
-                    <td>{t.status === "RUNNING" ? "AWAITING APPROVAL" : t.status}</td>
+                    <td>{t.status !== "RUNNING" ? t.status : past.some((a) => a.thread_id === t.thread_id) ? "DECIDED" : "AWAITING APPROVAL"}</td>
                   </tr>
                 ))}
               </tbody>

@@ -29,7 +29,9 @@ export type Outcome = {
 };
 export type ToolCall = { id: string; tool: string; label: string; why: string; input: Record<string, unknown> };
 export type ToolResult = { event: "tool_result"; id: string; ok: boolean; said: string; result: Record<string, unknown>; ms: number };
-export type Turn = { event: "turn"; turn: number; usd: number; seconds: number; calls: ToolCall[] };
+/** Tokens of one Claude call. `reused` came from the prompt cache at a twentieth of the price. Missing on older recordings. */
+export type TurnTokens = { new: number; saved: number; reused: number; written: number };
+export type Turn = { event: "turn"; turn: number; usd: number; seconds: number; calls: ToolCall[]; tokens?: TurnTokens };
 export type PlannerEvent = { n: number; t: number } & (Outcome | ToolResult | Turn | { event: "thinking"; turn: number } | { event: "loading"; message: string }
   | { event: "run_start"; thread_id: string } | { event: "error"; message: string } | { event: "done"; paused: boolean; status: string; usd: number; seconds: number }
   | { event: "node_start" | "node_end" | "guardrail" | "interrupted_for_approval"; node?: string });

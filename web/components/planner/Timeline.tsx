@@ -1,6 +1,7 @@
 "use client";
 
 import { LearnOnly, Spinner } from "@/components/ui";
+import { fmtNum } from "@/lib/api";
 import type { PlanChange, ToolCall, ToolResult, Turn } from "@/lib/planner";
 
 /** The tools in the order the planner chose them. Different goals give different rows. */
@@ -71,7 +72,7 @@ export function Timeline({ turns, results, waiting }: { turns: Turn[]; results: 
       {turns.map((t) => (
         <li key={t.turn} className="rounded-lg border border-slate-200 p-3">
           <div className="mb-2 flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-            <span>Decision {t.turn}</span><span className="tabular-nums normal-case">{Math.round(t.seconds)} s</span>
+            <span>Decision {t.turn}</span><span className="tabular-nums normal-case">{t.tokens && `${fmtNum(t.tokens.reused)} of ${fmtNum(t.tokens.new + t.tokens.saved + t.tokens.reused)} tokens reused · `}{Math.round(t.seconds)} s</span>
           </div>
           {t.calls.length === 0
             ? <p className="text-sm text-slate-600">Claude asked for no tool in this turn.</p>

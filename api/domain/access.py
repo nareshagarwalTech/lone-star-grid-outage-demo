@@ -3,7 +3,8 @@
 Synthetic demo data — fictional utility. Not an EY or Eversource system.
 
   passcode  With PRESENTER_PASSCODE set on the API, every request that changes something others see (reset, retrain,
-            scoring, failure drills, agent runs, approvals, findings) must carry it. Reading, asking and trying numbers
+            scoring, failure drills, agent runs, approvals, findings) must carry it, and so must the list of all
+            recorded runs, which shows other people's questions. Other reading, asking and trying numbers
             stay open. Without the variable everything is open, as on a laptop. New POST routes are protected unless
             they are listed in OPEN_POSTS.
   visitors  Ask is open to anyone, so each address may ask ASKS_PER_WINDOW questions per WINDOW_S.
@@ -31,6 +32,9 @@ MAX_ADDRESSES = 5000
 # POST routes that change nothing another visitor can see.
 OPEN_POSTS = re.compile(r"^/api/(assistant/ask(/stream)?|whatif|playground/run|failures/[^/]+/run|agents/guardrail-test|presenter/check)/?$")
 
+# The list of everyone's questions. One trace stays open: its id is random, and only the person who ran it gets it.
+PROTECTED_READS = {"/api/traces"}
+
 _lock = threading.Lock()
 _asks: dict[str, deque[float]] = {}
 _wrong: dict[str, deque[float]] = {}
@@ -42,7 +46,9 @@ def passcode() -> str:
 
 
 def protected(method: str, path: str) -> bool:
-    return method not in ("GET", "HEAD", "OPTIONS") and path.startswith("/api/") and not OPEN_POSTS.match(path)
+    if method in ("GET", "HEAD", "OPTIONS"):
+        return method != "OPTIONS" and path.rstrip("/") in PROTECTED_READS
+    return path.startswith("/api/") and not OPEN_POSTS.match(path)
 
 
 def matches(given: str | None) -> bool:
@@ -75,7 +81,7 @@ def why_denied(given: str | None, who: str) -> tuple[int, str] | None:
             if not _take(_wrong, who, WRONG_PER_WINDOW, time.time()):
                 return 429, "Too many wrong passcodes. Wait ten minutes and try again."
         return 401, "That presenter passcode is not right."
-    return 401, "This changes the shared demo, so it needs the presenter passcode."
+    return 401, "This needs the presenter passcode."
 
 
 def may_ask(who: str, given: str | None = None) -> bool:

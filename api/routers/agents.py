@@ -70,6 +70,14 @@ def approvals(status: str | None = None) -> list[dict]:
     return agents.list_approvals(status)
 
 
+@router.get("/agents/approvals/{thread_id}/checkpoints")
+def checkpoints(thread_id: str) -> dict:
+    try:
+        return agents.checkpoints(thread_id)
+    except KeyError:
+        raise HTTPException(404, "This run is no longer saved.") from None
+
+
 @router.post("/agents/approvals/{thread_id}/decide")
 def decide(thread_id: str, req: DecideRequest) -> dict:
     try:

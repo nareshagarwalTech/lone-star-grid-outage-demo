@@ -41,7 +41,7 @@ function RunList() {
             </Link>
           </li>))}</ul>
       )}
-      {d && <p className="mt-4 text-xs leading-relaxed text-slate-600">Anyone who can open this site can read these runs, including the questions and prompts. Emails, phone numbers and keys are masked. Refused questions are not listed. The newest {d.keep} runs are kept until the server restarts or sleeps.</p>}
+      {d && <p className="mt-4 text-xs leading-relaxed text-slate-600">With a presenter passcode set, this list needs it, because it shows what other visitors asked. A link to one run opens for anyone who has it. Emails, phone numbers and keys are masked. Refused questions are not listed. The newest {d.keep} runs are kept until the server restarts or sleeps.</p>}
     </Card>
   );
 }

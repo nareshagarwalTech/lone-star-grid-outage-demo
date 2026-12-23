@@ -269,7 +269,20 @@ export interface ModelCall {
   saved_latency_ms?: number;
 }
 
+export interface Checkpoints {
+  thread_id: string; graph: string; store: string; waiting_at: string[]; interrupted: boolean;
+  saved: { step: number; id: string; at: string; next: string[]; wrote: string[] }[];
+  state: Record<string, { type: string; bytes: number; preview: string }>;
+}
+export interface McpView {
+  server: { name: string; version: string } | null; protocol: string; path: string; kept_out: string[];
+  tools: { name: string; title?: string; description?: string; inputSchema: { properties?: Record<string, { description?: string; enum?: string[] }>; required?: string[] } }[];
+  example: { tool: string; arguments: Record<string, unknown>; result: unknown; ms: number };
+}
+
 export interface Approval {
+  approver?: string | null;
+  decided_at?: string | null;
   thread_id: string;
   graph_name: "steward" | "briefing";
   created_at: string;

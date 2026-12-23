@@ -3,11 +3,11 @@
 // Ask Lone Star Grid chat: used by the floating panel (AskWidget) and the /ask page.
 
 import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import Link from "next/link";
 import { CacheBadge, CacheLine } from "@/components/AnswerCache";
 import { AnswerQuality } from "@/components/LiveQuality";
-import { Button, ErrorBox, LearnNote, LearnOnly, Hint, Term, fmtElapsed, useElapsed } from "@/components/ui";
+import { Button, ErrorBox, LearnNote, Hint, Term, fmtElapsed, useElapsed } from "@/components/ui";
 import { api, fmtUsd, type AskSources } from "@/lib/api";
+import { openTrace, setRunOnScreen } from "@/lib/hood";
 import type { AssistantAnswer, AssistantHit, AssistantStatus, AssistantStep, LLMCallCost, SqlTable } from "@/lib/types";
 
 type Turn = { role: "user" | "assistant"; content: string; meta?: AssistantAnswer; steps?: AssistantStep[] };
@@ -484,6 +484,8 @@ export function AskChat({ compact = false, draft = "" }: { compact?: boolean; dr
   const busy = !!live;
   const elapsed = useElapsed(busy);
   const last = turns.at(-1);
+  const lastTrace = turns.findLast((t) => t.meta?.trace_id)?.meta?.trace_id ?? null;
+  useEffect(() => { if (!compact) setRunOnScreen("/ask", lastTrace); }, [compact, lastTrace]);
   // A question with no answer and nothing running: the page was reloaded, or the connection dropped, before it came.
   const unanswered = !busy && last?.role === "user" ? last.content : null;
 
@@ -577,9 +579,7 @@ export function AskChat({ compact = false, draft = "" }: { compact?: boolean; dr
             <Answer text={t.content} meta={t.meta} />
             {t.meta?.check_id && <AnswerQuality id={t.meta.check_id} reusedFrom={t.meta.cache?.status === "hit" ? t.meta.cache.matched_question : undefined} />}
             {t.meta?.trace_id && (
-              <LearnOnly>
-                <Link href={`/traces?id=${t.meta.trace_id}`} className="mt-2 inline-block text-xs font-semibold text-violet-700 hover:underline">Full trace: what went in and out of every step →</Link>
-              </LearnOnly>
+              <button onClick={() => openTrace(t.meta!.trace_id!)} className="mt-2 text-xs font-semibold text-sky-800 hover:underline">Full trace: what went in and out of every step</button>
             )}
             {t.meta?.fallback_reason && (
               <LearnNote title="Fallback" className="mt-2">{t.meta.fallback_reason}. Answered by the API&apos;s hybrid RAG over the same corpus.</LearnNote>

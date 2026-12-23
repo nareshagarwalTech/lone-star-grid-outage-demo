@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { revealIfStacked } from "@/lib/layout";
 import { useApp } from "@/components/AppState";
 import { Button, Card, ErrorBox, Hint, LearnNote, LearnOnly, PageHeader, Skeleton, fmtElapsed, useElapsed } from "@/components/ui";
 import { api, fmtUsd } from "@/lib/api";
+import { openTrace } from "@/lib/hood";
 import { OUTCOME, OUTCOMES, STEP, VERDICT, type Exam, type FailureCatalogue, type Outcome, type Phase, type Scenario, type ScenarioRun } from "@/lib/failures";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -53,8 +53,7 @@ function PhaseCard({ p }: { p: Phase }) {
             </ol>
             {p.trace && (
               <LearnOnly>
-                <Link href={`/traces?id=${encodeURIComponent(p.trace.id)}&step=${encodeURIComponent(p.trace.step)}`}
-                  className="mt-2 inline-block text-xs font-semibold text-sky-800 hover:underline">Open this step in the full trace</Link>
+                <button onClick={() => openTrace(p.trace!.id, p.trace!.step)} className="mt-2 text-xs font-semibold text-sky-800 hover:underline">Open this step in the full trace</button>
               </LearnOnly>
             )}
           </div>

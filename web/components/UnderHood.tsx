@@ -1,0 +1,95 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
+import { closeHood, openHood, RUN_TAB, useHood, useRunOnScreen } from "@/lib/hood";
+import { hoodTabs, type HoodTab } from "@/lib/underHood";
+import { LIVE } from "./hood/Live";
+import { HoodTable } from "./hood/Table";
+import { TraceView } from "./trace/TraceView";
+
+const RUN_PAGES = ["/ask", "/agents", "/planner"];
+const H = ({ children }: { children: React.ReactNode }) => <h3 className="mb-1.5 text-sm font-semibold text-slate-900">{children}</h3>;
+
+function Tab({ t }: { t: HoodTab }) {
+  const Live = t.live && LIVE[t.live];
+  return (
+    <div className="space-y-5 text-sm leading-relaxed text-slate-700">
+      <p className="text-[15px] text-slate-900">{t.lead}</p>
+      {Live && <Live />}
+      {t.flow && <section><H>What happens, in order</H><ol className="list-decimal space-y-1 pl-5">{t.flow.map((x) => <li key={x}>{x}</li>)}</ol></section>}
+      {t.table && <HoodText {...t.table} />}
+      {t.facts && <section><H>Facts</H><dl className="space-y-1.5">{t.facts.map(([k, v]) => <div key={k} className="grid gap-x-3 @lg:grid-cols-[11rem_minmax(0,1fr)]"><dt className="font-medium text-slate-900">{k}</dt><dd>{v}</dd></div>)}</dl></section>}
+      {t.choices && (
+        <section><H>Choices and trade-offs</H>
+          <ul className="space-y-3">{t.choices.map((c) => (
+            <li key={c.what} className="border-l-2 border-sky-300 pl-3"><b className="text-slate-900">{c.what}.</b> {c.why}
+              {c.production && <span className="mt-0.5 block text-slate-600"><b className="text-slate-800">In production:</b> {c.production}</span>}</li>))}</ul></section>)}
+      {t.link && <Link href={t.link.href} onClick={closeHood} className="inline-block font-semibold text-sky-800 hover:underline">{t.link.label} →</Link>}
+      {t.code.length > 0 && <p className="border-t border-slate-200 pt-3 text-xs text-slate-500">Code: <span className="break-words font-mono">{t.code.join(", ")}</span></p>}
+    </div>
+  );
+}
+
+/** A table of sentences reads left to right, unlike a table of numbers. */
+function HoodText({ head, rows }: { head: string[]; rows: string[][] }) {
+  return <div className="[&_td]:text-left [&_th]:text-left"><HoodTable head={head} rows={rows} /></div>;
+}
+
+/** One drawer for every page, on the right. Closed by default, so it is only there when someone asks how it works. */
+export function UnderHood() {
+  const path = usePathname();
+  const hood = useHood();
+  const run = useRunOnScreen(path);
+  const panel = useRef<HTMLDivElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const tabs = hoodTabs(path);
+  const trace = hood.trace ?? (run ? { id: run, step: undefined } : null);
+  const showRun = !!trace || RUN_PAGES.includes(path);
+  const open = hood.open && (tabs.length > 0 || showRun);
+  const names = [...(showRun ? [{ id: RUN_TAB, label: "This run" }] : []), ...tabs.map((t) => ({ id: t.id, label: t.label }))];
+  const current = names.find((n) => n.id === hood.tab)?.id ?? (run ? RUN_TAB : tabs[0]?.id ?? RUN_TAB);
+  const tab = tabs.find((t) => t.id === current);
+
+  // ?hood=<topic> opens a topic from a link. Leaving the page closes the drawer, unless the search opened it on the way.
+  const seen = useRef<string | null>(null);
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get("hood");
+    if (wanted) openHood(wanted);
+    else if (seen.current && seen.current !== path) closeHood();
+    seen.current = path;
+  }, [path]);
+
+  useEffect(() => {
+    if (!open) return;
+    const before = document.activeElement as HTMLElement | null;
+    closeButton.current?.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !document.querySelector("dialog[open]")) closeHood(); };
+    window.addEventListener("keydown", onKey);
+    return () => { window.removeEventListener("keydown", onKey); before?.focus?.({ preventScroll: true }); };
+  }, [open]);
+  useEffect(() => { panel.current?.scrollTo({ top: 0 }); }, [current, path]);
+
+  return (
+    <div role="dialog" aria-label="Under the hood" className={`fixed inset-y-0 right-0 z-[950] flex w-[760px] max-w-full flex-col border-l border-slate-200 bg-white text-slate-900 shadow-2xl transition-[translate,visibility] duration-200 ${open ? "translate-x-0" : "invisible translate-x-full"}`}>
+      <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-3 max-sm:px-4">
+        <h2 className="text-lg font-semibold">Under the hood</h2>
+        <button ref={closeButton} onClick={closeHood} aria-label="Close" className="rounded-md px-3 py-1.5 text-slate-600 hover:bg-slate-100">✕</button>
+      </div>
+      {open && (
+        <>
+          {names.length > 1 && (
+            <div role="tablist" aria-label="Topics" className="flex flex-wrap gap-1.5 border-b border-slate-200 px-5 py-2.5 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-4">
+              {names.map((n) => (
+                <button key={n.id} role="tab" aria-selected={n.id === current} onClick={() => openHood(n.id)}
+                  className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium ${n.id === current ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>{n.label}</button>))}
+            </div>)}
+          <div ref={panel} role="tabpanel" aria-label={names.find((n) => n.id === current)?.label} className="@container min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] max-sm:px-4">
+            {tab ? <Tab key={path + tab.id} t={tab} /> : trace ? <TraceView key={trace.id} id={trace.id} step={trace.step} />
+              : <p className="text-sm text-slate-600">Nothing has run on this page yet. Start one, and every step shows here with what went in, what came out, the time and the cost.</p>}
+          </div>
+        </>)}
+    </div>
+  );
+}

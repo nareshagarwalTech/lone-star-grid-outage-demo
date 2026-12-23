@@ -836,6 +836,28 @@ def list_approvals(status: str | None = None) -> list[dict]:
     return rows
 
 
+def checkpoints(thread_id: str) -> dict:
+    """What LangGraph saved for one run: a checkpoint after every step, the state now, and where it will carry on."""
+    _ensure_tables()
+    name = db.scalar("SELECT graph_name FROM meta.agent_approvals WHERE thread_id=?", [thread_id])
+    if not name:
+        raise KeyError(thread_id)
+    g, cfg = _graph(name), {"configurable": {"thread_id": thread_id}}
+    history = list(g.get_state_history(cfg))
+    if not history:
+        raise KeyError(thread_id)
+    saved, before = [], {}
+    for h in reversed(history):  # oldest first
+        saved.append({"step": h.metadata.get("step"), "id": h.config["configurable"]["checkpoint_id"], "at": h.created_at,
+                      "next": list(h.next), "wrote": [k for k, v in h.values.items() if k not in before or before[k] != v]})
+        before = dict(h.values)
+    now = history[0]
+    return {"thread_id": thread_id, "graph": name, "store": "data/langgraph_checkpoints.db", "saved": saved,
+            "waiting_at": list(now.next), "interrupted": bool(now.interrupts),
+            "state": {k: {"type": type(v).__name__, "bytes": len(json.dumps(v, default=str)),
+                          "preview": json.dumps(v, default=str)[:240]} for k, v in now.values.items()}}
+
+
 def list_traces(limit: int = 50) -> list[dict]:
     _ensure_tables()
     rows = db.query_rows("SELECT * FROM meta.agent_traces ORDER BY created_at DESC LIMIT ?", [limit])

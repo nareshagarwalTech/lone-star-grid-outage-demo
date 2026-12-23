@@ -178,6 +178,7 @@ def choose_next(state: PlannerState) -> dict:
     call = {"node": "choose_next", "tier": "main", **{k: v for k, v in info.items() if k != "cost"}}
     wanted = [b for b in msg.content if b.type == "tool_use"]
     _emit("turn", turn=turn, usd=round(live.usd, 4), seconds=round(time.time() - live.started, 1),
+          tokens={"new": info["input_tokens"], "saved": info["cache_write_tokens"], "reused": info["cache_read_tokens"], "written": info["output_tokens"]},
           calls=[_shown(b.id, b.name, b.input) for b in wanted] if msg.stop_reason == "tool_use" else [])
     out: dict[str, Any] = {"turns": turn, "model_calls": [call]}
     if msg.stop_reason in ("refusal", "max_tokens"):  # a tool call in such a reply can be cut off, so none is run
