@@ -7,6 +7,7 @@ import type {
   AuditEntry, FindingResult, GeoResponse, Health, HubTables, ModelRun, PatrolLabel, PatrolOptions, PatrolPlan,
   RagLiveAnswer, RagLiveReport, RagReport, RagRetrieval, RagSettings, RagTrace, RunRow, RunTrace, ScoresResponse, SegmentDetail, StormResponse,
 } from "./types";
+import { PASSCODE_HEADER, askPasscode, getPasscode, savePasscode } from "./passcode";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -19,6 +20,34 @@ export class ApiError extends Error {
 const RETRY_STATUS = new Set([502, 503, 504]);
 const RETRY_DELAYS_MS = [1000, 2000, 3000, 5000, 8000, 10000, 15000, 15000];
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** fetch with the presenter passcode. When the server asks for one, ask the person and try once more. */
+async function send(path: string, init: RequestInit): Promise<Response> {
+  const go = (code: string) => fetch(path, {
+    ...init, cache: "no-store",
+    headers: { "Content-Type": "application/json", ...(init.headers || {}), ...(code ? { [PASSCODE_HEADER]: code } : {}) },
+  });
+  let res = await go(getPasscode());
+  while (res.status === 401) {
+    const body = await res.clone().json().catch(() => null);
+    if (!body?.passcode_needed) break;
+    const code = await askPasscode(body.detail);
+    if (!code) throw new ApiError(401, "Cancelled. Nothing was changed.");
+    res = await go(code);
+    if (res.status !== 401) savePasscode(code);
+  }
+  return res;
+}
+
+/** The server's message in plain words. A gateway error has no message of its own. */
+async function failure(res: Response): Promise<ApiError> {
+  const d = (await res.json().catch(() => null))?.detail;
+  const text = typeof d === "string" ? d : Array.isArray(d) && d[0]?.msg
+    ? d.map((x: { loc?: unknown[]; msg: string }) => `${String(x.loc?.at(-1) ?? "Value").replace(/_/g, " ")}: ${x.msg.toLowerCase()}`).join(". ")
+    : RETRY_STATUS.has(res.status) ? "The demo server did not answer. It may be waking up, which can take a minute."
+    : `The server reported a problem (${res.status}).`;
+  return new ApiError(res.status, text);
+}
 
 export type TrainJob = {
   status: "idle" | "running" | "done" | "error";
@@ -35,28 +64,16 @@ async function request<T>(path: string, init?: RequestInit, retry = true): Promi
   let res: Response | null = null;
   for (let i = 0; i < attempts; i++) {
     try {
-      res = await fetch(path, {
-        ...init,
-        headers: { "Content-Type": "application/json", ...(init?.headers || {}) },
-        cache: "no-store",
-      });
+      res = await send(path, init ?? {});
       if (!RETRY_STATUS.has(res.status) || i === attempts - 1) break;
     } catch (e) {
-      if (i === attempts - 1) throw e;
+      if (e instanceof ApiError) throw e;
+      if (i === attempts - 1) throw new ApiError(503, "The demo server did not answer. Check the connection, or give it a minute to wake up.");
     }
     await sleep(RETRY_DELAYS_MS[i]);
   }
   if (!res) throw new ApiError(503, "API unreachable");
-  if (!res.ok) {
-    let msg = `${res.status} ${res.statusText}`;
-    try {
-      const body = await res.json();
-      msg = typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail ?? body);
-    } catch {
-      /* ignore */
-    }
-    throw new ApiError(res.status, msg);
-  }
+  if (!res.ok) throw await failure(res);
   return (await res.json()) as T;
 }
 
@@ -134,6 +151,8 @@ export const api = {
   scoreNormal: () => post<Record<string, unknown>>("/api/scoring/run"),
   scoreStorm: (storm_id: string, crews = 12, segments_per_crew = 8, opts: PatrolOptions = {}) =>
     post<StormResponse>("/api/scoring/storm", { storm_id, crews, segments_per_crew, ...opts }),
+  currentStorm: (crews: number, spc: number, opts: PatrolOptions) =>
+    request<{ storm: StormResponse | null }>(`/api/scoring/storm?${patrolQs(crews, spc, opts)}`),
   setMode: (mode: string) => post<{ mode: string }>(`/api/scoring/mode?mode=${encodeURIComponent(mode)}`),
   scores: (mode?: string, limit?: number) => {
     const q = new URLSearchParams();
@@ -153,9 +172,9 @@ export const api = {
   ragSearch: (q: string, k = 5) => request<{ query: string; hits: RagHit[] }>(`/api/rag/search?q=${encodeURIComponent(q)}&k=${k}`),
   agentStatus: () => request<AgentStatus>("/api/agents/status"),
   approvals: (status?: string) => request<Approval[]>(`/api/agents/approvals${status ? `?status=${status}` : ""}`),
-  decide: (thread_id: string, decision: "approve" | "reject" | "edit", edited_text?: string) =>
+  decide: (thread_id: string, decision: "approve" | "reject" | "edit", edited_text?: string, approver?: string) =>
     post<{ thread_id: string; status: string; result: Record<string, unknown> }>(
-      `/api/agents/approvals/${thread_id}/decide`, { decision, edited_text }),
+      `/api/agents/approvals/${thread_id}/decide`, { decision, edited_text, approver }),
   traces: () => request<AgentTrace[]>("/api/agents/traces"),
   injectBadData: () => post<{ injected: number; outage_ids: string[] }>("/api/agents/inject-bad-data"),
   guardrailTest: () => post<{
@@ -164,14 +183,8 @@ export const api = {
   }>("/api/agents/guardrail-test"),
   streamAgent: async (graph: "steward" | "briefing", body: { storm_id?: string; bypass_cache?: boolean; request?: string },
     onEvent: (e: AgentEvent) => void) => {
-    const res = await fetch(`/api/agents/${graph}/stream`, {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
-    });
-    if (!res.ok || !res.body) {
-      let msg = `${res.status}`;
-      try { msg = (await res.json()).detail ?? msg; } catch { /* ignore */ }
-      throw new ApiError(res.status, msg);
-    }
+    const res = await send(`/api/agents/${graph}/stream`, { method: "POST", body: JSON.stringify(body) });
+    if (!res.ok || !res.body) throw await failure(res);
     await readSSE(res.body, (e) => onEvent(e as AgentEvent));
   },
   runTraces: (kind?: "ask" | "agent") => request<{ keep: number; traces: RunRow[] }>(`/api/traces${kind ? `?kind=${kind}` : ""}`),
@@ -182,15 +195,10 @@ export const api = {
   /** Server-sent events: each behind-the-scenes step, the answer token by token, then `done`. */
   assistantStream: async (question: string, history: { role: "user" | "assistant"; content: string }[],
     onEvent: (e: AssistantEvent) => void, cache: "use" | "refresh" = "use", signal?: AbortSignal) => {
-    const res = await fetch("/api/assistant/ask/stream", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question, history, backend: "auto", cache }), signal,
+    const res = await send("/api/assistant/ask/stream", {
+      method: "POST", body: JSON.stringify({ question, history, backend: "auto", cache }), signal,
     });
-    if (!res.ok || !res.body) {
-      let msg = `${res.status}`;
-      try { msg = (await res.json()).detail ?? msg; } catch { /* ignore */ }
-      throw new ApiError(res.status, msg);
-    }
+    if (!res.ok || !res.body) throw await failure(res);
     await readSSE(res.body, (e) => onEvent(e as AssistantEvent));
   },
   assistantAsk: (question: string, history: { role: "user" | "assistant"; content: string }[],

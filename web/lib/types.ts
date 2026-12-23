@@ -320,6 +320,7 @@ export interface DriftReport {
   score_shift: { psi: number; status: string; baseline_mean: number; current_mean: number;
     histogram: { bin: string; baseline: number; current: number }[] };
   retraining_recommended: boolean;
+  advice: "stable" | "expected_storm" | "expected_fallback" | "retrain";
   retraining_drivers: string[];
   model_version: string;
   champion: Metrics; challenger: Metrics;

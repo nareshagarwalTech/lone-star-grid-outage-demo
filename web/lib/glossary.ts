@@ -154,7 +154,7 @@ const G: Record<string, Tip> = {
   "Guardrails": { what: "Input checks (prompt injection, unauthorised commands) and output checks (no dispatch, switching or customer contact)." },
   "Run a governed workflow": { what: "Start an agent. It drafts, validates and evaluates, then pauses for human approval before anything is written." },
   "Storm-day business flow": { what: "Who does what on a storm day, from forecast to patrols to lessons learned, and where the model and agents help." },
-  "Two LangGraph agents, one pattern": { what: "Both agents follow the same chain: guardrail, tools and retrieval, LLM draft, validators, evals, human approval, commit, audit." },
+  "Two approval workflows, one pattern": { what: "Both workflows follow the same chain: guardrail, tools and retrieval, LLM draft, validators, evals, human approval, commit, audit." },
   "Eval suite: one eval per stage": { what: "Each agent stage is scored against a small golden set with a pass threshold. A release ships only if every stage passes." },
   "Operational evals (from live traces and approvals)": { what: "Speed, cost and reliability of real runs, plus how often humans approve, edit or reject drafts." },
   "The quality loop": { what: "How human decisions and eval failures turn into new test cases and versioned fixes." },

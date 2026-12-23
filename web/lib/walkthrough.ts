@@ -87,15 +87,15 @@ export const SCENES: Scene[] = [
   },
   {
     id: "loop", chapter: "Run & improve", title: "Crew findings rescore the map instantly", dur: 9, href: "/patrol",
-    plain: "When a crew reports what they found, even 'no issue', it becomes a label, updates the line's data and re-scores it on the spot. The plan adjusts.",
+    plain: "When a crew reports what they found, even 'no issue', it is stored, updates the line's data and re-scores it on the spot. The plan adjusts.",
     tech: "POST /api/patrol/findings → append gold_patrol_labels; VEGETATION_ENCROACHMENT raises canopy/trim overdue, DAMAGED_EQUIPMENT raises condition_score, NO_ISSUE_FOUND resets days_since_clean_patrol = 0 → live LightGBM rescore with before/after SHAP.",
     say: "Negative findings are first-class labels. Most utilities throw 'no issue found' away, and it is exactly the signal that fixes false positives.",
   },
   {
     id: "monitor", chapter: "Run & improve", title: "Watch for drift, fail safely, promote carefully", dur: 10, href: "/drift",
-    plain: "The system watches whether today looks different from what it learned, keeps working if a data feed breaks, and only swaps in a new model if it proves better.",
-    tech: "PSI/KS per feature vs training baseline; PSI > 0.2 → Retraining recommended. Kill weather feed → segment_risk_no_weather fallback, DEGRADED banner. Corrupt GIS → 40 segments UNSCORED, excluded from the plan. Champion/challenger gate + append-only audit.",
-    say: "Degrade loudly, never silently. And promotion needs two things: beat the champion on a held-out storm, and a human sign-off.",
+    plain: "The system watches whether today looks different from what it learned, keeps working if a data feed breaks, and compares a new model with the current one before a person switches.",
+    tech: "PSI/KS per feature vs training baseline; score PSI > 0.2 with no storm or outage to explain it → look into retraining. Kill weather feed → segment_risk_no_weather fallback, DEGRADED banner. Corrupt GIS → 40 segments UNSCORED, excluded from the plan. Champion/challenger comparison + audit log.",
+    say: "Degrade loudly, never silently. And a person decides which model is used, with the comparison in front of them.",
   },
   {
     id: "databricks", chapter: "Production", title: "The same design on Databricks", dur: 13, href: "/architecture?tab=lakehouse",
@@ -154,7 +154,7 @@ export const SCENES: Scene[] = [
   {
     id: "scale", chapter: "Databricks deep dive", title: "From demo to production", dur: 10, href: "/architecture",
     plain: "Every local piece swaps for a managed one without changing the logic. The system recommends; people decide.",
-    tech: "DuckDB → Delta + Unity Catalog · batch → Structured Streaming · pickled model → UC registry @champion · SqliteSaver → Postgres checkpointer · FastAPI → Model Serving / Apps · env vars → secret scopes / Key Vault · LangSmith → MLflow tracing.",
+    tech: "DuckDB → Delta + Unity Catalog · batch → Structured Streaming · pickled model → UC registry @champion · SqliteSaver → Postgres checkpointer · FastAPI → Model Serving / Apps · env vars → secret scopes / Key Vault · built-in trace recorder → MLflow tracing.",
     say: "Close on the principle: same logic, managed services, human in the loop. Then offer to open any screen live.",
   },
 ];

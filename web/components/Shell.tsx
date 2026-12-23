@@ -2,15 +2,18 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { api, modeLabel } from "@/lib/api";
 import { useApp } from "./AppState";
 import { PAGE_NOTES } from "@/lib/learning";
 import { HOW_IT_WORKS } from "@/lib/howItWorks";
 import { Hint, Spinner, TouchTitles } from "./ui";
 import { pageLabel } from "@/lib/nav";
-import { useDismiss, usePersisted } from "@/lib/persist";
+import { agentRun } from "@/lib/agentRun";
+import { forget, useDismiss, usePersisted } from "@/lib/persist";
+import { clearAsk } from "./AskChat";
 import { AskWidget } from "./AskWidget";
+import { PasscodeDialog } from "./PasscodeDialog";
 import { QuickSearch } from "./QuickSearch";
 import { SegmentDrawer } from "./SegmentDrawer";
 import { Sidebar } from "./Sidebar";
@@ -21,12 +24,12 @@ const GUIDE = [
   { href: "/", cue: "Normal day: 1,200 segments scored by the trained LightGBM. Click the top segment → calibrated probability + SHAP." },
   { href: "/data-hub", cue: "Bronze → Silver quarantine (every seeded defect caught, nothing silently dropped) → Gold PIT features." },
   { href: "/model-lab", cue: "Champion LightGBM vs LogReg challenger, LOSO backtest, calibration, and the threshold ROI slider." },
-  { href: "/storm", cue: "Trigger Storm Alpha (forecast-only, leakage-tested). ~400 flagged; 12 crews × 8 = 96 ranked by prob × customers × criticality. Flip Critical-load priority OFF/ON to show hospitals jump the queue (Storm Charlie: 11% hospital line ranks #36)." },
+  { href: "/storm", cue: "Trigger Storm Alpha (forecast-only, leakage-tested). 369 flagged; 12 crews × 8 = 96 ranked by prob × customers × criticality. Flip Critical-load priority OFF/ON to show hospitals jump the queue (Storm Charlie: 11% hospital line ranks #36)." },
   { href: "/patrol", cue: "Quick Finding on the #1 segment → live LightGBM rescore + SHAP diff, appended to gold_patrol_labels." },
 ];
 
 function ResetButton({ compact = false }: { compact?: boolean }) {
-  const { bump, toast, setBusy, busy } = useApp();
+  const { bump, toast, setBusy, busy, markReset } = useApp();
   const [open, setOpen] = useState(false);
   const [resetting, setResetting] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -39,6 +42,10 @@ function ResetButton({ compact = false }: { compact?: boolean }) {
     try {
       await api.seedReset();
       toast("Demo reset: normal day, baseline model, failure toggles off");
+      clearAsk();
+      agentRun.clear();
+      forget("plannerRun");
+      markReset();
       bump();
     } catch (e) {
       toast(`Reset failed: ${e instanceof Error ? e.message : e}`, "error");
@@ -271,6 +278,7 @@ function DegradedBanner() {
 }
 
 export function Shell({ children }: { children: React.ReactNode }) {
+  const { resets } = useApp();
   const path = usePathname();
   const [menu, setMenu] = useState(false);
   const [ask, setAsk] = useState(false);
@@ -306,7 +314,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <div inert={menu} className={`@container flex min-h-dvh flex-col lg:transition-[margin] lg:duration-200 ${rail ? "lg:ml-16" : "lg:ml-60"}`}>
         <TopBar menuButton={menuButton} menuOpen={menu} onMenu={() => setMenu(true)} onGuide={() => { setAsk(false); setGuide((g) => !g); }} onAsk={() => { setGuide(false); setAsk((a) => !a); }} />
         <DegradedBanner />
-        <main id="content" tabIndex={-1} className="flex-1 px-6 py-5 outline-none max-lg:px-4 max-lg:py-4"><HowItWorksPanel />{children}</main>
+        <main id="content" tabIndex={-1} className="flex-1 px-6 py-5 outline-none max-lg:px-4 max-lg:py-4"><HowItWorksPanel /><Fragment key={resets}>{children}</Fragment></main>
         <Footer />
       </div>
       <GuideIfLearning small={guide} onSmallClose={() => setGuide(false)} />
@@ -317,6 +325,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       )}
       <SegmentDrawer segmentId={segment} onClose={() => setSegment(null)} />
       <TouchTitles />
+      <PasscodeDialog />
       <Toasts />
     </div>
   );

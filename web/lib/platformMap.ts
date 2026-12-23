@@ -29,7 +29,7 @@ export const PLATFORM_ROWS: PlatformRow[] = [
     map: { demo: "One FastAPI process with DuckDB on Render", azure: "Azure Databricks job clusters on spot VMs, or Synapse / Fabric Spark pools", aws: "EMR on EC2 spot, EMR Serverless or Glue", databricks: "Serverless jobs; job clusters with autoscale + spot workers; interactive clusters with auto-stop" } },
   { id: "train", label: "Train & backtest", lane: 3, what: "LightGBM champion vs LogReg challenger, isotonic calibration, Leave-One-Storm-Out backtest, TreeSHAP.",
     map: { demo: "model.train() < 25 s", azure: "Azure ML pipelines + MLflow", aws: "SageMaker Pipelines + Experiments", databricks: "Jobs + MLflow" } },
-  { id: "registry", label: "Model registry", lane: 3, what: "Versioned champion with metrics; promotion needs to beat the champion on a held-out storm, plus human sign-off.",
+  { id: "registry", label: "Model registry", lane: 3, what: "Every trained model with its metrics. A new one is compared with the current one, and a person makes it active.",
     map: { demo: "meta.model_runs + data/models/{run}", azure: "Azure ML registry (approval stages)", aws: "SageMaker Model Registry", databricks: "Unity Catalog model registry (@champion aliases replace stages)" } },
   { id: "score", label: "Scoring", lane: 3, what: "Normal-day, storm (forecast-only, leakage-guarded) and what-if scoring; patrol plan capped at crew capacity.",
     map: { demo: "FastAPI /api/scoring/*", azure: "Azure ML batch endpoint triggered by Event Grid", aws: "SageMaker Batch Transform via EventBridge", databricks: "Model Serving + Jobs" } },
@@ -47,6 +47,6 @@ export const PLATFORM_ROWS: PlatformRow[] = [
     map: { demo: "CSV export", azure: "Logic Apps → Maximo / SAP PM; Teams", aws: "Step Functions → Maximo / SAP PM; SNS", databricks: "Workflows → EAM API" } },
   { id: "network", label: "Network & identity", lane: 5, what: "Who can reach the platform and the data, and over which network path. Role-based access at catalog, schema, table and column level.",
     map: { demo: "Public HTTPS; API keys stay server-side", azure: "VNet injection, Private Link, private endpoints on ADLS and Key Vault; Entra ID groups", aws: "Customer VPC, PrivateLink, S3 VPC endpoints; IAM Identity Center groups", databricks: "Private Link front and back end, NCC for serverless; SCIM groups with Unity Catalog grants (RBAC)" } },
-  { id: "audit", label: "Audit & observability", lane: 5, what: "Append-only audit of every action; agent traces with tokens, latency, cache, guardrail status.",
+  { id: "audit", label: "Audit & observability", lane: 5, what: "A log of every action; agent traces with tokens, latency, cache, guardrail status.",
     map: { demo: "meta.audit_log + agent_traces", azure: "Azure Monitor / App Insights; Purview; LangSmith", aws: "CloudWatch / X-Ray; LangSmith", databricks: "System tables + MLflow tracing" } },
 ];

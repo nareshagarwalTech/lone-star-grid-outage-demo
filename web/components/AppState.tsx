@@ -14,6 +14,8 @@ interface AppCtx {
   health: Health | null;
   healthError: string | null;
   version: number; // bump to make pages refetch after global changes (reset, rescore)
+  resets: number; // goes up on Reset Demo: pages drop what they were showing
+  markReset: () => void;
   refresh: () => Promise<void>;
   bump: () => void;
   toast: (text: string, kind?: Toast["kind"]) => void;
@@ -35,6 +37,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [health, setHealth] = useState<Health | null>(null);
   const [healthError, setHealthError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
+  const [resets, setResets] = useState(0);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [plain, setPlainState] = useState(true);
@@ -109,9 +112,11 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     void refresh();
   }, [refresh]);
 
+  const markReset = useCallback(() => setResets((n) => n + 1), []);
+
   const value = useMemo(
-    () => ({ health, healthError, version, refresh, bump, toast, toasts, dismissToast, busy, setBusy, plain, setPlain, learning, setLearning }),
-    [health, healthError, version, refresh, bump, toast, toasts, dismissToast, busy, plain, setPlain, learning, setLearning],
+    () => ({ health, healthError, version, resets, markReset, refresh, bump, toast, toasts, dismissToast, busy, setBusy, plain, setPlain, learning, setLearning }),
+    [health, healthError, version, resets, markReset, refresh, bump, toast, toasts, dismissToast, busy, plain, setPlain, learning, setLearning],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

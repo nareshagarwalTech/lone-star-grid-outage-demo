@@ -108,7 +108,7 @@ FEEDS: list[dict] = [
         "demo": "Past patrol results plus live findings from /patrol (including NO_ISSUE_FOUND).",
         "fields": ["patrol_date", "result"],
         "features": ["days_since_clean_patrol"],
-        "role": "The feedback loop: findings become labels and change the next score immediately.",
+        "role": "The feedback loop: findings are stored and change that line’s score immediately.",
         "enterprise": {
             "source": "Mobile field apps (e.g. ArcGIS Field Maps, Maximo Mobile, ServiceNow FSM)",
             "ingestion": "App → API → Gold labels table; event triggers a rescore",

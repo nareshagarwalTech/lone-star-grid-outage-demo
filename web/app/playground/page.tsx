@@ -121,7 +121,7 @@ export default function Playground() {
         </select>
         <span className="mx-1 h-5 w-px bg-slate-200" />
         {PRESETS.map((p) => (
-          <button key={p.name} title={p.plainWhy} onClick={() => change({ ...ov, ...p.apply(base) }, p.name)}
+          <button key={p.name} title={p.plainWhy} onClick={() => change(p.apply(base), p.name)}
             className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 transition ${preset === p.name ? "bg-sky-600 text-white ring-sky-600" : "bg-slate-50 text-slate-700 ring-slate-200 hover:bg-sky-50"}`}>{p.name}</button>
         ))}
         <span className="ml-auto flex flex-wrap items-center gap-2 @max-xl:ml-0">

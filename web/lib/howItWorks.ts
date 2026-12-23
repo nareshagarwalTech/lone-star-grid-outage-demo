@@ -249,7 +249,7 @@ export const HOW_IT_WORKS: Record<string, HowItWorks> = {
     steps: [
       { title: "Design", plain: "Click a step to see what it does and which test guards it.", tech: "LangGraph nodes for both graphs, with the eval mapped to each." },
       { title: "Test", plain: "Every stage is scored on examples with known right answers.", tech: "Deterministic evals against golden sets, each with a pass threshold." },
-      { title: "Improve", plain: "Rejected drafts and new attacks become tests that later versions must pass.", tech: "Promoted cases join the regression set and run every time." },
+      { title: "Improve", plain: "Rejected drafts and new attacks can be added as tests for later versions.", tech: "Promoted cases join the regression set and are checked each time the suite runs." },
     ],
     tryIt: "Press Run evals, then open a stage to see the cases behind its score.",
     goodToKnow: "These evals make no AI model calls. They test the rules, the search and stored drafts.",

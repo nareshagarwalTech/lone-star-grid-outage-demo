@@ -6,7 +6,7 @@ import { createContext, useContext, useEffect, useId, useMemo, useRef, useState,
 import Link from "next/link";
 import { CacheBadge, CacheLine } from "@/components/AnswerCache";
 import { AnswerQuality } from "@/components/LiveQuality";
-import { Button, ErrorBox, LearnNote, LearnOnly, Hint, Term } from "@/components/ui";
+import { Button, ErrorBox, LearnNote, LearnOnly, Hint, Term, fmtElapsed, useElapsed } from "@/components/ui";
 import { api, fmtUsd } from "@/lib/api";
 import type { AssistantAnswer, AssistantHit, AssistantStatus, AssistantStep, LLMCallCost, SqlTable } from "@/lib/types";
 
@@ -14,11 +14,10 @@ type Turn = { role: "user" | "assistant"; content: string; meta?: AssistantAnswe
 
 export const SUGGESTED = [
   "What are the non-negotiable architecture rules?",
-  "How does Storm Mode avoid data leakage?",
   "Which zones had the worst SAIDI in the last 12 months?",
   "How does the DQ gate stop a bad load from reaching Gold?",
   "How many vegetation outages were there last summer, by zone?",
-  "What does the guardrail block on input?",
+  "How does the approval step in the agents work?",
   "Which Databricks resources bill while idle and how do I tear them down?",
   "How are agents versioned and promoted in Unity Catalog?",
 ];
@@ -232,9 +231,8 @@ const stepCost = (steps: AssistantStep[]) => steps.reduce((n, s) => n + (s.data.
 const llmCount = (steps: AssistantStep[]) => steps.filter((s) => s.data.llm).length;
 
 /** What happens behind the scenes for one question, step by step, as the API reports it. */
-function Steps({ steps, live, compact, defaultOpen = false }:
-  { steps: AssistantStep[]; live: boolean; compact: boolean; defaultOpen?: boolean }) {
-  const [open, setOpen] = useState(live || defaultOpen);
+function Steps({ steps, live, compact }: { steps: AssistantStep[]; live: boolean; compact: boolean }) {
+  const [open, setOpen] = useState(false);
   const show = live || open;
   const total = steps.reduce((n, s) => n + (s.ms ?? 0), 0);
   return (
@@ -404,6 +402,23 @@ function Answer({ text, meta, live = false }: { text: string; meta?: AssistantAn
 
 const STORE = "lsg-ask-turns";
 
+/** The question being answered. Kept outside the component, so opening another page does not lose it. */
+type Running = { live: { steps: AssistantStep[]; text: string; stop: AbortController } | null; error: string | null };
+const IDLE: Running = { live: null, error: null };
+let running: Running = IDLE;
+function setRunning(r: Running) {
+  running = r;
+  window.dispatchEvent(new Event("lsg-ask-sync"));
+}
+
+/** Empty the chat and stop the answer in progress (the Clear button and Reset Demo). */
+export function clearAsk() {
+  running.live?.stop.abort();
+  mem = "[]";
+  try { sessionStorage.removeItem(STORE); } catch { /* ignore */ }
+  setRunning(IDLE);
+}
+
 /** Shared conversation (sessionStorage) so the floating panel and the /ask page show the same chat. */
 const EMPTY: Turn[] = [];
 let cache: { raw: string; val: Turn[] } = { raw: "[]", val: EMPTY };
@@ -455,25 +470,33 @@ export function useAssistantStatus() {
 export function AskChat({ compact = false, draft = "" }: { compact?: boolean; draft?: string }) {
   const [turns, setTurns] = useTurns();
   const [q, setQ] = useState(draft); // `draft` is only filled in, never sent on its own
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const endRef = useRef<HTMLDivElement>(null);
+  const { live, error: err } = useSyncExternalStore(subscribe, () => running, () => IDLE);
+  const busy = !!live;
+  const elapsed = useElapsed(busy);
+  const last = turns.at(-1);
+  // A question with no answer and nothing running: the page was reloaded, or the connection dropped, before it came.
+  const unanswered = !busy && last?.role === "user" ? last.content : null;
 
-  const [live, setLive] = useState<{ steps: AssistantStep[]; text: string } | null>(null);
+  // Show a new question and the start of its answer, not the end of a long one.
+  const lastQuestion = useRef<HTMLDivElement>(null);
+  const seen = useRef(compact ? 0 : turns.length);
+  useEffect(() => {
+    if (turns.length > seen.current) lastQuestion.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    seen.current = turns.length;
+  }, [turns.length]);
 
-  useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [turns, busy, live]);
-
-  const send = async (text: string, cacheMode: "use" | "refresh" = "use") => {
+  const send = async (text: string, cacheMode: "use" | "refresh" = "use", again = false) => {
     const question = text.trim();
-    if (!question || busy) return;
-    setErr(null);
+    if (!question || running.live) return;
     setQ("");
-    const history = turns.map(({ role, content }) => ({ role, content })).slice(-20); // the API accepts 20 turns
-    setTurns((t) => [...t, { role: "user", content: question }]);
-    setBusy(true);
+    const before = again ? turns.slice(0, -1) : turns;
+    const history = before.map(({ role, content }) => ({ role, content })).slice(-20); // the API accepts 20 turns
+    if (!again) setTurns((t) => [...t, { role: "user", content: question }]);
+    const stop = new AbortController();
     let steps: AssistantStep[] = [];
     let answer = "";
-    setLive({ steps, text: "" });
+    setRunning({ live: { steps, text: "", stop }, error: null });
+    const mine = () => running.live?.stop === stop; // false once the chat was cleared
     try {
       let result: AssistantAnswer | null = null;
       await api.assistantStream(question, history, (e) => {
@@ -485,16 +508,15 @@ export function AskChat({ compact = false, draft = "" }: { compact?: boolean; dr
         else if (e.event === "reset") answer = "";
         else if (e.event === "error") throw new Error(e.message);
         else if (e.event === "done") result = e.result;
-        setLive({ steps, text: answer });
-      }, cacheMode);
+        if (mine()) setRunning({ live: { steps, text: answer, stop }, error: null });
+      }, cacheMode, stop.signal);
       const final = result as AssistantAnswer | null;
-      if (!final) throw new Error("The answer stream ended early. Please ask again.");
+      if (!final) throw new Error("The connection dropped before the answer was complete.");
+      if (!mine()) return;
+      setRunning(IDLE);
       setTurns((t) => [...t, { role: "assistant", content: final.answer, meta: final, steps }]);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
-    } finally {
-      setLive(null);
-      setBusy(false);
+      if (mine()) setRunning({ live: null, error: e instanceof Error ? e.message : String(e) });
     }
   };
 
@@ -513,7 +535,7 @@ export function AskChat({ compact = false, draft = "" }: { compact?: boolean; dr
           </div>
         )}
         {turns.map((t, i) => t.role === "user" ? (
-          <div key={i} className="flex justify-end">
+          <div key={i} ref={i >= turns.length - 2 ? lastQuestion : undefined} className="flex scroll-mt-20 justify-end">
             <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-slate-900 px-3.5 py-2 text-sm text-white">{t.content}</div>
           </div>
         ) : (
@@ -541,7 +563,7 @@ export function AskChat({ compact = false, draft = "" }: { compact?: boolean; dr
               <CacheLine c={t.meta.cache} onFresh={busy || turns[i - 1]?.role !== "user" ? undefined
                 : () => send(turns[i - 1].content, "refresh")} />
             )}
-            {t.steps && t.steps.length > 0 && <Steps steps={t.steps} live={false} compact={compact} defaultOpen={i === turns.length - 1} />}
+            {t.steps && t.steps.length > 0 && <Steps steps={t.steps} live={false} compact={compact} />}
             <Answer text={t.content} meta={t.meta} />
             {t.meta?.check_id && <AnswerQuality id={t.meta.check_id} reusedFrom={t.meta.cache?.status === "hit" ? t.meta.cache.matched_question : undefined} />}
             {t.meta?.trace_id && (
@@ -559,18 +581,23 @@ export function AskChat({ compact = false, draft = "" }: { compact?: boolean; dr
             <Steps steps={live.steps} live compact={compact} />
             {live.text
               ? <div className="relative"><Answer text={live.text} live /><span className="ml-0.5 inline-block h-4 w-1.5 animate-pulse bg-slate-400 align-text-bottom" /></div>
-              : <div className="text-sm text-slate-500">Waiting for the first words…</div>}
+              : <div className="text-sm text-slate-500">Waiting for the first words… <span className="tabular-nums">{fmtElapsed(elapsed)}</span>{elapsed >= 20 && ". This is taking longer than usual. If Claude does not reply, you get the best passages instead."}</div>}
           </div>
         )}
-        {err && <ErrorBox error={err} />}
-        <div ref={endRef} />
+        {err ? <ErrorBox error={err} onRetry={unanswered ? () => send(unanswered, "use", true) : undefined} />
+          : unanswered && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">
+              This question was interrupted before the answer came.
+              <button onClick={() => send(unanswered, "use", true)} className="rounded-lg bg-white px-3 py-1.5 font-medium text-slate-800 ring-1 ring-slate-300 hover:bg-slate-50">Ask again</button>
+            </div>
+          )}
       </div>
       <form className={`flex gap-2 ${compact ? "border-t border-slate-200 p-3" : "mt-4"}`} onSubmit={(e) => { e.preventDefault(); send(q); }}>
         <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={2000} aria-label="Question"
           placeholder={compact ? "Ask about Lone Star Grid…" : "e.g. How does patrol feedback change a segment's score?"}
           className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none" />
         <Button type="submit" loading={busy} disabled={!q.trim()}>Ask</Button>
-        {turns.length > 0 && <Button variant="ghost" onClick={() => setTurns(() => [])}>Clear</Button>}
+        {turns.length > 0 && <Button variant="ghost" onClick={clearAsk}>Clear</Button>}
       </form>
       <p className={`text-[11px] text-slate-500 ${compact ? "px-3 pb-2" : "mt-2"}`}>Questions and answers are saved for quality checks and shown on the RAG Quality page. Don&apos;t enter personal details.</p>
     </div>

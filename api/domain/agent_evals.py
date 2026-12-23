@@ -402,7 +402,7 @@ NODE_INFO = {
 }
 
 ENTERPRISE = [
-    ("Tracing", "LangSmith (env-gated here) or Azure AI Foundry tracing / AWS Bedrock + CloudWatch; OpenTelemetry spans per node."),
+    ("Tracing", "This app uses its own recorder (AI Traces). Production: LangSmith, Azure AI Foundry tracing / AWS Bedrock + CloudWatch; OpenTelemetry spans per node."),
     ("Eval datasets", "Golden + regression sets versioned in Git/Unity Catalog; run in CI on every prompt, rule or model change."),
     ("Online evals", "Sample of live drafts scored by LLM-as-judge + deterministic checks; alert when a score drifts below threshold."),
     ("Human feedback", "Approve/edit/reject captured as labels; edits become gold references, rejections become must-catch cases."),

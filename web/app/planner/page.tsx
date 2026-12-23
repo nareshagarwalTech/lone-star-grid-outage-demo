@@ -27,6 +27,7 @@ export default function PlannerPage() {
   const [saved, setSaved] = usePersisted("plannerRun", ""); // the last run, so a reload or a locked phone does not lose it
   const [shown, setShown] = useState<Shown | null>(null);
   const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
   const [now, setNow] = useState(0);
   const [offline, setOffline] = useState(false);
   const resultRef = useRef<HTMLDivElement>(null);
@@ -112,13 +113,14 @@ export default function PlannerPage() {
 
   const start = async () => {
     setStarting(true);
+    setStartError(null);
     try {
       const r = await api.plannerStart(goal.trim(), storm);
       opened.current = true;
       setNow(0);
       setShown({ id: r.id, goal: r.goal, storm: r.storm_id, events: r.events, live: r.state === "running" });
       reveal();
-    } catch (e) { toast(text(e), "error"); } finally { setStarting(false); }
+    } catch (e) { setStartError(text(e)); } finally { setStarting(false); }
   };
   const open = (r: RecordedRun) => {
     setShown({ id: r.id, goal: r.goal, storm: r.storm_id, events: r.events, live: false, recorded: true, decision: "recorded" });
@@ -166,6 +168,7 @@ export default function PlannerPage() {
             <Button type="submit" className="min-h-10 px-5" loading={starting || live} disabled={!goal.trim() || !status?.ready}>{live ? `Planning… ${fmtElapsed(Math.round(now))}` : "Make a plan"}</Button>
             {live && <Button variant="secondary" className="min-h-10" onClick={() => { api.plannerStop(shown!.id).catch((e) => toast(text(e), "error")); }}>Stop</Button>}
           </div>
+          {startError && <ErrorBox error={startError} onRetry={start} />}
           {status && !status.ready && <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">{status.message}</p>}
           {limits && <p className="text-xs text-slate-500">It can only propose. A run stops by itself after {limits.turns} decisions, {limits.seconds / 60} minutes or ${limits.usd.toFixed(2)}, whichever comes first.</p>}
         </form>
@@ -174,7 +177,7 @@ export default function PlannerPage() {
       {shown && (
         <div ref={resultRef} className="scroll-mt-20">
           {shown.recorded && <p className="mb-3 rounded-lg bg-slate-200 px-3 py-2 text-sm text-slate-800"><b>Recorded run.</b> Real Claude calls, made earlier. Goal: “{shown.goal}”</p>}
-          {run.error && !run.outcome && <ErrorBox error={run.error} />}
+          {run.error && !run.outcome && <ErrorBox error={run.error} onRetry={shown.recorded || starting ? undefined : start} />}
           <div className="grid grid-cols-1 items-start gap-4 @wide:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
             {run.outcome && (
               <div className="min-w-0 @wide:order-2"><PlanResult key={shown.id} o={run.outcome} decision={shown.decision ?? (live ? "saving" : "lost")} onDecide={decide} /></div>

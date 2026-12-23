@@ -27,8 +27,8 @@ export default function Audit() {
     "PATROL_PLAN_EXPORT", "AGENT_RUN", "AGENT_DECISION", "GUARDRAIL", "FAILURE_TOGGLE"];
   return (
     <div>
-      <PageHeader step="Audit & Traces" title="Append-only audit log"
-        subtitle="Every reset, rebuild, training run, scoring run, patrol finding and agent decision is recorded in DuckDB. Rows are never updated or deleted." />
+      <PageHeader step="Audit & Traces" title="Audit log"
+        subtitle="Every reset, rebuild, training run, scoring run, patrol finding and agent decision is recorded in DuckDB. The app only adds rows. Reset Demo starts the log again." />
       {err && <ErrorBox error={err} onRetry={bump} />}
       <Card title="Audit log" subtitle={shown && `${shown.length === rows?.length ? "" : `${shown.length} of `}${rows?.length} newest entries`} right={
         <div className="flex flex-wrap gap-2">

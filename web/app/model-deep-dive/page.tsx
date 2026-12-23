@@ -44,12 +44,11 @@ const NAV = [
 ];
 
 export default function ModelDeepDive() {
-  const { learning, setLearning } = useApp();
+  const { learning } = useApp();
   if (!learning)
     return (
       <div className="mx-auto mt-16 max-w-md rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-600 shadow-sm">
-        <div className="font-semibold text-slate-900">This page is not available in the current view.</div>
-        <button onClick={() => setLearning(true)} className="mt-4 rounded-lg px-3 py-1.5 text-xs ring-1 ring-slate-300 hover:bg-slate-50">Switch view</button>
+        <div className="font-semibold text-slate-900">There is no page here.</div>
         <div className="mt-3"><Link href="/" className="text-xs font-semibold text-sky-700 hover:underline">Back to Live Grid Map</Link></div>
       </div>
     );

@@ -168,7 +168,7 @@ const JOURNEY_TEXT = [
 
 const BARS = [
   { id: "orch", label: "Orchestration · Lakeflow Jobs", text: "ingest → silver → features → score → gold → refresh BI, one job with retries, alerts and run history. Job clusters or serverless start and stop per run.", demo: "Demo: pipeline.bootstrap_if_needed() runs seed → hub → train → score." },
-  { id: "gov", label: "Governance · Unity Catalog", text: "One catalog per environment (dev / test / prod), one schema per layer. Access control, column masking for customer PII, and automatic lineage from source to dashboard.", demo: "Demo: append-only audit log + lineage shown on Data Hub." },
+  { id: "gov", label: "Governance · Unity Catalog", text: "One catalog per environment (dev / test / prod), one schema per layer. Access control, column masking for customer PII, and automatic lineage from source to dashboard.", demo: "Demo: audit log + lineage shown on Data Hub." },
   { id: "ops", label: "Quality, monitoring & cost", text: "Pipeline event log and expectations metrics, Lakehouse Monitoring for drift, system tables + tags per pipeline for FinOps; auto-terminate and spot for batch.", demo: "Demo: Drift & Resilience page, failure toggles, audit traces." },
 ];
 

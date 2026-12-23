@@ -12,15 +12,15 @@ import PlatformTable from "@/components/architecture/PlatformTable";
 import LakehouseDiagram from "@/components/LakehouseDiagram";
 
 const FLOW = [
-  { t: "T-72h", lane: "Weather vendor / System", title: "Forecast issued", detail: "New 72h forecast issuance arrives and triggers storm scoring automatically.", kpi: "Time from forecast to plan: minutes", href: "/storm" },
+  { t: "T-72h", lane: "Weather vendor / System", title: "Forecast issued", detail: "A new 72-hour forecast arrives. In this demo a person starts storm scoring with one click. In production the arrival would start it.", kpi: "Time from forecast to plan: minutes", href: "/storm" },
   { t: "T-71h", lane: "Model & data platform", title: "Risk scored, plan built", detail: "Every segment gets a calibrated 72h outage probability with SHAP reasons. Patrol plan ranks by probability × customers, capped at crews × segments per crew.", kpi: "Flagged vs capacity; customers at risk", href: "/storm" },
   { t: "T-70h", lane: "AI agents", title: "Briefing drafted", detail: "The briefing agent pulls SOPs, drafts with citations, passes guardrails and evals, then pauses for a human.", kpi: "Groundedness, policy PASS", href: "/agents" },
   { t: "T-68h", lane: "Storm duty officer", title: "Human approves", detail: "Duty officer reviews the plan and briefing, edits if needed, approves. No system dispatches crews by itself.", kpi: "Approval time; edits made", href: "/agents" },
   { t: "T-66h → T-12h", lane: "Field crews", title: "Pre-storm patrols", detail: "Crews patrol the ranked segments and log findings (vegetation, damaged equipment, no issue).", kpi: "Patrol hit rate (findings / patrols)", href: "/patrol" },
-  { t: "continuous", lane: "Model & data platform", title: "Findings → rescore", detail: "Each finding is stored as a label, updates features and rescores the segment live; the plan adjusts.", kpi: "Risk removed before landfall", href: "/patrol" },
+  { t: "continuous", lane: "Model & data platform", title: "Findings → rescore", detail: "Each finding is stored, updates that segment’s features and rescores it live. The plan adjusts.", kpi: "Risk removed before landfall", href: "/patrol" },
   { t: "T-12h", lane: "Leadership", title: "Residual-risk briefing", detail: "Leadership sees unpatrolled flagged segments and customers at risk, to request mutual aid early.", kpi: "Unpatrolled customers at risk", href: "/storm" },
   { t: "T+0 → T+72h", lane: "Weather vendor / System", title: "Storm hits, restore", detail: "Outages land in OMS; actual outcomes are captured. If feeds fail, the system falls back safely.", kpi: "SAIDI / CMI avoided", href: "/drift" },
-  { t: "After action", lane: "Model risk / MLOps", title: "Learn & retrain gate", detail: "Outcomes become labels; drift and calibration are checked; a new model is promoted only if it beats the champion and is signed off.", kpi: "PR-AUC, calibration, hit-rate trend", href: "/model-lab" },
+  { t: "After action", lane: "Model risk / MLOps", title: "Learn & retrain gate", detail: "Actual outages become training labels. Drift and calibration are checked, a new model is compared with the current one on the same data, and a person decides which one is used.", kpi: "PR-AUC, calibration, hit-rate trend", href: "/model-lab" },
 ];
 const FLOW_LANES = ["Weather vendor / System", "Model & data platform", "AI agents", "Storm duty officer", "Field crews", "Leadership", "Model risk / MLOps"];
 
@@ -74,7 +74,7 @@ function BusinessFlow() {
             <li>• <b>Fewer, shorter outages:</b> patrol the right 96 segments before the storm, not a random 96.</li>
             <li>• <b>Earlier mutual aid:</b> residual risk is quantified at T-12h, not discovered at T+6h.</li>
             <li>• <b>Trust:</b> every score has reasons; every AI draft has citations and a human approval.</li>
-            <li>• <b>Learns every storm:</b> crew findings and outcomes become labels automatically.</li>
+            <li>• <b>Learns from the field:</b> a crew finding rescores its line at once. Outages become labels for the next training run.</li>
             <li>• <b>Safe under failure:</b> weather or GIS outages degrade gracefully, never silently.</li>
           </ul>
         </Card>

@@ -1,4 +1,4 @@
-"""Append-only audit log (DuckDB meta.audit_log). Rows are never updated or deleted."""
+"""Audit log (DuckDB meta.audit_log). The app only adds rows; Reset Demo rebuilds the table."""
 from __future__ import annotations
 
 import json

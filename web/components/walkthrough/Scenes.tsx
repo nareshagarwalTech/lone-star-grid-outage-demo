@@ -591,7 +591,7 @@ const BRIEF_NODES: GNode[] = [
   { id: "eval", label: "evaluate_draft", sub: "3 evals", x: 680, y: 60, c: C.emerald },
   { id: "gate", label: "human_approval", sub: "interrupt()", x: 680, y: 170, c: C.amber },
   { id: "issue", label: "issue_briefing", sub: "ISSUED + edits", x: 812, y: 170 },
-  { id: "audit", label: "audit_log", sub: "append-only", x: 812, y: 270, c: C.dim },
+  { id: "audit", label: "audit_log", sub: "every action", x: 812, y: 270, c: C.dim },
 ];
 
 function SceneBriefing({ p }: { p: number }) {
@@ -760,16 +760,16 @@ function SceneMonitor({ p, live }: { p: number; live: ArchLive | null }) {
       })}
       <g opacity={seg(p, 0.38, 0.45)}>
         <rect x={40} y={372} width={280} height={36} rx={8} fill="#2a1414" stroke={C.rose} />
-        <T x={56} y={395} size={12.5} weight={700} fill={C.rose}>Retraining recommended (PSI &gt; 0.2)</T>
+        <T x={56} y={395} size={12.5} weight={700} fill={C.rose}>Look into retraining (score PSI &gt; 0.2)</T>
       </g>
       <g opacity={seg(p, 0.42, 0.52)}>
         <rect x={470} y={40} width={470} height={130} rx={10} fill={C.panel} stroke={C.line} />
-        <T x={486} y={64} size={12} weight={700} fill={C.dim}>PROMOTION GATE</T>
+        <T x={486} y={64} size={12} weight={700} fill={C.dim}>BEFORE A NEW MODEL IS USED</T>
         <Box x={486} y={78} w={140} h={50} title="Champion" sub={live?.model_version ?? "LightGBM"} c={C.emerald} size={11} />
         <Box x={646} y={78} w={140} h={50} title="Challenger" sub="LogReg / new run" c={C.sky} size={11} />
-        <T x={806} y={98} size={11}>beats champion on</T>
-        <T x={806} y={114} size={11}>a held-out storm</T>
-        <T x={806} y={134} size={11} fill={C.amber}>+ human sign-off</T>
+        <T x={806} y={98} size={11}>compared on the</T>
+        <T x={806} y={114} size={11}>same held-out data</T>
+        <T x={806} y={134} size={11} fill={C.amber}>+ a person decides</T>
         <T x={486} y={156} size={10.5} fill={C.dim}>every run kept in meta.model_runs with metrics and artifacts</T>
       </g>
       <g opacity={failO}>
@@ -783,7 +783,7 @@ function SceneMonitor({ p, live }: { p: number; live: ArchLive | null }) {
       </g>
       <g opacity={seg(p, 0.75, 0.85)}>
         <rect x={470} y={356} width={470} height={52} rx={10} fill={C.panel} stroke={C.violet} strokeOpacity={0.6} />
-        <T x={486} y={378} size={12} weight={700} fill={C.violet}>Append-only audit + agent traces</T>
+        <T x={486} y={378} size={12} weight={700} fill={C.violet}>Audit log + agent traces</T>
         <T x={486} y={396} size={10.5} fill={C.dim}>{live ? `${fmt(live.audit_entries)} audit entries · ${fmt(live.agent_traces)} agent traces (live)` : "tokens, latency, cache hits, guardrail status, eval scores"}</T>
       </g>
     </g>
@@ -846,7 +846,7 @@ function SceneDatabricks({ p }: { p: number }) {
       ))}
       <g opacity={seg(p, 0.6, 0.7)}>
         <rect x={640} y={216} width={300} height={88} rx={10} fill={C.panel} stroke={C.emerald} strokeOpacity={0.6} />
-        <T x={656} y={240} size={12} weight={700} fill={C.emerald}>First run, seed 42 (hold-out)</T>
+        <T x={656} y={240} size={12} weight={700} fill={C.emerald}>Databricks run: its own model</T>
         <T x={656} y={262} size={11}>97 / 97 planted defects quarantined</T>
         <T x={656} y={280} size={11}>ROC-AUC 0.93 · PR-AUC 0.56 · Brier 0.018</T>
         <T x={656} y={296} size={10.5} fill={C.dim}>top 10% of segment-days hold 54% of outages</T>
@@ -1052,7 +1052,7 @@ const SWAPS = [
   ["SqliteSaver checkpoints", "Postgres / Lakebase checkpointer"],
   ["FastAPI on Render", "Model Serving + Databricks Apps / portal"],
   ["BM25 + LSA hybrid RAG", "Vector Search hybrid + reranker"],
-  ["LangSmith traces", "MLflow tracing + inference tables"],
+  ["Built-in trace recorder", "MLflow tracing + inference tables"],
 ];
 
 function SceneScale({ p }: { p: number }) {

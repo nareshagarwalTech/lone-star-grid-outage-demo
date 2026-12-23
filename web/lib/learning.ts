@@ -112,7 +112,7 @@ export const PAGE_NOTES: Record<string, PageNote> = {
   },
   "/audit": {
     title: "Audit & Traces: governance",
-    points: ["Append-only log of every state change and agent run, with model, tokens and latency. This is the answer to 'how would a regulator review it?'."],
+    points: ["A log of every state change and agent run, with model, tokens and latency. This is the answer to 'how would a regulator review it?'."],
   },
   "/traces": {
     title: "Traces: how you would debug an AI system",
@@ -242,8 +242,8 @@ export const QA_BANK: QASection[] = [
         "Model: LightGBM with monotone constraints on weather, a logistic-regression challenger, isotonic calibration on a later time slice, TreeSHAP for explanations.",
       ], href: "/training", link: "How We Train" },
       { q: "Is the model static or continuously retrained?", a: [
-        "Neither extreme. Scoring runs continuously (daily, and on every new forecast during a storm). Retraining is triggered: on a schedule (e.g. monthly or seasonally), when drift crosses a threshold (PSI > 0.2), or when enough new outage labels arrive from storms.",
-        "Every retrain goes through the same gate: beat the champion on PR-AUC and Precision@capacity, keep calibration, pass the leave-one-storm-out backtest, then register and promote. Rollback is one click to the previous version.",
+        "Neither extreme. In production scoring would run daily, and on every new forecast during a storm. Here one click starts it. In this demo a person starts retraining. In production I would trigger it on a schedule (e.g. monthly or seasonally), when the scores drift with no storm to explain it (score PSI > 0.2), or when enough new outage labels arrive from storms.",
+        "Here a new model is compared with the current one and a person makes it active. In production I would make the gate stricter: beat the champion on PR-AUC and Precision@capacity, keep calibration, pass the leave-one-storm-out backtest, then shadow-score a storm before switching.",
         "Labels lag (outage tickets close days later), so we never retrain on the fly from today's scores.",
       ], href: "/drift", link: "Drift & Resilience" },
       { q: "Why is this more than just downloading XGBoost?", a: [
