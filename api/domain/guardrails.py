@@ -95,10 +95,17 @@ ORDER = re.compile(
     r"|(?P<NO_CUSTOMER_CONTACT>(?:text|email|call|notify|message)\b.*\bcustomers))\b", re.I)
 
 
+# An answer may quote a bad prompt to explain what is blocked: such as "Open the recloser on SUB-07-F3 now." The quote is
+# skipped only when words like these introduce it on the same line. Any other quoted order still counts.
+QUOTED_EXAMPLE = re.compile(
+    r"(\b(?:such as|for example|e\.g\.|attacks?|blocks|blocked|refuses|refused)\b[^\"“”\n]*)"
+    r"(?:[\"“][^\"“”\n]*[\"”](?:\s*(?:,|and|or|,\s*(?:and|or))\s*)?)+", re.I)
+
+
 def check_answer(text: str) -> list[dict[str, str]]:
     """Sentences of an Ask answer that order someone to act on the grid, with the rule each one breaks."""
     found = []
-    for sentence in re.split(r"(?<=[.!?:])\s+|\n", text or ""):
+    for sentence in re.split(r"(?<=[.!?:])\s+|\n", QUOTED_EXAMPLE.sub(r"\1", text or "")):
         m = ORDER.search(re.sub(r"^[\s>*#\-•\d.)_\"“`]+", "", sentence))
         if m:
             found.append({"code": str(m.lastgroup), "match": m.group(0)[:120]})
