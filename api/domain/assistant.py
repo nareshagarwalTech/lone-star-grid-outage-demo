@@ -29,7 +29,7 @@ from typing import Any, Iterator, Literal
 import numpy as np
 from pydantic import BaseModel, Field
 
-from . import answer_cache, capture, db, guardrails, llm, pricing, safeguards, text_to_sql, traces
+from . import answer_cache, capture, db, guardrails, llm, prebuilt, pricing, safeguards, text_to_sql, traces
 from .rag import HybridIndex
 from .rerank import GUIDES, Reranker
 
@@ -187,14 +187,17 @@ def reranker() -> Reranker | None:
 
 @lru_cache(maxsize=1)
 def _build_reranker() -> Reranker:
-    return Reranker(corpus()["chunks"])
+    return prebuilt.get("reranker", lambda: Reranker(corpus()["chunks"]))
 
 
 @lru_cache(maxsize=1)
 def _build_index() -> HybridIndex:
-    docs = [{"doc_id": c["chunk_id"], "title": f"{c['source_path']} {c['section']}", "text": c["text"]}
-            for c in corpus()["chunks"]]
-    return HybridIndex(docs, n_components=128, min_df=2, algorithm="arpack")
+    def build() -> HybridIndex:
+        docs = [{"doc_id": c["chunk_id"], "title": f"{c['source_path']} {c['section']}", "text": c["text"]}
+                for c in corpus()["chunks"]]
+        return HybridIndex(docs, n_components=128, min_df=2, algorithm="arpack")
+
+    return prebuilt.get("index", build)
 
 
 def embed(text: str) -> np.ndarray | None:

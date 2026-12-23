@@ -29,11 +29,11 @@ log = logging.getLogger("lonestar")
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     if os.environ.get("SKIP_BOOTSTRAP") != "1":
-        res = pipeline.bootstrap_if_needed()
+        res = pipeline.bootstrap_if_needed(prebuild=False)
         if res:
             log.warning("Cold-start bootstrap completed in %ss", res["seconds"])
     if os.environ.get("ASSISTANT_WARM", "1") != "0" and os.environ.get("SKIP_BOOTSTRAP") != "1":
-        # Build Ask Lone Star Grid's search index off the request path, so the first question doesn't pay for it.
+        # Load (or build) Ask Lone Star Grid's search index off the request path, so the first question doesn't pay for it.
         threading.Thread(target=_warm_assistant, name="assistant-warm", daemon=True).start()
     async with mcp_server.session_manager.run():
         yield

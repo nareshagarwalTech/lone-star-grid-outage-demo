@@ -22,7 +22,7 @@ from typing import Any
 import numpy as np
 from sklearn.preprocessing import normalize
 
-from domain import assistant
+from domain import assistant, prebuilt
 from domain.rag import RRF_K, HybridIndex, _tok
 from domain.rerank import POOL, WEIGHTS, Reranker
 
@@ -137,11 +137,20 @@ def held_out_questions() -> list[dict]:
 
 
 @lru_cache(maxsize=2)
+def ranks(held_out: bool = False) -> dict[str, Any]:
+    """Per question: which chunk holds which fact, and every chunk's keyword and meaning rank."""
+    def build() -> dict[str, Any]:
+        chunks, idx = assistant.corpus()["chunks"], assistant.index()
+        qs = held_out_questions() if held_out else docs_questions()
+        return {"evidence": evidence_matrix(chunks, qs), "ranks": [rank_arrays(idx, q["q"]) for q in qs]}
+
+    return prebuilt.get("ranks_held_out" if held_out else "ranks_tuned", build)
+
+
+@lru_cache(maxsize=2)
 def _prepared(held_out: bool = False) -> dict[str, Any]:
-    chunks, idx = assistant.corpus()["chunks"], assistant.index()
-    qs = held_out_questions() if held_out else docs_questions()
-    return {"chunks": chunks, "questions": qs, "evidence": evidence_matrix(chunks, qs),
-            "ranks": [rank_arrays(idx, q["q"]) for q in qs],
+    chunks = assistant.corpus()["chunks"]
+    return {"chunks": chunks, "questions": held_out_questions() if held_out else docs_questions(), **ranks(held_out),
             "read": np.array([min(len(c["text"]), READ_CHARS) for c in chunks])}
 
 
@@ -195,6 +204,10 @@ def facts_found(k: int) -> list[tuple[dict[str, Any], list[bool]]]:
 
 @lru_cache(maxsize=1)
 def sweeps() -> dict[str, Any]:
+    return prebuilt.get("sweeps", _sweeps)
+
+
+def _sweeps() -> dict[str, Any]:
     p = _prepared()
 
     def at(k: int, w: float, c: int) -> dict[str, float]:
@@ -212,6 +225,10 @@ def sweeps() -> dict[str, Any]:
 @lru_cache(maxsize=1)
 def reranker_test() -> dict[str, Any]:
     """The same settings with the reranker off and on, for the questions it was tuned on and the ones it was not."""
+    return prebuilt.get("reranker_test", _reranker_test)
+
+
+def _reranker_test() -> dict[str, Any]:
     base = {k: v for k, v in PRODUCTION.items() if k != "rerank"}
     out = []
     for name, held_out in (("tuned", False), ("held_out", True)):
