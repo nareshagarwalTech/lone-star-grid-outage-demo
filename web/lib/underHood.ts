@@ -49,7 +49,7 @@ const RAG_TABS: HoodTab[] = [
     lead: "The best 30 results are scored again with five signals that read the question and the passage together. It is code, not a neural model.",
     facts: [["Signals", "Search rank, how much of the question is covered, words in the heading, written guides first, very short passages last"], ["Time", "A few milliseconds. No model call"]],
     choices: [
-      { what: "A small scoring rule instead of a cross-encoder", why: "A cross-encoder needs PyTorch or a paid service. The rule improves every score on questions that were not used to set it.", production: "A cross-encoder or hosted reranker over the same 30 results, tested the same way." },
+      { what: "A small scoring rule instead of a cross-encoder", why: "A cross-encoder needs PyTorch or a paid service. On questions that were not used to set it, the useful passage comes up higher, but it does not find more facts.", production: "A cross-encoder or hosted reranker over the same 30 results, tested the same way." },
     ],
     code: ["api/domain/rerank.py:Reranker", "api/domain/rag_quality.py:reranker_test"], link: { href: "/rag-quality", label: "See it switched off and on" },
   },
@@ -210,7 +210,7 @@ export const UNDER_HOOD: Record<string, HoodTab[]> = {
   "/audit": [{
     id: "trail", label: "Audit and traces", find: "observability tracing opentelemetry langsmith logging audit compliance",
     lead: "The audit log says who changed what. A trace says what happened inside one AI run.",
-    table: { head: ["", "Audit log", "Trace"], rows: [["Answers", "Who, what, when", "What went into each step, and what came out"], ["Kept", "In DuckDB, also after Reset Demo", "The newest 150 runs"], ["Lost when", "The free host starts again", "The free host starts again"]] },
+    table: { head: ["", "Audit log", "Trace"], rows: [["Answers", "Who, what, when", "What went into each step, and what came out"], ["Kept", "In DuckDB, and Reset Demo keeps it", "The newest 150 runs"], ["Lost when", "The free host starts again", "The free host starts again"]] },
     choices: [{ what: "A built-in recorder", why: "It needs no outside service and shows every prompt on the page itself.", production: "OpenTelemetry into the company's own tools, storage that can't be edited, and alerts on cost and errors." }],
     code: ["api/domain/audit.py:write", "api/domain/traces.py:Recorder"],
   }],

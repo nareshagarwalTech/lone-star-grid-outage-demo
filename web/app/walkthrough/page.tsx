@@ -26,7 +26,7 @@ export default function WalkthroughPage() {
   useEffect(() => { api.archLive().then(setLive).catch(() => setLive(null)); }, [version]);
   return (
     <div>
-      <PageHeader step="Explain · End to end" title="End-to-End Walkthrough"
+      <PageHeader about="The whole story" title="End-to-End Walkthrough"
         subtitle="A narrated, animated tour from raw grid feeds to a human-approved storm plan." />
       <div className="mb-4 flex max-w-full flex-wrap gap-1 rounded-lg bg-slate-200/60 p-1 text-sm font-semibold" style={{ width: "fit-content" }}>
         {([["play", "▶ Animated walkthrough"], ["concepts", "Databricks concepts"]] as const).map(([id, label]) => (

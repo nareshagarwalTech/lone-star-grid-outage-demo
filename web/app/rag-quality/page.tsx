@@ -6,6 +6,7 @@ import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Too
 import { Button, Card, ErrorBox, InfoTip, LearnNote, LearnOnly, PageHeader, Refreshing, Skeleton, Hint } from "@/components/ui";
 import { LiveAnswers } from "@/components/LiveQuality";
 import { Definitions, Fold, QuestionTrace } from "@/components/RagTrace";
+import { SqlRunCard } from "@/components/SqlRunCard";
 import { api, fmtPct } from "@/lib/api";
 import { overallSteps } from "@/lib/ragMath";
 import { BASIS, DIAGNOSIS, GROUPS, KNOBS, KPI, SETTING_SCORES } from "@/lib/ragQuality";
@@ -393,7 +394,7 @@ export default function RagQuality() {
   const total = d ? d.run.questions.docs + d.run.questions.unanswerable + d.run.questions.unsafe : 0;
   return (
     <div>
-      <PageHeader step="AI Agents & Ops" title="RAG Quality" subtitle="Does Ask Lone Star Grid find the right text, and does it stick to it? Scored on a fixed set of labelled questions."
+      <PageHeader about="Search and answers, measured" title="RAG Quality" subtitle="Does Ask Lone Star Grid find the right text, and does it stick to it? Scored on a fixed set of labelled questions."
         right={<Link href="/ask" className="shrink-0 text-sm font-medium text-sky-700 underline">Try the assistant</Link>} />
       {err && <ErrorBox error={err} />}
       {!d ? (!err && <Skeleton className="h-64" label="Scoring search on every labelled question…" />) : (
@@ -416,6 +417,7 @@ export default function RagQuality() {
           ))}
           <div id="settings" className="scroll-mt-20"><Settings d={d} /></div>
           <div id="reranker" className="scroll-mt-20"><RerankerCard d={d} /></div>
+          {d.sql_run && <SqlRunCard run={d.sql_run} />}
           <div className="grid grid-cols-1 gap-4 @wide:grid-cols-2">
             <MethodChart d={d} />
             <Card title="Settings that need an index rebuild" subtitle={`Measured ahead of time by rebuilding the index and scoring the same questions at ${d.sweeps.offline.k} chunks.`}>

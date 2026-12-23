@@ -20,7 +20,7 @@ export default function InterviewPrep() {
   const isOpen = (k: string) => all || !!open[k];
   return (
     <div>
-      <PageHeader step="Learning" title="Interview Q&A"
+      <PageHeader title="Interview Q&A"
         subtitle="Short, spoken-style answers to the questions most likely to come up, with a link to the screen that proves each one. Only visible in Learning mode."
         right={<button onClick={() => { setAll((a) => !a); setOpen({}); }} className="rounded-lg px-3 py-1.5 text-xs font-semibold ring-1 ring-slate-300 hover:bg-white">{all ? "Collapse all" : "Expand all"}</button>} />
       <div className="grid grid-cols-1 gap-6 @mid:grid-cols-[180px_minmax(0,1fr)] @wide:grid-cols-[220px_minmax(0,1fr)]">

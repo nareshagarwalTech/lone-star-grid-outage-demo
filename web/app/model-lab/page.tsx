@@ -25,10 +25,10 @@ function ModelCard({ name, kind, m, champion }: { name: string; kind: string; m:
       <div className="mt-3 grid grid-cols-2 gap-2 text-center @md:grid-cols-3">
         {[
           ["PR-AUC", m.pr_auc.toFixed(3)], ["ROC-AUC", m.roc_auc.toFixed(3)], ["Precision@96", fmtPct(m.precision_at_capacity, 0)],
-          ["Recall@0.25", fmtPct(m.recall_at_threshold, 0)], ["Brier", m.brier_score.toFixed(4)], ["Base rate", fmtPct(m.base_rate, 1)],
+          ["Recall@0.25", fmtPct(m.recall_at_threshold, 0)], ["Brier", m.brier_score.toFixed(4)], ["Base rate, test period", fmtPct(m.base_rate, 1)],
         ].map(([k, v]) => (
           <div key={k} className="rounded-lg bg-white/80 p-2 ring-1 ring-slate-100">
-            <div className="text-[11px] text-slate-500"><Term>{k}</Term></div>
+            <div className="text-[11px] text-slate-500"><Term k={k.split(",")[0]}>{k}</Term></div>
             <div className="text-lg font-semibold tabular-nums">{v}</div>
           </div>
         ))}
@@ -122,7 +122,7 @@ export default function ModelLab() {
   const imp = run.feature_importance.slice(0, 12).map((f) => ({ ...f, gain: Math.round(f.gain) }));
   return (
     <div>
-      <PageHeader step="Step 2 · ML proof" title="Model Lab & ROI"
+      <PageHeader about="Proof" title="Model Lab & ROI"
         subtitle={`Run ${run.run_id} · ${fmtNum(run.n_rows)} gold training rows (${run.date_start.slice(0, 10)} → ${run.date_end.slice(0, 10)}) · trained in ${run.train_seconds}s · ${run.feature_version}`}
         right={<Button hint="Trains new models on the current data in the background. Takes a few minutes on the hosted demo. The active model keeps working: the new one waits until you make it active." onClick={retrain} loading={training}>{training ? `Retraining… ${job?.progress ?? 0}%` : "Retrain models"}</Button>} />
       {training && (

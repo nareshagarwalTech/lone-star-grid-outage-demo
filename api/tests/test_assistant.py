@@ -62,7 +62,7 @@ def test_snapshot_is_loadable_and_covers_the_key_files():
     data = json.loads(assistant.SNAPSHOT.read_text(encoding="utf-8"))
     paths = {c["source_path"] for c in data["chunks"]}
     assert {"CLAUDE.md", "BUILD_SPEC.md", "databricks.yml", "api/domain/guardrails.py",
-            "web/lib/aiArchitecture.ts", "web/lib/databricksConcepts.ts"} <= paths
+            "web/lib/aiArchitecture.ts", "web/lib/underHood.ts", "web/lib/databricksConcepts.ts"} <= paths
     assert not any("eval_questions" in p or p.endswith(".env") for p in paths)
 
 

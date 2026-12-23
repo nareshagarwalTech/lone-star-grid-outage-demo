@@ -6,6 +6,7 @@ import { Path, Timeline } from "@/components/planner/Timeline";
 import { PlanResult, type Decision } from "@/components/planner/PlanResult";
 import { RecordedRuns } from "@/components/planner/RecordedRuns";
 import { Button, Card, ErrorBox, PageHeader, ProgressBar, fmtElapsed } from "@/components/ui";
+import { WeatherOff } from "@/components/WeatherOff";
 import { api, ApiError, fmtUsd } from "@/lib/api";
 import { openTrace, setRunOnScreen } from "@/lib/hood";
 import { usePersisted } from "@/lib/persist";
@@ -26,6 +27,7 @@ export default function PlannerPage() {
   const [storm, setStorm] = useState<StormId>("alpha");
   const [saved, setSaved] = usePersisted("plannerRun", ""); // the last run, so a reload or a locked phone does not lose it
   const [shown, setShown] = useState<Shown | null>(null);
+  const [recording, setRecording] = usePersisted("plannerRecording", ""); // the recorded run they had open, until they run their own goal
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
   const [now, setNow] = useState(0);
@@ -118,14 +120,21 @@ export default function PlannerPage() {
       const r = await api.plannerStart(goal.trim(), storm);
       opened.current = true;
       setNow(0);
+      setRecording("");
       setShown({ id: r.id, goal: r.goal, storm: r.storm_id, events: r.events, live: r.state === "running" });
       reveal();
     } catch (e) { setStartError(text(e)); } finally { setStarting(false); }
   };
   const open = (r: RecordedRun) => {
     setShown({ id: r.id, goal: r.goal, storm: r.storm_id, events: r.events, live: false, recorded: true, decision: "recorded" });
+    setRecording(r.id);
     requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
+  useEffect(() => {
+    const r = recording ? recorded?.runs.find((x) => x.id === recording) : undefined;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the choice is only known in the browser
+    if (r) setShown((s) => (s?.live || s?.id === r.id ? s : { id: r.id, goal: r.goal, storm: r.storm_id, events: r.events, live: false, recorded: true, decision: "recorded" }));
+  }, [recording, recorded]);
   const decide = async (d: "approve" | "reject") => {
     if (!shown) return;
     const done = (decision: Decision) => setShown((s) => (s?.id === shown.id ? { ...s, decision } : s));
@@ -150,8 +159,9 @@ export default function PlannerPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader step="AI Agents & Ops · An agent that plans" title="Storm Planner"
+      <PageHeader about="An agent that plans" title="Storm Planner"
         subtitle="Say what the patrol plan should achieve. The agent decides which tools to use, builds a plan, checks it, and changes it until it meets your limits. A person approves the result." />
+      <WeatherOff />
       {error && <ErrorBox error={error} onRetry={load} />}
       <Card title="What should the plan achieve?" tip="Write a goal in your own words. Say how many crews there are, and anything that must or must not happen.">
         <form onSubmit={(e) => { e.preventDefault(); start(); }} className="space-y-3">

@@ -1,4 +1,4 @@
-"""Audit log (DuckDB meta.audit_log). The app only adds rows; Reset Demo rebuilds the table."""
+"""Audit log (DuckDB meta.audit_log). The app only adds rows; Reset Demo copies them into the restored baseline."""
 from __future__ import annotations
 
 import json

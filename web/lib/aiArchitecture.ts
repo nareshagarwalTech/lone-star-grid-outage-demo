@@ -234,7 +234,7 @@ const ask: ArchView = {
     { id: "rerank", kind: "fusion", label: "Second look", sub: "re-rank, top 6", x: 808, y: 122, where: "render",
       what: "Scores the best 30 again with the whole question in view, then keeps 6. A passage that covers the whole question beats one that repeats a single word.",
       how: "Five weighted signals in code: merged rank, share of the question covered, share covered by the title, written guide or code, and a penalty for very short text. A few milliseconds and no model call. A cross-encoder would be the usual choice in production.",
-      facts: [["Held-out questions", "facts found rose from 66% to 78%"], ["Can be switched off", "ASK_RERANK=off"]],
+      facts: [["On held-out questions", "the useful passage comes up higher, with the same facts found"], ["Can be switched off", "ASK_RERANK=off"]],
       code: ["api/domain/rerank.py:Reranker", "api/domain/rerank.py:WEIGHTS"], href: "/rag-quality#reranker", hrefLabel: "See it off and on" },
     { id: "schema", kind: "prompt", label: "Table guide", sub: "8 allowed tables", x: 620, y: 392, where: "render",
       what: "Tells Claude which tables and columns exist, and the business rules for terms such as SAIDI.",
@@ -526,6 +526,9 @@ const planner: ArchView = {
     planTool(7, "search_procedures", "Search rules", "The same hybrid search over the 18 procedures."),
     planTool(8, "explain_segment", "Explain a line", "Why the model thinks this line is at risk."),
     planTool(9, "find_segments", "Find lines", "Lists at-risk lines by zone, site type or size."),
+    { id: "mcp", kind: "tool", label: "Over MCP", sub: "for other AI clients", x: 100, y: 440, where: "render",
+      what: "The six tools that only read are also offered over the Model Context Protocol, so another AI client can use the same facts.",
+      how: "The planner itself calls its tools directly. Tools that build or hand over a plan are not offered.", code: ["api/domain/mcp_tools.py:server"], href: "/planner?hood=tools", hrefLabel: "See a real call" },
     { id: "checks", kind: "check", label: "Plan checks", sub: "by code", x: 790, y: 100, where: "render",
       what: "Crews, lines per crew, zones, wind, sites and coverage are all checked by code. Claude cannot mark its own work.",
       how: "Numbers in Claude's summary must also have come from a tool. The wording around them is not checked.", code: ["api/domain/planner_tools.py:Toolbox", "api/domain/planner_tools.py:invented_numbers"] },
@@ -541,7 +544,7 @@ const planner: ArchView = {
     ...chain("goal", "guard", "sonnet"), e("guard", "haiku", { bend: 12 }), e("haiku", "guard", { bend: 12 }),
     ...["set_requirements", "get_forecast", "get_risk_summary", "list_critical_sites", "build_plan", "submit_plan", "report_cannot_meet", "search_procedures", "explain_segment", "find_segments"]
       .map((t) => e("sonnet", t)),
-    e("build_plan", "checks"), e("checks", "sonnet", { bend: 8 }), e("submit_plan", "human"), e("report_cannot_meet", "audit", { bend: 60 }), e("sonnet", "limits", { bend: 25 }),
+    e("mcp", "find_segments"), e("build_plan", "checks"), e("checks", "sonnet", { bend: 8 }), e("submit_plan", "human"), e("report_cannot_meet", "audit", { bend: 60 }), e("sonnet", "limits", { bend: 25 }),
     e("human", "save"), e("save", "audit"), e("limits", "audit"), e("limits", "human"), e("guard", "audit", { bend: 250 }),
   ],
   flows: [
@@ -615,7 +618,10 @@ const model: ArchView = {
       how: "Trained on the first 80% of the timeline and tested on the last 20%. Some features may only push risk one way, such as more wind.",
       code: ["api/domain/model.py:train", "api/domain/model.py:lgbm_params"], href: "/model-lab", hrefLabel: "Open the Model Lab", live: (l) => (l.pr_auc ? `PR-AUC ${l.pr_auc.toFixed(2)}` : "not trained") },
     { id: "iso", kind: "curve", label: "Calibration", sub: "isotonic", x: 795, y: 104, where: "render", what: "Turns the raw score into a real probability, so 30% means about 3 in 10.", code: ["api/domain/model.py:calibrate", "api/domain/model.py:SmoothIsotonic"], href: "/model-lab", hrefLabel: "See the calibration chart" },
-    { id: "backtest", kind: "test", label: "Unseen storms", sub: "backtest", x: 935, y: 214, where: "render", what: "Hides one past storm at a time, trains on the rest and tests on the hidden one. It also competes with a simpler model.", code: ["api/domain/model.py:train"], href: "/model-lab", hrefLabel: "See the results" },
+    { id: "backtest", kind: "test", label: "Unseen storms", sub: "backtest", x: 860, y: 214, where: "render", what: "Hides one past storm at a time, trains on the rest and tests on the hidden one. It also competes with a simpler model.", code: ["api/domain/model.py:train"], href: "/model-lab", hrefLabel: "See the results" },
+    { id: "gate", kind: "check", label: "Better or worse?", x: 918, y: 104, where: "render", what: "A new model waits here. It is compared with the one in use on the same rows, and a worse one is refused.",
+      how: "PR-AUC may drop by at most 0.005 and the Brier score may rise by at most 0.0005. After that, a person makes it active or goes back to an older one.",
+      code: ["api/domain/model.py:gate", "api/domain/model.py:make_active"], href: "/model-lab?hood=gate", hrefLabel: "See the last comparison" },
     { id: "registry", kind: "store", label: "Model in use", x: 1035, y: 104, where: "render", what: "The trained model, its calibrator and its scores, saved as one version.", code: ["api/domain/model.py:load", "api/domain/model.py:active_run_id"], live: (l) => l.model_version ?? "none" },
     { id: "noweather", kind: "trees", label: "No-weather model", x: 672, y: 250, where: "render", small: true, what: "A second model that needs no forecast. Used when the weather feed is blank or switched off.", code: ["api/domain/features.py:NO_WEATHER_FEATURES"], href: "/drift", hrefLabel: "Switch the feed off" },
     { id: "forecast", kind: "feed", label: "Storm forecast", x: 262, y: 440, where: "render", what: "The next 72 hours of wind, rain and lightning for each zone.", code: ["api/domain/scoring.py:scenario_forecast"], href: "/storm", hrefLabel: "Run a storm" },
@@ -629,7 +635,7 @@ const model: ArchView = {
     { id: "drift", kind: "test", label: "Drift watch", x: 415, y: 250, where: "render", what: "Compares today's facts with what the model learned from. It recommends retraining and never starts it.", how: "PSI above 0.1 is amber and above 0.2 is red.", code: ["api/domain/drift.py:report", "api/domain/drift.py:PSI_RED"], href: "/drift", hrefLabel: "Open Drift & Resilience" },
   ],
   edges: [
-    ...chain("feeds", "bronze", "rules", "silver", "gold", "lgbm", "iso", "registry"), e("rules", "quarantine"), e("gold", "drift"), e("gold", "noweather"), e("iso", "backtest"), e("backtest", "registry"),
+    ...chain("feeds", "bronze", "rules", "silver", "gold", "lgbm", "iso", "gate", "registry"), e("rules", "quarantine"), e("gold", "drift"), e("gold", "noweather"), e("iso", "backtest"), e("backtest", "gate"),
     ...chain("forecast", "leak", "score", "shap", "map", "plan", "crew"), e("gold", "score"), e("registry", "score", { bend: 50 }), e("noweather", "score"), e("crew", "gold", { bend: 60 }),
   ],
   flows: [
@@ -648,7 +654,8 @@ const model: ArchView = {
       { at: "lgbm", title: "Grow the trees", text: "On the first 80% of the timeline.", out: "raw score" },
       { at: "iso", title: "Calibrate", text: "So the number can be read as a chance.", out: "probability" },
       { at: "backtest", title: "Test on hidden storms", text: "Three past storms, each hidden in turn." },
-      { at: "registry", title: "Becomes the model in use", text: "Saved with its metrics." },
+      { at: "gate", title: "Compared with the model in use", text: "On the same rows. A worse one stops here.", out: "passed or refused" },
+      { at: "registry", title: "Someone makes it active", text: "Every line is scored again, and the switch is logged." },
     ] },
     { id: "storm", name: "A storm is coming", href: "/storm", hrefLabel: "Run a storm", steps: [
       { at: "forecast", title: "The forecast lands", text: "72 hours of wind, rain and lightning.", out: "8 zones" },

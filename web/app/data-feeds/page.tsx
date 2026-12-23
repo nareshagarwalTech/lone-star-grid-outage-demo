@@ -164,7 +164,7 @@ export default function DataFeeds() {
 
   return (
     <div>
-      <PageHeader step="Explain · Inputs" title="Data Feeds"
+      <PageHeader about="Inputs" title="Data Feeds"
         subtitle="Every input the model uses: what it is here, which features it drives, live row and quarantine counts, and how a real utility would source, ingest and govern it." />
       {err && <ErrorBox error={err} />}
       {!d || !cur || !totals ? <Skeleton className="h-96" label="Loading data feed catalog…" /> : (

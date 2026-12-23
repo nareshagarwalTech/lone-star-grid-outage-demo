@@ -53,6 +53,7 @@ SOURCES: list[tuple[str, str]] = [
     ("api/domain/*.py", "python"),
     ("api/routers/*.py", "python"),
     ("web/lib/aiArchitecture.ts", "ts"),
+    ("web/lib/underHood.ts", "ts"),
     ("web/lib/howItWorks.ts", "ts"),
     ("web/lib/api.ts", "ts"),
     ("web/lib/databricksConcepts.ts", "ts"),
@@ -295,7 +296,7 @@ def ts_units(text: str) -> list[tuple[str, str]]:
 
 
 # Settings of the drawing and the page, and sample questions that would match themselves in a search.
-TS_NOISE = re.compile(r'\b(?:id|x|y|w|h|size|kind|lane|tone|where|at|from|href|hrefLabel|opens|example|notebook|bend|optional|small)'
+TS_NOISE = re.compile(r'\b(?:id|find|live|x|y|w|h|size|kind|lane|tone|where|at|from|href|hrefLabel|opens|example|notebook|bend|optional|small)'
                       r'\??: ?(?:"(?:[^"\\]|\\.)*"|-?[\d.]+|true|false),? ?')
 TS_STRING = re.compile(r'"((?:[^"\\]|\\.)*)"')
 

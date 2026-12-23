@@ -59,7 +59,7 @@ function Traces() {
     );
   return (
     <div>
-      <PageHeader step="Learning" title={id ? "One run, step by step" : "Step-by-step traces"}
+      <PageHeader title={id ? "One run, step by step" : "Step-by-step traces"}
         subtitle={id ? "Select a step to see what went in, what happened inside, and what came out. All values are from this run." : "What went into each step of a real run, what happened inside it, and what came out."}
         right={id ? <Link href="/traces" className="shrink-0 rounded-lg bg-white px-3 py-1.5 text-sm font-medium text-slate-800 ring-1 ring-slate-300 hover:bg-slate-50">All runs</Link> : undefined} />
       {id ? <TraceView key={id} id={id} step={q.get("step")} /> : <RunList />}

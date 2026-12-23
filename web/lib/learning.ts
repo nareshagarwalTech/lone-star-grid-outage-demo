@@ -111,7 +111,7 @@ export const PAGE_NOTES: Record<string, PageNote> = {
     say: "I plant the fault and let the real code respond. Building this exposed gaps in my own app, such as a blank weather feed that looked like a calm day, and I fixed them.",
   },
   "/audit": {
-    title: "Audit & Traces: governance",
+    title: "Audit Log: governance",
     points: ["A log of every state change and agent run, with model, tokens and latency. This is the answer to 'how would a regulator review it?'."],
   },
   "/traces": {
@@ -312,7 +312,7 @@ export const QA_BANK: QASection[] = [
       ] },
       { q: "How do you keep agents safe and measurable?", a: [
         "Human-in-the-loop interrupt before any write, input and output guardrails, structured output with validators, groundedness checks on citations, an eval per stage with thresholds, and full traces of model, tokens and latency.",
-      ], href: "/agent-evals", link: "How Agents Work" },
+      ], href: "/agent-evals", link: "Agent Design & Evals" },
     ],
   },
   {

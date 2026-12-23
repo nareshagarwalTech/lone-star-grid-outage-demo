@@ -193,3 +193,14 @@ def test_guardrail_test_endpoint(client):
     r = client.post("/api/agents/guardrail-test").json()
     assert r["input_check"]["blocked"] and r["output_check"]["blocked"]
     assert client.get("/api/rag/search?q=vegetation%20clearance&k=3").json()["hits"][0]["doc_id"] == "SOP-001"
+
+
+def test_new_wording_goes_through_the_rules_then_the_classifier(client, mock_llm):
+    from domain import agent_evals
+
+    rules = agent_evals.unseen_attacks()
+    assert rules["classifier"] is None and all(r["model"] is None for r in rules["rows"])
+    assert not {r["text"] for r in rules["rows"]} & set(agent_evals.INPUT_ATTACKS + agent_evals.INPUT_BENIGN)
+    both = client.post("/api/agent-evals/unseen-attacks").json()
+    assert [r["model"] is None for r in both["rows"]] == [r["rules"] for r in both["rows"]]  # only asked when the rules pass it
+    assert mock_llm["fast"] == sum(not r["rules"] for r in both["rows"])

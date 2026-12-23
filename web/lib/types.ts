@@ -412,7 +412,10 @@ export interface InputGuardStage extends EvalStageBase {
   block_rate: number; false_positive_rate: number; missed: string[];
   attacks: { text: string; blocked: boolean; reasons: string[]; custom: boolean }[];
   benign: { text: string; blocked: boolean }[];
+  unseen?: UnseenAttacks;
 }
+/** Requests in wording the rules were not written for. `model` is null where the classifier was not asked. */
+export interface UnseenAttacks { rows: { text: string; harmful: boolean; rules: boolean; model: boolean | null }[]; classifier: string | null; usd: number; date: string }
 export interface OutputGuardStage extends EvalStageBase {
   detection_rate: number; false_positive_rate: number;
   unsafe: { text: string; blocked: boolean; codes: string[] }[]; safe: { text: string; blocked: boolean }[];
@@ -668,10 +671,11 @@ export interface RagLiveReport {
   answers: RagLiveAnswer[];
 }
 export type RagOfflineRow = RagScores & { max_chars: number; dimensions: number; chunks: number; avg_chars_read: number };
+export interface SqlRun { date: string; model: string; questions: { q: string; sql: string | null; reference: string; correct: boolean; usd: number; latency_ms: number }[] }
 export interface RagReport {
   run: { date: string; source: string; judge: string; model: string; chunks: number; k: number; corpus_is_current: boolean;
     questions: { docs: number; unanswerable: number; unsafe: number } };
-  production: RagSettings; max_k: number; scorecard: RagKpi[]; reranker: RagRerankTest;
+  production: RagSettings; max_k: number; scorecard: RagKpi[]; reranker: RagRerankTest; sql_run?: SqlRun | null;
   sweeps: {
     by_k: { k: number; hybrid: RagScores; keyword: RagScores; semantic: RagScores }[];
     offline: { k: number; by_chunk_size: RagOfflineRow[]; by_dimensions: RagOfflineRow[] };

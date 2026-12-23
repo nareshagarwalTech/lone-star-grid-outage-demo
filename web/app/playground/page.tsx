@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CartesianGrid, Line, LineChart, ReferenceDot, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { useApp } from "@/components/AppState";
 import { BAND_COLORS, Button, Card, ErrorBox, InfoTip, PageHeader, Refreshing, RiskPill, Skeleton, Spinner, Term } from "@/components/ui";
+import { WeatherOff } from "@/components/WeatherOff";
 import { api, fmtNum, fmtPct } from "@/lib/api";
 import type { PgInput, PgResult, PgSegment, PgStage } from "@/lib/types";
 
@@ -106,10 +107,11 @@ export default function Playground() {
 
   return (
     <div>
-      <PageHeader step="Explain · Try the real model" title="Model Playground"
+      <PageHeader about="Try the real model" title="Model Playground"
         subtitle={plain ? "Pick a power line, move the sliders, and watch the real prediction model work step by step: checks, facts, score, the reasons and where it lands on the crew list. Nothing is saved."
           : "Override one segment's inputs and trace the live pipeline: quality gates → PIT features → LightGBM logit → isotonic calibration → band → TreeSHAP → capacity-bounded patrol rank. Read-only."}
         right={res && <span className="text-xs text-slate-500">Model <b className="font-mono">{res.model_version}</b> · {res.segment.mode}</span>} />
+      <WeatherOff />
       {err && <ErrorBox error={err} />}
 
       <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">

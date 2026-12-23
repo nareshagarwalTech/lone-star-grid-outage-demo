@@ -8,6 +8,7 @@ import { CriticalPriorityCard } from "@/components/CriticalPriorityCard";
 import { PatrolPlanTable } from "@/components/PatrolPlanTable";
 import { SegmentDrawer } from "@/components/SegmentDrawer";
 import { Button, Card, ErrorBox, Kpi, PageHeader, Refreshing, Skeleton, Term } from "@/components/ui";
+import { WeatherOff } from "@/components/WeatherOff";
 import { api, fmtNum } from "@/lib/api";
 import { explain } from "@/lib/glossary";
 import type { PatrolOptions, ScoreRow, ScoreSummary, StormResponse } from "@/lib/types";
@@ -116,9 +117,10 @@ export default function Storm() {
 
   return (
     <div>
-      <PageHeader step="Step 3 · Storm Mode" title="Storm Operations"
+      <PageHeader about="Forecast to crew plan" title="Storm Operations"
         subtitle="Forecast-only scoring: only forecast_* columns from the scenario feed reach the model — observed weather is excluded and enforced by automated leakage tests."
         right={health?.mode.startsWith("storm:") ? <Button variant="secondary" hint="Every page goes back to the everyday forecast scores." loading={leaving} onClick={backToNormal}>Back to Normal Day</Button> : undefined} />
+      <WeatherOff />
       {err && <ErrorBox error={err} onRetry={bump} />}
       <div className="grid grid-cols-1 gap-4 @wide:grid-cols-[minmax(0,1fr)_320px]">
         <div className="grid grid-cols-1 gap-3 @xl:grid-cols-3">

@@ -64,7 +64,7 @@ function EvalBadges({ e }: { e?: Partial<AgentTrace["eval_scores"]> | null }) {
   const tone = (v: number) => (v >= 0.99 ? "bg-emerald-50 text-emerald-700 ring-emerald-200" : v >= 0.7 ? "bg-amber-50 text-amber-700 ring-amber-200" : "bg-rose-50 text-rose-700 ring-rose-200");
   return (
     <div className="flex flex-wrap gap-1.5 text-[11px] font-semibold">
-      <span className={`rounded-full px-2 py-0.5 ring-1 ${tone(e.citation_groundedness ?? 0)}`}>Groundedness {fmtPct(e.citation_groundedness, 0)}<InfoTip term="citation_groundedness" /></span>
+      <span className={`rounded-full px-2 py-0.5 ring-1 ${tone(e.citation_groundedness ?? 0)}`}>Citations found {fmtPct(e.citation_groundedness, 0)}<InfoTip term="citation_groundedness" /></span>
       <span className={`rounded-full px-2 py-0.5 ring-1 ${tone(e.entity_faithfulness ?? 0)}`}>Entity Faithfulness {fmtPct(e.entity_faithfulness, 0)}<InfoTip term="entity_faithfulness" /></span>
       <span className={`rounded-full px-2 py-0.5 ring-1 ${e.policy_compliance === "PASS" ? "bg-emerald-50 text-emerald-700 ring-emerald-200" : "bg-rose-50 text-rose-700 ring-rose-200"}`}>Policy {e.policy_compliance}<InfoTip term="policy_compliance" /></span>
     </div>
@@ -338,7 +338,7 @@ export default function Agents() {
 
   return (
     <div>
-      <PageHeader step="AI Agents & Ops · Governed agents" title={plain ? "AI Assistants (with a human in charge)" : "LangGraph Agents"}
+      <PageHeader about="Governed workflows" title="LangGraph Agents"
         subtitle={plain
           ? "Two AI assistants do paperwork for the control room: one drafts the storm briefing, one cleans up bad outage records. They follow company procedures, check their own work, and a person approves before anything takes effect."
           : "LangGraph StateGraphs with SQLite checkpoints, Hybrid RAG over SOPs, tiered Claude routing, guardrails, automated evals, and a native interrupt() so a human approves every action."}

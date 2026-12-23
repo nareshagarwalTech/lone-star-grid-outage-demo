@@ -82,7 +82,7 @@ export default function Patrol() {
 
   return (
     <div>
-      <PageHeader step="Step 4 · Feedback loop" title="Patrol Feedback"
+      <PageHeader about="Feedback loop" title="Patrol Feedback"
         subtitle={plain
           ? "When a crew checks a line, they report what they found. The system updates that segment's details straight away, re-scores its risk, and saves the finding, including when nothing was wrong."
           : "Field findings — including NO_ISSUE_FOUND negatives — are stored in gold_patrol_labels, update the segment's real model features, and trigger an immediate LightGBM rescore."}

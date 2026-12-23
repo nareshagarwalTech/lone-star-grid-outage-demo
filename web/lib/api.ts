@@ -2,7 +2,7 @@
 import type { PlannerRun, PlannerStatus, Recorded } from "@/lib/planner";
 import type { Exam, FailureCatalogue, ScenarioRun } from "@/lib/failures";
 import type {
-  Checkpoints, Gate, McpView, RunSummary,
+  Checkpoints, Gate, McpView, RunSummary, UnseenAttacks,
   AgentDesign, EvalRun, EvalHistory, Regression, PgResult, PgSegment,
   AgentEvent, AgentStatus, AnswerCacheStats, AssistantAnswer, AssistantEvent, AssistantStatus, ArchLive, DriftReport, FeedCatalog, FeedSample, TrainingOverview, WhatIfResult, AgentTrace, Approval, RagHit,
   AuditEntry, FindingResult, GeoResponse, Health, HubTables, ModelRun, PatrolLabel, PatrolOptions, PatrolPlan,
@@ -128,6 +128,7 @@ export const api = {
   runAgentEvals: () => post<EvalRun>("/api/agent-evals/run"),
   agentEvalRuns: () => request<EvalHistory[]>("/api/agent-evals/runs"),
   agentRegression: () => request<Regression>("/api/agent-evals/regression"),
+  unseenAttacks: () => post<UnseenAttacks>("/api/agent-evals/unseen-attacks"),
   addEvalCase: (kind: string, text: string, note = "") => post<{ case_id: string }>("/api/agent-evals/cases", { kind, text, note }),
   promoteDecision: (threadId: string) => post<{ case_id: string; kind: string }>(`/api/agent-evals/promote/${threadId}`),
   archLive: () => request<ArchLive>("/api/architecture/live"),

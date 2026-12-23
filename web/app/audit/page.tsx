@@ -27,10 +27,10 @@ export default function Audit() {
     "PATROL_PLAN_EXPORT", "AGENT_RUN", "AGENT_DECISION", "GUARDRAIL", "FAILURE_TOGGLE"];
   return (
     <div>
-      <PageHeader step="Audit & Traces" title="Audit log"
-        subtitle="Every reset, rebuild, training run, scoring run, patrol finding and agent decision is recorded in DuckDB. The app only adds rows. Reset Demo starts the log again." />
+      <PageHeader about="Who did what" title="Audit Log"
+        subtitle="Every reset, rebuild, training run, scoring run, patrol finding and agent decision is recorded in DuckDB. The app only adds rows, and Reset Demo keeps them. The free server starts the log again when it restarts." />
       {err && <ErrorBox error={err} onRetry={bump} />}
-      <Card title="Audit log" subtitle={shown && `${shown.length === rows?.length ? "" : `${shown.length} of `}${rows?.length} newest entries`} right={
+      <Card title="Entries" subtitle={shown && `${shown.length === rows?.length ? "" : `${shown.length} of `}${rows?.length} newest entries`} right={
         <div className="flex flex-wrap gap-2">
         <input type="search" aria-label="Search the log" placeholder="Search the log…" value={q} onChange={(e) => setQ(e.target.value)} className="w-44 rounded-md border border-slate-300 px-2 py-1 text-xs" />
         <select aria-label="Filter by kind" value={kind} onChange={(e) => setKind(e.target.value)} className="rounded-md border border-slate-300 px-2 py-1 text-xs">

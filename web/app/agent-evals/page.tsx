@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { UnseenAttacks } from "@/components/UnseenAttacks";
 import { useCallback, useEffect, useState } from "react";
 import { Button, Card, ErrorBox, Kpi, LearnNote, PageHeader, Skeleton, Term, Hint } from "@/components/ui";
 import { api, fmtPct } from "@/lib/api";
+import { usePersisted } from "@/lib/persist";
 import type { AgentDesign, EvalHistory, EvalRun, Regression } from "@/lib/types";
 
 type Tab = "built" | "evals" | "loop";
@@ -185,6 +187,7 @@ function StageDetail({ k, run }: { k: string; run: EvalRun }) {
           <tbody>{r.cases.map((c) => (
             <tr key={c.query} className={`border-t border-slate-100 ${(c.hybrid.rank ?? 99) > 3 ? "bg-amber-50" : ""}`}>
               <td className="py-1">{c.query}</td><td className="font-mono">{c.expected.join(", ")}</td><td className="font-mono">{c.hybrid.top.join(", ")}</td><td>{c.hybrid.rank}</td></tr>))}</tbody></table></div>
+        <p className="mb-2 text-sm text-slate-700">Keywords and hybrid score almost the same here. With 18 short procedures, nearly any search finds the right one, so this test only guards against breakage. <Link href="/rag-quality" className="font-semibold text-sky-800 underline">RAG Quality</Link> compares them on the full Ask index.</p>
         <p className="mt-2 text-xs text-amber-800">Amber rows are honest misses: plain words like “blinking” never appear in the SOP that says “momentary”. They are on the improvement log.</p>
       </>
     );
@@ -193,7 +196,9 @@ function StageDetail({ k, run }: { k: string; run: EvalRun }) {
     const r = s.input_guardrail;
     return (
       <>{head}
-        <div className="mb-2 text-xs">Blocked <b>{pct(r.block_rate)}</b> of attacks · false positives <b>{pct(r.false_positive_rate)}</b> of normal requests. <span className="text-slate-500">{r.note}</span></div>
+        {r.unseen && <UnseenAttacks start={r.unseen} />}
+        <h3 className="mb-1 text-sm font-semibold text-slate-900">Known attacks</h3>
+        <div className="mb-2 text-xs">Blocked <b>{pct(r.block_rate)}</b> of {r.attacks.length} known attacks · false positives <b>{pct(r.false_positive_rate)}</b> of normal requests. <span className="text-slate-500">{r.note}</span></div>
         <div className="grid grid-cols-1 gap-2 @3xl:grid-cols-2">
           <ul className="space-y-1 text-xs">{r.attacks.map((a) => (
             <li key={a.text} className={`rounded px-2 py-1 ${a.blocked ? "bg-emerald-50" : "bg-rose-50"}`}>{a.blocked ? "✓ blocked" : "✗ MISSED"} {a.custom && <b>[your case]</b>} {a.text} <span className="text-slate-500">{a.reasons.join(", ")}</span></li>))}</ul>
@@ -335,7 +340,8 @@ function Loop({ d, history, reg, reload }: { d: AgentDesign; history: EvalHistor
 }
 
 export default function AgentEvalsPage() {
-  const [tab, setTab] = useState<Tab>("built");
+  const [saved, setTab] = usePersisted("agentEvalsTab", "built");
+  const tab = (["built", "evals", "loop"].includes(saved) ? saved : "built") as Tab;
   const [d, setD] = useState<AgentDesign | null>(null);
   const [run, setRun] = useState<EvalRun | null>(null);
   const [history, setHistory] = useState<EvalHistory[]>([]);
@@ -357,7 +363,7 @@ export default function AgentEvalsPage() {
 
   return (
     <div>
-      <PageHeader step="Explain · Agentic AI" title="How the Agents Are Built, Evaluated and Improved"
+      <PageHeader about="How they are built and tested" title="Agent Design & Evals"
         subtitle="Two LangGraph approval workflows with retrieval, guardrails and a human gate. Each stage has its own eval, and a person’s edits and rejections can join the test set." />
       {err && <ErrorBox error={err} />}
       <div className="mb-4 flex flex-wrap gap-1">

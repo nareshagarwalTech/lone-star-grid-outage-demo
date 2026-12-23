@@ -5,6 +5,7 @@ import { revealIfStacked } from "@/lib/layout";
 import { useApp } from "@/components/AppState";
 import { Button, Card, ErrorBox, Hint, LearnNote, LearnOnly, PageHeader, Skeleton, fmtElapsed, useElapsed } from "@/components/ui";
 import { api, fmtUsd } from "@/lib/api";
+import { usePersisted } from "@/lib/persist";
 import { openTrace } from "@/lib/hood";
 import { OUTCOME, OUTCOMES, STEP, VERDICT, type Exam, type FailureCatalogue, type Outcome, type Phase, type Scenario, type ScenarioRun } from "@/lib/failures";
 
@@ -152,7 +153,8 @@ export default function Failures() {
   const { version } = useApp();
   const [data, setData] = useState<FailureCatalogue | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [picked, setPicked] = useState<string | null>(null);
+  const [asked, setPicked] = useState<string | null>(null);
+  const [last, setLast] = usePersisted("failureScenario", ""); // where they were before leaving the page
   const [only, setOnly] = useState<Outcome | null>(null);
   const [runs, setRuns] = useState<Record<string, ScenarioRun>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -163,12 +165,13 @@ export default function Failures() {
     api.failures().then((d) => {
       setData(d); setError(null);
       const asked = new URLSearchParams(window.location.search).get("id");
-      setPicked((cur) => cur ?? (d.scenarios.some((s) => s.id === asked) ? asked : d.scenarios[0].id));
+      setPicked((cur) => cur ?? (d.scenarios.some((s) => s.id === asked) ? asked : null));
     }).catch((e) => setError(message(e)));
   }, [version]);
 
   const pick = (id: string) => {
     setPicked(id);
+    setLast(id);
     window.history.replaceState(null, "", `?id=${id}`);
     // The app header is sticky: bring the title back when it is scrolled under it.
     revealIfStacked(detail.current); // on a phone the details are below the list
@@ -187,12 +190,15 @@ export default function Failures() {
     }
   };
 
+  const find = (id: string | null) => data?.scenarios.find((s) => s.id === id);
+  const current = find(asked) ?? find(last) ?? data?.scenarios[0];
+  const picked = current?.id ?? null;
   const shown = data?.scenarios.filter((s) => !only || s.outcome === only) ?? [];
   const groups = [...new Set(shown.map((s) => s.group))];
-  const current = data?.scenarios.find((s) => s.id === picked);
+
   return (
     <div>
-      <PageHeader step="AI Agents & Ops · Resilience" title="Failure Scenarios"
+      <PageHeader about="Resilience" title="Failure Scenarios"
         subtitle="Break one part of the system on purpose and see where it fails, who notices, and how it is fixed. The fault is planted; the app's response to it is real." />
       {error && <ErrorBox error={error} />}
       {!data ? !error && <Skeleton className="h-96" label="Loading the scenarios…" /> : (

@@ -51,7 +51,7 @@ export default function WhatIf() {
 
   return (
     <div>
-      <PageHeader step="Explain · Try it" title="What-If Storm Simulator"
+      <PageHeader about="Try a storm" title="What-If Simulator"
         subtitle="Dial in a hypothetical 72h forecast and the real champion LightGBM + isotonic calibrator re-scores all 1,200 segments live. Nothing is saved; operations are unaffected." />
       {err && <ErrorBox error={err} />}
       <div className="grid grid-cols-1 gap-4 @mid:grid-cols-[300px_minmax(0,1fr)] @wide:grid-cols-[320px_minmax(0,1fr)]">

@@ -54,7 +54,7 @@ export default function DataHub() {
 
   return (
     <div>
-      <PageHeader step="Step 2 · Governed data" title="Reliability Data Hub"
+      <PageHeader about="Governed data" title="Reliability Data Hub"
         subtitle="DuckDB medallion hub. Every seeded data defect is caught in Silver with a reason code — nothing is silently dropped."
         right={<Button hint="Runs all three layers again from the raw data. Counts stay the same, because the same input always gives the same output." onClick={rebuild} loading={rebuilding}>{rebuilding ? "Rebuilding hub…" : "Rebuild hub (idempotent)"}</Button>} />
       {err && <ErrorBox error={err} onRetry={bump} />}

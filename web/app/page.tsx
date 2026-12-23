@@ -23,7 +23,7 @@ export default function Home() {
   const s = data?.summary;
   return (
     <div>
-      <PageHeader step="Step 1 · Normal Day" title="Live Grid Map"
+      <PageHeader about={mode?.startsWith("storm:") ? modeLabel(mode) : "Every line, scored"} title="Live Grid Map"
         subtitle="Every segment is scored by the trained LightGBM champion + isotonic calibrator. Click a segment for its calibrated probability and TreeSHAP explanation."
         right={data && <span className="text-xs text-slate-500">Showing <b>{modeLabel(data.mode)}</b> scores</span>} />
       {err && <ErrorBox error={err} onRetry={bump} />}

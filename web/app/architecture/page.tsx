@@ -6,6 +6,7 @@ import { centerInScroller } from "@/lib/layout";
 import { useApp } from "@/components/AppState";
 import { Button, Card, PageHeader } from "@/components/ui";
 import { api } from "@/lib/api";
+import { usePersisted } from "@/lib/persist";
 import type { ArchLive } from "@/lib/types";
 import AiArchitecture from "@/components/architecture/AiArchitecture";
 import PlatformTable from "@/components/architecture/PlatformTable";
@@ -88,17 +89,18 @@ type Tab = (typeof TABS)[number][0];
 
 export default function ArchitecturePage() {
   const { version } = useApp();
-  const [tab, setTab] = useState<Tab>("ai");
+  const [saved, setTab] = usePersisted("architectureTab", "ai");
+  const tab = (TABS.some(([id]) => id === saved) ? saved : "ai") as Tab;
   const [live, setLive] = useState<ArchLive | null>(null);
   useEffect(() => {
     const asked = new URLSearchParams(window.location.search).get("tab");
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- the address is only known in the browser
-    if (TABS.some(([id]) => id === asked)) setTab(asked as Tab);
-  }, []);
+    if (asked && TABS.some(([id]) => id === asked)) setTab(asked);
+    else if (/[?&](view|flow)=/.test(window.location.search)) setTab("ai"); // a link into the diagram
+  }, [setTab]);
   useEffect(() => { api.archLive().then(setLive).catch(() => setLive(null)); }, [version]);
   return (
     <div>
-      <PageHeader step="Explain · Every part and flow" title="Architecture & Business Flow"
+      <PageHeader about="Every part and flow" title="Architecture & Flow"
         subtitle="Every part of the system and every path through it. Play a flow, zoom into a part, or watch something fail." />
       <div className="mb-4 flex max-w-full flex-wrap gap-1 rounded-lg bg-slate-200/60 p-1 text-sm font-semibold" style={{ width: "fit-content" }}>
         {TABS.map(([id, label]) => (

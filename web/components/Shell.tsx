@@ -8,7 +8,7 @@ import { useApp } from "./AppState";
 import { PAGE_NOTES } from "@/lib/learning";
 import { HOW_IT_WORKS } from "@/lib/howItWorks";
 import { Hint, Spinner, TouchTitles } from "./ui";
-import { pageLabel } from "@/lib/nav";
+import { nextPage, pageLabel } from "@/lib/nav";
 import { agentRun } from "@/lib/agentRun";
 import { forget, useDismiss, usePersisted } from "@/lib/persist";
 import { clearAsk } from "./AskChat";
@@ -278,6 +278,17 @@ function DegradedBanner() {
   );
 }
 
+/** A quiet way on to the next page of the demo. */
+function NextLink({ path }: { path: string }) {
+  const next = nextPage(path);
+  if (!next) return null;
+  return (
+    <div className="mt-8 flex justify-end border-t border-slate-200 pt-3">
+      <Link href={next.href} className="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-white hover:text-slate-900">Next: {next.label} →</Link>
+    </div>
+  );
+}
+
 export function Shell({ children }: { children: React.ReactNode }) {
   const { resets } = useApp();
   const path = usePathname();
@@ -315,7 +326,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <div inert={menu} className={`@container flex min-h-dvh flex-col lg:transition-[margin] lg:duration-200 ${rail ? "lg:ml-16" : "lg:ml-60"}`}>
         <TopBar menuButton={menuButton} menuOpen={menu} onMenu={() => setMenu(true)} onGuide={() => { setAsk(false); setGuide((g) => !g); }} onAsk={() => { setGuide(false); setAsk((a) => !a); }} />
         <DegradedBanner />
-        <main id="content" tabIndex={-1} className="flex-1 px-6 py-5 outline-none max-lg:px-4 max-lg:py-4"><HowItWorksPanel /><Fragment key={resets}>{children}</Fragment></main>
+        <main id="content" tabIndex={-1} className="flex-1 px-6 py-5 outline-none max-lg:px-4 max-lg:py-4"><HowItWorksPanel /><Fragment key={resets}>{children}</Fragment><NextLink path={path} /></main>
         <Footer />
       </div>
       <GuideIfLearning small={guide} onSmallClose={() => setGuide(false)} />

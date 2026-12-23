@@ -387,6 +387,12 @@ def trace(question_id: str) -> dict[str, Any] | None:
 
 
 @lru_cache(maxsize=1)
+def sql_run() -> dict[str, Any] | None:
+    """The saved test of generated SQL, or None until scripts/rag_quality_run.py sql has been run."""
+    path = Path(__file__).with_name("text_to_sql_run.json")
+    return json.loads(path.read_text()) if path.is_file() else None
+
+
 def report() -> dict[str, Any]:
     run = recorded_run()["run"]
     version = assistant.corpus()["source"].removeprefix("snapshot ")
@@ -395,5 +401,5 @@ def report() -> dict[str, Any]:
                     "model": recorded_run()["answers"][0]["model"],
                     "chunks": len(_prepared()["chunks"]), "corpus_is_current": version == run["corpus_version"]},
             "production": PRODUCTION, "max_k": MAX_K, "scorecard": scorecard(), "sweeps": sweeps(),
-            "reranker": reranker_test(),
+            "reranker": reranker_test(), "sql_run": sql_run(),
             "questions": questions()}

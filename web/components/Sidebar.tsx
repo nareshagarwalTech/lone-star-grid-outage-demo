@@ -7,6 +7,7 @@ import { HOW_IT_WORKS } from "@/lib/howItWorks";
 import { isActive, NAV_GROUPS, type NavItem } from "@/lib/nav";
 import { useDismiss, usePersisted } from "@/lib/persist";
 import { useApp } from "./AppState";
+import { ReadyCheck } from "./ReadyCheck";
 import { Hint } from "./ui";
 
 function Choice({ label, options, value, onPick }: { label: string; options: [boolean, string][]; value: boolean; onPick: (v: boolean) => void }) {
@@ -26,6 +27,7 @@ function Choice({ label, options, value, onPick }: { label: string; options: [bo
 function SettingsMenu({ rail }: { rail: boolean }) {
   const { learning, setLearning, plain, setPlain } = useApp();
   const [open, setOpen] = useState(false);
+  const [ready, setReady] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
   useDismiss(box, open, close);
@@ -44,8 +46,10 @@ function SettingsMenu({ rail }: { rail: boolean }) {
           )}
           <div><Choice label="Explanations" options={[[true, "Plain English"], [false, "Technical"]]} value={plain} onPick={setPlain} /></div>
           <p className="mt-1 leading-snug text-slate-400">Plain English for any audience; Technical shows model, rule and pipeline details.</p>
+          <button onClick={() => { setOpen(false); setReady(true); }} className="mt-3 w-full rounded-lg bg-slate-800 px-2 py-1.5 text-left font-semibold text-slate-200 hover:bg-slate-700 max-lg:py-2.5">Get ready: load every page once</button>
         </div>
       )}
+      {ready && <ReadyCheck onClose={() => setReady(false)} />}
     </div>
   );
 }

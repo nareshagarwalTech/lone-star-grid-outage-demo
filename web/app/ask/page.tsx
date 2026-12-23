@@ -8,7 +8,7 @@ export default function AskPage() {
   const status = useAssistantStatus();
   return (
     <div className="mx-auto max-w-4xl">
-      <PageHeader step="Explain · Assistant" title="Ask Lone Star Grid"
+      <PageHeader about="Answers with sources" title="Ask Lone Star Grid"
         subtitle="Ask anything about this application: architecture, rules, guardrails, data model, pages, agents and the Databricks build. Claude is told to cite the file and section it used, and the app checks that each cited source is one it was given. The same chat is in the ✦ Ask button on every page."
         right={status && (
           <div className="text-right text-xs text-slate-500">
