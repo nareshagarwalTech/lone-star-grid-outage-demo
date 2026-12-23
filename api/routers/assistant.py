@@ -26,6 +26,7 @@ class AskRequest(BaseModel):
     backend: Literal["auto", "databricks", "local"] = "auto"
     # Opt-in: only the chat sends "use" or "refresh". Eval scripts leave it off, so they measure real answers.
     cache: Literal["off", "use", "refresh"] = "off"
+    sources: assistant.Sources = Field(default="all", description="Search everything, only written guides, or only code")
     check: bool = Field(default=True, description="Store the answer and score it in the background")
 
 
@@ -53,8 +54,8 @@ def cache_clear() -> dict:
 
 
 @router.get("/search")
-def search(q: str, k: int = 6) -> dict:
-    return {"query": q, "hits": [{kk: v for kk, v in h.items() if kk != "text"} for h in assistant.search(q, k)]}
+def search(q: str, k: int = 6, sources: assistant.Sources = "all") -> dict:
+    return {"query": q, "hits": [{kk: v for kk, v in h.items() if kk != "text"} for h in assistant.search(q, k, sources)]}
 
 
 def _may_ask(request: Request) -> None:
@@ -69,7 +70,7 @@ def ask(req: AskRequest, request: Request) -> dict:
     _may_ask(request)
     try:
         return assistant.ask(req.question, [t.model_dump() for t in req.history], req.backend, req.check, req.cache,
-                             trace=True)
+                             trace=True, sources=req.sources)
     except RuntimeError as e:
         raise HTTPException(503, str(e)) from e
 
@@ -80,7 +81,7 @@ def ask_stream(req: AskRequest, request: Request) -> StreamingResponse:
     A sync generator, so Starlette runs it in its threadpool and the event loop (and /api/live) stays free."""
     _may_ask(request)
     events = assistant.ask_stream(req.question, [t.model_dump() for t in req.history], req.backend, req.check, req.cache,
-                                  trace=True)
+                                  trace=True, sources=req.sources)
     gen = (f"data: {json.dumps(ev, default=str)}\n\n" for ev in events)
     return StreamingResponse(gen, media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})

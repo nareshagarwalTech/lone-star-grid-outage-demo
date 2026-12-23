@@ -122,7 +122,7 @@ cd web && npm run build           # must pass cleanly (Leaflet is loaded with ne
 | `LLM_MODE` / key | Behaviour |
 |---|---|
 | `ANTHROPIC_API_KEY` set (default) | Live Claude: drafts on `CLAUDE_MODEL` (claude-sonnet-5-5), guardrail triage on `CLAUDE_FAST_MODEL` (claude-haiku-5-5). Structured output via `with_structured_output(method="json_schema")`; no sampling params are passed. |
-| `LLM_MODE=offline` | Deterministic template drafts, clearly labelled "OFFLINE TEMPLATE". Graph, RAG, guardrails, evals, approvals and audit are still real. Good fallback if the network fails mid-interview. |
+| `LLM_MODE=offline` | Deterministic template drafts, clearly labelled "OFFLINE TEMPLATE". Graph, RAG, guardrails, evals, approvals and audit are still real. Good fallback if the network fails mid-demo. |
 | no key, no `LLM_MODE` | `/agents` shows "ANTHROPIC_API_KEY not configured". Everything else works. |
 
 ## Deploy

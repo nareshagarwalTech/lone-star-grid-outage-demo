@@ -3,7 +3,7 @@
 // One call made inside a step of a trace: LLM, SQL, search, rules, checks, score or cache lookup.
 
 import { useState } from "react";
-import { fmtUsd } from "@/lib/api";
+import { fmtPct, fmtUsd } from "@/lib/api";
 import { RULE } from "@/lib/traceSteps";
 import type { RunCall, RunCandidate, RunLLMCall, RunLookupCall, RunMathCall, RunRulesCall, RunSearchCall, RunSqlCall } from "@/lib/types";
 
@@ -100,6 +100,12 @@ function Working({ c, x }: { c: RunSearchCall; x: RunCandidate }) {
       <div className="tabular-nums">
         <b>3. Combined score (RRF)</b> uses only the two places: 1 / ({c.rrf_k} + {x.bm25_rank}) + 1 / ({c.rrf_k} + {x.semantic_rank}) = {one(x.bm25_rank).toFixed(6)} + {one(x.semantic_rank).toFixed(6)} = <b>{x.rrf.toFixed(6)}</b>
       </div>
+      {x.signals && x.rerank_score !== undefined && (
+        <div>
+          <b>4. Second look (re-rank) = {x.rerank_score.toFixed(3)}, from place {x.fused_rank} to {x.rank}.</b> The best {c.reranked} results are scored again with the whole question in view.
+          It covers {fmtPct(x.signals.coverage, 0)} of the question, counting rare words more, and {fmtPct(x.signals.heading, 0)} in its title. It is {x.signals.guide ? "a written guide, which adds a little" : "code, so it gets no guide bonus"}{x.signals.short ? ", and it is very short, which counts against it" : ""}.
+        </div>
+      )}
       <div>{x.chosen ? `It is in the top ${c.k}, so it goes into Claude’s prompt.` : `Only the top ${c.k} are kept, so Claude never sees this one.`}</div>
     </div>
   );
@@ -114,12 +120,12 @@ function Search({ c }: { c: RunSearchCall }) {
       <p>Select a row to see how its scores were worked out. The grey rows just missed the cut.</p>
       <div className="overflow-x-auto rounded-md ring-1 ring-slate-200">
         <table className="w-full text-[11px] tabular-nums">
-          <thead className="bg-slate-100 text-left text-slate-600"><tr>{["Place", "Chunk", "Word score", "Word place", "Meaning score", "Meaning place", "Combined"].map((h) => <th key={h} className="whitespace-nowrap px-2 py-1 font-semibold">{h}</th>)}</tr></thead>
+          <thead className="bg-slate-100 text-left text-slate-600"><tr>{["Place", "Chunk", "Word score", "Word place", "Meaning score", "Meaning place", "Combined", ...(c.reranked ? ["Before re-rank"] : [])].map((h) => <th key={h} className="whitespace-nowrap px-2 py-1 font-semibold">{h}</th>)}</tr></thead>
           <tbody>{c.candidates.map((y) => (
             <tr key={y.id} className={`border-t border-slate-100 ${y.rank === x?.rank ? "bg-violet-50" : ""} ${y.chosen ? "" : "text-slate-500"}`}>
               <td className="px-2 py-1">{y.rank}</td>
               <td className="px-2 py-1"><button type="button" onClick={() => setSel(y.rank)} aria-pressed={y.rank === x?.rank} className={`break-words text-left hover:underline ${y.chosen ? "font-medium text-sky-800" : ""}`}>{y.title}</button></td>
-              <td className="px-2 py-1">{y.bm25.toFixed(2)}</td><td className="px-2 py-1">{y.bm25_rank}</td><td className="px-2 py-1">{y.cosine.toFixed(3)}</td><td className="px-2 py-1">{y.semantic_rank}</td><td className="px-2 py-1">{y.rrf.toFixed(5)}</td>
+              <td className="px-2 py-1">{y.bm25.toFixed(2)}</td><td className="px-2 py-1">{y.bm25_rank}</td><td className="px-2 py-1">{y.cosine.toFixed(3)}</td><td className="px-2 py-1">{y.semantic_rank}</td><td className="px-2 py-1">{y.rrf.toFixed(5)}</td>{!!c.reranked && <td className="px-2 py-1">{y.fused_rank}</td>}
             </tr>))}</tbody>
         </table>
       </div>

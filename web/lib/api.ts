@@ -21,6 +21,9 @@ const RETRY_STATUS = new Set([502, 503, 504]);
 const RETRY_DELAYS_MS = [1000, 2000, 3000, 5000, 8000, 10000, 15000, 15000];
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** Where Ask looks: everything, written guides, or code. */
+export type AskSources = "all" | "guides" | "code";
+
 /** fetch with the presenter passcode. When the server asks for one, ask the person and try once more. */
 async function send(path: string, init: RequestInit): Promise<Response> {
   const go = (code: string) => fetch(path, {
@@ -119,7 +122,7 @@ export const api = {
   ragTrace: (id: string) => request<RagTrace>(`/api/rag-quality/questions/${encodeURIComponent(id)}`),
   ragLive: () => request<RagLiveReport>("/api/rag-quality/live"),
   ragLiveOne: (id: string) => request<RagLiveAnswer>(`/api/rag-quality/live/${encodeURIComponent(id)}`),
-  ragRetrieval: (s: RagSettings) => request<RagRetrieval>(`/api/rag-quality/retrieval?k=${s.k}&keyword_weight=${s.keyword_weight}&rrf_k=${s.rrf_k}`),
+  ragRetrieval: (s: RagSettings) => request<RagRetrieval>(`/api/rag-quality/retrieval?k=${s.k}&keyword_weight=${s.keyword_weight}&rrf_k=${s.rrf_k}&rerank=${s.rerank}`),
   agentDesign: () => request<AgentDesign>("/api/agent-evals/design"),
   runAgentEvals: () => post<EvalRun>("/api/agent-evals/run"),
   agentEvalRuns: () => request<EvalHistory[]>("/api/agent-evals/runs"),
@@ -194,9 +197,9 @@ export const api = {
   clearAnswerCache: () => request<AnswerCacheStats>("/api/assistant/cache/clear", { method: "POST" }),
   /** Server-sent events: each behind-the-scenes step, the answer token by token, then `done`. */
   assistantStream: async (question: string, history: { role: "user" | "assistant"; content: string }[],
-    onEvent: (e: AssistantEvent) => void, cache: "use" | "refresh" = "use", signal?: AbortSignal) => {
+    onEvent: (e: AssistantEvent) => void, cache: "use" | "refresh" = "use", signal?: AbortSignal, sources: AskSources = "all") => {
     const res = await send("/api/assistant/ask/stream", {
-      method: "POST", body: JSON.stringify({ question, history, backend: "auto", cache }), signal,
+      method: "POST", body: JSON.stringify({ question, history, backend: "auto", cache, sources }), signal,
     });
     if (!res.ok || !res.body) throw await failure(res);
     await readSSE(res.body, (e) => onEvent(e as AssistantEvent));

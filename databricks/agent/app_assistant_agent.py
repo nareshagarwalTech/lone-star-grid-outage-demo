@@ -2,7 +2,7 @@
 
 Synthetic demo data, fictional utility. Not an EY or Eversource system.
 
-Anyone (a new engineer, an interviewer, a duty officer) asks how the app works: "what are the architecture rules?",
+Anyone (a new engineer, a visitor, a duty officer) asks how the app works: "what are the architecture rules?",
 "how does Storm Mode avoid leakage?", "what does the DQ gate do?", "which tables are in lonestar_maint_gold?". The
 agent answers from two kinds of source, with citations:
   * search_app_docs     - hybrid (vector + keyword) Vector Search over the repo itself: specs, rules, READMEs, UC

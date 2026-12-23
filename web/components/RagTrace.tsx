@@ -105,7 +105,7 @@ export function QuestionTrace({ q }: { q: RagQuestion }) {
       </Step>
 
       <Step n={2} title={`Search picks ${t.k} chunks`}>
-        <p className="mb-1">Two searches each rank all {t.library.toLocaleString()} chunks: one by keyword, one by meaning. The final score is 1 ÷ ({t.rrf_k} + keyword rank) + 1 ÷ ({t.rrf_k} + meaning rank). The highest {t.k} go to the model. A chunk is <b>useful</b> when it holds at least one of the facts above. Click a chunk to read it, with the matching words highlighted.</p>
+        <p className="mb-1">Two searches each rank all {t.library.toLocaleString()} chunks: one by keyword, one by meaning. The final score is 1 ÷ ({t.rrf_k} + keyword rank) + 1 ÷ ({t.rrf_k} + meaning rank). The best 30 are then scored again by how much of the question each one covers, and the highest {t.k} go to the model. A chunk is <b>useful</b> when it holds at least one of the facts above. Click a chunk to read it, with the matching words highlighted.</p>
         <Panel>
           <table className="w-full tabular-nums">
             <thead className="text-left text-slate-500"><tr><th className="py-1 pr-3 font-medium">Position</th><th className="py-1 pr-3 font-medium">Chunk</th><th className="py-1 pr-3 font-medium">Why it is here</th><th className="py-1 pr-3 font-medium">Useful?</th></tr></thead>
@@ -116,7 +116,7 @@ export function QuestionTrace({ q }: { q: RagQuestion }) {
                   <button onClick={() => setShown(shown === c.rank ? null : c.rank)} aria-expanded={shown === c.rank} className="break-all text-left font-mono text-[11px] text-sky-800 underline">{c.source} · {c.section}</button>
                   {shown === c.rank && <div className="mt-1"><Marked c={c} />{c.cut && <p className="mt-0.5 text-slate-500">The model reads only the first {t.read_chars.toLocaleString()} characters. This chunk is longer.</p>}</div>}
                 </td>
-                <td className="whitespace-nowrap py-1.5 pr-3">1÷({t.rrf_k}+{c.keyword_rank}) + 1÷({t.rrf_k}+{c.meaning_rank}) = {c.rrf.toFixed(4)}</td>
+                <td className="whitespace-nowrap py-1.5 pr-3">1÷({t.rrf_k}+{c.keyword_rank}) + 1÷({t.rrf_k}+{c.meaning_rank}) = {c.rrf.toFixed(4)}<div className="whitespace-normal text-slate-500">Place {c.fused_rank} before the second look. Covers {fmtPct(c.signals.coverage, 0)} of the question, re-rank score {c.rerank_score.toFixed(2)}.</div></td>
                 <td className="py-1.5 pr-3">{c.gain ? <span className="font-semibold text-emerald-700">Yes: fact {c.facts.map((f) => f + 1).join(", ")}</span> : <span className="text-slate-500">No: holds none of the {t.facts.length} facts</span>}</td>
               </tr>))}</tbody>
           </table>

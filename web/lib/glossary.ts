@@ -251,6 +251,7 @@ const G: Record<string, Tip> = {
   "Est. cost": { what: "Tokens used × the model's list price. An estimate, not a bill." },
   "Run status": { what: "Where the run ended up, or that it is waiting for a person." },
   "RRF score": { what: "The combined search score. Each search adds 1 ÷ (60 + its rank), so documents that both searches like come first." },
+  "Rank before": { what: "Position after the two searches were merged, before the second ranking stage looked at the best 30 again." },
   "BM25 rank": { what: "Position in the keyword search, which matches exact words." },
   "Semantic rank": { what: "Position in the meaning search, which matches related wording (TF-IDF + SVD, not a neural embedding model)." },
 

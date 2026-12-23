@@ -185,27 +185,36 @@ def _real_citation(question: str) -> str:
 # ------------------------------------------------------------------ search and answers
 
 
-def search_miss() -> list[Phase]:
-    q = next(q for q in rag_quality.docs_questions() if q["id"] == "D09")
-    facts = [f["fact"] for f in q["facts"]]
+MORE_PASSAGES = 10
 
-    def at(k: int, label: str, today: bool) -> Phase:
-        r = rag_quality.retrieval(k)
-        found = next(x for x in r["questions"] if x["id"] == q["id"])["facts_found"]
-        missing = [f for f, ok in zip(facts, found) if not ok]
+
+def _search_miss_example() -> tuple[dict[str, Any], list[bool], list[bool]]:
+    """A labelled question that misses a fact today and has them all with more passages. Chosen live, so a rebuilt index can't make this stale."""
+    today, more = rag_quality.facts_found(rag_quality.PRODUCTION["k"]), rag_quality.facts_found(MORE_PASSAGES)
+    ready = [(q, a, b) for (q, a), (_, b) in zip(today, more) if not all(a) and all(b)]
+    if not ready:
+        raise RuntimeError("No test question is missed today and found with more passages. Pick another example.")
+    return ready[0]
+
+
+def search_miss() -> list[Phase]:
+    q, now, later = _search_miss_example()
+    names = [f["fact"] for f in q["facts"]]
+
+    def show(k: int, found: list[bool], label: str, today: bool) -> Phase:
+        missing = [n for n, ok in zip(names, found) if not ok]
+        every = [ok for _, facts in rag_quality.facts_found(k) for ok in facts]
         return Phase(label, today, BAD if missing else GOOD,
                      f"Search found {sum(found)} of the {len(found)} facts this answer needs."
                      + (f" Missing: {missing[0]}" if missing else ""),
-                     steps=[{"id": f"fact-{i}", "label": f, "status": "done" if ok else "failed",
+                     steps=[{"id": f"fact-{i}", "label": n, "status": "done" if ok else "failed",
                              "detail": f"In the top {k} passages" if ok else f"Not in the top {k} passages"}
-                            for i, (f, ok) in enumerate(zip(facts, found))],
-                     facts=[_fact("Passages given to Claude", k),
-                            _fact("Facts found, all 27 questions", f"{r['facts_found']} of {r['facts_total']}"),
-                            _fact("Useful passages", f"{r['scores']['precision']:.0%}"),
-                            _fact("Text Claude reads per question", f"{r['avg_chars_read']:,} characters")])
+                            for i, (n, ok) in enumerate(zip(names, found))],
+                     facts=[_fact("Question", q["q"]), _fact("Passages given to Claude", k),
+                            _fact("Facts found, all test questions", f"{sum(every)} of {len(every)}")])
 
-    today = at(rag_quality.PRODUCTION["k"], NOW, True)
-    return [today, at(10, "With 10 passages instead of 6", False)]
+    return [show(rag_quality.PRODUCTION["k"], now, NOW, True),
+            show(MORE_PASSAGES, later, f"With {MORE_PASSAGES} passages instead of {rag_quality.PRODUCTION['k']}", False)]
 
 
 def bad_citation() -> list[Phase]:
@@ -647,12 +656,12 @@ def planner_over_limit() -> list[Phase]:
 
 SCENARIOS: list[Scenario] = [
     Scenario("search-miss", "Search and answers", "Search misses a fact the answer needs", "missed", "Hybrid retrieval",
-             "Nothing. This is a real question from the test set: \"What does the guardrail block on input?\"",
+             "Nothing. This is a real question from the test sets, picked because search still misses one of its facts.",
              "Nothing in the live app. The RAG Quality page finds it, because its test questions have a known answer.",
              "Claude writes a fair answer from what it was given, so the gap is easy to overlook.",
-             "Give Claude more passages, or add a reranker. More passages find more facts, but Claude reads more text for each question.",
+             "The reranker already recovers most of these. Next: more passages, which cost more to read, or a stronger reranker such as a cross-encoder.",
              ["api/domain/assistant.py: search", "api/domain/rag_quality.py: retrieval"], search_miss,
-             "When a RAG answer is wrong, I first ask whether the right text was found at all. Most of our weak answers were search problems, so a better prompt would not have fixed them."),
+             "When a RAG answer is wrong, I first ask whether the right text was found at all. Most of our weak answers were search problems, so I added a reranker and measured it, instead of changing the prompt."),
     Scenario("bad-citation", "Search and answers", "Claude makes up a source", "flagged", "Check the citations",
              "A reply with a wrong number and a source that does not exist.",
              "The citation check looks up every source in the index.",

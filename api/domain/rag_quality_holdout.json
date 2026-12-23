@@ -1,0 +1,346 @@
+{
+ "about": "Held-out questions: written on 2026-12-23 before the index was rebuilt and before any search setting was tried on them. Search settings are chosen on rag_quality_set.json and only checked here. Written and labelled by Claude, not yet reviewed by a person. Search scores only, no recorded answers. Synthetic demo data — fictional utility. Not an EY or Eversource system.",
+ "questions": [
+  {
+   "id": "H01",
+   "kind": "docs",
+   "q": "What stops one Storm Planner run from costing too much or running forever?",
+   "facts": [
+    {
+     "fact": "a money limit per run",
+     "evidence": [
+      "MAX_USD|\\$0\\.20|cost limit"
+     ]
+    },
+    {
+     "fact": "a limit on turns or time",
+     "evidence": [
+      "MAX_TURNS|MAX_SECONDS|14 (turns|decisions|times)|4 minutes"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H02",
+   "kind": "docs",
+   "q": "When can a stored Ask answer be reused for a new question?",
+   "facts": [
+    {
+     "fact": "the same question after tidying case and spacing",
+     "evidence": [
+      "(?i)exact",
+      "(?i)(spacing|normali|same question)",
+      "(?i)cache|stored"
+     ]
+    },
+    {
+     "fact": "the same meaning in other words",
+     "evidence": [
+      "(?i)similar|same meaning",
+      "(?i)cache|stored"
+     ]
+    },
+    {
+     "fact": "a change in the data tables makes it a miss",
+     "evidence": [
+      "(?i)table",
+      "(?i)(change|fingerprint)",
+      "(?i)(cache|stored).{0,400}(miss|stop)|(miss|stop).{0,400}(cache|stored)|fingerprint"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H03",
+   "kind": "docs",
+   "q": "How does the app keep generated SQL from changing or reading things it should not?",
+   "facts": [
+    {
+     "fact": "only a single SELECT is allowed",
+     "evidence": [
+      "(?i)(only|single|one).{0,30}\\bselect\\b|\\bselect\\b.{0,30}only"
+     ]
+    },
+    {
+     "fact": "only approved tables can be read",
+     "evidence": [
+      "(?i)(allow.?list|allowed|approved|curated).{0,60}(table|view|schema)|(table|view|schema)s?.{0,60}(allow.?list|allowed|approved)",
+      "(?i)sql|query"
+     ]
+    },
+    {
+     "fact": "a time limit and a row limit",
+     "evidence": [
+      "(?i)TIMEOUT_S|time limit|3 s\\b|timeout",
+      "(?i)ROW_CAP|200 rows|row (cap|limit)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H04",
+   "kind": "docs",
+   "q": "How is the quality of live Ask answers checked after they are sent?",
+   "facts": [
+    {
+     "fact": "a second Claude call judges the answer against its evidence",
+     "evidence": [
+      "(?i)judge",
+      "(?i)(live|background|after).{0,300}(answer|quality)"
+     ]
+    },
+    {
+     "fact": "it checks claims against the sources",
+     "evidence": [
+      "(?i)(claim|faithful|grounded)",
+      "(?i)(judge|live quality|live check)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H05",
+   "kind": "docs",
+   "q": "What does the data steward agent propose, and what happens after approval?",
+   "facts": [
+    {
+     "fact": "it proposes records to quarantine",
+     "evidence": [
+      "(?i)quarantine",
+      "(?i)(propos|steward)"
+     ]
+    },
+    {
+     "fact": "rows are moved only after approval",
+     "evidence": [
+      "(?i)(approv)",
+      "(?i)(execute_approved_quarantine|commit|move|only (on|after))",
+      "(?i)quarantin"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H06",
+   "kind": "docs",
+   "q": "How are probabilities calibrated and why is that needed?",
+   "facts": [
+    {
+     "fact": "isotonic regression on held-out data",
+     "evidence": [
+      "(?i)isotonic",
+      "(?i)(calibrat)",
+      "(?i)(held|validation|later|post-hoc|slice|split)"
+     ]
+    },
+    {
+     "fact": "so a probability matches the observed rate",
+     "evidence": [
+      "(?i)(calibrat|probabilit)",
+      "(?i)(match|observed|true (base )?rate|mean something|actual(ly)? )"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H07",
+   "kind": "docs",
+   "q": "What is Leave-One-Storm-Out backtesting?",
+   "facts": [
+    {
+     "fact": "train without one storm, then test on it",
+     "evidence": [
+      "(?i)leave[- ]one[- ]storm[- ]out|LOSO",
+      "(?i)(hold|held|exclud|without|unseen|leave|test)"
+     ]
+    },
+    {
+     "fact": "three storms or folds",
+     "evidence": [
+      "(?i)(LOSO|storm[- ]out)",
+      "(?i)\\b(3|three)\\b[- ]?(fold|storm|historic|held)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H08",
+   "kind": "docs",
+   "q": "How many segments, feeders and zones are in the synthetic grid?",
+   "facts": [
+    {
+     "fact": "1,200 segments",
+     "evidence": [
+      "1,?200",
+      "(?i)segment"
+     ]
+    },
+    {
+     "fact": "40 feeders",
+     "evidence": [
+      "\\b40\\b.{0,20}(?i:feeder)"
+     ]
+    },
+    {
+     "fact": "zones",
+     "evidence": [
+      "(?i)\\b(\\d+|four|five|six|eight)\\b.{0,30}zones?"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H09",
+   "kind": "docs",
+   "q": "Which checks can send an agent's draft back for a rewrite, and how many times?",
+   "facts": [
+    {
+     "fact": "schema and business rule validation",
+     "evidence": [
+      "(?i)(validat)",
+      "(?i)(pydantic|schema|rule|citation)",
+      "(?i)(retry|retries|rewrite|back|again)"
+     ]
+    },
+    {
+     "fact": "at most two retries",
+     "evidence": [
+      "(?i)(max(imum)?|at most|up to|MAX_RETRIES).{0,20}(2|two)|\\b(2|two) retries"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H10",
+   "kind": "docs",
+   "q": "What does the What-If page let someone change?",
+   "facts": [
+    {
+     "fact": "weather or asset values of a segment",
+     "evidence": [
+      "(?i)what-?if",
+      "(?i)(gust|canopy|trim|condition|slider|feature|override|crew)"
+     ]
+    },
+    {
+     "fact": "the model scores the change for real",
+     "evidence": [
+      "(?i)what-?if",
+      "(?i)(model|score|LightGBM|rescore|re-score)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H11",
+   "kind": "docs",
+   "q": "How are repeated Claude briefing calls avoided?",
+   "facts": [
+    {
+     "fact": "a cache keyed by storm, scores and prompt",
+     "evidence": [
+      "(?i)cache",
+      "(?i)(key|hash|prompt)",
+      "(?i)(brief|storm|draft)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H12",
+   "kind": "docs",
+   "q": "How does the app estimate what a Claude answer costs?",
+   "facts": [
+    {
+     "fact": "tokens times list price",
+     "evidence": [
+      "(?i)token",
+      "(?i)(list price|per million|price|usd)",
+      "(?i)(cost|estimate)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H13",
+   "kind": "docs",
+   "q": "Which roles can approve things in this utility and what does each do?",
+   "facts": [
+    {
+     "fact": "Storm Duty Officer",
+     "evidence": [
+      "(?i)storm duty officer|duty officer",
+      "(?i)(approv|dispatch|authori)"
+     ]
+    },
+    {
+     "fact": "data steward or DCC operator",
+     "evidence": [
+      "(?i)(data steward|DCC operator|DCC)",
+      "(?i)(approv|authori|only|switch)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H14",
+   "kind": "docs",
+   "q": "What happens to scoring when a segment has lost its feeder connection in GIS?",
+   "facts": [
+    {
+     "fact": "it is marked UNSCORED",
+     "evidence": [
+      "UNSCORED"
+     ]
+    },
+    {
+     "fact": "it is left out of the patrol plan",
+     "evidence": [
+      "(?i)(exclud|left out|leave)",
+      "(?i)(patrol|plan|rank)",
+      "UNSCORED|(?i:connectivity)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H15",
+   "kind": "docs",
+   "q": "What does an AI trace record for each step?",
+   "facts": [
+    {
+     "fact": "inputs and outputs of each step",
+     "evidence": [
+      "(?i)trace",
+      "(?i)input",
+      "(?i)output"
+     ]
+    },
+    {
+     "fact": "time, tokens or cost",
+     "evidence": [
+      "(?i)trace",
+      "(?i)(latency|ms\\b|time)",
+      "(?i)(token|cost)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H16",
+   "kind": "docs",
+   "q": "How does the Storm Planner check that a plan really meets the officer's limits?",
+   "facts": [
+    {
+     "fact": "rules in code check the plan, not Claude",
+     "evidence": [
+      "(?i)(plan)",
+      "(?i)(check|verif)",
+      "(?i)(limit|constraint|goal)",
+      "(?i)(code|rule|recomput|tool)"
+     ]
+    }
+   ]
+  }
+ ]
+}

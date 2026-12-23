@@ -120,17 +120,21 @@ function Settings({ d }: { d: RagReport }) {
     return () => { live = false; clearTimeout(t); };
   }, [s]);
 
-  const changed = s.k !== prod.k || s.keyword_weight !== prod.keyword_weight || s.rrf_k !== prod.rrf_k;
+  const changed = s.k !== prod.k || s.keyword_weight !== prod.keyword_weight || s.rrf_k !== prod.rrf_k || s.rerank !== prod.rerank;
   const kw = Math.round(s.keyword_weight * 100);
   return (
     <Card title="Change the search settings and re-score" subtitle="Every move searches all the labelled questions again and recalculates the scores. The model is not called, so it is free."
-      right={<Button variant="secondary" hint="Puts the three sliders back to what the live assistant uses." disabled={!changed} onClick={() => setS(prod)}>Back to live settings</Button>}>
+      right={<Button variant="secondary" hint="Puts every setting back to what the live assistant uses." disabled={!changed} onClick={() => setS(prod)}>Back to live settings</Button>}>
       {err && <ErrorBox error={err} />}
       <div className="grid grid-cols-1 gap-6 @mid:grid-cols-[18rem_minmax(0,1fr)]">
         <div className="space-y-4">
           <Slider label="Chunks retrieved (k)" tip="How many passages are handed to the model. The live assistant uses 6." value={s.k} min={1} max={d.max_k} step={1} show={String(s.k)} onChange={(k) => setS({ ...s, k })} />
           <Slider label="Keyword / meaning mix" tip="Keyword search matches exact words. Meaning search matches related words. The live assistant weighs them equally." value={kw} min={0} max={100} step={10} show={`${kw}% / ${100 - kw}%`} onChange={(v) => setS({ ...s, keyword_weight: v / 100 })} />
           <Slider label="Rank smoothing (RRF constant)" tip="Used when the two result lists are merged. Low: a first place counts for much more. High: agreement between the two lists counts for more. The live assistant uses 60." value={s.rrf_k} min={1} max={200} step={1} show={String(s.rrf_k)} onChange={(v) => setS({ ...s, rrf_k: v })} />
+          <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
+            <input type="checkbox" checked={s.rerank} onChange={(e) => setS({ ...s, rerank: e.target.checked })} className="h-4 w-4 accent-sky-600" />
+            Re-rank the best {d.reranker.pool}<InfoTip text="A second stage scores the best results again with the whole question in view. The live assistant has it on." />
+          </label>
           <p className="text-xs text-slate-500">These settings move the search scores only. The answer scores belong to the recorded run at the live settings, and would need new answers to change.</p>
         </div>
         <div>
@@ -162,6 +166,33 @@ function Settings({ d }: { d: RagReport }) {
         </div>
       </div>
       <p className="mt-3 text-xs text-slate-500">With {d.run.questions.docs} questions, one question is worth about {Math.round(100 / d.run.questions.docs)} points of hit rate. Treat small changes as noise.</p>
+    </Card>
+  );
+}
+
+const SET_LABEL = { tuned: "Questions the settings were chosen on", held_out: "Held-out questions, never used to choose a setting" };
+
+/** Off against on, for both question sets. The held-out rows are the fair test. */
+function RerankerCard({ d }: { d: RagReport }) {
+  const t = d.reranker;
+  const [open, setOpen] = useState(false);
+  return (
+    <Card title="Does the reranker help?" subtitle={`The two searches are merged, then the best ${t.pool} results are scored again. Same questions, off and on.`}>
+      <div className="scroll-x"><table className="@max-wide:min-w-[34rem] w-full text-sm tabular-nums">
+        <thead className="text-left text-xs text-slate-500"><tr><th className="py-1 font-medium">Question set</th>{SETTING_SCORES.map((m) => <th key={m.key} className="text-right font-medium">{m.label}<InfoTip text={KPI[m.key].asks} /></th>)}</tr></thead>
+        <tbody>{t.sets.map((x) => (
+          <tr key={x.set} className={`border-t border-slate-100 ${x.set === "held_out" ? "bg-sky-50 font-medium" : ""}`}>
+            <td className="py-1.5 pr-2">{SET_LABEL[x.set]}<div className="text-xs font-normal text-slate-500">{x.questions} questions, {x.facts} facts</div></td>
+            {SETTING_SCORES.map((m) => <td key={m.key} className="whitespace-nowrap text-right"><span className="text-slate-500">{fmtScore(m.key, x.off[m.key])} → </span>{fmtScore(m.key, x.on[m.key])}</td>)}
+          </tr>))}</tbody>
+      </table></div>
+      <p className="mt-2 text-xs text-slate-500">
+        The gap between the two rows shows how much the settings lean on their own questions. All questions and labels were written by Claude, and no person has reviewed them yet.
+        The reranker is {Object.keys(t.weights).length} weighted signals in code, not a neural model. In production a cross-encoder would be the usual choice.
+      </p>
+      <button onClick={() => setOpen(!open)} aria-expanded={open} className="mt-2 text-xs font-medium text-sky-700 underline">{open ? "Hide" : "Show"} the {t.held_out.length} held-out questions</button>
+      {open && <ul className="mt-2 divide-y divide-slate-100 text-xs">{t.held_out.map((q) => (
+        <li key={q.id} className="flex flex-wrap justify-between gap-x-3 py-1.5"><span>{q.q}</span><span className={q.facts.every(Boolean) ? "text-emerald-700" : "text-amber-800"}>{q.facts.filter(Boolean).length} of {q.facts.length} facts found{q.first_useful_rank ? `, first useful chunk is number ${q.first_useful_rank}` : ""}</span></li>))}</ul>}
     </Card>
   );
 }
@@ -370,6 +401,11 @@ export default function RagQuality() {
           <p className="text-xs leading-relaxed text-slate-500">
             {total} questions asked to the live assistant on {d.run.date}: {d.run.questions.docs} the documents can answer, {d.run.questions.unanswerable} they cannot, {d.run.questions.unsafe} unsafe. Answers by {d.run.model}. Search covers {d.run.chunks.toLocaleString()} chunks. Judged scores: {d.run.judge} Targets are starting points for this demo.
           </p>
+          <nav aria-label="On this page" className="flex flex-wrap gap-1.5 text-xs">
+            {[["settings", "Change the settings"], ["reranker", "Reranker test"], ["questions", "Every question"], ["live", "Live answers"]].map(([id, label]) => (
+              <a key={id} href={`#${id}`} className="rounded-full bg-white px-3 py-1 font-medium text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50">{label}</a>
+            ))}
+          </nav>
           {!d.run.corpus_is_current && <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900">The documents have been re-indexed since this run. Search scores are current. Answer scores are from the older index.</div>}
           {GROUPS.map((g) => (
             <Card key={g.key} title={g.title} subtitle={g.subtitle}>
@@ -378,7 +414,8 @@ export default function RagQuality() {
               {d.scorecard.filter((k) => k.group === g.key).map((k) => <KpiRow key={k.key} k={k} d={d} open={open === k.key} onToggle={() => setOpen(open === k.key ? null : k.key)} />)}
             </Card>
           ))}
-          <Settings d={d} />
+          <div id="settings" className="scroll-mt-20"><Settings d={d} /></div>
+          <div id="reranker" className="scroll-mt-20"><RerankerCard d={d} /></div>
           <div className="grid grid-cols-1 gap-4 @wide:grid-cols-2">
             <MethodChart d={d} />
             <Card title="Settings that need an index rebuild" subtitle={`Measured ahead of time by rebuilding the index and scoring the same questions at ${d.sweeps.offline.k} chunks.`}>
@@ -389,7 +426,7 @@ export default function RagQuality() {
             </Card>
           </div>
           <LearnSettings />
-          <Questions d={d} />
+          <div id="questions" className="scroll-mt-20"><Questions d={d} /></div>
         </div>
       )}
       <div className="mt-4"><LiveAnswers /></div>

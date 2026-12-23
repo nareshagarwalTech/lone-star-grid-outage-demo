@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import re
 from functools import lru_cache
+from typing import Any
 
 import numpy as np
 from rank_bm25 import BM25Okapi
@@ -106,17 +107,26 @@ class HybridIndex:
         self.svd = TruncatedSVD(n_components=k, algorithm=algorithm, random_state=42)
         self.doc_vecs = normalize(self.svd.fit_transform(X)).astype(np.float32)
 
-    def search(self, query: str, k: int = 5) -> list[dict]:
+    def search(self, query: str, k: int = 5, rerank: Any = None, allowed: set[int] | None = None) -> list[dict]:
+        """`rerank` (domain/rerank.py) re-orders the best results; `allowed` limits the search to those documents."""
         bm = self.bm25.get_scores(_tok(query))
         qv = normalize(self.svd.transform(self.tfidf.transform([query])))
         sem = (self.doc_vecs @ qv.T).ravel()
         bm_rank = {i: r + 1 for r, i in enumerate(np.argsort(-bm, kind="stable"))}
         sem_rank = {i: r + 1 for r, i in enumerate(np.argsort(-sem, kind="stable"))}
         rrf = {i: 1.0 / (RRF_K + bm_rank[i]) + 1.0 / (RRF_K + sem_rank[i]) for i in range(len(self.docs))}
-        ranked = sorted(rrf, key=lambda i: (-rrf[i], i))
+        ranked = sorted((i for i in rrf if allowed is None or i in allowed), key=lambda i: (-rrf[i], i))
+        fused_rank = {i: r + 1 for r, i in enumerate(ranked)}
+        second: dict[int, dict] = {}
+        if rerank:
+            top = 2.0 / (RRF_K + 1)
+            rows = rerank.order(query, ranked, {i: v / top for i, v in rrf.items()})
+            second = {i: {"rerank_score": round(score, 4), "signals": {n: round(v, 3) for n, v in sig.items()}}
+                      for i, score, sig in rows}
+            ranked = [i for i, _, _ in rows] + ranked[len(rows):]
         order = ranked[:k]
         if capture.active():
-            self._capture(query, k, ranked, bm, sem, bm_rank, sem_rank, rrf)
+            self._capture(query, k, ranked, bm, sem, bm_rank, sem_rank, rrf, fused_rank, second)
         out = []
         for i in order:
             d = self.docs[i]
@@ -126,11 +136,12 @@ class HybridIndex:
                 "text": d["text"],
                 "bm25_rank": int(bm_rank[i]), "semantic_rank": int(sem_rank[i]),
                 "bm25_score": round(float(bm[i]), 4), "semantic_score": round(float(sem[i]), 4),
-                "rrf_score": round(float(rrf[i]), 6),
+                "rrf_score": round(float(rrf[i]), 6), "fused_rank": fused_rank[i], **second.get(i, {}),
             })
         return out
 
-    def _capture(self, query: str, k: int, ranked: list, bm, sem, bm_rank: dict, sem_rank: dict, rrf: dict) -> None:
+    def _capture(self, query: str, k: int, ranked: list, bm, sem, bm_rank: dict, sem_rank: dict, rrf: dict,
+                 fused_rank: dict, second: dict) -> None:
         """Every number behind the ranking: the chosen documents and the next six that missed the cut."""
         b = self.bm25
         words = list(dict.fromkeys(_tok(query)))
@@ -150,11 +161,12 @@ class HybridIndex:
                 "rank": pos + 1, "chosen": pos < k, "id": self.docs[i]["doc_id"], "title": self.docs[i]["title"],
                 "words": length, "bm25": round(float(bm[i]), 4), "bm25_rank": int(bm_rank[i]),
                 "cosine": round(float(sem[i]), 4), "semantic_rank": int(sem_rank[i]), "rrf": round(float(rrf[i]), 6),
+                "fused_rank": fused_rank[i], **second.get(i, {}),
                 "terms": sorted(terms, key=lambda t: -t["score"])})
         row = self.tfidf.transform([query])
         names = self.tfidf.get_feature_names_out()
         weights = sorted(((names[j], round(float(v), 4)) for j, v in zip(row.indices, row.data)), key=lambda x: -x[1])
-        capture.record("search", query=query, k=k, searched=len(self.docs), rrf_k=RRF_K, bm25_k1=b.k1, bm25_b=b.b,
+        capture.record("search", query=query, k=k, reranked=len(second), searched=len(self.docs), rrf_k=RRF_K, bm25_k1=b.k1, bm25_b=b.b,
                        average_words=round(float(b.avgdl), 1), dimensions=int(self.svd.n_components),
                        query_words=[{"word": w, "times": repeats[w], "documents": sum(w in d for d in b.doc_freqs),
                                      "idf": round(float(b.idf.get(w, 0.0)), 4)} for w in words],

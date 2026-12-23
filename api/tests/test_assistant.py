@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 
 import pytest
 
@@ -61,8 +62,40 @@ def test_snapshot_is_loadable_and_covers_the_key_files():
     data = json.loads(assistant.SNAPSHOT.read_text(encoding="utf-8"))
     paths = {c["source_path"] for c in data["chunks"]}
     assert {"CLAUDE.md", "BUILD_SPEC.md", "databricks.yml", "api/domain/guardrails.py",
-            "web/lib/learning.ts", "web/lib/databricksConcepts.ts"} <= paths
+            "web/lib/aiArchitecture.ts", "web/lib/databricksConcepts.ts"} <= paths
     assert not any("eval_questions" in p or p.endswith(".env") for p in paths)
+
+
+def test_ask_never_indexes_notes_to_the_presenter():
+    """Ask answers on a shared screen in Demo mode, so nothing that coaches the presenter may be in its index."""
+    chunks = json.loads(assistant.SNAPSHOT.read_text(encoding="utf-8"))["chunks"]
+    private = ("learning.ts", "deepdive.ts", "walkthrough.ts", "databricksQA.ts", "rag/private.py", "domain/failures.py")
+    assert not [c["source_path"] for c in chunks if c["source_path"].endswith(private) or "DEMO_" in c["source_path"]]
+    coaching = re.compile(r"(?i)\binterview|learning mode|\bsay: ?[\"']|talking point|honesty line")
+    assert not [(c["chunk_id"], m.group(0)) for c in chunks if (m := coaching.search(c["text"] + c["section"]))]
+
+
+def test_a_follow_up_is_searched_as_a_full_question():
+    history = [{"role": "user", "content": "How is the patrol plan ranked?"}, {"role": "assistant", "content": "By impact."}]
+    done = assistant.ask("Why is that?", history, backend="local")
+    assert done["search_query"] == "How is the patrol plan ranked? Why is that?"
+    assert any("atrol" in h["text"] for h in done["hits"])
+    assert assistant.ask("How is the patrol plan ranked?", history, backend="local")["search_query"] is None
+
+
+def test_search_can_be_limited_to_guides_or_code():
+    q = "How does the reranker score a passage?"
+    guides, code = (assistant.search(q, 6, s) for s in ("guides", "code"))
+    kinds = {c["chunk_id"]: c["source_kind"] for c in assistant.corpus()["chunks"]}
+    assert {kinds[h["chunk_id"]] for h in guides} <= {"markdown", "ts"}
+    assert not {kinds[h["chunk_id"]] for h in code} & {"markdown", "ts"}
+    done = assistant.ask(q, backend="local", cache="use", sources="code")
+    assert done["cache"]["status"] == "off"  # a narrowed answer must not be reused for everyone
+
+
+def test_citations_say_whether_claude_was_given_the_passage():
+    for c in assistant.ask("What are the risk bands?", backend="local")["citations"]:
+        assert c["verified"] and c["retrieved"]
 
 
 def test_ask_route(client):

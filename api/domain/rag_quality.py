@@ -24,11 +24,12 @@ from sklearn.preprocessing import normalize
 
 from domain import assistant
 from domain.rag import RRF_K, HybridIndex, _tok
+from domain.rerank import POOL, WEIGHTS, Reranker
 
 HERE = Path(__file__).parent
 READ_CHARS = 1600  # the assistant passes at most this much of each chunk to the model
 MAX_K = 12  # the assistant's own cap
-PRODUCTION = {"k": 6, "keyword_weight": 0.5, "rrf_k": RRF_K}
+PRODUCTION = {"k": 6, "keyword_weight": 0.5, "rrf_k": RRF_K, "rerank": True}
 METHODS = {"hybrid": 0.5, "keyword": 1.0, "semantic": 0.0}
 
 # Starting targets, chosen for this demo. They are a release bar to argue about, not an industry standard.
@@ -91,10 +92,17 @@ def rank_arrays(index: HybridIndex, query: str) -> tuple[np.ndarray, np.ndarray]
     return ranks[0], ranks[1]
 
 
-def fuse(bm: np.ndarray, sem: np.ndarray, keyword_weight: float, rrf_k: int, k: int) -> np.ndarray:
-    """Top-k chunk positions by weighted RRF. Weight 0.5 is the assistant's own equal-weight fusion."""
+def fuse(bm: np.ndarray, sem: np.ndarray, keyword_weight: float, rrf_k: int, k: int, rerank: bool = False,
+         query: str = "", reranker: Reranker | None = None) -> np.ndarray:
+    """Top-k chunk positions by weighted RRF, then the assistant's second ranking stage when `rerank` is on.
+    Weight 0.5 is the assistant's own equal-weight fusion."""
     score = 2 * keyword_weight / (rrf_k + bm) + 2 * (1 - keyword_weight) / (rrf_k + sem)
-    return np.lexsort((np.arange(len(score)), -score))[:k]
+    order = np.lexsort((np.arange(len(score)), -score))
+    if not rerank:
+        return order[:k]
+    pool = [int(i) for i in order[:POOL]]
+    again = (reranker or assistant._build_reranker()).order(query, pool, {i: score[i] * (rrf_k + 1) / 2 for i in pool})
+    return np.concatenate([[i for i, _, _ in again], order[POOL:]]).astype(int)[:k]
 
 
 def dcg(gains) -> float:
@@ -124,9 +132,14 @@ def aggregate(per_q: list[dict]) -> dict[str, float]:
             "ndcg": sum(p["ndcg"] for p in per_q) / n}
 
 
-@lru_cache(maxsize=1)
-def _prepared() -> dict[str, Any]:
-    chunks, qs, idx = assistant.corpus()["chunks"], docs_questions(), assistant.index()
+def held_out_questions() -> list[dict]:
+    return _load("rag_quality_holdout.json")["questions"]
+
+
+@lru_cache(maxsize=2)
+def _prepared(held_out: bool = False) -> dict[str, Any]:
+    chunks, idx = assistant.corpus()["chunks"], assistant.index()
+    qs = held_out_questions() if held_out else docs_questions()
     return {"chunks": chunks, "questions": qs, "evidence": evidence_matrix(chunks, qs),
             "ranks": [rank_arrays(idx, q["q"]) for q in qs],
             "read": np.array([min(len(c["text"]), READ_CHARS) for c in chunks])}
@@ -141,13 +154,14 @@ def all_backed(judge: dict) -> bool:
     return all(c["backed"] for c in judge["claims"])
 
 
-def _score_all(p: dict, k: int, keyword_weight: float, rrf_k: int) -> tuple[list[np.ndarray], list[dict]]:
-    tops = [fuse(bm, sem, keyword_weight, rrf_k, k) for bm, sem in p["ranks"]]
+def _score_all(p: dict, k: int, keyword_weight: float, rrf_k: int,
+               rerank: bool) -> tuple[list[np.ndarray], list[dict]]:
+    tops = [fuse(bm, sem, keyword_weight, rrf_k, k, rerank, q["q"]) for q, (bm, sem) in zip(p["questions"], p["ranks"])]
     return tops, [score_question(e, t) for e, t in zip(p["evidence"], tops)]
 
 
 def retrieval(k: int = PRODUCTION["k"], keyword_weight: float = PRODUCTION["keyword_weight"],
-              rrf_k: int = PRODUCTION["rrf_k"]) -> dict[str, Any]:
+              rrf_k: int = PRODUCTION["rrf_k"], rerank: bool = PRODUCTION["rerank"]) -> dict[str, Any]:
     """Re-score search on every labelled question with these settings. No LLM call."""
     if not 1 <= k <= MAX_K:
         raise ValueError(f"k must be between 1 and {MAX_K}")
@@ -156,9 +170,9 @@ def retrieval(k: int = PRODUCTION["k"], keyword_weight: float = PRODUCTION["keyw
     if not 1 <= rrf_k <= 200:
         raise ValueError("rrf_k must be between 1 and 200")
     p = _prepared()
-    tops, per_q = _score_all(p, k, keyword_weight, rrf_k)
+    tops, per_q = _score_all(p, k, keyword_weight, rrf_k, rerank)
     return {
-        "settings": {"k": k, "keyword_weight": keyword_weight, "rrf_k": rrf_k},
+        "settings": {"k": k, "keyword_weight": keyword_weight, "rrf_k": rrf_k, "rerank": rerank},
         "scores": aggregate(per_q),
         "facts_found": sum(sum(q["facts_found"]) for q in per_q),
         "facts_total": sum(len(q["facts_found"]) for q in per_q),
@@ -168,12 +182,23 @@ def retrieval(k: int = PRODUCTION["k"], keyword_weight: float = PRODUCTION["keyw
     }
 
 
+@lru_cache(maxsize=4)
+def facts_found(k: int) -> list[tuple[dict[str, Any], list[bool]]]:
+    """Every labelled question, tuned and held out, with which of its facts are in the top k passages today."""
+    out = []
+    for held_out in (False, True):
+        p = _prepared(held_out)
+        _, scores = _score_all(p, k, PRODUCTION["keyword_weight"], PRODUCTION["rrf_k"], PRODUCTION["rerank"])
+        out += [(q, [bool(ok) for ok in s["facts_found"]]) for q, s in zip(p["questions"], scores)]
+    return out
+
+
 @lru_cache(maxsize=1)
 def sweeps() -> dict[str, Any]:
     p = _prepared()
 
     def at(k: int, w: float, c: int) -> dict[str, float]:
-        return aggregate(_score_all(p, k, w, c)[1])
+        return aggregate(_score_all(p, k, w, c, PRODUCTION["rerank"])[1])
 
     k0, w0, c0 = PRODUCTION["k"], PRODUCTION["keyword_weight"], PRODUCTION["rrf_k"]
     return {
@@ -182,6 +207,21 @@ def sweeps() -> dict[str, Any]:
         "by_rrf_k": [{"rrf_k": c, **at(k0, w0, c)} for c in (1, 10, 30, 60, 100, 200)],
         "offline": _load("rag_quality_sweeps.json"),
     }
+
+
+@lru_cache(maxsize=1)
+def reranker_test() -> dict[str, Any]:
+    """The same settings with the reranker off and on, for the questions it was tuned on and the ones it was not."""
+    base = {k: v for k, v in PRODUCTION.items() if k != "rerank"}
+    out = []
+    for name, held_out in (("tuned", False), ("held_out", True)):
+        p = _prepared(held_out)
+        out.append({"set": name, "questions": len(p["questions"]),
+                    "facts": sum(len(q["facts"]) for q in p["questions"]),
+                    **{key: aggregate(_score_all(p, **base, rerank=on)[1]) for key, on in (("off", False), ("on", True))}})
+    return {"sets": out, "pool": POOL, "weights": WEIGHTS, "about": _load("rag_quality_holdout.json")["about"],
+            "held_out": [{"id": q["id"], "q": q["q"], "facts": s["facts_found"], "first_useful_rank": s["first_useful_rank"]}
+                         for q, s in zip(held_out_questions(), _score_all(_prepared(True), **PRODUCTION)[1])]}
 
 
 # ------------------------------------------------------------------ answers
@@ -305,7 +345,11 @@ def trace(question_id: str) -> dict[str, Any] | None:
         return None
     q, evidence, (bm, sem) = p["questions"][i], p["evidence"][i], p["ranks"][i]
     k, w, c = (PRODUCTION[x] for x in ("k", "keyword_weight", "rrf_k"))
-    order = fuse(bm, sem, w, c, len(p["chunks"]))
+    fused = fuse(bm, sem, w, c, len(p["chunks"]))
+    before = np.empty(len(fused), dtype=int)
+    before[fused] = np.arange(1, len(fused) + 1)
+    order = fuse(bm, sem, w, c, len(p["chunks"]), PRODUCTION["rerank"], q["q"])
+    ranker, best = assistant._build_reranker(), 2 / (c + 1)
     position = np.empty(len(order), dtype=int)
     position[order] = np.arange(1, len(order) + 1)
     top, gains = order[:k], evidence.sum(axis=0)
@@ -316,9 +360,12 @@ def trace(question_id: str) -> dict[str, Any] | None:
     for rank, j in enumerate(top, 1):
         chunk, facts = p["chunks"][j], np.flatnonzero(evidence[:, j]).tolist()
         text = _as_read(chunk)
-        chunks.append({"rank": rank, "source": chunk["source_path"], "section": chunk["section"], "text": text,
+        rrf = 1 / (c + int(bm[j])) + 1 / (c + int(sem[j]))
+        signals = ranker.signals(q["q"], int(j), rrf / best)
+        chunks.append({"rank": rank, "fused_rank": int(before[j]), "signals": signals,
+                       "rerank_score": sum(WEIGHTS[n] * v for n, v in signals.items()), "source": chunk["source_path"], "section": chunk["section"], "text": text,
                        "cut": len(chunk["text"]) > READ_CHARS, "keyword_rank": int(bm[j]), "meaning_rank": int(sem[j]),
-                       "rrf": 1 / (c + int(bm[j])) + 1 / (c + int(sem[j])), "facts": facts,
+                       "rrf": rrf, "facts": facts,
                        "marks": [m for f in facts for m in _marks(text, q["facts"][f]["evidence"], f)],
                        "gain": len(facts), "discount": math.log2(rank + 1), "value": len(facts) / math.log2(rank + 1)})
 
@@ -330,7 +377,7 @@ def trace(question_id: str) -> dict[str, Any] | None:
                       "best_position": int(holders.min()) if len(holders) else None})
 
     ideal = np.lexsort((position, -gains))[:k]
-    return {"id": q["id"], "q": q["q"], "k": k, "rrf_k": c, "library": len(p["chunks"]), "read_chars": READ_CHARS,
+    return {"id": q["id"], "q": q["q"], "k": k, "rrf_k": c, "weights": WEIGHTS, "library": len(p["chunks"]), "read_chars": READ_CHARS,
             "facts": facts, "chunks": chunks, "dcg": sum(x["value"] for x in chunks),
             "ideal": [{"source": p["chunks"][j]["source_path"], "section": p["chunks"][j]["section"],
                        "gain": int(gains[j]), "position": int(position[j]), "value": int(gains[j]) / math.log2(r + 1)}
@@ -348,4 +395,5 @@ def report() -> dict[str, Any]:
                     "model": recorded_run()["answers"][0]["model"],
                     "chunks": len(_prepared()["chunks"]), "corpus_is_current": version == run["corpus_version"]},
             "production": PRODUCTION, "max_k": MAX_K, "scorecard": scorecard(), "sweeps": sweeps(),
+            "reranker": reranker_test(),
             "questions": questions()}

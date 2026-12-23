@@ -23,7 +23,7 @@ PATHS = {c["source_path"] for c in CORPUS}
 def test_corpus_covers_docs_rules_bundle_code_and_web_content():
     assert {"BUILD_SPEC.md", "CLAUDE.md", "README.md", "databricks/README.md", "databricks/docs/uc_standards.md",
             "databricks/docs/azure_translation.md", "databricks.yml", "api/domain/guardrails.py",
-            "web/lib/learning.ts", "web/lib/databricksConcepts.ts"} <= PATHS
+            "web/lib/howItWorks.ts", "web/lib/databricksConcepts.ts"} <= PATHS
     assert any(p.startswith("databricks/notebooks/") for p in PATHS)
 
 

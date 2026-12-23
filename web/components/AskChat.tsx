@@ -7,7 +7,7 @@ import Link from "next/link";
 import { CacheBadge, CacheLine } from "@/components/AnswerCache";
 import { AnswerQuality } from "@/components/LiveQuality";
 import { Button, ErrorBox, LearnNote, LearnOnly, Hint, Term, fmtElapsed, useElapsed } from "@/components/ui";
-import { api, fmtUsd } from "@/lib/api";
+import { api, fmtUsd, type AskSources } from "@/lib/api";
 import type { AssistantAnswer, AssistantHit, AssistantStatus, AssistantStep, LLMCallCost, SqlTable } from "@/lib/types";
 
 type Turn = { role: "user" | "assistant"; content: string; meta?: AssistantAnswer; steps?: AssistantStep[] };
@@ -17,7 +17,7 @@ export const SUGGESTED = [
   "Which zones had the worst SAIDI in the last 12 months?",
   "How does the DQ gate stop a bad load from reaching Gold?",
   "How many vegetation outages were there last summer, by zone?",
-  "How does the approval step in the agents work?",
+  "How does the human approval work in the LangGraph agents?",
   "Which Databricks resources bill while idle and how do I tear them down?",
   "How are agents versioned and promoted in Unity Catalog?",
 ];
@@ -37,7 +37,7 @@ type Source = {
   kind: "doc" | "live" | "sql" | "retrieved";
   title: string;
   section?: string | null;
-  verified?: boolean;
+  verified?: boolean; retrieved?: boolean;
   inline: boolean;
   snippet?: string | null;
   sql?: string;
@@ -85,8 +85,8 @@ function buildSources(text: string, meta?: AssistantAnswer): { sources: Source[]
         snippet: isSql ? undefined : c?.snippet,
       });
     } else {
-      add({ key, kind: "doc", inline: true, title: m[1], section: m[2] ?? null, verified: c?.verified,
-        snippet: c?.snippet ?? hitBy.get(key)?.snippet });
+      add({ key, kind: "doc", inline: true, title: m[1], section: m[2] ?? null, verified: c?.verified, retrieved: c?.retrieved,
+        snippet: hitBy.get(key)?.text ?? c?.snippet ?? hitBy.get(key)?.snippet });
     }
   }
   if (meta?.sql && !sources.some((s) => s.kind === "sql")) {
@@ -271,13 +271,14 @@ function Steps({ steps, live, compact }: { steps: AssistantStep[]; live: boolean
                     {(st.data.sql || st.data.table) && <SqlBlock sql={st.data.sql} table={st.data.table} compact={compact} max={8} />}
                     {st.data.hits && st.data.hits.length > 0 && (
                       <table className="mt-1 w-full text-[10px] text-slate-500">
-                        <thead><tr className="text-left text-slate-500"><th className="font-normal">chunk</th><th className="font-normal"><Term k="BM25 rank">BM25</Term></th><th className="font-normal"><Term k="Semantic rank">semantic</Term></th><th className="font-normal"><Term k="RRF score">RRF</Term></th></tr></thead>
+                        <thead><tr className="text-left text-slate-500"><th className="font-normal">chunk, best first</th><th className="font-normal"><Term k="BM25 rank">BM25</Term></th><th className="font-normal"><Term k="Semantic rank">semantic</Term></th><th className="font-normal"><Term k="RRF score">RRF</Term></th>{st.data.hits[0].fused_rank && <th className="font-normal"><Term k="Rank before" align="right">before re-rank</Term></th>}</tr></thead>
                         <tbody>
                           {st.data.hits.map((h) => (
                             <tr key={h.citation}>
                               <td className={`truncate pr-2 ${compact ? "max-w-[11rem]" : "max-w-[24rem]"}`} title={h.citation}>{h.citation.slice(1, -1)}</td>
                               <td className="tabular-nums">#{h.bm25_rank}</td><td className="tabular-nums">#{h.semantic_rank}</td>
                               <td className="tabular-nums">{h.rrf_score.toFixed(4)}</td>
+                              {h.fused_rank && <td className="tabular-nums">#{h.fused_rank}</td>}
                             </tr>
                           ))}
                         </tbody>
@@ -318,6 +319,7 @@ function Sources({ a, sources, open, setOpen, idBase }:
       <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
         Sources{sources.length ? ` (${sources.length})` : ""}
       </div>
+      {a.search_query && <div className="mb-1 text-[11px] text-slate-500">Searched for: “{a.search_query}”</div>}
       {sources.length === 0 && (
         <div className="text-xs text-amber-700">No sources were cited for this answer: treat it as unverified.</div>
       )}
@@ -344,9 +346,10 @@ function Sources({ a, sources, open, setOpen, idBase }:
                 </span>
                 <span className={`shrink-0 rounded px-1 text-[10px] ${tag.tone}`}>{tag.text}</span>
                 {s.verified !== undefined && (
-                  <span className={`shrink-0 text-[10px] ${s.verified ? "text-emerald-700" : "text-amber-700"}`}
-                    title={s.verified ? "Matches an indexed chunk or a tool that ran" : "Not found in the index or the tools that ran"}>
-                    {s.verified ? "✓ verified" : "? unverified"}
+                  <span className={`shrink-0 text-[10px] ${s.verified && s.retrieved !== false ? "text-emerald-700" : "text-amber-700"}`}
+                    title={!s.verified ? "Not found in the index or the tools that ran" : s.retrieved === false ? "This passage exists, but search did not give it to Claude for this question"
+                      : "This passage or tool result was given to Claude. Whether it supports the sentence is a separate check"}>
+                    {!s.verified ? "? not found" : s.retrieved === false ? "exists, not retrieved" : "✓ given to Claude"}
                   </span>
                 )}
                 {body && <span className="shrink-0 text-[10px] text-slate-500">{isOpen ? "▾" : "▸"}</span>}
@@ -355,7 +358,7 @@ function Sources({ a, sources, open, setOpen, idBase }:
                 <div className="border-t border-slate-200 px-2 py-1.5">
                   {s.kind === "sql" && a.sql
                     ? <SqlBlock sql={a.sql.query} table={a.sql} max={50} />
-                    : <div className="whitespace-pre-line text-slate-600">{s.snippet}</div>}
+                    : <div className="max-h-72 overflow-y-auto whitespace-pre-line text-slate-600">{s.snippet}</div>}
                 </div>
               )}
             </li>
@@ -372,8 +375,14 @@ function Sources({ a, sources, open, setOpen, idBase }:
           {a.hits.map((h) => (
             <div key={h.chunk_id} className="rounded-lg bg-slate-50 p-2 text-xs text-slate-600">
               <div className="mb-0.5 font-medium text-slate-800">{h.source_path} § {h.section}</div>
-              <div className="line-clamp-3 whitespace-pre-line">{h.snippet}</div>
-              <div className="mt-1 text-[10px] text-slate-500">BM25 #{h.bm25_rank} · semantic #{h.semantic_rank} · RRF {h.rrf_score.toFixed(4)}</div>
+              <details>
+                <summary className="cursor-pointer text-slate-600"><span className="line-clamp-2 whitespace-pre-line">{h.snippet}</span></summary>
+                <div className="mt-1 max-h-72 overflow-y-auto whitespace-pre-line rounded bg-white p-2 ring-1 ring-slate-200">{h.text ?? h.snippet}</div>
+              </details>
+              <div className="mt-1 text-[10px] text-slate-500">
+                BM25 #{h.bm25_rank} · semantic #{h.semantic_rank} · RRF {h.rrf_score.toFixed(4)}
+                {h.fused_rank && h.rerank_score != null && ` · re-ranked from #${h.fused_rank} (score ${h.rerank_score.toFixed(2)}: covers ${Math.round((h.signals?.coverage ?? 0) * 100)}% of the question)`}
+              </div>
             </div>
           ))}
         </div>
@@ -470,6 +479,7 @@ export function useAssistantStatus() {
 export function AskChat({ compact = false, draft = "" }: { compact?: boolean; draft?: string }) {
   const [turns, setTurns] = useTurns();
   const [q, setQ] = useState(draft); // `draft` is only filled in, never sent on its own
+  const [where, setWhere] = useState<AskSources>("all");
   const { live, error: err } = useSyncExternalStore(subscribe, () => running, () => IDLE);
   const busy = !!live;
   const elapsed = useElapsed(busy);
@@ -509,7 +519,7 @@ export function AskChat({ compact = false, draft = "" }: { compact?: boolean; dr
         else if (e.event === "error") throw new Error(e.message);
         else if (e.event === "done") result = e.result;
         if (mine()) setRunning({ live: { steps, text: answer, stop }, error: null });
-      }, cacheMode, stop.signal);
+      }, cacheMode, stop.signal, where);
       const final = result as AssistantAnswer | null;
       if (!final) throw new Error("The connection dropped before the answer was complete.");
       if (!mine()) return;
@@ -599,6 +609,15 @@ export function AskChat({ compact = false, draft = "" }: { compact?: boolean; dr
         <Button type="submit" loading={busy} disabled={!q.trim()}>Ask</Button>
         {turns.length > 0 && <Button variant="ghost" onClick={clearAsk}>Clear</Button>}
       </form>
+      {!compact && (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-slate-600" role="group" aria-label="Where to search">
+          Search in
+          {([["all", "Everything"], ["guides", "Guides only"], ["code", "Code only"]] as const).map(([v, label]) => (
+            <button key={v} type="button" aria-pressed={where === v} onClick={() => setWhere(v)}
+              className={`rounded-full px-2.5 py-0.5 ring-1 ${where === v ? "bg-slate-900 text-white ring-slate-900" : "bg-white text-slate-700 ring-slate-300 hover:bg-slate-50"}`}>{label}</button>
+          ))}
+        </div>
+      )}
       <p className={`text-[11px] text-slate-500 ${compact ? "px-3 pb-2" : "mt-2"}`}>Questions and answers are saved for quality checks and shown on the RAG Quality page. Don&apos;t enter personal details.</p>
     </div>
   );
