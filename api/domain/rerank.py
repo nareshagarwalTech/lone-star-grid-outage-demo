@@ -3,7 +3,7 @@
 Synthetic demo data — fictional utility. Not an EY or Eversource system.
 
 Hybrid search is quick but only sees ranks: a chunk that repeats one word of the question can beat a chunk that covers
-all of it. This stage looks at the question and each chunk together and adds up four signals:
+all of it. This stage looks at the question and each chunk together and adds up five signals:
 
   fused     the hybrid score, scaled so that first place in both lists is 1
   coverage  how much of the question the chunk covers, with rare words counting more

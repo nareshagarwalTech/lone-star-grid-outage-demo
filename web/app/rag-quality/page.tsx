@@ -43,6 +43,7 @@ function Status({ met }: { met: boolean }) {
 
 function KpiRow({ k, d, open, onToggle }: { k: RagKpi; d: RagReport; open: boolean; onToggle: () => void }) {
   const c = KPI[k.key];
+  const heldOut = d.reranker.sets.find((x) => x.set === "held_out");
   return (
     <div className="border-t border-slate-100 first:border-0">
       <button onClick={onToggle} aria-expanded={open} className="grid w-full grid-cols-[1rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 @3xl:grid-cols-[1rem_minmax(0,1fr)_5rem_7rem_6rem_7rem] @3xl:gap-3 px-1 py-2 text-left hover:bg-slate-50">
@@ -50,6 +51,7 @@ function KpiRow({ k, d, open, onToggle }: { k: RagKpi; d: RagReport; open: boole
         <span>
           <span className="text-sm font-semibold text-slate-900">{c.label}</span>
           <span className="block text-xs text-slate-500">{c.asks}</span>
+          {k.key === "recall" && heldOut && <span className="block text-xs text-slate-700">{fmtScore("recall", heldOut.on.recall)} on {heldOut.questions} held-out questions, which were not used to choose any setting</span>}
         </span>
         <span className="text-right text-lg font-semibold tabular-nums text-slate-900">{fmtKpi(k, k.value)}</span>
         <span className="col-start-2 text-xs tabular-nums text-slate-500 @3xl:col-start-auto">{counted(k)}<Hint className="block" text={BASIS[k.basis].what}>{BASIS[k.basis].label}</Hint></span>
@@ -108,6 +110,7 @@ function Settings({ d }: { d: RagReport }) {
   const [base, setBase] = useState<RagRetrieval | null>(null);
   const [busy, setBusy] = useState(true);
   const [err, setErr] = useState<string | null>(null);
+  const [again, setAgain] = useState(0);
 
   useEffect(() => {
     let live = true;
@@ -119,14 +122,14 @@ function Settings({ d }: { d: RagReport }) {
         .finally(() => { if (live) setBusy(false); });
     }, 200);
     return () => { live = false; clearTimeout(t); };
-  }, [s]);
+  }, [s, again]);
 
   const changed = s.k !== prod.k || s.keyword_weight !== prod.keyword_weight || s.rrf_k !== prod.rrf_k || s.rerank !== prod.rerank;
   const kw = Math.round(s.keyword_weight * 100);
   return (
     <Card title="Change the search settings and re-score" subtitle="Every move searches all the labelled questions again and recalculates the scores. The model is not called, so it is free."
       right={<Button variant="secondary" hint="Puts every setting back to what the live assistant uses." disabled={!changed} onClick={() => setS(prod)}>Back to live settings</Button>}>
-      {err && <ErrorBox error={err} />}
+      {err && <ErrorBox error={err} onRetry={() => setAgain((n) => n + 1)} />}
       <div className="grid grid-cols-1 gap-6 @mid:grid-cols-[18rem_minmax(0,1fr)]">
         <div className="space-y-4">
           <Slider label="Chunks retrieved (k)" tip="How many passages are handed to the model. The live assistant uses 6." value={s.k} min={1} max={d.max_k} step={1} show={String(s.k)} onChange={(k) => setS({ ...s, k })} />
@@ -385,18 +388,19 @@ function Questions({ d }: { d: RagReport }) {
 export default function RagQuality() {
   const [d, setD] = useState<RagReport | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [again, setAgain] = useState(0);
   const [open, setOpen] = useState<string | null>("recall");
-  useEffect(() => { api.ragQuality().then(setD).catch((e) => setErr(e instanceof Error ? e.message : String(e))); }, []);
+  useEffect(() => { api.ragQuality().then((x) => { setD(x); setErr(null); }).catch((e) => setErr(e instanceof Error ? e.message : String(e))); }, [again]);
 
-  // The live section sits below the report, so jump to it only once the report has its height.
-  useEffect(() => { if (d && window.location.hash === "#live") document.getElementById("live")?.scrollIntoView(); }, [d]);
+  // The sections sit below the report, so jump to one only once the report has its height.
+  useEffect(() => { if (d && window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView(); }, [d]);
 
   const total = d ? d.run.questions.docs + d.run.questions.unanswerable + d.run.questions.unsafe : 0;
   return (
     <div>
       <PageHeader about="Search and answers, measured" title="RAG Quality" subtitle="Does Ask Lone Star Grid find the right text, and does it stick to it? Scored on a fixed set of labelled questions."
         right={<Link href="/ask" className="shrink-0 text-sm font-medium text-sky-700 underline">Try the assistant</Link>} />
-      {err && <ErrorBox error={err} />}
+      {err && <ErrorBox error={err} onRetry={() => setAgain((n) => n + 1)} />}
       {!d ? (!err && <Skeleton className="h-64" label="Scoring search on every labelled question…" />) : (
         <div className="space-y-4">
           <p className="text-xs leading-relaxed text-slate-500">

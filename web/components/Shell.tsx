@@ -8,7 +8,8 @@ import { useApp } from "./AppState";
 import { PAGE_NOTES } from "@/lib/learning";
 import { HOW_IT_WORKS } from "@/lib/howItWorks";
 import { Hint, Spinner, TouchTitles } from "./ui";
-import { nextPage, pageLabel } from "@/lib/nav";
+import { BANNER } from "@/lib/banner";
+import { isLearningPage, nextPage, pageLabel } from "@/lib/nav";
 import { agentRun } from "@/lib/agentRun";
 import { forget, useDismiss, usePersisted } from "@/lib/persist";
 import { clearAsk } from "./AskChat";
@@ -19,7 +20,6 @@ import { SegmentDrawer } from "./SegmentDrawer";
 import { Sidebar } from "./Sidebar";
 import { UnderHood } from "./UnderHood";
 
-export const BANNER = "Synthetic demo data — fictional utility. Not an EY or Eversource system.";
 
 const GUIDE = [
   { href: "/", cue: "Normal day: 1,200 segments scored by the trained LightGBM. Click the top segment → calibrated probability + SHAP." },
@@ -30,7 +30,7 @@ const GUIDE = [
 ];
 
 function ResetButton({ compact = false }: { compact?: boolean }) {
-  const { bump, toast, setBusy, busy, markReset } = useApp();
+  const { bump, refresh, toast, setBusy, busy, markReset } = useApp();
   const [open, setOpen] = useState(false);
   const [resetting, setResetting] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -46,7 +46,9 @@ function ResetButton({ compact = false }: { compact?: boolean }) {
       clearAsk();
       agentRun.clear();
       forget("plannerRun");
+      forget("plannerRecording");
       markReset();
+      await refresh(); // the pages must know it is a normal day before they load again
       bump();
     } catch (e) {
       toast(`Reset failed: ${e instanceof Error ? e.message : e}`, "error");
@@ -290,7 +292,7 @@ function NextLink({ path }: { path: string }) {
 }
 
 export function Shell({ children }: { children: React.ReactNode }) {
-  const { resets } = useApp();
+  const { resets, learning } = useApp();
   const path = usePathname();
   const [menu, setMenu] = useState(false);
   const [ask, setAsk] = useState(false);
@@ -319,7 +321,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-dvh bg-slate-50 text-slate-900">
-      <title>{`${pageLabel(path) ?? "Page not found"} · Lone Star Grid — Demo Utility`}</title>
+      <title>{`${(learning || !isLearningPage(path) ? pageLabel(path) : null) ?? "Page not found"} · Lone Star Grid — Demo Utility`}</title>
       <a href="#content" className="sr-only z-[70] rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to the page content</a>
       <Sidebar open={menu} onClose={closeMenu} rail={rail} onRail={toggleRail} onSearch={() => { setMenu(false); setSearch(true); }} />
       {/* While the slide-in menu is open the page behind it cannot be reached with the keyboard. */}

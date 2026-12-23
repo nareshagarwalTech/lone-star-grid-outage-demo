@@ -215,7 +215,8 @@ def route_after_guardrail(next_node: str):
     def r(state: AgentState) -> str:
         if state.get("status") == "BLOCKED":
             return _branch("guardrail_in", "audit_log", "The request was blocked, so the run goes straight to the audit log.")
-        return _branch("guardrail_in", next_node, "The request passed the rules and the classifier.")
+        return _branch("guardrail_in", next_node, "The request passed the rules and the classifier." if state.get("model_calls")
+                       else "The request passed the rules. The classifier did not run, because Claude was not available.")
     return r
 
 

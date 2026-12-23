@@ -86,7 +86,7 @@ def quick_reset() -> dict:
             c.execute("DELETE FROM meta.audit_log")
             c.execute("INSERT INTO meta.audit_log SELECT * FROM audit_hist")
             c.unregister("audit_hist")
-        if not model.artifacts_present():
+        if not model.artifacts_present() or not model.has_current_metrics():
             ok = False
         else:
             ok = True
@@ -108,7 +108,7 @@ def needs_bootstrap() -> bool:
             return True
     except Exception:
         return True
-    return not model.artifacts_present()
+    return not model.artifacts_present() or not model.has_current_metrics()
 
 
 def bootstrap_if_needed() -> dict | None:

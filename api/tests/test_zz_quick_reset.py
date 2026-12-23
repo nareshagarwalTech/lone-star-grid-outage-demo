@@ -29,3 +29,23 @@ def test_quick_reset_restores_baseline_without_retrain(client):
     assert db.scalar("SELECT COUNT(*) FROM gold.gold_scores WHERE calibrated_prob >= 0.25") == base_flagged
     assert db.scalar("SELECT COUNT(*) FROM meta.audit_log") == audit_before + 1  # history kept
     assert client.get("/api/health").status_code == 200
+
+
+def test_a_storm_with_no_scores_has_the_full_shape(client):
+    """A page can ask for the storm it was showing just after Reset Demo removed its scores."""
+    client.post("/api/seed/reset", json={})
+    empty = client.get("/api/scores", params={"mode": "storm:bravo"}).json()["summary"]
+    full = client.get("/api/scores", params={"mode": "normal"}).json()["summary"]
+    assert empty["scored"] == 0 and full["scored"] > 0
+    assert set(empty) == set(full) and set(empty["bands"]) == set(full["bands"])
+
+
+def test_a_model_without_the_newer_scores_is_rebuilt(client):
+    run = model.active_run_id()
+    raw = db.scalar("SELECT champion_metrics FROM meta.model_runs WHERE run_id = ?", [run])
+    assert not pipeline.needs_bootstrap()
+    try:
+        db.execute("UPDATE meta.model_runs SET champion_metrics = '{}' WHERE run_id = ?", [run])
+        assert pipeline.needs_bootstrap()
+    finally:
+        db.execute("UPDATE meta.model_runs SET champion_metrics = ? WHERE run_id = ?", [raw, run])

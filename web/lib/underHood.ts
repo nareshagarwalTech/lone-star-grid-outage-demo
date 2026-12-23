@@ -25,13 +25,13 @@ const RAG_TABS: HoodTab[] = [
   {
     id: "chunking", label: "Chunking", find: "chunk size overlap split passages indexing ingestion metadata",
     lead: "Files are split where their own structure splits: a heading, a function, a table entry. Each passage keeps its file, section and kind.",
-    facts: [["Largest passage", "1,800 characters, about 450 tokens"], ["Overlap", "None. A passage is a whole section or function, and long ones split between lines"],
+    facts: [["Largest passage", "1,800 characters, about 450 tokens"], ["What Claude reads", "The first 1,600 characters. About one passage in seven is longer, and its end is searched but not read"], ["Overlap", "None. A passage is a whole section or function, and long ones split between lines"],
       ["Kept with each passage", "File path, section, kind of file. The source filter uses the kind"], ["Left out", "Private notes and planted wrong facts, removed before indexing"]],
     choices: [
       { what: "Structure instead of a fixed size", why: "A fixed window cuts functions and tables in half. The cost is uneven passage length.", production: "PDFs and scans need a layout parser first. The Databricks code uses ai_parse_document for that." },
       { what: "The index is built before deployment", why: "The content only changes with the code, so a file in the repository is enough.", production: "Changing documents need incremental updates and deletes, with permissions copied from the source." },
     ],
-    code: ["databricks/rag/app_docs.py:pack", "databricks/rag/private.py:public_text"], link: { href: "/rag-quality", label: "Compare chunk sizes on RAG Quality" },
+    code: ["databricks/rag/app_docs.py:pack", "databricks/rag/private.py:public_text"], link: { href: "/rag-quality#settings", label: "Compare chunk sizes on RAG Quality" },
   },
   {
     id: "search", label: "Hybrid search", find: "bm25 rrf reciprocal rank fusion dense sparse embeddings vector tf-idf svd semantic keyword index hnsw ann sharding",
@@ -42,16 +42,16 @@ const RAG_TABS: HoodTab[] = [
       { what: "Exact search over every passage", why: "With under 2,000 passages, comparing with all of them takes about 5 ms and misses nothing.", production: "Approximate search (HNSW) from very roughly 100,000 passages. Sharding only when one machine can't hold the index." },
       { what: "Merging ranks, not scores", why: "The two scores have different scales. Ranks can be added without tuning." },
     ],
-    code: ["api/domain/rag.py:HybridIndex", "api/domain/assistant.py:search"], link: { href: "/rag-quality", label: "Move the settings on RAG Quality" },
+    code: ["api/domain/rag.py:HybridIndex", "api/domain/assistant.py:search"], link: { href: "/rag-quality#settings", label: "Move the settings on RAG Quality" },
   },
   {
     id: "rerank", label: "Reranker", find: "rerank cross-encoder second stage ranking mrr ndcg",
     lead: "The best 30 results are scored again with five signals that read the question and the passage together. It is code, not a neural model.",
     facts: [["Signals", "Search rank, how much of the question is covered, words in the heading, written guides first, very short passages last"], ["Time", "A few milliseconds. No model call"]],
     choices: [
-      { what: "A small scoring rule instead of a cross-encoder", why: "A cross-encoder needs PyTorch or a paid service. On questions that were not used to set it, the useful passage comes up higher, but it does not find more facts.", production: "A cross-encoder or hosted reranker over the same 30 results, tested the same way." },
+      { what: "A small scoring rule instead of a cross-encoder", why: "A cross-encoder needs PyTorch or a paid service. On held-out questions the first useful passage comes clearly higher, but recall barely moves. The live numbers are on RAG Quality.", production: "A cross-encoder or hosted reranker over the same 30 results, tested the same way." },
     ],
-    code: ["api/domain/rerank.py:Reranker", "api/domain/rag_quality.py:reranker_test"], link: { href: "/rag-quality", label: "See it switched off and on" },
+    code: ["api/domain/rerank.py:Reranker", "api/domain/rag_quality.py:reranker_test"], link: { href: "/rag-quality#reranker", label: "See it switched off and on" },
   },
 ];
 
@@ -60,7 +60,7 @@ const ROUTING: HoodTab = {
   lead: "A small, cheap model does the short checks. A larger one writes. Both names are settings, so a model can be swapped without a code change.",
   table: { head: ["Job", "Model", "Input / output per million tokens"], rows: [
     ["Safety check, routing, judging answers", "Claude Haiku 5.5", "$0.10 / $0.50"], ["Writing answers, SQL, briefings and planning", "Claude Sonnet 5.5", "$2.00 / $10.00"], ["Search, rules, scores and limits", "No model", "$0"]] },
-  facts: [["If Claude is slow", "45 seconds, one retry, then a fallback that says it is one"], ["Spending cap", "One limit a day for every Claude call, and a separate one for the planner"]],
+  facts: [["If Claude is slow", "45 seconds, one retry, then a fallback that says it is one. The planner waits up to 90 seconds a try, then stops or hands over its best passing plan"], ["Spending cap", "One limit a day for every Claude call, and a separate one for the planner"]],
   choices: [{ what: "The task picks the model, not a classifier", why: "Each step's difficulty is known in advance, so choosing is free and predictable.", production: "Add per-user budgets and a second provider behind a gateway." }],
   code: ["api/domain/llm.py:converse", "api/domain/pricing.py:cost", "api/domain/access.py:add_spend"],
 };
@@ -69,24 +69,24 @@ export const UNDER_HOOD: Record<string, HoodTab[]> = {
   "/": [{
     id: "score", label: "From facts to a score", find: "lightgbm shap treeshap isotonic probability features inference",
     lead: "Every score comes from the trained LightGBM model. No number on the map is written by an AI language model.",
-    flow: ["26 facts about the line are read from the Gold tables, plus the forecast.", "LightGBM gives a raw score.", "The isotonic calibrator turns it into a probability.", "TreeSHAP splits the raw score into the reasons you see."],
+    flow: ["26 facts about the line, including the forecast, are read from the Gold tables.", "LightGBM gives a raw score.", "The isotonic calibrator turns it into a probability.", "TreeSHAP splits the raw score into the reasons you see."],
     choices: [
       { what: "Boosted trees instead of a language model or neural network", why: "The data is a table of about 26 numbers per line. Trees are strong on that, run on one CPU, and explain themselves." },
-      { what: "Rules the model must respect", why: "More wind or older trees can never lower a risk (monotone constraints). It can cost a little accuracy, and it stops nonsense reasons." },
+      { what: "Rules the model must respect", why: "More wind or older equipment can never lower a risk (monotone constraints). It can cost a little accuracy, and it stops nonsense reasons." },
     ],
     code: ["api/domain/scoring.py:score", "api/domain/model.py:explain_rows", "api/domain/model.py:SmoothIsotonic"], link: { href: "/playground", label: "Follow one score step by step" },
   }],
   "/data-hub": [{
     id: "rules", label: "Data rules", find: "medallion bronze silver gold quarantine data quality idempotent contract duckdb",
     lead: "Raw data is never edited. Bad rows are moved aside with a reason, and running the rebuild again gives the same tables.",
-    facts: [["Same input, same output", "The rebuild replaces each table in full, so running it twice changes nothing"], ["No looking ahead", "A feature for day t reads only events before day t"], ["One writer", "One lock guards every write, because DuckDB allows one writer"]],
+    facts: [["Same input, same output", "The rebuild replaces each table in full, so running it twice changes nothing"], ["No looking ahead", "A feature for day t reads only events before day t"], ["One lock", "It guards every read and write. It is a simple, safe choice, and a slow query holds up the others"]],
     choices: [{ what: "DuckDB in one file", why: "It is fast and free for this size, and it runs inside the API.", production: "Delta tables on Spark, with streaming loads, table permissions and many readers." }],
     code: ["api/domain/hub.py:rebuild", "api/domain/db.py:locked"], link: { href: "/architecture?tab=lakehouse", label: "The Databricks version" },
   }],
   "/model-lab": [
     { id: "days", label: "Storm and quiet days", find: "pr-auc precision at k base rate imbalance storm quiet evaluation lightgbm logistic regression why", live: "days",
       lead: "The headline number mixes two very different jobs. This table takes them apart.",
-      choices: [{ what: "LightGBM over logistic regression", why: "They tie for the first 96 lines. LightGBM ranks the rest better, which matters when more crews are available, and it handles feature interactions without hand-made terms." }],
+      choices: [{ what: "LightGBM over logistic regression", why: "Within one day the two rank almost equally well. LightGBM's higher overall score comes from putting storm and quiet days on one scale. It also has the better Brier score, and the plan multiplies by the probability." }],
       code: ["api/domain/model.py:train", "api/domain/model.py:_by_day_type"] },
     { id: "calibration", label: "Calibration", find: "brier isotonic reliability curve calibrated platt", live: "calibration",
       lead: "The plan multiplies probability by customers, so 30% has to mean 30 in 100. An isotonic calibrator does that, and it is measured on dates it has not seen.",
@@ -101,7 +101,7 @@ export const UNDER_HOOD: Record<string, HoodTab[]> = {
     id: "leakage", label: "Leakage and splits", find: "data leakage point in time split cross validation leave one storm out sampling",
     lead: "The model may only learn from what was known at the time. Tests change the future data and check that no feature moves.",
     facts: [["Split", "By time: the last 20% of dates are for testing"], ["Whole storms held out", "Each past storm is removed from training, then predicted"], ["Weather", "Only the forecast is allowed. An observed weather column stops the run"]],
-    choices: [{ what: "Weights instead of made-up outages", why: "Quiet days are sampled at 15% and weighted back, so the outage rate stays true. Synthetic outages would distort the probabilities." }],
+    choices: [{ what: "Weights instead of made-up outages", why: "Quiet days are sampled at 15%, and training gives outages extra weight, so the raw score is not a probability. The calibrator uses the sampling weights to restore the true rate." }],
     code: ["api/domain/model.py:train", "api/domain/hub.py:rebuild", "api/domain/scoring.py:score"], link: { href: "/model-lab", label: "The results on Model Lab" },
   }],
   "/storm": [{
@@ -135,7 +135,7 @@ export const UNDER_HOOD: Record<string, HoodTab[]> = {
       table: { head: ["Cache", "What it saves", "Where"], rows: [
         ["Answer cache", "The whole run, for the same question or the same meaning", "Ask. 200 answers for 24 hours"],
         ["Prompt prefix cache", "Reading the same start of a prompt again. Reused tokens cost a twentieth", "Storm Planner, where each turn repeats the conversation"],
-        ["KV cache", "The model's own memory while it writes", "Inside Claude's servers. Not ours to set"]] },
+        ["KV cache", "The model's own memory while it writes", "Inside Claude's servers. We influence it only by keeping the start of the prompt unchanged"]] },
       choices: [{ what: "Similar questions need a second check", why: "\"Best zone\" and \"worst zone\" look almost the same to a similarity search. A rule compares the details before an answer is reused.", production: "A shared store such as Redis, with one cache per permission group." }],
       code: ["api/domain/answer_cache.py", "api/domain/question_match.py:same_question", "api/domain/llm.py:converse"] },
     { id: "attacks", label: "Prompt injection", find: "prompt injection jailbreak guardrails pii security secrets exfiltration owasp",
@@ -156,7 +156,7 @@ export const UNDER_HOOD: Record<string, HoodTab[]> = {
   "/agents": [
     { id: "graph", label: "Graph and control", find: "langgraph state machine orchestration react plan and execute workflow multi-agent handoff supervisor",
       lead: "The steps and their order are fixed in code. Claude writes the draft, and code decides where it goes next.",
-      flow: ["Check the request.", "Read the facts, then the procedures.", "Claude drafts into a fixed schema.", "Code checks the draft. A bad one goes back with the reasons: once for a briefing, twice for the steward.", "The graph pauses for a person.", "Only the step after the approval writes anything."],
+      flow: ["Check the request.", "Read the facts, then the procedures.", "Claude drafts into a fixed schema.", "Code checks the draft. A bad one goes back with the reasons: once for a briefing, twice for the steward.", "The graph pauses for a person.", "Only a step after the approval changes business data."],
       table: { head: ["Pattern", "Used here", "Why"], rows: [["Fixed graph", "Briefing, steward", "The steps are known, so they should not vary"], ["Agent loop (ReAct style)", "Storm Planner", "The steps depend on the goal"], ["Several agents talking", "Nowhere", "One agent with tools is enough, and each handoff can lose facts"]] },
       code: ["api/domain/agents.py:briefing_graph", "api/domain/agents.py:steward_graph", "api/domain/agents.py:_briefing_router"], link: { href: "/architecture?view=briefing", label: "Play the flow on the map" } },
     { id: "saved", label: "State and checkpoints", find: "memory short-term long-term checkpoint sqlite saver persistence resume interrupt human in the loop approval thread", live: "saved",
@@ -183,7 +183,7 @@ export const UNDER_HOOD: Record<string, HoodTab[]> = {
       code: ["api/domain/mcp_tools.py:server", "api/domain/planner_tools.py:Toolbox"] },
     { id: "prompt-cache", label: "Prompt cache", find: "prefix cache prompt caching kv tokens reused cost",
       lead: "Every turn sends the whole conversation again. Claude's prompt cache reads the unchanged start at a twentieth of the normal price.",
-      facts: [["Why it works here", "Instructions and tools never change, and earlier turns are only added to, never edited"], ["Price of saving", "1.25 times the normal input price, once. It lasts 5 minutes"], ["Where to see it", "Each decision of a new run shows how many tokens were reused"]],
+      facts: [["Why it works here", "Instructions and tools never change, and earlier turns are only added to, never edited"], ["Price of saving", "1.25 times the normal input price, once for each new part. Every reuse restarts its 5 minutes"], ["Where to see it", "Each decision of a new run shows how many tokens were reused"]],
       code: ["api/domain/llm.py:converse", "api/domain/pricing.py:cost"] },
     ROUTING,
   ],
@@ -191,7 +191,7 @@ export const UNDER_HOOD: Record<string, HoodTab[]> = {
     id: "evals", label: "What the evals cover", find: "agent evaluation red team regression ci gate guardrail test groundedness trajectory",
     lead: "Each step has its own test, so a failure points at one place. These tests use no model, so they run on every pull request.",
     facts: [["On every pull request", "The rules, search, checks and stored drafts, with the rest of the app's tests"], ["Not automatic", "Tests that call Claude. They cost money and are run by hand"], ["Small numbers", "100% on 10 known attacks says the rules still work. It does not say new attacks fail"]],
-    choices: [{ what: "Hybrid search ties with keywords on the 18 procedures", why: "With 18 short texts almost any search finds the right one. The larger Ask index shows the difference.", production: "Block a release on these tests, and add every real failure as a new case." }],
+    choices: [{ what: "Hybrid search ties with keywords on the 18 procedures", why: "All three searches find 83% in the first three. Merging only lifts the right one slightly higher (MRR 0.81 against 0.78). The larger Ask index shows a clearer difference.", production: "Block a release on these tests, and add every real failure as a new case." }],
     code: ["api/domain/agent_evals.py:promote", "api/domain/evals.py"], link: { href: "/rag-quality", label: "The larger search test" },
   }],
   "/drift": [{
@@ -226,7 +226,7 @@ export const UNDER_HOOD: Record<string, HoodTab[]> = {
         ["One shared passcode", "Not a login. No roles", "Single sign-on, roles, and two people for risky actions"],
         ["Spending counted in memory", "Starts again at each restart", "Budgets at an AI gateway"],
         ["Long jobs in a thread", "Lost if the server stops", "A job queue with retries"]] },
-      facts: [["What stays the same", "The split of work: the model scores, code checks, Claude writes, a person decides"], ["First bottleneck", "The single write lock and one small CPU. Then Claude's rate limits"]],
+      facts: [["What stays the same", "The split of work: the model scores, code checks, Claude writes, a person decides"], ["First bottleneck", "The single database lock and one small CPU. Then Claude's rate limits"]],
       code: ["api/domain/db.py:locked", "api/domain/train_job.py:start", "api/domain/access.py"] },
     { id: "not-built", label: "Not built, and why", find: "fine-tuning multimodal long-term memory sharding kv cache multi-agent graph rag gpu vllm streaming kafka",
       lead: "These were left out on purpose. Each row says what would make it worth building.",

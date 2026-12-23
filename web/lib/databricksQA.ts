@@ -147,7 +147,7 @@ export const DATABRICKS_QA: QASection[] = [
       ] },
       { q: "How does the model registry handle versions and promotion?", a: [
         "In Unity Catalog the registry is catalog.schema.model with numbered versions, grants and lineage. Aliases like @champion replace the old Staging/Production stages.",
-        "Demo: lonestar_ml.outage_risk_72h@champion. Promotion moves the alias after the challenger beats the champion on a held-out storm, and rollback moves it back.",
+        "Demo: lonestar_ml.outage_risk_72h@champion. The notebook moves the alias on each run, and rollback moves it back. In production, a comparison on a held-out storm and a sign-off would come first.",
       ] },
       { q: "What does Unity Catalog govern?", a: [
         "Tables, views, volumes, functions, models and connections across workspaces: a three-level namespace, grants, masks and row filters, tags, automatic lineage, audit and system tables, plus Delta Sharing.",

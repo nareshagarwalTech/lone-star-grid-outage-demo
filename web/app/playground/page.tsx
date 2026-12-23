@@ -79,7 +79,8 @@ export default function Playground() {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const anim = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  useEffect(() => { api.playgroundSegments().then(setSegs).catch((e) => setErr(String(e))); }, [version]);
+  const loadSegs = useCallback(() => { api.playgroundSegments().then(setSegs).catch((e) => setErr(String(e))); }, []);
+  useEffect(loadSegs, [loadSegs, version]);
 
   const runNow = useCallback(async (s: string | null, o: Overrides) => {
     setBusy(true); setErr(null);
@@ -112,7 +113,7 @@ export default function Playground() {
           : "Override one segment's inputs and trace the live pipeline: quality gates → PIT features → LightGBM logit → isotonic calibration → band → TreeSHAP → capacity-bounded patrol rank. Read-only."}
         right={res && <span className="text-xs text-slate-500">Model <b className="font-mono">{res.model_version}</b> · {res.segment.mode}</span>} />
       <WeatherOff />
-      {err && <ErrorBox error={err} />}
+      {err && <ErrorBox error={err} onRetry={() => { if (!segs.length) loadSegs(); void runNow(seg || null, ov); }} />}
 
       <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
         <span className="text-xs font-semibold uppercase text-slate-500">Power line</span>
@@ -134,7 +135,7 @@ export default function Playground() {
       </div>
       {preset && <p className="-mt-2 mb-3 text-xs text-sky-800">{PRESETS.find((p) => p.name === preset)?.plainWhy}</p>}
 
-      {!res ? <Skeleton className="h-96" label="Running the model on a power line…" /> : (
+      {!res ? !err && <Skeleton className="h-96" label="Running the model on a power line…" /> : (
         <Refreshing active={busy} blockInput={false} label={plain ? "Running the model…" : "Scoring: features → LightGBM → isotonic → TreeSHAP…"}>
         <div className="grid grid-cols-1 gap-4 @mid:grid-cols-[290px_minmax(0,1fr)] @wide:grid-cols-[340px_minmax(0,1fr)]">
           {/* sliders */}

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useApp } from "@/components/AppState";
-import { BANNER } from "@/components/Shell";
+import { BANNER } from "@/lib/banner";
 import { LearnNote } from "@/components/ui";
 import { CHAPTERS, SCENES, TOTAL_SECONDS } from "@/lib/walkthrough";
 import type { ArchLive } from "@/lib/types";

@@ -82,7 +82,7 @@ const ITEMS: Item[] = [
     db: "Databricks Feature Engineering in Unity Catalog; point-in-time lookups so training and scoring use identical definitions.",
     demo: "gold_segment_features / gold_training_set (26 features).", href: "/training" },
   { id: "mlflow", col: 4, kind: "node", label: "Train + MLflow", sub: "LightGBM · isotonic · SHAP",
-    plain: "Trains the model, records every run, and keeps a champion. A new model is promoted only if it beats the champion on a held-out storm.",
+    plain: "Trains the model, records every run, and keeps a champion. The notebook moves the @champion alias on each run. In production, a comparison and a sign-off would come first.",
     db: "Job cluster trains; MLflow tracks params/metrics; model registered in Unity Catalog with a @champion alias and approval.",
     demo: "model.train(): LightGBM + IsotonicRegression, Leave-One-Storm-Out backtest.", href: "/model-lab" },
   { id: "score", col: 4, kind: "node", label: "Batch scoring", sub: "forecast → risk",
@@ -270,7 +270,7 @@ export default function LakehouseDiagram() {
                   </div>
                 ))}
                 <div className="flex items-center gap-2 rounded-lg border border-dashed border-amber-400 bg-amber-50 px-3 py-1.5 text-[11px] text-amber-900">
-                  <span className="font-bold">↺ Feedback loop:</span> crew findings and actual outages flow back into Bronze → become labels in Silver → retrain → new champion only if it beats the old one on a held-out storm.
+                  <span className="font-bold">↺ Feedback loop:</span> crew findings and actual outages flow back into Bronze → become labels in Silver → retrain → compare with the champion and sign off (in production).
                 </div>
               </div>
             </div>

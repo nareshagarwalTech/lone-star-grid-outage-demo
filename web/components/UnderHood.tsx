@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { closeHood, openHood, RUN_TAB, useHood, useRunOnScreen } from "@/lib/hood";
+import { BANNER } from "@/lib/banner";
 import { hoodTabs, type HoodTab } from "@/lib/underHood";
 import { LIVE } from "./hood/Live";
 import { HoodTable } from "./hood/Table";
@@ -43,6 +44,7 @@ export function UnderHood() {
   const hood = useHood();
   const run = useRunOnScreen(path);
   const panel = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const tabs = hoodTabs(path);
   const trace = hood.trace ?? (run ? { id: run, step: undefined } : null);
@@ -64,17 +66,24 @@ export function UnderHood() {
   useEffect(() => {
     if (!open) return;
     const before = document.activeElement as HTMLElement | null;
-    closeButton.current?.focus({ preventScroll: true });
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !document.querySelector("dialog[open]")) closeHood(); };
-    window.addEventListener("keydown", onKey);
-    return () => { window.removeEventListener("keydown", onKey); before?.focus?.({ preventScroll: true }); };
+    const soon = setTimeout(() => closeButton.current?.focus({ preventScroll: true }), 220); // it can take the focus only once it has slid in
+    const onKey = (e: KeyboardEvent) => {
+      if (document.querySelector("dialog[open]")) return;
+      if (e.key === "Escape") { e.preventDefault(); closeHood(); } // one press closes one panel, so the Ask panel stays
+      if (e.key !== "Tab" || !box.current || box.current.offsetWidth < window.innerWidth * 0.9) return;
+      const all = [...box.current.querySelectorAll<HTMLElement>("button:not(:disabled), a[href], input, summary")].filter((x) => x.offsetParent);
+      const edge = e.shiftKey ? all[0] : all[all.length - 1]; // it covers the page, so Tab stays inside
+      if (document.activeElement === edge || !box.current.contains(document.activeElement)) { e.preventDefault(); (e.shiftKey ? all[all.length - 1] : all[0])?.focus(); }
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => { clearTimeout(soon); window.removeEventListener("keydown", onKey, true); before?.focus?.({ preventScroll: true }); };
   }, [open]);
   useEffect(() => { panel.current?.scrollTo({ top: 0 }); }, [current, path]);
 
   return (
-    <div role="dialog" aria-label="Under the hood" className={`fixed inset-y-0 right-0 z-[950] flex w-[760px] max-w-full flex-col border-l border-slate-200 bg-white text-slate-900 shadow-2xl transition-[translate,visibility] duration-200 ${open ? "translate-x-0" : "invisible translate-x-full"}`}>
+    <div ref={box} role="dialog" aria-label="Under the hood" className={`fixed inset-y-0 right-0 z-[950] flex w-[760px] max-w-full flex-col border-l border-slate-200 bg-white text-slate-900 shadow-2xl transition-[translate,visibility] duration-200 ${open ? "translate-x-0" : "invisible translate-x-full"}`}>
       <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-3 max-sm:px-4">
-        <h2 className="text-lg font-semibold">Under the hood</h2>
+        <div className="min-w-0"><h2 className="text-lg font-semibold">Under the hood</h2><p className="text-[11px] leading-snug text-amber-900">{BANNER}</p></div>
         <button ref={closeButton} onClick={closeHood} aria-label="Close" className="rounded-md px-3 py-1.5 text-slate-600 hover:bg-slate-100">✕</button>
       </div>
       {open && (

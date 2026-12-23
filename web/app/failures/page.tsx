@@ -160,6 +160,7 @@ export default function Failures() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const detail = useRef<HTMLDivElement>(null);
+  const [again, setAgain] = useState(0);
 
   useEffect(() => {
     api.failures().then((d) => {
@@ -167,7 +168,7 @@ export default function Failures() {
       const asked = new URLSearchParams(window.location.search).get("id");
       setPicked((cur) => cur ?? (d.scenarios.some((s) => s.id === asked) ? asked : null));
     }).catch((e) => setError(message(e)));
-  }, [version]);
+  }, [version, again]);
 
   const pick = (id: string) => {
     setPicked(id);
@@ -200,7 +201,7 @@ export default function Failures() {
     <div>
       <PageHeader about="Resilience" title="Failure Scenarios"
         subtitle="Break one part of the system on purpose and see where it fails, who notices, and how it is fixed. The fault is planted; the app's response to it is real." />
-      {error && <ErrorBox error={error} />}
+      {error && <ErrorBox error={error} onRetry={() => setAgain((n) => n + 1)} />}
       {!data ? !error && <Skeleton className="h-96" label="Loading the scenarios…" /> : (
         <>
           <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Filter by outcome">

@@ -16,7 +16,13 @@ const subscribe = (f: () => void) => { listeners.add(f); return () => { listener
 /** Changing topic in an open drawer keeps the trace, so "This run" stays one click away. */
 export function openHood(tab: string | null = null) { state = { open: true, tab, trace: state.open ? state.trace : null }; tell(); }
 export function openTrace(id: string, step?: string) { state = { open: true, tab: RUN_TAB, trace: { id, step } }; tell(); }
-export function closeHood() { if (state.open) { state = CLOSED; tell(); } }
+export function closeHood() {
+  if (!state.open) return;
+  state = CLOSED;
+  const url = new URL(window.location.href);
+  if (url.searchParams.has("hood")) { url.searchParams.delete("hood"); window.history.replaceState(window.history.state, "", url); } // so a reload does not open it again
+  tell();
+}
 
 /** A page names the run it is showing, so the drawer can open its trace. */
 export function setRunOnScreen(path: string, id: string | null) {

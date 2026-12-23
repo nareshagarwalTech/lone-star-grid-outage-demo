@@ -313,6 +313,7 @@ function Sources({ a, sources, open, setOpen, idBase }:
   { a: AssistantAnswer; sources: Source[]; open: number | null; setOpen: (n: number | null) => void; idBase: string }) {
   const [showPassages, setShowPassages] = useState(false);
   if (a.backend === "guardrail") return null;
+  const noClaude = a.model === "retrieval-only" || a.model === "query-result-only"; // the app answered with what it found
   const uncited = sources.length > 0 && sources.every((s) => !s.inline);
   return (
     <div className="mt-3 border-t border-slate-100 pt-2">
@@ -348,8 +349,8 @@ function Sources({ a, sources, open, setOpen, idBase }:
                 {s.verified !== undefined && (
                   <span className={`shrink-0 text-[10px] ${s.verified && s.retrieved !== false ? "text-emerald-700" : "text-amber-700"}`}
                     title={!s.verified ? "Not found in the index or the tools that ran" : s.retrieved === false ? "This passage exists, but search did not give it to Claude for this question"
-                      : "This passage or tool result was given to Claude. Whether it supports the sentence is a separate check"}>
-                    {!s.verified ? "? not found" : s.retrieved === false ? "exists, not retrieved" : "✓ given to Claude"}
+                      : noClaude ? "Search or a tool returned this. Claude did not write this answer" : "This passage or tool result was given to Claude. Whether it supports the sentence is a separate check"}>
+                    {!s.verified ? "? not found" : s.retrieved === false ? "exists, not retrieved" : noClaude ? "✓ found" : "✓ given to Claude"}
                   </span>
                 )}
                 {body && <span className="shrink-0 text-[10px] text-slate-500">{isOpen ? "▾" : "▸"}</span>}

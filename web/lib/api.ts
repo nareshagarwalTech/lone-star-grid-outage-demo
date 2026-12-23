@@ -153,6 +153,7 @@ export const api = {
   trainStatus: () => request<TrainJob>("/api/model/train/status"),
   runs: () => request<RunSummary[]>("/api/model/runs"),
   activateModel: (id: string) => post<TrainJob>(`/api/model/runs/${encodeURIComponent(id)}/activate`),
+  presenter: () => request<{ passcode_required: boolean }>("/api/presenter"),
   run: (id = "active") => request<ModelRun>(`/api/model/runs/${id}`),
   scoreNormal: () => post<Record<string, unknown>>("/api/scoring/run"),
   scoreStorm: (storm_id: string, crews = 12, segments_per_crew = 8, opts: PatrolOptions = {}) =>

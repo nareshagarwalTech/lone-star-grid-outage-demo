@@ -130,9 +130,9 @@ export default function Drift() {
           <div className="grid grid-cols-1 gap-4 @wide:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
             <Card title="Feature drift vs training baseline" subtitle={`PSI: green ≤ ${d.thresholds.amber} · amber ≤ ${d.thresholds.red} · red > ${d.thresholds.red}. KS on a ${"6,000"}-row weighted baseline sample.`}>
               <div className="max-h-[460px] overflow-auto">
-                <table className="@max-wide:min-w-[28rem] w-full text-xs tabular-nums">
+                <table className="@max-wide:min-w-[32rem] w-full text-xs tabular-nums [&_td+td]:pl-3 [&_th+th]:pl-3">
                   <thead className="sticky top-0 bg-white text-left uppercase text-slate-500">
-                    <tr><th className="py-1"><Term>Feature</Term></th><th><Term>Group</Term></th><th className="text-right"><Term align="right">Baseline μ</Term></th><th className="text-right"><Term align="right">Current μ</Term></th><th className="text-right"><Term align="right">PSI</Term></th><th className="text-right"><Term align="right">KS</Term></th><th className="pl-3"><Term k="Drift status">Status</Term></th></tr>
+                    <tr><th className="py-1"><Term>Feature</Term></th><th><Term>Group</Term></th><th className="text-right"><Term align="right">Baseline avg</Term></th><th className="text-right"><Term align="right">Current avg</Term></th><th className="text-right"><Term align="right">PSI</Term></th><th className="text-right"><Term align="right">KS</Term></th><th className="pl-3"><Term k="Drift status">Status</Term></th></tr>
                   </thead>
                   <tbody>
                     {d.features.map((f) => (

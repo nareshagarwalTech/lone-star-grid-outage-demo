@@ -30,6 +30,9 @@ export function ReadyCheck({ onClose }: { onClose: () => void }) {
       put(h.llm_configured ? { name: "Claude", state: "ok", note: "Key is set" } : { name: "Claude", state: "look", note: "No key: Ask shows passages, agents use templates" });
       put(h.mode === "normal" ? { name: "Starting state", state: "ok", note: "Normal day" } : { name: "Starting state", state: "look", note: `${modeLabel(h.mode)} is on. Reset Demo goes back to a normal day` });
       put(h.weather_degraded || h.gis_corrupted ? { name: "Data feeds", state: "look", note: "A feed is switched off on Drift & Resilience" } : { name: "Data feeds", state: "ok", note: "All on" });
+      const [run, lock] = await Promise.all([api.run("active"), api.presenter()]);
+      put(run.champion_metrics.brier_same_rows === undefined ? { name: "Model", state: "look", note: "Trained by an older version. Retrain, then make it active" } : { name: "Model", state: "ok", note: `${run.run_id} has all its test results` });
+      put(lock.passcode_required ? { name: "Presenter passcode", state: "ok", note: "On" } : { name: "Presenter passcode", state: "look", note: "Off: anyone with the link can press the buttons" });
       if (h.pending_approvals) put({ name: "Approvals", state: "look", note: `${h.pending_approvals} waiting from earlier runs` });
       for (const [name, load] of PAGES) { // one at a time: the free server has one small CPU
         put({ name, state: "run", note: "" });

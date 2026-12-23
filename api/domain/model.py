@@ -389,6 +389,12 @@ def why_not_active(run_id: str) -> str | None:
     return None
 
 
+def has_current_metrics() -> bool:
+    """False for a model trained before the pages showed scores by day type and on unseen rows."""
+    raw = db.scalar("SELECT champion_metrics FROM meta.model_runs WHERE run_id = ?", [active_run_id()])
+    return "brier_same_rows" in (json.loads(raw) if raw else {})
+
+
 def artifacts_present(run_id: str | None = None) -> bool:
     run_id = run_id or active_run_id()
     return bool(run_id) and (db.MODELS_DIR / run_id / "champion.txt").exists()

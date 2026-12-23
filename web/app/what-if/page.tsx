@@ -35,6 +35,7 @@ export default function WhatIf() {
   const [r, setR] = useState<WhatIfResult | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [again, setAgain] = useState(0);
   const seq = useRef(0);
 
   useEffect(() => {
@@ -47,13 +48,13 @@ export default function WhatIf() {
         .finally(() => { if (id === seq.current) setLoading(false); });
     }, 250);
     return () => clearTimeout(t);
-  }, [zone, gust, rain, ltg, crews]);
+  }, [zone, gust, rain, ltg, crews, again]);
 
   return (
     <div>
       <PageHeader about="Try a storm" title="What-If Simulator"
         subtitle="Dial in a hypothetical 72h forecast and the real champion LightGBM + isotonic calibrator re-scores all 1,200 segments live. Nothing is saved; operations are unaffected." />
-      {err && <ErrorBox error={err} />}
+      {err && <ErrorBox error={err} onRetry={() => setAgain((n) => n + 1)} />}
       <div className="grid grid-cols-1 gap-4 @mid:grid-cols-[300px_minmax(0,1fr)] @wide:grid-cols-[320px_minmax(0,1fr)]">
         <div className="space-y-4">
           <Card title="Forecast inputs" subtitle="72h max gust, total rain, peak lightning"
@@ -86,7 +87,7 @@ export default function WhatIf() {
         </div>
         <Refreshing active={loading && !!r} label="Re-scoring 1,200 segments with the real model…">
         <div className="space-y-4">
-          {!r ? <Skeleton className="h-96" label="Scoring 1,200 segments with the what-if forecast…" /> : (
+          {!r ? !err && <Skeleton className="h-96" label="Scoring 1,200 segments with the what-if forecast…" /> : (
             <>
               <div className="grid grid-cols-2 gap-3 @wide:grid-cols-4">
                 <Kpi label="Segments flagged (≥25%)" value={fmtNum(r.flagged)} hint={`normal day: ${r.baseline_flagged}`} tone={r.flagged > r.patrol.capacity ? "rose" : "sky"} />

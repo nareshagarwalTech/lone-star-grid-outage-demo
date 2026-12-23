@@ -187,7 +187,7 @@ function StageDetail({ k, run }: { k: string; run: EvalRun }) {
           <tbody>{r.cases.map((c) => (
             <tr key={c.query} className={`border-t border-slate-100 ${(c.hybrid.rank ?? 99) > 3 ? "bg-amber-50" : ""}`}>
               <td className="py-1">{c.query}</td><td className="font-mono">{c.expected.join(", ")}</td><td className="font-mono">{c.hybrid.top.join(", ")}</td><td>{c.hybrid.rank}</td></tr>))}</tbody></table></div>
-        <p className="mb-2 text-sm text-slate-700">Keywords and hybrid score almost the same here. With 18 short procedures, nearly any search finds the right one, so this test only guards against breakage. <Link href="/rag-quality" className="font-semibold text-sky-800 underline">RAG Quality</Link> compares them on the full Ask index.</p>
+        <p className="mb-2 text-sm text-slate-700">On 18 short procedures the three searches find about the same share in the first three. Merging mainly lifts the right one a little higher, so this test guards against breakage. <Link href="/rag-quality" className="font-semibold text-sky-800 underline">RAG Quality</Link> compares them on the full Ask index.</p>
         <p className="mt-2 text-xs text-amber-800">Amber rows are honest misses: plain words like “blinking” never appear in the SOP that says “momentary”. They are on the improvement log.</p>
       </>
     );
@@ -339,25 +339,28 @@ function Loop({ d, history, reg, reload }: { d: AgentDesign; history: EvalHistor
   );
 }
 
+let lastRun: EvalRun | null = null; // kept while the tab is open, so leaving the page does not lose the results
+
 export default function AgentEvalsPage() {
   const [saved, setTab] = usePersisted("agentEvalsTab", "built");
   const tab = (["built", "evals", "loop"].includes(saved) ? saved : "built") as Tab;
   const [d, setD] = useState<AgentDesign | null>(null);
-  const [run, setRun] = useState<EvalRun | null>(null);
+  const [run, setRun] = useState<EvalRun | null>(lastRun);
   const [history, setHistory] = useState<EvalHistory[]>([]);
   const [reg, setReg] = useState<Regression | null>(null);
   const [running, setRunning] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [again, setAgain] = useState(0);
 
   const reload = useCallback(() => {
     api.agentEvalRuns().then(setHistory).catch(() => {});
     api.agentRegression().then(setReg).catch(() => {});
   }, []);
-  useEffect(() => { api.agentDesign().then(setD).catch((e) => setErr(String(e))); reload(); }, [reload]);
+  useEffect(() => { api.agentDesign().then((x) => { setD(x); setErr(null); }).catch((e) => setErr(String(e))); reload(); }, [reload, again]);
 
   const onRun = async () => {
     setRunning(true); setErr(null);
-    try { const r = await api.runAgentEvals(); setRun(r); setHistory(r.history); reload(); }
+    try { const r = await api.runAgentEvals(); lastRun = r; setRun(r); setHistory(r.history); reload(); }
     catch (e) { setErr(String(e)); } finally { setRunning(false); }
   };
 
@@ -365,13 +368,13 @@ export default function AgentEvalsPage() {
     <div>
       <PageHeader about="How they are built and tested" title="Agent Design & Evals"
         subtitle="Two LangGraph approval workflows with retrieval, guardrails and a human gate. Each stage has its own eval, and a person’s edits and rejections can join the test set." />
-      {err && <ErrorBox error={err} />}
+      {err && <ErrorBox error={err} onRetry={() => (d ? void onRun() : setAgain((n) => n + 1))} />}
       <div className="mb-4 flex flex-wrap gap-1">
         {([["built", "1 · How it's built"], ["evals", "2 · Evals at each stage"], ["loop", "3 · Feedback loop"]] as [Tab, string][]).map(([k, l]) => (
           <button key={k} onClick={() => setTab(k)} className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${tab === k ? "bg-slate-900 text-white" : "bg-white text-slate-700 ring-1 ring-slate-200"}`}>{l}</button>
         ))}
       </div>
-      {!d ? <Skeleton className="h-64" label="Loading agent design and evals…" /> : tab === "built" ? <Built d={d} /> : tab === "evals"
+      {!d ? !err && <Skeleton className="h-64" label="Loading agent design and evals…" /> : tab === "built" ? <Built d={d} /> : tab === "evals"
         ? <Suite d={d} run={run} running={running} onRun={onRun} /> : <Loop d={d} history={history} reg={reg} reload={reload} />}
       <LearnNote title="Interview answer" className="mt-6">“Each agent stage has an eval with a threshold: retrieval recall, guardrail block and false-positive rates, validator accuracy, groundedness, and a briefing rubric. Human approvals, edits and rejections are promoted into a regression set, and the parts that need no Claude key run on every pull request. In production I would block the release unless the whole suite passes.”</LearnNote>
     </div>

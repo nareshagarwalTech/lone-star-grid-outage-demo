@@ -53,3 +53,4 @@ export function nextPage(path: string): NavItem | undefined {
 }
 
 export const pageLabel = (path: string) => NAV_GROUPS.flatMap((g) => g.items).find((n) => isActive(n.href, path))?.label;
+export const isLearningPage = (path: string) => !!findGroup(path)?.learning;

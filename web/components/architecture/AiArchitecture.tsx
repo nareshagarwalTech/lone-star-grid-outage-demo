@@ -7,6 +7,7 @@ import { LearnNote } from "@/components/ui";
 import {
   FAMILY_OF, SHORT_NAME, VIEWS, VIEW_ORDER, WHERE_LABEL, isView, type ArchNode, type ArchView, type Family, type Flow, type ViewId,
 } from "@/lib/aiArchitecture";
+import { BANNER } from "@/lib/banner";
 import { ARCH_TALK } from "@/lib/learning";
 import type { ArchLive } from "@/lib/types";
 import Canvas, { HEIGHT, WIDTH } from "./Canvas";
@@ -273,6 +274,7 @@ export default function AiArchitecture({ live, onDatabricks }: { live: ArchLive 
   return (
     <div>
       <div ref={stage} onKeyDown={onKey} className={`scroll-mt-16 bg-[#070c1a] text-slate-100 ${full ? "flex h-full flex-col overflow-auto" : "rounded-2xl"}`}>
+        {full && <p className="bg-amber-50 px-4 py-1 text-center text-xs font-medium text-amber-900">{BANNER}</p>}
         <nav aria-label="Parts of the architecture" className="flex items-center gap-1 border-b border-slate-800 px-3 py-2">
           <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none]">
             {VIEW_ORDER.map((v) => (

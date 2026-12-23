@@ -45,7 +45,7 @@ function Versus({ a, b }: { a: Metrics; b: Metrics }) {
     <p className="mt-3 rounded-lg bg-slate-100 px-4 py-2.5 text-sm text-slate-700">
       {same ? <>For the {CAPACITY} lines crews can visit, <b>both models do equally well</b> ({fmtPct(pa, 0)} and {fmtPct(pb, 0)}).</>
         : <>For the {CAPACITY} lines crews can visit, LightGBM finds {fmtPct(pa, 0)} real outages and the simple model {fmtPct(pb, 0)}.</>}
-      {" "}LightGBM is better further down the list: PR-AUC <b>{a.pr_auc.toFixed(3)}</b> against <b>{b.pr_auc.toFixed(3)}</b>.
+      {" "}LightGBM has the better overall PR-AUC, <b>{a.pr_auc.toFixed(3)}</b> against <b>{b.pr_auc.toFixed(3)}</b>, because it puts storm and quiet days on one scale. Within one day the two are close.
       {a.capacity_dates !== undefined && <> Precision@{CAPACITY} comes from only {a.capacity_dates} dates, all in one storm.</>}
       {" "}<button onClick={() => openHood("days")} className="font-semibold text-sky-800 hover:underline">Storm and quiet days</button>
     </p>

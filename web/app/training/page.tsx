@@ -195,7 +195,7 @@ const STEPS: Step[] = [
     body: () => (
       <>
         <p>Feature <b>PSI/KS</b> versus the training baseline, score-distribution shift, and calibration on realised outages are what
-          a utility watches. Retraining is recommended when PSI &gt; 0.2, after a major storm, or when the patrol hit-rate drops. Crew findings
+          a utility watches. This demo advises a retrain only when the scores shift on a normal day (PSI above 0.2). A real utility would also retrain after a major storm, or when patrols find less than expected. Crew findings
           (including &quot;no issue&quot;) are stored as labels. This demo does not read them when it retrains; a production pipeline would.</p>
         <ul className="mt-2 list-disc pl-5 text-sm text-slate-700">
           <li>Scheduled: quarterly retrain on the latest 2 years</li>

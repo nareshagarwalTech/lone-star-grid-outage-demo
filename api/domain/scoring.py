@@ -159,8 +159,9 @@ def get_scores(mode: str, limit: int | None = None) -> list[dict]:
 
 def summary(mode: str) -> dict:
     df = db.query_df("SELECT * FROM gold.gold_scores WHERE mode=?", [mode])
-    if df.empty:
-        return {"mode": mode, "scored": 0}
+    if df.empty:  # for example a storm's scores just after a reset. Same shape, so a page can still draw it
+        return {"mode": mode, "scored": 0, "bands": dict.fromkeys(["Low", "Medium", "High", "Critical", "UNSCORED"], 0),
+                "flagged": 0, "customers_at_risk": 0.0, "mean_prob": None, "model_version": None, "degraded_no_weather": False}
     bands = df.band.value_counts().to_dict()
     flagged = df[df.calibrated_prob >= FLAG_THRESHOLD]
     return {

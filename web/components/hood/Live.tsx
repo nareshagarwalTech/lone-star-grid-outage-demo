@@ -30,7 +30,7 @@ function Days() {
   if (err) return <ErrorBox error={err} onRetry={retry} />;
   if (!d) return <Skeleton className="h-32" label="Reading the active model…" />;
   const m = d.champion_metrics, days = m.by_day_type;
-  if (!days) return <p className="text-sm text-slate-600">The active model was trained before these numbers were kept. Retrain to see them.</p>;
+  if (!days) return <p className="text-sm text-slate-600">The active model was trained before these numbers were kept. Retrain, then make the new model active.</p>;
   return (
     <div>
       <H>PR-AUC on storm days and quiet days</H>
@@ -46,7 +46,7 @@ function Calibration() {
   if (err) return <ErrorBox error={err} onRetry={retry} />;
   if (!d) return <Skeleton className="h-32" label="Reading the active model…" />;
   const m = d.champion_metrics;
-  if (m.brier_same_rows === undefined) return <p className="text-sm text-slate-600">The active model was trained before these numbers were kept. Retrain to see them.</p>;
+  if (m.brier_same_rows === undefined) return <p className="text-sm text-slate-600">The active model was trained before these numbers were kept. Retrain, then make the new model active.</p>;
   return (
     <div>
       <H>Brier score, lower is better</H>

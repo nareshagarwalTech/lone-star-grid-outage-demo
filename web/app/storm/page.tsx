@@ -19,13 +19,13 @@ const SCEN = [
   { id: "charlie", name: "Storm Charlie", desc: "Dry cold front — high wind, little rain, northern zones exposed" },
 ];
 
-const clamp = (v: string, max: number) => Math.min(max, Math.max(1, Math.round(Number(v)) || 1));
+const clamp = (v: string | number, max: number) => Math.min(max, Math.max(1, Math.round(Number(v)) || 1));
 
 export default function Storm() {
   const { toast, setBusy, bump, health, version } = useApp();
   const [storm, setStorm] = useState("alpha");
-  const [crews, setCrews] = useState(12);
-  const [spc, setSpc] = useState(8);
+  const [crews, setCrews] = useState<string | number>(12); // text while typing, checked on leaving the box
+  const [spc, setSpc] = useState<string | number>(8);
   const [res, setRes] = useState<StormResponse | null>(null);
   const [scores, setScores] = useState<ScoreRow[]>([]);
   const [normal, setNormal] = useState<ScoreSummary | null>(null);
@@ -52,7 +52,7 @@ export default function Storm() {
       return;
     }
     setRestoring(true);
-    Promise.all([api.currentStorm(crews, spc, crit), api.scores(mode)]).then(([c, sc]) => {
+    Promise.all([api.currentStorm(clamp(crews, 60), clamp(spc, 30), crit), api.scores(mode)]).then(([c, sc]) => {
       if (stop || !c.storm) return;
       setStorm(c.storm.storm_id);
       setRes(c.storm);
@@ -67,7 +67,7 @@ export default function Storm() {
     setScoring(true);
     setBusy(`Scoring ${storm} with forecast-only features…`);
     try {
-      const r = await api.scoreStorm(storm, crews, spc, crit);
+      const r = await api.scoreStorm(storm, clamp(crews, 60), clamp(spc, 30), crit);
       setRes(r);
       const s = await api.scores(`storm:${storm}`);
       setScores(s.scores);
@@ -136,13 +136,13 @@ export default function Storm() {
         <Card title="Crew capacity">
           <div className="grid grid-cols-2 gap-2 text-sm">
             <label className="text-xs text-slate-500"><Term>Crews</Term>
-              <input type="number" min={1} max={60} value={crews} onChange={(e) => setCrews(clamp(e.target.value, 60))} className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1 tabular-nums" />
+              <input type="number" min={1} max={60} value={crews} onChange={(e) => setCrews(e.target.value)} onBlur={() => setCrews(clamp(crews, 60))} className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1 tabular-nums" />
             </label>
             <label className="text-xs text-slate-500"><Term>Segments / crew</Term>
-              <input type="number" min={1} max={30} value={spc} onChange={(e) => setSpc(clamp(e.target.value, 30))} className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1 tabular-nums" />
+              <input type="number" min={1} max={30} value={spc} onChange={(e) => setSpc(e.target.value)} onBlur={() => setSpc(clamp(spc, 30))} className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1 tabular-nums" />
             </label>
           </div>
-          <div className="mt-2 text-xs text-slate-500">Capacity: <b className="tabular-nums">{crews * spc}</b> segments</div>
+          <div className="mt-2 text-xs text-slate-500">Capacity: <b className="tabular-nums">{clamp(crews, 60) * clamp(spc, 30)}</b> segments</div>
           <Button className="mt-3 w-full" variant="danger" hint="Scores all 1,200 segments with this storm's forecast and builds the patrol plan. The whole app then shows this storm." loading={scoring} onClick={run}>{scoring ? "Scoring forecast…" : <>Trigger {SCEN.find((x) => x.id === storm)?.name}</>}</Button>
         </Card>
       </div>
