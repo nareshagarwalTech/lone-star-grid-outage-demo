@@ -126,11 +126,11 @@ The core is real and holds up: hybrid search with measured scores, two LangGraph
 
 | ID | Page | Sev | Finding | Fix | Size |
 |---|---|---|---|---|---|
-| P1 | `/drift` | P0 | A clean normal day says "Retraining Recommended" with 7 of 26 features red (confirmed live), because one day is compared with about two years. | Compare with the same season. Base the advice on score drift, which is very low (0.012). | M |
-| P2 | `/architecture`, `/training`, `/agent-evals`, `/audit`, `/walkthrough` | P1 | Untrue or overstated wording (section 5). | Correct it. | S |
-| P3 | `/architecture` | P1 | No Demo answer on sharding, KV cache, multi-agent handoffs, long-term memory or multimodal input. | One "Not built, and why" drawer (section 6). | S |
-| P4 | `/walkthrough` | P2 | Shows PR-AUC 0.56; Model Lab shows 0.65. They are different models. | Label it "Databricks run". | S |
-| P5 | Live server | P1 | The free server sleeps after about 15 minutes idle. The drift page took 8 s on my first call. | "Get ready" check that warms each page and reports what is ready. An open tab calls the server every 5 s, which should keep it awake; I will test that. | S |
+| O1 | `/drift` | P0 | A clean normal day says "Retraining Recommended" with 7 of 26 features red (confirmed live), because one day is compared with about two years. | Compare with the same season. Base the advice on score drift, which is very low (0.012). | M |
+| O2 | `/architecture`, `/training`, `/agent-evals`, `/audit`, `/walkthrough` | P1 | Untrue or overstated wording (section 5). | Correct it. | S |
+| O3 | `/architecture` | P1 | No Demo answer on sharding, KV cache, multi-agent handoffs, long-term memory or multimodal input. | One "Not built, and why" drawer (section 6). | S |
+| O4 | `/walkthrough` | P2 | Shows PR-AUC 0.56; Model Lab shows 0.65. They are different models. | Label it "Databricks run". | S |
+| O5 | Live server | P1 | The free server sleeps after about 15 minutes idle. The drift page took 8 s on my first call. | "Get ready" check that warms each page and reports what is ready. An open tab calls the server every 5 s, which should keep it awake; I will test that. | S |
 
 `/failures` is the strongest page for this panel and needs nothing beyond G10.
 
@@ -170,8 +170,8 @@ Each batch is tested before the next starts.
 
 1. **Safe to show:** all P0 items except R1, plus R5 and all of section 5. As a stopgap for R1, the notes are filtered out of Ask search at once.
 2. **Ask and RAG:** R1 with R4, then R6 to R12 and R14.
-3. **Under the hood:** G4, G5, G7, B4 to B8, A5 to A12, A14, P3 and R13.
-4. **Story:** menu, "Next" links, P5 and the remaining P2 items.
+3. **Under the hood:** G4, G5, G7, B4 to B8, A5 to A12, A14, O3 and R13.
+4. **Story:** menu, "Next" links, O5 and the remaining P2 items.
 5. **Checks:** G6 is added early. Then the browser smoke test, a re-run of the AI architect and UX reviewers, and `DEMO_CHEAT_SHEET.md`.
 
 The work builds on PR 43, so merging it would also bring in PR 43. The live API needs a manual deploy after merging. I will ask before merging or deploying.
