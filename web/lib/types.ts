@@ -181,6 +181,22 @@ export interface Metrics {
   brier_score: number;
   base_rate: number;
   n_val: number;
+  // Missing on models trained before these were added.
+  brier_same_rows?: number;
+  brier_always_base_rate?: number;
+  capacity_dates?: number;
+  val_dates?: number;
+  by_day_type?: { name: string; dates: number; rows: number; outages: number; base_rate: number; pr_auc: { champion: number; challenger: number } }[];
+  gate?: Gate & { compared_with: string; rows: number };
+  simpler_model_gate?: Gate;
+}
+
+/** Whether a new model may replace the active one, measured on the same rows. */
+export interface Gate { passed: boolean; checks: { name: string; new: number; active: number; limit: number; passed: boolean }[] }
+export interface RunSummary {
+  run_id: string; created_at: string; is_active: boolean; train_seconds: number; champion_metrics: Metrics;
+  /** Why it can't be made active, or null when it can. */
+  blocked: string | null;
 }
 
 export interface ModelRun {

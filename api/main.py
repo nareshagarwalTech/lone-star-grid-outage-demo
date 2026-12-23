@@ -20,7 +20,7 @@ from fastapi import FastAPI, Request  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from fastapi.responses import JSONResponse  # noqa: E402
 
-from domain import access, pipeline  # noqa: E402
+from domain import access, mcp_tools, pipeline  # noqa: E402
 from routers import audit, hub, model, patrol, scoring, system  # noqa: E402
 
 log = logging.getLogger("lonestar")
@@ -35,7 +35,8 @@ async def lifespan(app: FastAPI):
     if os.environ.get("ASSISTANT_WARM", "1") != "0" and os.environ.get("SKIP_BOOTSTRAP") != "1":
         # Build Ask Lone Star Grid's search index off the request path, so the first question doesn't pay for it.
         threading.Thread(target=_warm_assistant, name="assistant-warm", daemon=True).start()
-    yield
+    async with mcp_server.session_manager.run():
+        yield
 
 
 def _warm_assistant() -> None:
@@ -48,6 +49,7 @@ def _warm_assistant() -> None:
         log.exception("Ask Lone Star Grid warm-up failed")
 
 
+mcp_server, mcp_app = mcp_tools.http_app()
 app = FastAPI(title="Lone Star Grid — Demo Utility API", version="1.0.0", lifespan=lifespan)
 
 
@@ -84,3 +86,4 @@ app.include_router(rag_quality.router)
 app.include_router(failures.router)
 app.include_router(traces.router)
 app.include_router(planner.router)
+app.router.routes.extend(mcp_app.routes)  # /api/mcp, behind the presenter passcode like every other POST

@@ -4,8 +4,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from "recharts";
 import { useApp } from "@/components/AppState";
 import { Button, Card, ErrorBox, Kpi, PageHeader, ProgressBar, Skeleton, Spinner, Term, fmtElapsed } from "@/components/ui";
+import { ModelRuns } from "@/components/ModelRuns";
 import { api, fmtNum, fmtPct, type TrainJob } from "@/lib/api";
+import { openHood } from "@/lib/hood";
 import type { Metrics, ModelRun } from "@/lib/types";
+
+const CAPACITY = 96;
 
 function ModelCard({ name, kind, m, champion }: { name: string; kind: string; m: Metrics; champion?: boolean }) {
   return (
@@ -33,6 +37,21 @@ function ModelCard({ name, kind, m, champion }: { name: string; kind: string; m:
   );
 }
 
+/** What the extra complexity of LightGBM buys, in one line. */
+function Versus({ a, b }: { a: Metrics; b: Metrics }) {
+  const pa = a.precision_at_capacity ?? 0, pb = b.precision_at_capacity ?? 0;
+  const same = Math.abs(pa - pb) < 0.02;
+  return (
+    <p className="mt-3 rounded-lg bg-slate-100 px-4 py-2.5 text-sm text-slate-700">
+      {same ? <>For the {CAPACITY} lines crews can visit, <b>both models do equally well</b> ({fmtPct(pa, 0)} and {fmtPct(pb, 0)}).</>
+        : <>For the {CAPACITY} lines crews can visit, LightGBM finds {fmtPct(pa, 0)} real outages and the simple model {fmtPct(pb, 0)}.</>}
+      {" "}LightGBM is better further down the list: PR-AUC <b>{a.pr_auc.toFixed(3)}</b> against <b>{b.pr_auc.toFixed(3)}</b>.
+      {a.capacity_dates !== undefined && <> Precision@{CAPACITY} comes from only {a.capacity_dates} dates, all in one storm.</>}
+      {" "}<button onClick={() => openHood("days")} className="font-semibold text-sky-800 hover:underline">Storm and quiet days</button>
+    </p>
+  );
+}
+
 export default function ModelLab() {
   const { version, toast, setBusy, bump } = useApp();
   const [run, setRun] = useState<ModelRun | null>(null);
@@ -56,15 +75,16 @@ export default function ModelLab() {
         setJob(j);
         const mins = Math.floor((j.elapsed_seconds ?? 0) / 60);
         const secs = Math.round((j.elapsed_seconds ?? 0) % 60);
-        setBusy(`Retraining (${j.progress ?? 0}%, ${mins}:${String(secs).padStart(2, "0")}) · ${j.step ?? "starting"}…`);
+        setBusy(`Working on the model (${j.progress ?? 0}%, ${mins}:${String(secs).padStart(2, "0")}) · ${j.step ?? "starting"}…`);
         await new Promise((r) => setTimeout(r, 3000));
         try { j = await api.trainStatus(); } catch { /* API busy or waking: keep polling */ }
       }
       if (j.status === "done" && j.result) {
-        toast(`Trained ${j.result.run_id} in ${j.result.train_seconds}s and rescored all segments`);
+        toast(j.result.action === "activate" ? `${j.result.run_id} is active and every segment was scored again`
+          : `${j.result.run_id} is trained. Compare it under Trained models before you switch.`);
         bump();
       } else if (j.status === "error") {
-        toast(`Retrain failed: ${j.error}`, "error");
+        toast(`The model job failed: ${j.error}`, "error");
       }
     } finally {
       polling.current = false;
@@ -90,6 +110,9 @@ export default function ModelLab() {
     }
   };
   const training = job?.status === "running";
+  const activate = async (id: string) => {
+    try { await follow(await api.activateModel(id)); } catch (e) { toast(e instanceof Error ? e.message : String(e), "error"); }
+  };
 
   if (err) return <ErrorBox error={err} onRetry={bump} />;
   if (!run) return <Skeleton className="h-96" label="Loading model metrics…" />;
@@ -101,21 +124,23 @@ export default function ModelLab() {
     <div>
       <PageHeader step="Step 2 · ML proof" title="Model Lab & ROI"
         subtitle={`Run ${run.run_id} · ${fmtNum(run.n_rows)} gold training rows (${run.date_start.slice(0, 10)} → ${run.date_end.slice(0, 10)}) · trained in ${run.train_seconds}s · ${run.feature_version}`}
-        right={<Button hint="Trains new models on the current data in the background, takes a few minutes on the hosted demo, then scores every segment again. The old model keeps working until it is done." onClick={retrain} loading={training}>{training ? `Retraining… ${job?.progress ?? 0}%` : "Retrain models"}</Button>} />
+        right={<Button hint="Trains new models on the current data in the background. Takes a few minutes on the hosted demo. The active model keeps working: the new one waits until you make it active." onClick={retrain} loading={training}>{training ? `Retraining… ${job?.progress ?? 0}%` : "Retrain models"}</Button>} />
       {training && (
         <div className="mb-4 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3" role="status">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm text-sky-900">
-            <span className="flex items-center gap-2 font-medium"><Spinner className="h-4 w-4 text-sky-600" /> Retraining LightGBM + isotonic calibrator · {job?.step ?? "starting"}…</span>
+            <span className="flex items-center gap-2 font-medium"><Spinner className="h-4 w-4 text-sky-600" /> {job?.step ?? "Starting"}…</span>
             <span className="tabular-nums text-xs text-sky-700">{job?.progress ?? 0}% · {fmtElapsed(Math.round(job?.elapsed_seconds ?? 0))} elapsed</span>
           </div>
           <ProgressBar className="mt-2" value={job?.progress ?? 0} />
-          <p className="mt-1.5 text-xs text-sky-800/80">Runs in the background on the API. The current model keeps serving until the new one is ready; metrics below refresh automatically.</p>
+          <p className="mt-1.5 text-xs text-sky-800/80">Runs in the background on the API. The other pages keep working while you wait.</p>
         </div>
       )}
       <div className="grid grid-cols-1 gap-4 @mid:grid-cols-2">
         <ModelCard champion name="LightGBM — Segment 72h Risk" kind="LGBMClassifier · scale_pos_weight · monotone constraints · Isotonic calibration" m={run.champion_metrics} />
         <ModelCard name="Logistic Regression baseline" kind="StandardScaler + LogisticRegression · same split & features" m={run.challenger_metrics} />
       </div>
+      <Versus a={run.champion_metrics} b={run.challenger_metrics} />
+      <ModelRuns busy={training} onActivate={activate} />
 
       <div className="mt-4 grid grid-cols-1 gap-4 @wide:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <Card title="Decision threshold ROI" subtitle="Validation window (chronological 20% hold-out, population-weighted)">
@@ -146,7 +171,7 @@ export default function ModelLab() {
             </ResponsiveContainer>
           </div>
         </Card>
-        <Card title="Calibration (reliability curve)" subtitle="Isotonic fit on validation scores — predicted vs. observed 72h outage rate">
+        <Card title="Calibration (reliability curve)" subtitle={run.champion_metrics.brier_same_rows === undefined ? "Predicted against observed 72h outage rate, on the rows the calibrator was fitted on" : "Predicted against observed 72h outage rate, on dates the calibrator had not seen"}>
           <div className="h-72">
             <ResponsiveContainer>
               <ScatterChart margin={{ top: 8, right: 12, bottom: 4, left: 0 }}>

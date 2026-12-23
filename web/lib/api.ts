@@ -58,7 +58,7 @@ export type TrainJob = {
   progress?: number;
   elapsed_seconds?: number;
   error?: string | null;
-  result?: { run_id: string; train_seconds: number } | null;
+  result?: { run_id: string; train_seconds: number; action?: "train" | "activate"; gate?: Gate | null } | null;
 };
 
 async function request<T>(path: string, init?: RequestInit, retry = true): Promise<T> {
@@ -149,7 +149,8 @@ export const api = {
       `/api/hub/sample?tier=${tier}&table=${table}&limit=${limit}`),
   train: () => post<TrainJob>("/api/model/train"),
   trainStatus: () => request<TrainJob>("/api/model/train/status"),
-  runs: () => request<{ run_id: string; created_at: string; is_active: boolean; train_seconds: number }[]>("/api/model/runs"),
+  runs: () => request<RunSummary[]>("/api/model/runs"),
+  activateModel: (id: string) => post<TrainJob>(`/api/model/runs/${encodeURIComponent(id)}/activate`),
   run: (id = "active") => request<ModelRun>(`/api/model/runs/${id}`),
   scoreNormal: () => post<Record<string, unknown>>("/api/scoring/run"),
   scoreStorm: (storm_id: string, crews = 12, segments_per_crew = 8, opts: PatrolOptions = {}) =>

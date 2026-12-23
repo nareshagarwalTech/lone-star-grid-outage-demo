@@ -43,7 +43,7 @@ export const HOW_IT_WORKS: Record<string, HowItWorks> = {
     what: "How good the model is, tested on data it was not trained on.",
     steps: [
       { title: "Train on the past", plain: "The model learns from older dates and is tested on the newest 20%.",
-        tech: "Chronological 80/20 split. The isotonic calibrator is fitted on the validation slice." },
+        tech: "Chronological 80/20 split. The isotonic calibrator is fitted on the validation slice and measured on blocks of dates it has not seen." },
       { title: "Compare", plain: "It has to beat a simpler model trained on the same data.",
         tech: "LightGBM champion against a scaled logistic regression, with the same split and features." },
       { title: "Test on unseen storms", plain: "Each past storm is hidden from training, then predicted.",
@@ -52,7 +52,7 @@ export const HOW_IT_WORKS: Record<string, HowItWorks> = {
         tech: "Threshold sweep on the population-weighted validation window." },
     ],
     tryIt: "Move the threshold slider and watch precision, recall and flagged segments change together.",
-    goodToKnow: "The slider is for exploring: the app itself always flags at 25%. The calibration chart uses the same data the calibrator was fitted on, so it looks better than it would on new data.",
+    goodToKnow: "The slider is for exploring: the app itself always flags at 25%. A retrained model does not go live by itself: compare it under Trained models, then make it active.",
   },
   "/storm": {
     what: "Score every segment for a forecast storm and turn the result into a crew patrol plan.",

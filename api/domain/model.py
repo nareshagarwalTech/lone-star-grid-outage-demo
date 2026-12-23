@@ -157,6 +157,52 @@ def _metrics(p: np.ndarray, y: np.ndarray, w: np.ndarray, frame: pd.DataFrame, t
     }
 
 
+CALIBRATION_BLOCKS = 5
+
+
+def _unseen(raw: np.ndarray, y: np.ndarray, w: np.ndarray, days: np.ndarray, blocks: int = CALIBRATION_BLOCKS) -> np.ndarray:
+    """Probabilities for each row from a calibrator that was not fitted on that row's dates.
+
+    The validation dates are cut into consecutive blocks. Each block is calibrated by the other ones, so Brier, the
+    reliability curve and the thresholds are not read from the rows that fitted the calibrator."""
+    dates = np.unique(days)
+    block = np.searchsorted(dates, days) * blocks // len(dates)
+    p = np.empty(len(y))
+    for b in np.unique(block):
+        here = block == b
+        p[here] = calibrate(raw[~here], y[~here], w[~here]).predict(raw[here])
+    return p
+
+
+def _by_day_type(va: pd.DataFrame, raw: dict[str, np.ndarray]) -> list[dict]:
+    """Storm and quiet days apart: the headline number is mostly about storms."""
+    storm = va.storm_id.notna().values
+    out = []
+    for name, m in (("Storm days", storm), ("Quiet days", ~storm)):
+        y, w = va.label.values[m], va.sample_weight.values[m]
+        if 0 < y.sum() < len(y):
+            out.append({"name": name, "dates": int(va.day_idx[m].nunique()), "rows": int(m.sum()), "outages": int(y.sum()),
+                        "base_rate": float(np.average(y, weights=w)),
+                        "pr_auc": {k: float(average_precision_score(y, p[m], sample_weight=w)) for k, p in raw.items()}})
+    return out
+
+
+# A new model may be a little worse by chance. More than this and it is refused.
+MAX_PR_AUC_DROP = 0.005
+MAX_BRIER_RISE = 0.0005
+
+
+def gate(new: dict[str, float], active: dict[str, float]) -> dict[str, Any]:
+    """May this model replace the active one? Both must be measured on the same validation rows."""
+    checks = [
+        {"name": "PR-AUC", "new": new["pr_auc"], "active": active["pr_auc"], "limit": active["pr_auc"] - MAX_PR_AUC_DROP,
+         "passed": new["pr_auc"] >= active["pr_auc"] - MAX_PR_AUC_DROP},
+        {"name": "Brier score", "new": new["brier_score"], "active": active["brier_score"],
+         "limit": active["brier_score"] + MAX_BRIER_RISE, "passed": new["brier_score"] <= active["brier_score"] + MAX_BRIER_RISE},
+    ]
+    return {"passed": all(c["passed"] for c in checks), "checks": checks}
+
+
 def _threshold_curve(p: np.ndarray, y: np.ndarray, w: np.ndarray, customers: np.ndarray, n_dates: int) -> list[dict]:
     pts = []
     pos_w = (w * (y == 1)).sum()
@@ -174,7 +220,8 @@ def _threshold_curve(p: np.ndarray, y: np.ndarray, w: np.ndarray, customers: np.
     return pts
 
 
-def train(seed: int, progress: Callable[[str, int], None] | None = None) -> dict:
+def train(seed: int, progress: Callable[[str, int], None] | None = None, activate: bool = True) -> dict:
+    """Train every model and store the run. With activate=False the run waits as a candidate, with its gate result."""
     step = progress or (lambda _msg, _pct: None)
     t0 = time.time()
     step("Loading Gold training set", 3)
@@ -192,22 +239,36 @@ def train(seed: int, progress: Callable[[str, int], None] | None = None) -> dict
     raw_va = champ.predict_proba(Xva)[:, 1]
     iso = calibrate(raw_va, yva, wva)
     cal_va = iso.predict(raw_va)
-    champ_metrics = _metrics(cal_va, yva, wva, va)
+    va_days = va.day_idx.values
+
+    def measure(final: np.ndarray, raw: np.ndarray) -> dict:
+        """Ranking from the final model. Anything that reads the probability itself, from dates its calibrator has not seen."""
+        unseen = _metrics(_unseen(raw, yva, wva, va_days), yva, wva, va)
+        m = _metrics(final, yva, wva, va)
+        return m | {"brier_same_rows": m["brier_score"], "brier_score": unseen["brier_score"],
+                    "recall_at_threshold": unseen["recall_at_threshold"]}
+
+    champ_metrics = measure(cal_va, raw_va)
     champ_metrics["pr_auc_raw"] = float(average_precision_score(yva, raw_va, sample_weight=wva))
+    champ_metrics["brier_always_base_rate"] = champ_metrics["base_rate"] * (1 - champ_metrics["base_rate"])
+    per_date = va.groupby("day_idx").size()
+    champ_metrics["capacity_dates"] = int((per_date >= 1000).sum())
+    champ_metrics["val_dates"] = int(len(per_date))
 
     step("Training challenger (logistic regression)", 25)
     chall = make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000, class_weight="balanced", C=0.5))
     chall.fit(Xtr, ytr)
     raw_c = chall.predict_proba(Xva)[:, 1]
     iso_c = calibrate(raw_c, yva, wva)
-    chall_metrics = _metrics(iso_c.predict(raw_c), yva, wva, va)
+    chall_metrics = measure(iso_c.predict(raw_c), raw_c)
+    champ_metrics["by_day_type"] = _by_day_type(va, {"champion": raw_va, "challenger": raw_c})
 
     # No-weather fallback (excludes forecast_* and soil_saturation)
     step("Training no-weather fallback model", 32)
     nw = _fit_lgbm(tr[NO_WEATHER_FEATURES], ytr, seed)
     raw_nw = nw.predict_proba(va[NO_WEATHER_FEATURES])[:, 1]
     iso_nw = calibrate(raw_nw, yva, wva)
-    nw_metrics = _metrics(iso_nw.predict(raw_nw), yva, wva, va)
+    nw_metrics = measure(iso_nw.predict(raw_nw), raw_nw)
 
     # Leave-One-Storm-Out backtest
     loso = []
@@ -242,12 +303,25 @@ def train(seed: int, progress: Callable[[str, int], None] | None = None) -> dict
     }
 
     n_va_dates = va.day_idx.nunique()
-    curve = _threshold_curve(cal_va, yva, wva, va.customers.values.astype(float), n_va_dates)
-    calib = _calibration_bins(cal_va, yva, wva)
+    unseen_va = _unseen(raw_va, yva, wva, va_days)
+    curve = _threshold_curve(unseen_va, yva, wva, va.customers.values.astype(float), n_va_dates)
+    calib = _calibration_bins(unseen_va, yva, wva)
     gain = champ.booster_.feature_importance(importance_type="gain")
     importance = sorted(
         [{"feature": f, "label": BY_NAME[f].label, "gain": float(g)} for f, g in zip(FEATURE_NAMES, gain)],
         key=lambda r: -r["gain"])
+
+    def on_these_rows(raw: np.ndarray) -> dict[str, float]:
+        return {"pr_auc": float(average_precision_score(yva, raw, sample_weight=wva)),
+                "brier_score": float(brier_score_loss(yva, _unseen(raw, yva, wva, va_days), sample_weight=wva))}
+
+    # The same check on a weaker model, so that a refusal can be seen without damaging the demo.
+    champ_metrics["simpler_model_gate"] = gate(on_these_rows(raw_c), on_these_rows(raw_va))
+    previous = active_run_id()
+    if not activate and previous and artifacts_present(previous):
+        step("Comparing with the active model", 80)
+        champ_metrics["gate"] = gate(on_these_rows(raw_va), on_these_rows(load(previous)["champion"].predict(Xva))) | {
+            "compared_with": previous, "rows": int(len(yva))}
 
     step("Saving artifacts to the model registry", 82)
     run_id = f"run-{datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:4]}"
@@ -274,14 +348,13 @@ def train(seed: int, progress: Callable[[str, int], None] | None = None) -> dict
         "artifact_paths": json.dumps({k: str(adir / k) for k in [
             "champion.txt", "no_weather.txt", "escalation.txt", "iso.pkl", "iso_no_weather.pkl",
             "iso_escalation.pkl", "challenger.pkl"]}),
-        "train_seconds": secs, "n_rows": int(len(ts)), "is_active": True,
+        "train_seconds": secs, "n_rows": int(len(ts)), "is_active": False,
     }
     with db.locked() as c:
-        c.execute("UPDATE meta.model_runs SET is_active=false")
         c.execute(f"INSERT INTO meta.model_runs VALUES ({', '.join(['?'] * len(rec))})", list(rec.values()))
-    db.set_state("active_model_version", run_id)
-    _ARTIFACT_CACHE.clear()
-    return {"run_id": run_id, "train_seconds": secs, "n_rows": int(len(ts)),
+    if activate:
+        make_active(run_id)
+    return {"run_id": run_id, "active": activate, "gate": champ_metrics.get("gate"), "train_seconds": secs, "n_rows": int(len(ts)),
             "champion": champ_metrics, "challenger": chall_metrics, "loso": loso}
 
 
@@ -291,6 +364,29 @@ _ARTIFACT_CACHE: dict[str, dict[str, Any]] = {}
 
 def active_run_id() -> str | None:
     return db.get_state("active_model_version")
+
+
+def make_active(run_id: str) -> None:
+    """Point the app at this run. The caller scores the segments again."""
+    with db.locked() as c:
+        c.execute("UPDATE meta.model_runs SET is_active = (run_id = ?)", [run_id])
+        db.set_state("active_model_version", run_id)
+    _ARTIFACT_CACHE.clear()
+
+
+def why_not_active(run_id: str) -> str | None:
+    """Why this run may not be made active, or None when it may."""
+    rows = db.query_rows("SELECT champion_metrics FROM meta.model_runs WHERE run_id=?", [run_id])
+    if not rows:
+        return "There is no such run."
+    if run_id == active_run_id():
+        return "This model is already active."
+    if not artifacts_present(run_id):
+        return "The files of this model are gone, so it can't be used."
+    result = json.loads(rows[0]["champion_metrics"]).get("gate")
+    if result and not result["passed"]:
+        return "This model did worse than the active one when it was trained, so it can't be made active."
+    return None
 
 
 def artifacts_present(run_id: str | None = None) -> bool:

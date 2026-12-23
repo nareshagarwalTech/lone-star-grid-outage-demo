@@ -16,13 +16,6 @@ const TIER_DESC: Record<string, string> = {
   silver: "Deduped, conformed, connectivity-resolved. Invalid rows quarantined with reason codes.",
   gold: "Strict point-in-time features (events < t). Forecast-only weather for scoring.",
 };
-const MANIFEST_TO_REASON: Record<string, string> = {
-  oms_duplicates: "DUPLICATE_NATURAL_KEY",
-  oms_negative_duration: "NEGATIVE_DURATION",
-  oms_future_timestamp: "FUTURE_TIMESTAMP",
-  ami_out_of_range: "OUT_OF_RANGE_METRIC",
-};
-
 export default function DataHub() {
   const { version, toast, setBusy, bump } = useApp();
   const [t, setT] = useState<HubTables | null>(null);
@@ -55,7 +48,7 @@ export default function DataHub() {
     }
   };
 
-  const q = (reason: string) => t?.quarantine.filter((x) => x.reason_code === reason).reduce((a, b) => a + b.n, 0) ?? 0;
+  const q = (reason: string, feed = "") => t?.quarantine.filter((x) => x.reason_code === reason && x.source_table.includes(feed)).reduce((a, b) => a + b.n, 0) ?? 0;
   const m = Object.fromEntries((t?.seed_manifest ?? []).map((x) => [x.defect, x.injected]));
   const totalQ = t?.quarantine.reduce((a, b) => a + b.n, 0) ?? 0;
 
@@ -87,31 +80,34 @@ export default function DataHub() {
             ))}
           </div>
           <div className="grid grid-cols-1 gap-4 @wide:grid-cols-2">
-            <Card title="Seeded defects vs. Silver quarantine" subtitle={`${fmtNum(totalQ)} rows quarantined · every injected defect accounted for`}>
+            <Card title="Seeded defects vs. Silver quarantine" subtitle={`${fmtNum(totalQ)} rows set aside with a reason · each rule checked against what was planted`}>
               <div className="scroll-x"><table className="@max-wide:min-w-[34rem] w-full text-sm">
                 <thead className="text-left text-xs uppercase text-slate-500">
                   <tr><th className="py-1"><Term>Defect injected in Bronze</Term></th><th className="pr-2 text-right"><Term>Injected</Term></th><th className="pr-2 text-right"><Term>Caught</Term></th><th className="pl-3"><Term>Rule / reason code</Term></th></tr>
                 </thead>
                 <tbody className="tabular-nums">
                   {[
-                    ["Exact duplicate OMS records", m.oms_duplicates, q("DUPLICATE_NATURAL_KEY"), "DUPLICATE_NATURAL_KEY"],
-                    ["Unknown segment IDs (OMS + SCADA)", (m.oms_unknown_segment ?? 0) + (m.scada_unknown_segment ?? 0), q("UNKNOWN_SEGMENT"), "UNKNOWN_SEGMENT"],
+                    ["Duplicate outage records", m.oms_duplicates, q("DUPLICATE_NATURAL_KEY", "oms_outages"), "DUPLICATE_NATURAL_KEY"],
+                    ["Duplicate line sensor events", m.sensor_duplicates, q("DUPLICATE_NATURAL_KEY", "line_sensor"), "DUPLICATE_NATURAL_KEY"],
+                    ["Outages on unknown segments", m.oms_unknown_segment, q("UNKNOWN_SEGMENT", "oms_outages"), "UNKNOWN_SEGMENT"],
+                    ["SCADA events on unknown segments", m.scada_unknown_segment, q("UNKNOWN_SEGMENT", "scada"), "UNKNOWN_SEGMENT"],
                     ["Negative outage durations", m.oms_negative_duration, q("NEGATIVE_DURATION"), "NEGATIVE_DURATION"],
                     ["Future timestamps", m.oms_future_timestamp, q("FUTURE_TIMESTAMP"), "FUTURE_TIMESTAMP"],
-                    ["Out-of-range AMI metrics", m.ami_out_of_range, q("OUT_OF_RANGE_METRIC"), "OUT_OF_RANGE_METRIC"],
+                    ["Impossible smart meter values", m.ami_out_of_range, q("OUT_OF_RANGE_METRIC", "ami"), "OUT_OF_RANGE_METRIC"],
+                    ["Impossible LiDAR values", m.lidar_out_of_range, q("OUT_OF_RANGE_METRIC", "lidar"), "OUT_OF_RANGE_METRIC"],
+                    ["Impossible pole test values", m.pole_out_of_range, q("OUT_OF_RANGE_METRIC", "pole"), "OUT_OF_RANGE_METRIC"],
                     ["Late-arriving records", m.oms_late_arrivals, t.late_arrivals, "kept · is_late = true"],
-                    ["UNKNOWN cause codes", m.oms_unknown_cause, t.unknown_cause, "kept · conformed"],
+                    ["Unknown cause codes", m.oms_unknown_cause, t.unknown_cause, "kept · conformed"],
                   ].map(([a, inj, got, code]) => (
                     <tr key={String(a)} className="border-t border-slate-100">
                       <td className="py-1.5">{a}</td>
                       <td className="text-right">{fmtNum(inj as number)}</td>
-                      <td className={`text-right font-semibold ${(got as number) >= (inj as number) ? "text-emerald-600" : "text-rose-600"}`}>{fmtNum(got as number)} ✓</td>
+                      <td className={`text-right font-semibold ${(got as number) >= (inj as number) ? "text-emerald-600" : "text-rose-600"}`}>{fmtNum(got as number)} {(got as number) >= (inj as number) ? "✓" : "missed"}</td>
                       <td className="pl-3 font-mono text-[11px] text-slate-500">{code}</td>
                     </tr>
                   ))}
                 </tbody>
               </table></div>
-              <div className="sr-only">{JSON.stringify(MANIFEST_TO_REASON)}</div>
             </Card>
             <Card title="Silver rule metrics" subtitle="Pass / quarantine counts per rule">
               <div className="scroll-x"><table className="@max-wide:min-w-[34rem] w-full text-sm">

@@ -115,7 +115,7 @@ def report() -> dict:
         advice = "retrain"
     run = db.query_rows(
         """SELECT run_id, created_at, champion_metrics, challenger_metrics FROM meta.model_runs
-           ORDER BY created_at DESC LIMIT 1""")
+           WHERE is_active LIMIT 1""")
     champ = chall = {}
     if run:
         champ = json.loads(run[0]["champion_metrics"])
