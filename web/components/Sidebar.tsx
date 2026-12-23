@@ -7,6 +7,7 @@ import { HOW_IT_WORKS } from "@/lib/howItWorks";
 import { isActive, NAV_GROUPS, type NavItem } from "@/lib/nav";
 import { useDismiss, usePersisted } from "@/lib/persist";
 import { useApp } from "./AppState";
+import { ReadyCheck } from "./ReadyCheck";
 import { Hint } from "./ui";
 
 function Choice({ label, options, value, onPick }: { label: string; options: [boolean, string][]; value: boolean; onPick: (v: boolean) => void }) {
@@ -26,6 +27,7 @@ function Choice({ label, options, value, onPick }: { label: string; options: [bo
 function SettingsMenu({ rail }: { rail: boolean }) {
   const { learning, setLearning, plain, setPlain } = useApp();
   const [open, setOpen] = useState(false);
+  const [ready, setReady] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
   useDismiss(box, open, close);
@@ -36,12 +38,18 @@ function SettingsMenu({ rail }: { rail: boolean }) {
       {open && (
         <div className={`absolute bottom-8 left-0 z-50 w-60 rounded-xl border border-slate-700 bg-slate-900 p-3 text-xs text-slate-300 shadow-xl max-lg:bottom-11 max-lg:left-auto max-lg:right-0 ${rail ? "lg:bottom-0 lg:left-11" : ""}`}>
           <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Settings</div>
-          <Choice label="Presentation" options={[[false, "Demo"], [true, "Learning"]]} value={learning} onPick={(v) => { setLearning(v); setOpen(false); }} />
-          <p className="mt-1 leading-snug text-slate-400">Shortcut: Ctrl/⌘ + Shift + L</p>
-          <div className="mt-3"><Choice label="Explanations" options={[[true, "Plain English"], [false, "Technical"]]} value={plain} onPick={setPlain} /></div>
+          {learning && ( // Demo mode is screen-shared, so nothing in it shows that another mode exists
+            <div className="mb-3">
+              <Choice label="Presentation" options={[[false, "Demo"], [true, "Learning"]]} value={learning} onPick={(v) => { setLearning(v); setOpen(false); }} />
+              <p className="mt-1 leading-snug text-slate-400">Shortcut, both ways: Ctrl/⌘ + Shift + L</p>
+            </div>
+          )}
+          <div><Choice label="Explanations" options={[[true, "Plain English"], [false, "Technical"]]} value={plain} onPick={setPlain} /></div>
           <p className="mt-1 leading-snug text-slate-400">Plain English for any audience; Technical shows model, rule and pipeline details.</p>
+          <button onClick={() => { setOpen(false); setReady(true); }} className="mt-3 w-full rounded-lg bg-slate-800 px-2 py-1.5 text-left font-semibold text-slate-200 hover:bg-slate-700 max-lg:py-2.5">Get ready: load every page once</button>
         </div>
       )}
+      {ready && <ReadyCheck onClose={() => setReady(false)} />}
     </div>
   );
 }

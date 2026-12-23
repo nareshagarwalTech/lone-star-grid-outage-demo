@@ -153,9 +153,8 @@ const G: Record<string, Tip> = {
   "Audit log": { what: "Every state-changing action (rescoring, quarantine, approval, drills) with who, when and what changed." },
   "Guardrails": { what: "Input checks (prompt injection, unauthorised commands) and output checks (no dispatch, switching or customer contact)." },
   "Run a governed workflow": { what: "Start an agent. It drafts, validates and evaluates, then pauses for human approval before anything is written." },
-  "System architecture": { what: "Each box is a component of this demo. Switch the view to see the Azure, AWS or Databricks equivalent." },
   "Storm-day business flow": { what: "Who does what on a storm day, from forecast to patrols to lessons learned, and where the model and agents help." },
-  "Two LangGraph agents, one pattern": { what: "Both agents follow the same chain: guardrail, tools and retrieval, LLM draft, validators, evals, human approval, commit, audit." },
+  "Two approval workflows, one pattern": { what: "Both workflows follow the same chain: guardrail, tools and retrieval, LLM draft, validators, evals, human approval, commit, audit." },
   "Eval suite: one eval per stage": { what: "Each agent stage is scored against a small golden set with a pass threshold. A release ships only if every stage passes." },
   "Operational evals (from live traces and approvals)": { what: "Speed, cost and reliability of real runs, plus how often humans approve, edit or reject drafts." },
   "The quality loop": { what: "How human decisions and eval failures turn into new test cases and versioned fixes." },
@@ -252,6 +251,7 @@ const G: Record<string, Tip> = {
   "Est. cost": { what: "Tokens used × the model's list price. An estimate, not a bill." },
   "Run status": { what: "Where the run ended up, or that it is waiting for a person." },
   "RRF score": { what: "The combined search score. Each search adds 1 ÷ (60 + its rank), so documents that both searches like come first." },
+  "Rank before": { what: "Position after the two searches were merged, before the second ranking stage looked at the best 30 again." },
   "BM25 rank": { what: "Position in the keyword search, which matches exact words." },
   "Semantic rank": { what: "Position in the meaning search, which matches related wording (TF-IDF + SVD, not a neural embedding model)." },
 

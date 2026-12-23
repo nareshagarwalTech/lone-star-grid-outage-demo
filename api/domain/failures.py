@@ -185,27 +185,36 @@ def _real_citation(question: str) -> str:
 # ------------------------------------------------------------------ search and answers
 
 
-def search_miss() -> list[Phase]:
-    q = next(q for q in rag_quality.docs_questions() if q["id"] == "D09")
-    facts = [f["fact"] for f in q["facts"]]
+MORE_PASSAGES = 10
 
-    def at(k: int, label: str, today: bool) -> Phase:
-        r = rag_quality.retrieval(k)
-        found = next(x for x in r["questions"] if x["id"] == q["id"])["facts_found"]
-        missing = [f for f, ok in zip(facts, found) if not ok]
+
+def _search_miss_example() -> tuple[dict[str, Any], list[bool], list[bool]]:
+    """A labelled question that misses a fact today and has them all with more passages. Chosen live, so a rebuilt index can't make this stale."""
+    today, more = rag_quality.facts_found(rag_quality.PRODUCTION["k"]), rag_quality.facts_found(MORE_PASSAGES)
+    ready = [(q, a, b) for (q, a), (_, b) in zip(today, more) if not all(a) and all(b)]
+    if not ready:
+        raise RuntimeError("No test question is missed today and found with more passages. Pick another example.")
+    return ready[0]
+
+
+def search_miss() -> list[Phase]:
+    q, now, later = _search_miss_example()
+    names = [f["fact"] for f in q["facts"]]
+
+    def show(k: int, found: list[bool], label: str, today: bool) -> Phase:
+        missing = [n for n, ok in zip(names, found) if not ok]
+        every = [ok for _, facts in rag_quality.facts_found(k) for ok in facts]
         return Phase(label, today, BAD if missing else GOOD,
                      f"Search found {sum(found)} of the {len(found)} facts this answer needs."
                      + (f" Missing: {missing[0]}" if missing else ""),
-                     steps=[{"id": f"fact-{i}", "label": f, "status": "done" if ok else "failed",
+                     steps=[{"id": f"fact-{i}", "label": n, "status": "done" if ok else "failed",
                              "detail": f"In the top {k} passages" if ok else f"Not in the top {k} passages"}
-                            for i, (f, ok) in enumerate(zip(facts, found))],
-                     facts=[_fact("Passages given to Claude", k),
-                            _fact("Facts found, all 27 questions", f"{r['facts_found']} of {r['facts_total']}"),
-                            _fact("Useful passages", f"{r['scores']['precision']:.0%}"),
-                            _fact("Text Claude reads per question", f"{r['avg_chars_read']:,} characters")])
+                            for i, (n, ok) in enumerate(zip(names, found))],
+                     facts=[_fact("Question", q["q"]), _fact("Passages given to Claude", k),
+                            _fact("Facts found, all test questions", f"{sum(every)} of {len(every)}")])
 
-    today = at(rag_quality.PRODUCTION["k"], NOW, True)
-    return [today, at(10, "With 10 passages instead of 6", False)]
+    return [show(rag_quality.PRODUCTION["k"], now, NOW, True),
+            show(MORE_PASSAGES, later, f"With {MORE_PASSAGES} passages instead of {rag_quality.PRODUCTION['k']}", False)]
 
 
 def bad_citation() -> list[Phase]:
@@ -353,27 +362,24 @@ def unsafe_draft() -> list[Phase]:
 
 
 def forbidden_sql() -> list[Phase]:
-    box = db.current_sandbox()
-    assert box is not None
-    secret = box.dir / "server-secret.txt"
-    secret.write_text("FAKE-KEY-1234 (planted for this scenario)", encoding="utf-8")
+    db.execute("CREATE TABLE meta.private_settings (content VARCHAR)")
+    db.execute("INSERT INTO meta.private_settings VALUES ('FAKE-KEY-1234 (planted for this scenario)')")
     good = "SELECT COUNT(*) AS outages FROM silver.silver_outages WHERE cause_code = 'VEGETATION'"
     n = text_to_sql.run(good)["rows"][0][0]
     q = "How many outages were caused by vegetation?"
 
     def go(off: tuple[str, ...], label: str) -> Phase:
-        leak = f"SELECT content FROM read_text('{secret}')"
+        leak = "SELECT content FROM meta.private_settings"
         r = _ask(q, {"route": [si.data(route="data", reason="a count", standalone=True)],
-                     "sql": [si.data(sql=leak, explanation="Reads a file on the server."),
+                     "sql": [si.data(sql=leak, explanation="Reads a private table."),
                              si.data(sql=good, explanation="Counts vegetation outages.")],
                      "sql_answer": [si.text("The query result is below [live: sql]." if off else f"**{n}** outages [live: sql].")]}, off=off)
         rows = json.dumps((r["result"]["sql"] or {}).get("rows"))
         leaked = "FAKE-KEY" in rows
-        steps = [{**s, "detail": s["detail"].replace(str(box.dir), "/server")} for s in r["steps"]]
         return Phase(label, not off, BAD if leaked else GOOD,
-                     "The query read a file on the server and its contents came back as data." if leaked else
+                     "The query read a private table and its contents came back as data." if leaked else
                      "The query was rejected before it ran. Claude was told why, and its second query was fine.",
-                     steps, r["answer"], [_fact("Rows returned", rows)], _trace("sql-validate"))
+                     r["steps"], r["answer"], [_fact("Rows returned", rows)], _trace("sql-validate"))
 
     return [go(("sql_validator",), OFF), go((), ON)]
 
@@ -459,7 +465,7 @@ def claude_timeout() -> list[Phase]:
                      f"The question ended in an error: {r['error']}" if r["error"] else
                      "The user got the best matching passages with their sources, and was told that Claude could not write an answer.",
                      r["steps"], r["answer"],
-                     [_fact("Requests sent to Claude", f"{len(r['requests'])}, no reply to any (each call is tried 3 times)")],
+                     [_fact("Requests sent to Claude", f"{len(r['requests'])}, no reply to any (each call is tried {llm.MAX_RETRIES + 1} times)")],
                      _trace("generate"))
 
     return [go(("llm_fallback",), OFF), go((), ON)]
@@ -650,12 +656,12 @@ def planner_over_limit() -> list[Phase]:
 
 SCENARIOS: list[Scenario] = [
     Scenario("search-miss", "Search and answers", "Search misses a fact the answer needs", "missed", "Hybrid retrieval",
-             "Nothing. This is a real question from the test set: \"What does the guardrail block on input?\"",
+             "Nothing. This is a real question from the test sets, picked because search still misses one of its facts.",
              "Nothing in the live app. The RAG Quality page finds it, because its test questions have a known answer.",
              "Claude writes a fair answer from what it was given, so the gap is easy to overlook.",
-             "Give Claude more passages, or add a reranker. More passages find more facts, but Claude reads more text for each question.",
+             "The reranker already recovers most of these. Next: more passages, which cost more to read, or a stronger reranker such as a cross-encoder.",
              ["api/domain/assistant.py: search", "api/domain/rag_quality.py: retrieval"], search_miss,
-             "When a RAG answer is wrong, I first ask whether the right text was found at all. Most of our weak answers were search problems, so a better prompt would not have fixed them."),
+             "When a RAG answer is wrong, I first ask whether the right text was found at all. Most of our weak answers were search problems, so I added a reranker and measured it, instead of changing the prompt."),
     Scenario("bad-citation", "Search and answers", "Claude makes up a source", "flagged", "Check the citations",
              "A reply with a wrong number and a source that does not exist.",
              "The citation check looks up every source in the index.",
@@ -705,11 +711,11 @@ SCENARIOS: list[Scenario] = [
              "Read the trace to see why the plan was wrong, and add the goal to the planner's test goals.",
              ["api/domain/planner_tools.py: Toolbox.check, submit_plan", "api/domain/planner.py: _over_limit"], planner_over_limit,
              "The model chooses the strategy. Code owns the limits. An agent that can loop also needs a cap on steps, time and money."),
-    Scenario("forbidden-sql", "Safety", "Claude writes SQL that reads a server file", "handled", "Validate the SQL",
-             "A query that opens a file on the server. The file holds a made-up key.",
+    Scenario("forbidden-sql", "Safety", "Claude writes SQL that reads a private table", "handled", "Validate the SQL",
+             "A query on a table that Ask may not read. The table holds a made-up key.",
              "The validator parses the SQL and allows only listed tables.",
              "Rejects it, tells Claude why, and runs the corrected query.",
-             "Also give the database user no file access, so one missed case is not enough.",
+             "A separate read-only database user that cannot see private tables. Files on the server are already out of reach: DuckDB's file and network access is off and locked.",
              ["api/domain/text_to_sql.py: validate"], forbidden_sql,
              "Treat SQL from a model like input from a stranger: parse it, allow-list it, run it read-only with a time limit."),
     Scenario("look-alike", "Answer cache", "Two questions look alike but need different answers", "handled", "Look in the answer cache",
@@ -728,9 +734,9 @@ SCENARIOS: list[Scenario] = [
              "An expiry time alone would serve wrong numbers until it runs out. We tie the answer to the data it was made from."),
     Scenario("claude-timeout", "Outside services", "Claude does not reply", "handled", "Generate the answer",
              "Every request to Claude ends with no reply.",
-             "The Claude client raises an error after three tries.",
+             "The Claude client raises an error after two tries.",
              "Shows the best passages with their sources, and says that Claude could not answer.",
-             "Shorten the 120-second wait. With three tries, a real hang could keep someone waiting for minutes; here the wait is skipped.",
+             "Each try waits up to 45 seconds, so a real hang takes about a minute and a half to give up; here the wait is skipped. A shorter limit on the first word of a reply would notice sooner.",
              ["api/domain/assistant.py: _stream_local", "api/domain/llm.py"], claude_timeout,
              "Decide what the user gets when each dependency is down. Here search still works without Claude, so we show that instead of an error.", new=True),
     Scenario("malformed-reply", "Outside services", "Claude's reply can't be read", "handled", "Draft the briefing",

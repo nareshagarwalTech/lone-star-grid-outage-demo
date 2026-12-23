@@ -22,7 +22,7 @@ from typing import Any, Callable, Iterator
 
 from pydantic import BaseModel
 
-from . import capture
+from . import access, capture, pricing
 
 StructuredFn = Callable[[type[BaseModel], str, str, str], tuple[BaseModel, dict[str, Any]]]
 _override: StructuredFn | None = None
@@ -42,8 +42,13 @@ def stand_in(transport: Any) -> Iterator[None]:
         _stand_in.reset(token)
 
 
+# Every caller has a fallback (a template, the found passages, or keyword rules), so a slow Claude is given up on early.
+TIMEOUT_S = 45
+MAX_RETRIES = 1
+
+
 def _client_options() -> dict[str, Any]:
-    opts: dict[str, Any] = {"timeout": 120, "max_retries": 2}
+    opts: dict[str, Any] = {"timeout": TIMEOUT_S, "max_retries": MAX_RETRIES}
     if (transport := _stand_in.get()) is not None:
         import httpx2
 
@@ -113,10 +118,17 @@ def _structured(schema: type[BaseModel], system: str, user: str, tier: str,
     if res.get("parsing_error") or res.get("parsed") is None:
         raise ValueError(f"structured output parse failed: {res.get('parsing_error')}")
     usage = getattr(raw, "usage_metadata", None) or {}
+    _count(tier, int(usage.get("input_tokens", 0)), int(usage.get("output_tokens", 0)))
     return res["parsed"], {
         "model_id": model_id(tier), "input_tokens": int(usage.get("input_tokens", 0)),
         "output_tokens": int(usage.get("output_tokens", 0)), "latency_ms": int((time.time() - t0) * 1000),
     }
+
+
+def _count(tier: str, input_tokens: int, output_tokens: int) -> None:
+    """Add a paid call to today's spending. A stand-in server costs nothing."""
+    if _stand_in.get() is None:
+        access.add_spend(pricing.cost(model_id(tier), input_tokens, output_tokens)["usd"])
 
 
 def stream_text(system: str, user: str, tier: str = "main", usage: dict | None = None) -> Iterator[str]:
@@ -132,6 +144,7 @@ def stream_text(system: str, user: str, tier: str = "main", usage: dict | None =
                                 messages=[{"role": "user", "content": user}]) as stream:
         yield from stream.text_stream
         final = stream.get_final_message()
+    _count(tier, final.usage.input_tokens, final.usage.output_tokens)
     if usage is not None:
         usage.update({"model_id": model_id(tier), "max_tokens": 4000 if tier == "main" else 1024,
                       "input_tokens": final.usage.input_tokens,
@@ -149,8 +162,6 @@ def converse(system: str, messages: list[dict[str, Any]], tools: list[dict[str, 
         raise RuntimeError("ANTHROPIC_API_KEY not configured")
     import anthropic
 
-    from . import pricing
-
     call = {"model": model_id("main"), "tier": "main", "system": system, "mode": "live", "max_tokens": max_tokens,
             "user": json.dumps(messages[-1]["content"], default=str) if messages else ""}
     opts = _client_options() | ({"timeout": timeout} if timeout else {})
@@ -165,6 +176,8 @@ def converse(system: str, messages: list[dict[str, Any]], tools: list[dict[str, 
     u = msg.usage
     written, read = u.cache_creation_input_tokens or 0, u.cache_read_input_tokens or 0
     cost = pricing.cost(model_id("main"), u.input_tokens, u.output_tokens, cache_write_tokens=written, cache_read_tokens=read)
+    if _stand_in.get() is None:
+        access.add_spend(cost["usd"])
     info = {"model_id": model_id("main"), "input_tokens": u.input_tokens, "output_tokens": u.output_tokens,
             "cache_write_tokens": written, "cache_read_tokens": read, "stop_reason": msg.stop_reason,
             "latency_ms": int((time.time() - t0) * 1000)}

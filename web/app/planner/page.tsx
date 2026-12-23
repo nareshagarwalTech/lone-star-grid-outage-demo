@@ -1,13 +1,14 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/components/AppState";
 import { Path, Timeline } from "@/components/planner/Timeline";
 import { PlanResult, type Decision } from "@/components/planner/PlanResult";
 import { RecordedRuns } from "@/components/planner/RecordedRuns";
-import { Button, Card, ErrorBox, LearnOnly, PageHeader, ProgressBar, fmtElapsed } from "@/components/ui";
+import { Button, Card, ErrorBox, PageHeader, ProgressBar, fmtElapsed } from "@/components/ui";
+import { WeatherOff } from "@/components/WeatherOff";
 import { api, ApiError, fmtUsd } from "@/lib/api";
+import { openTrace, setRunOnScreen } from "@/lib/hood";
 import { usePersisted } from "@/lib/persist";
 import { readRun, type PlannerEvent, type PlannerStatus, type Recorded, type RecordedRun } from "@/lib/planner";
 import { EXAMPLES, type StormId } from "@/lib/plannerExamples";
@@ -26,7 +27,9 @@ export default function PlannerPage() {
   const [storm, setStorm] = useState<StormId>("alpha");
   const [saved, setSaved] = usePersisted("plannerRun", ""); // the last run, so a reload or a locked phone does not lose it
   const [shown, setShown] = useState<Shown | null>(null);
+  const [recording, setRecording] = usePersisted("plannerRecording", ""); // the recorded run they had open, until they run their own goal
   const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
   const [now, setNow] = useState(0);
   const [offline, setOffline] = useState(false);
   const resultRef = useRef<HTMLDivElement>(null);
@@ -112,18 +115,26 @@ export default function PlannerPage() {
 
   const start = async () => {
     setStarting(true);
+    setStartError(null);
     try {
       const r = await api.plannerStart(goal.trim(), storm);
       opened.current = true;
       setNow(0);
+      setRecording("");
       setShown({ id: r.id, goal: r.goal, storm: r.storm_id, events: r.events, live: r.state === "running" });
       reveal();
-    } catch (e) { toast(text(e), "error"); } finally { setStarting(false); }
+    } catch (e) { setStartError(text(e)); } finally { setStarting(false); }
   };
   const open = (r: RecordedRun) => {
     setShown({ id: r.id, goal: r.goal, storm: r.storm_id, events: r.events, live: false, recorded: true, decision: "recorded" });
+    setRecording(r.id);
     requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
+  useEffect(() => {
+    const r = recording ? recorded?.runs.find((x) => x.id === recording) : undefined;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the choice is only known in the browser
+    if (r) setShown((s) => (s?.live || s?.id === r.id ? s : { id: r.id, goal: r.goal, storm: r.storm_id, events: r.events, live: false, recorded: true, decision: "recorded" }));
+  }, [recording, recorded]);
   const decide = async (d: "approve" | "reject") => {
     if (!shown) return;
     const done = (decision: Decision) => setShown((s) => (s?.id === shown.id ? { ...s, decision } : s));
@@ -139,6 +150,8 @@ export default function PlannerPage() {
   };
 
   const live = !!shown?.live;
+  const traceable = shown && !shown.live && !shown.recorded ? shown.id : null;
+  useEffect(() => { setRunOnScreen("/planner", traceable); }, [traceable]);
   const limits = status?.limits;
   const waiting = !live ? null : offline ? "Connection lost. The run goes on at the server. Trying again…" : !run.started ? "Scoring every power line for this storm…"
     : run.thinking ? "Deciding what to do next…" : "Working…";
@@ -146,8 +159,9 @@ export default function PlannerPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader step="AI Agents & Ops · An agent that plans" title="Storm Planner"
+      <PageHeader about="An agent that plans" title="Storm Planner"
         subtitle="Say what the patrol plan should achieve. The agent decides which tools to use, builds a plan, checks it, and changes it until it meets your limits. A person approves the result." />
+      <WeatherOff />
       {error && <ErrorBox error={error} onRetry={load} />}
       <Card title="What should the plan achieve?" tip="Write a goal in your own words. Say how many crews there are, and anything that must or must not happen.">
         <form onSubmit={(e) => { e.preventDefault(); start(); }} className="space-y-3">
@@ -166,6 +180,7 @@ export default function PlannerPage() {
             <Button type="submit" className="min-h-10 px-5" loading={starting || live} disabled={!goal.trim() || !status?.ready}>{live ? `Planning… ${fmtElapsed(Math.round(now))}` : "Make a plan"}</Button>
             {live && <Button variant="secondary" className="min-h-10" onClick={() => { api.plannerStop(shown!.id).catch((e) => toast(text(e), "error")); }}>Stop</Button>}
           </div>
+          {startError && <ErrorBox error={startError} onRetry={start} />}
           {status && !status.ready && <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">{status.message}</p>}
           {limits && <p className="text-xs text-slate-500">It can only propose. A run stops by itself after {limits.turns} decisions, {limits.seconds / 60} minutes or ${limits.usd.toFixed(2)}, whichever comes first.</p>}
         </form>
@@ -174,7 +189,7 @@ export default function PlannerPage() {
       {shown && (
         <div ref={resultRef} className="scroll-mt-20">
           {shown.recorded && <p className="mb-3 rounded-lg bg-slate-200 px-3 py-2 text-sm text-slate-800"><b>Recorded run.</b> Real Claude calls, made earlier. Goal: “{shown.goal}”</p>}
-          {run.error && !run.outcome && <ErrorBox error={run.error} />}
+          {run.error && !run.outcome && <ErrorBox error={run.error} onRetry={shown.recorded || starting ? undefined : start} />}
           <div className="grid grid-cols-1 items-start gap-4 @wide:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
             {run.outcome && (
               <div className="min-w-0 @wide:order-2"><PlanResult key={shown.id} o={run.outcome} decision={shown.decision ?? (live ? "saving" : "lost")} onDecide={decide} /></div>
@@ -186,7 +201,7 @@ export default function PlannerPage() {
                 <div className="mb-3"><Path calls={run.calls} results={run.results} /></div>
                 <p className="sr-only" role="status">{waiting ?? (kind ? "The run has ended." : "")}</p>
                 <Timeline turns={run.turns} results={run.results} waiting={waiting} />
-                {!live && !shown.recorded && <LearnOnly><Link href={`/traces?id=${shown.id}`} className="mt-3 inline-block text-xs font-semibold text-violet-700 hover:underline">Full trace: every prompt, reply and cost →</Link></LearnOnly>}
+                {traceable && <button onClick={() => openTrace(traceable)} className="mt-3 text-xs font-semibold text-sky-800 hover:underline">Full trace: every prompt, reply and cost</button>}
               </Card>
             )}
           </div>

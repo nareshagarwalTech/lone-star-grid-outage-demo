@@ -23,7 +23,7 @@ export default function Home() {
   const s = data?.summary;
   return (
     <div>
-      <PageHeader step="Step 1 · Normal Day" title="Live Grid Map"
+      <PageHeader about={mode?.startsWith("storm:") ? modeLabel(mode) : "Every line, scored"} title="Live Grid Map"
         subtitle="Every segment is scored by the trained LightGBM champion + isotonic calibrator. Click a segment for its calibrated probability and TreeSHAP explanation."
         right={data && <span className="text-xs text-slate-500">Showing <b>{modeLabel(data.mode)}</b> scores</span>} />
       {err && <ErrorBox error={err} onRetry={bump} />}
@@ -31,8 +31,8 @@ export default function Home() {
         {s ? (
           <>
             <Kpi label="Segments scored" value={fmtNum(s.scored)} hint="8 substations · 40 feeders" />
-            <Kpi label="Critical" value={fmtNum(s.bands.Critical)} tone="rose" hint="≥ 45% in 72h" />
-            <Kpi label="High" value={fmtNum(s.bands.High)} tone="amber" hint="25–45%" />
+            <Kpi label="Critical" value={fmtNum(s.bands?.Critical)} tone="rose" hint="≥ 45% in 72h" />
+            <Kpi label="High" value={fmtNum(s.bands?.High)} tone="amber" hint="25–45%" />
             <Kpi label="Fleet mean risk" value={fmtPct(s.mean_prob, 2)} hint="calibrated 72h probability" />
             <Kpi label="Expected customers at risk" value={fmtNum(s.customers_at_risk)} tone="sky" hint="Σ prob × customers (flagged)" />
           </>

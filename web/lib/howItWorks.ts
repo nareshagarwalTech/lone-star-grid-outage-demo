@@ -43,7 +43,7 @@ export const HOW_IT_WORKS: Record<string, HowItWorks> = {
     what: "How good the model is, tested on data it was not trained on.",
     steps: [
       { title: "Train on the past", plain: "The model learns from older dates and is tested on the newest 20%.",
-        tech: "Chronological 80/20 split. The isotonic calibrator is fitted on the validation slice." },
+        tech: "Chronological 80/20 split. The isotonic calibrator is fitted on the validation slice and measured on blocks of dates it has not seen." },
       { title: "Compare", plain: "It has to beat a simpler model trained on the same data.",
         tech: "LightGBM champion against a scaled logistic regression, with the same split and features." },
       { title: "Test on unseen storms", plain: "Each past storm is hidden from training, then predicted.",
@@ -52,7 +52,7 @@ export const HOW_IT_WORKS: Record<string, HowItWorks> = {
         tech: "Threshold sweep on the population-weighted validation window." },
     ],
     tryIt: "Move the threshold slider and watch precision, recall and flagged segments change together.",
-    goodToKnow: "The slider is for exploring: the app itself always flags at 25%. The calibration chart uses the same data the calibrator was fitted on, so it looks better than it would on new data.",
+    goodToKnow: "The slider is for exploring: the app itself always flags at 25%. A retrained model does not go live by itself: compare it under Trained models, then make it active.",
   },
   "/storm": {
     what: "Score every segment for a forecast storm and turn the result into a crew patrol plan.",
@@ -188,20 +188,20 @@ export const HOW_IT_WORKS: Record<string, HowItWorks> = {
     what: "An animated tour from raw data to an approved storm plan.",
     steps: [
       { title: "Watch", plain: "Short scenes follow the data from the grid to a decision.", tech: "SVG scenes driven by one timeline. Some use live numbers from the API." },
-      { title: "Explore", plain: "The architecture tab shows every part and what it talks to.", tech: "Component graph with request traces." },
+      { title: "Explore", plain: "The AI architecture link opens every part and every path.", tech: "Zoomable component map with playable flows." },
       { title: "Look up", plain: "The Databricks tab explains each idea and whether it is built.", tech: "Concepts with a build status and the code location." },
     ],
     tryIt: "Press play, or use the arrow keys to step through the scenes.",
     goodToKnow: "The caption wording follows the Plain English / Technical setting.",
   },
   "/architecture": {
-    what: "The parts of the system, how data moves between them, and who acts at each step.",
+    what: "Every part of the system, every path through it, and what happens when something fails.",
     steps: [
-      { title: "Sources to scores", plain: "Data flows from the feeds, through cleaning, to the model.", tech: "Bronze → Silver → Gold in DuckDB, then LightGBM scoring." },
-      { title: "Scores to decisions", plain: "Scores become a patrol plan, and people approve the actions.", tech: "Patrol ranking, LangGraph agents and a human approval gate." },
-      { title: "Same design elsewhere", plain: "Switch platform to see which cloud service would do each job.", tech: "The same components mapped to Azure, AWS and Databricks." },
+      { title: "See the whole", plain: "The high-level map shows how data, the risk model, Claude and people fit together.", tech: "One API on Render, two Claude models, DuckDB and SQLite, with Databricks as an option." },
+      { title: "Zoom in", plain: "Open a part to see what is inside it.", tech: "Seven low-level views. Each part names the code behind it, and a test checks that the code still exists." },
+      { title: "Play a flow", plain: "Follow one question, storm or plan from start to finish, or watch one fail.", tech: "Steps follow the code's own order, including retries, fallbacks and the approval pause." },
     ],
-    tryIt: "Click any box for details, or play a storm through the diagram.",
+    tryIt: "Play \"Someone asks a question\", then zoom into Ask and play a failure.",
     goodToKnow: "The website runs the Demo version. The Azure and AWS views are designs, not running systems.",
   },
   "/data-feeds": {
@@ -249,7 +249,7 @@ export const HOW_IT_WORKS: Record<string, HowItWorks> = {
     steps: [
       { title: "Design", plain: "Click a step to see what it does and which test guards it.", tech: "LangGraph nodes for both graphs, with the eval mapped to each." },
       { title: "Test", plain: "Every stage is scored on examples with known right answers.", tech: "Deterministic evals against golden sets, each with a pass threshold." },
-      { title: "Improve", plain: "Rejected drafts and new attacks become tests that later versions must pass.", tech: "Promoted cases join the regression set and run every time." },
+      { title: "Improve", plain: "Rejected drafts and new attacks can be added as tests for later versions.", tech: "Promoted cases join the regression set and are checked each time the suite runs." },
     ],
     tryIt: "Press Run evals, then open a stage to see the cases behind its score.",
     goodToKnow: "These evals make no AI model calls. They test the rules, the search and stored drafts.",

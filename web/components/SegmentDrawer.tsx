@@ -106,7 +106,7 @@ export function SegmentDrawer({ segmentId, onClose }: { segmentId: string | null
                 ["Model", d.model_version],
               ].map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-2 border-b border-slate-100 py-1">
-                  <span className="text-slate-500"><Term>{k}</Term></span><span className="truncate font-medium tabular-nums">{v}</span>
+                  <span className="text-slate-500"><Term>{k}</Term></span><span className={`text-right font-medium tabular-nums ${k === "Model" ? "min-w-0 [overflow-wrap:anywhere]" : "whitespace-nowrap"}`}>{v}</span>
                 </div>
               ))}
             </div>

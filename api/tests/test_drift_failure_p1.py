@@ -25,12 +25,12 @@ def test_drift_report_normal_and_storm(client):
     assert {"psi", "ks_stat", "status"} <= set(r["features"][0])
     assert r["champion"] and r["challenger"]
     assert len(r["score_shift"]["histogram"]) == 8
-    # A storm scenario must surface forecast-feature drift and trip the retrain flag.
+    # A storm moves the forecast features and the scores. That is expected, so it must not read as a reason to retrain.
     client.post("/api/scoring/storm", json={"storm_id": "alpha"})
     s = client.get("/api/drift").json()
     assert s["mode"] == "storm:alpha"
-    assert s["retraining_recommended"] is True
-    assert any(f.startswith("forecast_") for f in s["retraining_drivers"])
+    assert s["advice"] == "expected_storm" and s["retraining_recommended"] is False
+    assert next(f for f in s["features"] if f["feature"] == "forecast_max_wind_gust")["status"] == "expected"
 
 
 def test_weather_feed_toggle(client):

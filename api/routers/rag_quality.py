@@ -15,8 +15,8 @@ def report() -> dict:
 
 @router.get("/retrieval")
 def retrieval(k: int = Query(6, ge=1, le=rag_quality.MAX_K), keyword_weight: float = Query(0.5, ge=0, le=1),
-              rrf_k: int = Query(60, ge=1, le=200)) -> dict:
-    return rag_quality.retrieval(k, keyword_weight, rrf_k)
+              rrf_k: int = Query(60, ge=1, le=200), rerank: bool = True) -> dict:
+    return rag_quality.retrieval(k, keyword_weight, rrf_k, rerank)
 
 
 @router.get("/questions/{question_id}")

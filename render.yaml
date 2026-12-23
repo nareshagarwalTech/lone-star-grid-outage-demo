@@ -21,6 +21,12 @@ services:
         value: claude-haiku-5-5
       - key: ANTHROPIC_API_KEY
         sync: false
+      # When set, only a browser with this passcode can reset, retrain, approve or start agent runs. Unset = open to all.
+      - key: PRESENTER_PASSCODE
+        sync: false
+      # Claude spending allowed per day, counted in memory (a restart starts it again).
+      - key: CLAUDE_DAILY_USD
+        value: "5"
       - key: LANGSMITH_TRACING
         value: "false"
       - key: LANGSMITH_API_KEY

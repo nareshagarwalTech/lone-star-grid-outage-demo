@@ -291,7 +291,7 @@ export const CONCEPTS: Concept[] = [
     use: "LightGBM + isotonic runs with PR-AUC, ROC-AUC and Brier logged.", where: `${NB}04_train_model.py` },
   { id: "registry", cat: "ml", name: "UC model registry & aliases", status: "built",
     what: "Versioned models in Unity Catalog with aliases like @champion.",
-    use: "lonestar_ml.outage_risk_72h@champion; promotion = move the alias after it beats the champion.", where: `${NB}04_train_model.py`,
+    use: "lonestar_ml.outage_risk_72h@champion; the notebook moves the alias on each run. In production, a comparison and a sign-off would come first.", where: `${NB}04_train_model.py`,
     say: "Aliases decouple consumers from versions: jobs and endpoints load @champion, so promotion and rollback are one metadata change. Aliases in UC replace the old workspace registry's Staging/Production stages." },
   { id: "fe", cat: "ml", name: "Feature Engineering in UC", status: "built",
     what: "Feature tables with primary keys; FeatureLookup joins them at training and serving time.",

@@ -145,7 +145,8 @@ export function PlanResult({ o, decision, onDecide }: { o: Outcome; decision: De
           <Figure label="Left unpatrolled" value={fmtNum(m.at_risk_lines_not_patrolled)} hint={`${fmtNum(m.expected_customers_not_covered)} customers`} tip="Lines at risk that no crew reaches in this plan. This is the risk that remains." />
         </div>
         {o.requirements && <Understood r={o.requirements} />}
-        <div><h3 className="mb-2 text-sm font-semibold text-slate-900">Checked by code<InfoTip text="Worked out from the plan's own lines. A plan that fails one of these can't be handed over, whatever Claude says about it." /></h3><Checks checks={plan.checks} /></div>
+        <div><h3 className="mb-2 text-sm font-semibold text-slate-900">Checked by code<InfoTip text="Worked out from the plan's own lines. A plan that fails one of these can't be handed over, whatever Claude says about it." /></h3><Checks checks={plan.checks} />
+          <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600"><b>Assumed, not checked:</b> patrols finish before the storm arrives. Crews may not work in wind above 45 mph (SOP-006), so storm wind is not a check here.</p></div>
         {o.comparison && <Versus plan={plan} c={o.comparison} />}
         <Crews plan={plan} />
         {!!x?.procedures?.length && <p className="text-xs text-slate-600"><b>Procedures used:</b> {x.procedures.map((p) => `${p.id} ${p.title}`).join("; ")}</p>}

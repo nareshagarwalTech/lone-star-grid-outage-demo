@@ -8,8 +8,8 @@ The local / Render twin of the Databricks path (Genie, with a governed SQL tool 
   2. validate  - DuckDB's own parser (json_serialize_sql) accepts SELECT statements only, so DDL, DML, PRAGMA,
                  ATTACH, COPY and multi-statement input are rejected before anything runs. Every table reference
                  must be on the allow-list; table functions (read_csv, read_parquet, glob, ...) are rejected.
-  3. execute   - on a separate cursor inside a transaction that is always rolled back, with a 10 s interrupt and a
-                 200-row cap.
+  3. execute   - on a separate cursor inside a transaction that is always rolled back, with a 3 s interrupt and a
+                 200-row cap. DuckDB itself cannot open files or addresses (domain/db.py).
   4. retry     - one retry: a parse, validation or execution error goes back to the model with the failed SQL.
 """
 from __future__ import annotations
@@ -26,7 +26,7 @@ from pydantic import BaseModel, Field
 from . import db, llm, safeguards
 
 ROW_CAP = 200
-TIMEOUT_S = 10.0
+TIMEOUT_S = 3.0  # the hub has one lock, so a slow query holds up every other page
 
 # schema.table -> what it holds (shown to the model next to the columns)
 ALLOWED: dict[tuple[str, str], str] = {
@@ -113,6 +113,45 @@ def tables_used(sql: str) -> list[str]:
     return sorted(f"{s}.{t}" for s, t in refs & set(ALLOWED))
 
 
+PLAIN_NAME = re.compile(r"[a-z_]\w*", re.I)
+
+
+def _check(node: Any, ctes: frozenset[str]) -> None:
+    """Reject anything outside the allow-list. `ctes` holds only the WITH names visible at this point of the query, as
+    DuckDB resolves them: a name defined inside a subquery must not vouch for the same name outside it."""
+    if isinstance(node, list):
+        for v in node:
+            _check(v, ctes)
+        return
+    if not isinstance(node, dict):
+        return
+    kind = node.get("type")
+    if kind == "TABLE_FUNCTION":
+        raise SQLRejected("table functions are not allowed")
+    if kind == "BASE_TABLE":
+        schema, table = (node.get("schema_name") or "").lower(), (node.get("table_name") or "").lower()
+        if node.get("catalog_name"):
+            raise SQLRejected("catalog-qualified names are not allowed")
+        if (schema or table not in ctes) and (schema, table) not in ALLOWED:
+            raise SQLRejected(f"table {schema + '.' if schema else ''}{table} is not on the allow-list "
+                              f"({', '.join(allowed_tables())})")
+    if node.get("class") == "FUNCTION" and DENY_FUNCTIONS.search(node.get("function_name") or ""):
+        raise SQLRejected(f"function {node.get('function_name')} is not allowed")
+    if kind == "RECURSIVE_CTE_NODE":  # only a recursive WITH may read its own name
+        ctes = ctes | {(node.get("cte_name") or "").lower()}
+    cte_map = node.get("cte_map")
+    if isinstance(cte_map, dict):
+        for entry in cte_map.get("map", []):  # each WITH query sees the ones before it, not itself
+            name = entry.get("key") or ""
+            if not PLAIN_NAME.fullmatch(name):
+                raise SQLRejected("WITH names must be plain words")
+            _check(entry.get("value"), ctes)
+            ctes = ctes | {name.lower()}
+    for k, v in node.items():
+        if k != "cte_map":
+            _check(v, ctes)
+
+
 def validate(sql: str) -> str:
     """The statement to run, or SQLRejected. Parsed by DuckDB itself: only SELECT serialises to JSON."""
     sql = (sql or "").strip().rstrip(";").strip()
@@ -128,29 +167,12 @@ def validate(sql: str) -> str:
         raise SQLRejected(f"{tree.get('error_type', 'error')}: {tree.get('error_message', 'not a SELECT')}"[:300])
     if len(tree.get("statements", [])) != 1:
         raise SQLRejected("only one statement is allowed")
-    ctes = {k for n in _walk(tree) if isinstance(n.get("cte_map"), dict)
-            for k in (e.get("key") for e in n["cte_map"].get("map", [])) if k}
-    allowed = set(ALLOWED)
-    for n in _walk(tree):
-        kind = n.get("type")
-        if kind == "TABLE_FUNCTION":
-            raise SQLRejected("table functions are not allowed")
-        if kind == "BASE_TABLE":
-            schema, table = (n.get("schema_name") or "").lower(), (n.get("table_name") or "").lower()
-            if n.get("catalog_name"):
-                raise SQLRejected("catalog-qualified names are not allowed")
-            if not schema and table in ctes:
-                continue
-            if (schema, table) not in allowed:
-                raise SQLRejected(f"table {schema + '.' if schema else ''}{table} is not on the allow-list "
-                                  f"({', '.join(allowed_tables())})")
-        if n.get("class") == "FUNCTION" and DENY_FUNCTIONS.search(n.get("function_name") or ""):
-            raise SQLRejected(f"function {n.get('function_name')} is not allowed")
+    _check(tree, frozenset())
     return sql
 
 
 def run(sql: str) -> dict:
-    """Execute a validated SELECT: separate cursor, rolled-back transaction, 10 s interrupt, 200-row cap."""
+    """Execute a validated SELECT: separate cursor, rolled-back transaction, 3 s interrupt, 200-row cap."""
     t0 = time.time()
     with db.locked() as conn:
         cur = db.cursor(conn)

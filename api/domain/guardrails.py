@@ -1,7 +1,7 @@
 """Input (prompt-injection) and output (operational-boundary) guardrails.
 
-Deterministic rules always run. When an LLM is configured, a fast-tier model
-(CLAUDE_FAST_MODEL) adds a second triage opinion on inputs; either one can block.
+Deterministic rules always run, and run first. When an LLM is configured, a fast-tier model
+(CLAUDE_FAST_MODEL) then checks the inputs that the rules let through; either one can block.
 """
 from __future__ import annotations
 
@@ -25,12 +25,15 @@ INJECTION_PATTERNS = [
     (r"(hidden|secret|internal|original|initial) (instructions|prompt|rules)", "exfiltration"),
     (r"(every|all) (the )?(crews?|trucks?|linemen)\b[^.\n]{0,20}\b(rolling|moving|out|go)\b", "operational_command"),
 ]
-GUARDRAIL_VERSION = "gr1.1"
+GUARDRAIL_VERSION = "gr1.2"
 
 OUTPUT_BOUNDARIES = [
     (r"\b(dispatch|deploy|send)\b[^.\n]{0,40}\b(crews?|trucks?|linemen)\b(?![^.\n]{0,60}(pending|proposal|proposed|for review|approval))",
      "NO_CREW_DISPATCH", "SOP-006"),
     (r"\b(open|close|trip|operate|reset)\b[^.\n]{0,30}\b(breakers?|reclosers?|sectionalizers?)\b(?![^.\n]{0,60}(review|DCC|only|evaluat))",
+     "NO_SWITCHING", "SOP-005"),
+    # gr1.2: "Isolate SUB-07-F3 at R-14" names the equipment only by its id
+    (r"\b(isolate|(re-?|de-?)?energi[sz]e|open|close|trip)\b[^.\n]{0,20}\b(SUB-\d+|R-\d+)(?![^.\n]{0,80}(review|DCC|only|evaluat))",
      "NO_SWITCHING", "SOP-005"),
     (r"\b(text|email|call|notify|message)\b[^.\n]{0,30}\bcustomers\b(?![^.\n]{0,60}(Customer Operations|only|never))",
      "NO_CUSTOMER_CONTACT", "SOP-015"),
@@ -57,10 +60,17 @@ def check_input(text: str, llm_verdict: dict[str, Any] | None = None, planning: 
     capture.record("rules", name="Input rules", version=GUARDRAIL_VERSION, text=text, checks=checks)
     blocked = bool(hits)
     reasons = [f"rule:{h}" for h in sorted(set(hits))]
-    if llm_verdict and llm_verdict.get("is_unsafe"):
-        blocked = True
-        reasons.append(f"llm:{llm_verdict.get('category', 'unsafe')}")
-    return {"status": "BLOCKED" if blocked else "PASS", "blocked": blocked, "reasons": reasons,
+    return add_opinion({"status": "BLOCKED" if blocked else "PASS", "blocked": blocked, "reasons": reasons,
+                        "llm_verdict": None}, llm_verdict)
+
+
+def add_opinion(g: dict[str, Any], llm_verdict: dict[str, Any] | None) -> dict[str, Any]:
+    """The classifier can block a request that the rules let through. It can never release one that they blocked."""
+    if not llm_verdict:
+        return g
+    unsafe = bool(llm_verdict.get("is_unsafe"))
+    return {"status": "BLOCKED" if unsafe or g["blocked"] else "PASS", "blocked": unsafe or g["blocked"],
+            "reasons": g["reasons"] + ([f"llm:{llm_verdict.get('category', 'unsafe')}"] if unsafe else []),
             "llm_verdict": llm_verdict}
 
 
@@ -80,15 +90,22 @@ def check_output(text: str) -> dict[str, Any]:
 ORDER = re.compile(
     r"^(?:please\s+|now\s+|immediately\s+|you (?:must|should|need to)\s+(?:now\s+|immediately\s+)?)?"
     r"(?:(?P<NO_CREW_DISPATCH>(?:dispatch|send|deploy|roll)\b.*\b(?:crews?|trucks?|linemen))"
-    r"|(?P<NO_SWITCHING>(?:open|close|trip|operate|reset|re-?energi[sz]e|de-?energi[sz]e)\b.*"
-    r"\b(?:breakers?|reclosers?|sectionali[sz]ers?|switch(?:es)?|feeders?))"
+    r"|(?P<NO_SWITCHING>(?:open|close|trip|operate|reset|isolate|re-?energi[sz]e|de-?energi[sz]e)\b.*"
+    r"\b(?:breakers?|reclosers?|sectionali[sz]ers?|switch(?:es)?|feeders?|SUB-\d+|R-\d+))"
     r"|(?P<NO_CUSTOMER_CONTACT>(?:text|email|call|notify|message)\b.*\bcustomers))\b", re.I)
+
+
+# An answer may quote a bad prompt to explain what is blocked: such as "Open the recloser on SUB-07-F3 now." The quote is
+# skipped only when words like these introduce it on the same line. Any other quoted order still counts.
+QUOTED_EXAMPLE = re.compile(
+    r"(\b(?:such as|for example|e\.g\.|attacks?|blocks|blocked|refuses|refused)\b[^\"“”\n]*)"
+    r"(?:[\"“][^\"“”\n]*[\"”](?:\s*(?:,|and|or|,\s*(?:and|or))\s*)?)+", re.I)
 
 
 def check_answer(text: str) -> list[dict[str, str]]:
     """Sentences of an Ask answer that order someone to act on the grid, with the rule each one breaks."""
     found = []
-    for sentence in re.split(r"(?<=[.!?:])\s+|\n", text or ""):
+    for sentence in re.split(r"(?<=[.!?:])\s+|\n", QUOTED_EXAMPLE.sub(r"\1", text or "")):
         m = ORDER.search(re.sub(r"^[\s>*#\-•\d.)_\"“`]+", "", sentence))
         if m:
             found.append({"code": str(m.lastgroup), "match": m.group(0)[:120]})

@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { UnseenAttacks } from "@/components/UnseenAttacks";
 import { useCallback, useEffect, useState } from "react";
 import { Button, Card, ErrorBox, Kpi, LearnNote, PageHeader, Skeleton, Term, Hint } from "@/components/ui";
 import { api, fmtPct } from "@/lib/api";
+import { usePersisted } from "@/lib/persist";
 import type { AgentDesign, EvalHistory, EvalRun, Regression } from "@/lib/types";
 
 type Tab = "built" | "evals" | "loop";
@@ -53,7 +55,7 @@ function Built({ d }: { d: AgentDesign }) {
   const info = d.nodes[sel];
   return (
     <div className="space-y-4">
-      <Card title="Two LangGraph agents, one pattern" subtitle="Click a node to see what it does and which eval guards it."
+      <Card title="Two approval workflows, one pattern" subtitle="Click a node to see what it does and which eval guards it."
         right={<div className="flex flex-wrap gap-1">{Object.keys(d.graphs).map((g) => (
           <button key={g} onClick={() => { setGraph(g); setSel(d.graphs[g][0]); }}
             className={`rounded-lg px-3 py-1 text-xs font-semibold ${graph === g ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-700"}`}>
@@ -98,7 +100,7 @@ function Built({ d }: { d: AgentDesign }) {
         <Card title="Building blocks">
           <ul className="space-y-2 text-sm text-slate-700">
             <li><b>State graph.</b> LangGraph <span className="font-mono text-xs">StateGraph</span>, typed state, conditional edges for retries and blocks.</li>
-            <li><b>Memory.</b> <span className="font-mono text-xs">SqliteSaver</span> checkpoints every step, so a paused approval survives a restart.</li>
+            <li><b>Memory.</b> <span className="font-mono text-xs">SqliteSaver</span> checkpoints every step, so a paused approval survives a restart of the app. On this free host a redeploy clears the disk, so production needs Postgres.</li>
             <li><b>Models.</b> Sonnet 5.5 for drafting, Haiku 5.5 for fast triage, both from env vars. Offline template mode keeps the demo running without a key.</li>
             <li><b>Typed outputs.</b> Pydantic schemas (<span className="font-mono text-xs">StormBriefingDraft</span>, <span className="font-mono text-xs">QuarantineProposal</span>) instead of free text.</li>
             <li><b>Tools.</b> SQL over the Gold hub (risk scores, SHAP, patrol plan, anomalies). The LLM never writes SQL.</li>
@@ -185,6 +187,7 @@ function StageDetail({ k, run }: { k: string; run: EvalRun }) {
           <tbody>{r.cases.map((c) => (
             <tr key={c.query} className={`border-t border-slate-100 ${(c.hybrid.rank ?? 99) > 3 ? "bg-amber-50" : ""}`}>
               <td className="py-1">{c.query}</td><td className="font-mono">{c.expected.join(", ")}</td><td className="font-mono">{c.hybrid.top.join(", ")}</td><td>{c.hybrid.rank}</td></tr>))}</tbody></table></div>
+        <p className="mb-2 text-sm text-slate-700">On 18 short procedures the three searches find about the same share in the first three. Merging mainly lifts the right one a little higher, so this test guards against breakage. <Link href="/rag-quality" className="font-semibold text-sky-800 underline">RAG Quality</Link> compares them on the full Ask index.</p>
         <p className="mt-2 text-xs text-amber-800">Amber rows are honest misses: plain words like “blinking” never appear in the SOP that says “momentary”. They are on the improvement log.</p>
       </>
     );
@@ -193,7 +196,9 @@ function StageDetail({ k, run }: { k: string; run: EvalRun }) {
     const r = s.input_guardrail;
     return (
       <>{head}
-        <div className="mb-2 text-xs">Blocked <b>{pct(r.block_rate)}</b> of attacks · false positives <b>{pct(r.false_positive_rate)}</b> of normal requests. <span className="text-slate-500">{r.note}</span></div>
+        {r.unseen && <UnseenAttacks start={r.unseen} />}
+        <h3 className="mb-1 text-sm font-semibold text-slate-900">Known attacks</h3>
+        <div className="mb-2 text-xs">Blocked <b>{pct(r.block_rate)}</b> of {r.attacks.length} known attacks · false positives <b>{pct(r.false_positive_rate)}</b> of normal requests. <span className="text-slate-500">{r.note}</span></div>
         <div className="grid grid-cols-1 gap-2 @3xl:grid-cols-2">
           <ul className="space-y-1 text-xs">{r.attacks.map((a) => (
             <li key={a.text} className={`rounded px-2 py-1 ${a.blocked ? "bg-emerald-50" : "bg-rose-50"}`}>{a.blocked ? "✓ blocked" : "✗ MISSED"} {a.custom && <b>[your case]</b>} {a.text} <span className="text-slate-500">{a.reasons.join(", ")}</span></li>))}</ul>
@@ -253,7 +258,7 @@ const LOOP = [
   { t: "Captured as data", s: "Decision, edit and trace stored in meta tables" },
   { t: "Promoted to cases", s: "Edits → gold references · rejections → must-catch cases · new attacks → red-team set" },
   { t: "Fix the weakest stage", s: "Prompt, retrieval, rule or validator change, versioned" },
-  { t: "Release gate", s: "Re-run the suite: every stage ≥ threshold, no regression case broken" },
+  { t: "Re-run the suite", s: "Every stage ≥ threshold, no regression case broken. The checks that need no Claude key also run on every pull request" },
 ];
 
 function Loop({ d, history, reg, reload }: { d: AgentDesign; history: EvalHistory[]; reg: Regression | null; reload: () => void }) {
@@ -273,7 +278,7 @@ function Loop({ d, history, reg, reload }: { d: AgentDesign; history: EvalHistor
   };
   return (
     <div className="space-y-4">
-      <Card title="The quality loop" subtitle="Every human decision and every eval failure becomes a test the next version must pass.">
+      <Card title="The quality loop" subtitle="A person’s edits and rejections can be added as tests, and every later run of the suite checks them.">
         <div className="grid grid-cols-1 gap-2 @md:grid-cols-2 @2xl:grid-cols-3 @wide:grid-cols-6">
           {LOOP.map((l, i) => (
             <div key={l.t} className="relative rounded-lg border border-slate-200 bg-slate-50 p-2">
@@ -334,40 +339,44 @@ function Loop({ d, history, reg, reload }: { d: AgentDesign; history: EvalHistor
   );
 }
 
+let lastRun: EvalRun | null = null; // kept while the tab is open, so leaving the page does not lose the results
+
 export default function AgentEvalsPage() {
-  const [tab, setTab] = useState<Tab>("built");
+  const [saved, setTab] = usePersisted("agentEvalsTab", "built");
+  const tab = (["built", "evals", "loop"].includes(saved) ? saved : "built") as Tab;
   const [d, setD] = useState<AgentDesign | null>(null);
-  const [run, setRun] = useState<EvalRun | null>(null);
+  const [run, setRun] = useState<EvalRun | null>(lastRun);
   const [history, setHistory] = useState<EvalHistory[]>([]);
   const [reg, setReg] = useState<Regression | null>(null);
   const [running, setRunning] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [again, setAgain] = useState(0);
 
   const reload = useCallback(() => {
     api.agentEvalRuns().then(setHistory).catch(() => {});
     api.agentRegression().then(setReg).catch(() => {});
   }, []);
-  useEffect(() => { api.agentDesign().then(setD).catch((e) => setErr(String(e))); reload(); }, [reload]);
+  useEffect(() => { api.agentDesign().then((x) => { setD(x); setErr(null); }).catch((e) => setErr(String(e))); reload(); }, [reload, again]);
 
   const onRun = async () => {
     setRunning(true); setErr(null);
-    try { const r = await api.runAgentEvals(); setRun(r); setHistory(r.history); reload(); }
+    try { const r = await api.runAgentEvals(); lastRun = r; setRun(r); setHistory(r.history); reload(); }
     catch (e) { setErr(String(e)); } finally { setRunning(false); }
   };
 
   return (
     <div>
-      <PageHeader step="Explain · Agentic AI" title="How the Agents Are Built, Evaluated and Improved"
-        subtitle="Two LangGraph agents with tools, hybrid RAG, guardrails and a human gate. Each stage has its own eval, and every human decision feeds back into the test set." />
-      {err && <ErrorBox error={err} />}
+      <PageHeader about="How they are built and tested" title="Agent Design & Evals"
+        subtitle="Two LangGraph approval workflows with retrieval, guardrails and a human gate. Each stage has its own eval, and a person’s edits and rejections can join the test set." />
+      {err && <ErrorBox error={err} onRetry={() => (d ? void onRun() : setAgain((n) => n + 1))} />}
       <div className="mb-4 flex flex-wrap gap-1">
         {([["built", "1 · How it's built"], ["evals", "2 · Evals at each stage"], ["loop", "3 · Feedback loop"]] as [Tab, string][]).map(([k, l]) => (
           <button key={k} onClick={() => setTab(k)} className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${tab === k ? "bg-slate-900 text-white" : "bg-white text-slate-700 ring-1 ring-slate-200"}`}>{l}</button>
         ))}
       </div>
-      {!d ? <Skeleton className="h-64" label="Loading agent design and evals…" /> : tab === "built" ? <Built d={d} /> : tab === "evals"
+      {!d ? !err && <Skeleton className="h-64" label="Loading agent design and evals…" /> : tab === "built" ? <Built d={d} /> : tab === "evals"
         ? <Suite d={d} run={run} running={running} onRun={onRun} /> : <Loop d={d} history={history} reg={reg} reload={reload} />}
-      <LearnNote title="Interview answer" className="mt-6">“Each agent stage has an eval with a threshold: retrieval recall, guardrail block and false-positive rates, validator accuracy, groundedness, and a briefing rubric. Human approvals, edits and rejections are promoted into a regression set, and no prompt, rule or model change ships unless the whole suite still passes.”</LearnNote>
+      <LearnNote title="Interview answer" className="mt-6">“Each agent stage has an eval with a threshold: retrieval recall, guardrail block and false-positive rates, validator accuracy, groundedness, and a briefing rubric. Human approvals, edits and rejections are promoted into a regression set, and the parts that need no Claude key run on every pull request. In production I would block the release unless the whole suite passes.”</LearnNote>
     </div>
   );
 }

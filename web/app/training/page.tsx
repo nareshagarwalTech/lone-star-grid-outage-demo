@@ -24,7 +24,7 @@ const STEPS: Step[] = [
         <p>Every training row is one <b>segment on one day</b>. The label is <b>1</b> if the OMS shows a sustained outage on that segment in the
           following 72 hours <span className="font-mono text-xs">[t, t+3 days)</span>, else <b>0</b>. Outages are rare, so the classes are imbalanced.</p>
         <div className="mt-3 grid grid-cols-1 gap-2 @xl:grid-cols-3">
-          <Fact k="Positive rows" v={fmtNum(o.data.positives)} /><Fact k="True 72h outage rate" v={fmtPct(o.data.population_rate, 1)} /><Fact k="Rate in sampled training set" v={fmtPct(o.data.base_rate, 1)} />
+          <Fact k="Positive rows" v={fmtNum(o.data.positives)} /><Fact k="72h outage rate, all history" v={fmtPct(o.data.population_rate, 1)} /><Fact k="Rate in sampled training set" v={fmtPct(o.data.base_rate, 1)} />
         </div>
       </>
     ),
@@ -120,7 +120,7 @@ const STEPS: Step[] = [
             </LineChart>
           </ResponsiveContainer>
         </div>
-        <div className="text-center text-[11px] text-slate-500">Predicted (x) vs observed outage rate (y). On the dashed line = perfectly calibrated. Brier score {o.champion.brier_score.toFixed(4)}.</div>
+        <div className="text-center text-[11px] text-slate-500">Predicted (x) vs observed outage rate (y). Measured on dates the calibrator had not seen. On the dashed line = perfectly calibrated. Brier score {o.champion.brier_score.toFixed(4)}.</div>
       </>
     ),
     enterprise: "Calibration is re-checked every month on realised outages; drift in calibration triggers a recalibration or retrain.",
@@ -151,7 +151,7 @@ const STEPS: Step[] = [
         </table></div>
       </>
     ),
-    enterprise: "A promotion gate compares candidate vs champion on these exact metrics plus a held-out storm; a model-risk reviewer signs off.",
+    enterprise: "This app compares a new model with the active one on PR-AUC and the Brier score, and refuses a worse one. A utility would add a held-out storm, each zone, and a model-risk reviewer who signs off.",
     href: "/model-lab",
   },
   {
@@ -181,21 +181,21 @@ const STEPS: Step[] = [
     body: (o) => (
       <>
         <p>The run is saved with all artifacts (booster, calibrators, challenger, fallback) and metrics under <span className="font-mono text-xs">{o.run_id}</span>.
-          Scoring loads the active version; every new forecast issuance re-scores all segments, and patrol findings re-score single segments instantly.</p>
+          It waits as a candidate until someone makes it active on Model Lab, and a model that scores worse is refused. Scoring loads the active version; every new forecast issuance re-scores all segments, and patrol findings re-score single segments instantly.</p>
         <div className="mt-3 grid grid-cols-1 gap-2 @xl:grid-cols-3">
           <Fact k="Training time" v={o.train_seconds ? `${o.train_seconds.toFixed(1)} s` : "—"} /><Fact k="Feature version" v={o.feature_version} /><Fact k="Models per run" v="4" />
         </div>
       </>
     ),
-    enterprise: "MLflow / Azure ML / SageMaker model registry with stages; batch endpoints triggered by Event Grid / EventBridge; shadow-score the next storm before cut-over; one-click rollback.",
+    enterprise: "MLflow / Azure ML / SageMaker model registry with stages; batch endpoints triggered by Event Grid / EventBridge; shadow-score the next storm before cut-over.",
     href: "/storm",
   },
   {
     id: "monitor", title: "Monitor & retrain", short: "Drift, calibration and field feedback decide when to retrain.",
     body: () => (
       <>
-        <p>Feature <b>PSI/KS</b> versus the training baseline, score-distribution shift, and calibration on realised outages are watched
-          continuously. Retraining is recommended when PSI &gt; 0.2, after a major storm, or when the patrol hit-rate drops. Crew findings
+        <p>Feature <b>PSI/KS</b> versus the training baseline, score-distribution shift, and calibration on realised outages are what
+          a utility watches. This demo advises a retrain only when the scores shift on a normal day (PSI above 0.2). A real utility would also retrain after a major storm, or when patrols find less than expected. Crew findings
           (including &quot;no issue&quot;) are stored as labels. This demo does not read them when it retrains; a production pipeline would.</p>
         <ul className="mt-2 list-disc pl-5 text-sm text-slate-700">
           <li>Scheduled: quarterly retrain on the latest 2 years</li>
@@ -221,7 +221,7 @@ export default function Training() {
   const s = STEPS[sel];
   return (
     <div>
-      <PageHeader step="Explain · The model" title="How We Train the Model"
+      <PageHeader about="The model, step by step" title="How We Train"
         subtitle="Ten steps from raw outage records to a calibrated, explainable risk score, with live numbers from the model that is running right now." />
       {err && <ErrorBox error={err} onRetry={bump} />}
       {!o ? <Skeleton className="h-96" label="Loading training pipeline…" /> : (

@@ -62,7 +62,7 @@ def architecture_live() -> dict:
 
     bronze = sum(_n(f"SELECT COUNT(*) FROM bronze.{t}") for t in BRONZE_TABLES)
     silver = sum(_n(f"SELECT COUNT(*) FROM silver.{t}") for t in SILVER_TABLES if t not in ("silver_quarantine", "silver_rule_metrics"))
-    run = db.query_rows("SELECT run_id, champion_metrics FROM meta.model_runs ORDER BY created_at DESC LIMIT 1")
+    run = db.query_rows("SELECT run_id, champion_metrics FROM meta.model_runs WHERE is_active LIMIT 1")
     import json
 
     pr = json.loads(run[0]["champion_metrics"])["pr_auc"] if run else None

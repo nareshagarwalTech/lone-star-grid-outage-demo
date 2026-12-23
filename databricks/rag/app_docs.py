@@ -25,10 +25,13 @@ import fnmatch
 import pathlib
 import re
 
+from private import public_text
+
 TITLE = "Lone Star Grid"
 MAX_CHARS = 1800
 MIN_CHARS = 160
 
+# Some files must never be added, and parts of others are left out: read private.py first.
 # Order matters only for display. Never add .env files, keys or anything under data/ (generated, may be large).
 SOURCES: list[tuple[str, str]] = [
     # pattern, kind
@@ -49,16 +52,17 @@ SOURCES: list[tuple[str, str]] = [
     ("databricks/scripts/teardown_ai.sh", "text"),
     ("api/domain/*.py", "python"),
     ("api/routers/*.py", "python"),
-    ("web/lib/learning.ts", "ts"),
+    ("web/lib/aiArchitecture.ts", "ts"),
+    ("web/lib/underHood.ts", "ts"),
+    ("web/lib/howItWorks.ts", "ts"),
     ("web/lib/api.ts", "ts"),
     ("web/lib/databricksConcepts.ts", "ts"),
     ("web/lib/glossary.ts", "ts"),
-    ("web/lib/walkthrough.ts", "ts"),
-    ("web/lib/deepdive.ts", "ts"),
     ("web/lib/agentNarration.ts", "ts"),
 ]
-# Eval sets are excluded so the retrieval eval cannot match its own questions.
-NEVER = ("*eval_questions.py", "*.env", "*.env.*", "*secret*", "*credential*", "*/data/*", "*__init__.py", "*__pycache__*", "*assistant_corpus.json")
+# Eval sets are excluded so the retrieval eval cannot match its own questions, and failures.py because it holds
+# deliberately wrong facts that Ask could repeat as true.
+NEVER = ("DEMO_*", "*/private.py", "*domain/failures.py", "*eval_questions.py", "*.env", "*.env.*", "*secret*", "*credential*", "*/data/*", "*__init__.py", "*__pycache__*", "*assistant_corpus.json")
 
 
 def kind_of(path: str) -> str | None:
@@ -106,7 +110,7 @@ def _split_long(text: str, max_chars: int) -> list[str]:
     return parts
 
 
-def pack(units: list[tuple[str, str]], max_chars: int = MAX_CHARS) -> list[tuple[str, str]]:
+def pack(units: list[tuple[str, str]], max_chars: int = MAX_CHARS, min_chars: int = MIN_CHARS) -> list[tuple[str, str]]:
     """Merge consecutive units of the same section up to max_chars; split units that are too long."""
     out: list[tuple[str, str]] = []
     for section, text in units:
@@ -116,7 +120,7 @@ def pack(units: list[tuple[str, str]], max_chars: int = MAX_CHARS) -> list[tuple
         for piece in _split_long(text, max_chars):
             if out and out[-1][0] == section and len(out[-1][1]) + len(piece) + 2 <= max_chars:
                 out[-1] = (section, out[-1][1] + "\n\n" + piece)
-            elif out and len(out[-1][1]) < MIN_CHARS and len(out[-1][1]) + len(piece) + 1 <= max_chars:
+            elif out and len(out[-1][1]) < min_chars and len(out[-1][1]) + len(piece) + 1 <= max_chars:
                 out[-1] = (section, out[-1][1] + "\n" + piece)  # a bare heading or parent key joins what follows
             else:
                 out.append((section, piece))
@@ -291,6 +295,23 @@ def ts_units(text: str) -> list[tuple[str, str]]:
     return units
 
 
+# Settings of the drawing and the page, and sample questions that would match themselves in a search.
+TS_NOISE = re.compile(r'\b(?:id|find|live|x|y|w|h|size|kind|lane|tone|where|at|from|href|hrefLabel|opens|example|notebook|bend|optional|small)'
+                      r'\??: ?(?:"(?:[^"\\]|\\.)*"|-?[\d.]+|true|false),? ?')
+TS_STRING = re.compile(r'"((?:[^"\\]|\\.)*)"')
+
+
+def ts_prose(body: str) -> str:
+    """An entry of a content file as readable text: only its wording, one sentence after another."""
+    lines = []
+    for line in body.splitlines():
+        words = [w.replace('\\"', '"').strip() for w in TS_STRING.findall(TS_NOISE.sub("", line))]
+        words = [w for w in words if w]
+        if words:
+            lines.append(" ".join(w if w[-1] in ".!?:" else w + "." for w in words))
+    return "\n".join(lines)
+
+
 def text_units(text: str) -> list[tuple[str, str]]:
     return [("script", text)]
 
@@ -303,7 +324,11 @@ def chunk_file(path: str, text: str, kind: str | None = None, max_chars: int = M
     """Chunks for one file: chunk_id, source_path, source_kind, section, seq, text, content, chars."""
     kind = kind or kind_of(path) or "text"
     out = []
-    for seq, (section, body) in enumerate(pack(UNITS[kind](text), max_chars)):
+    units, min_chars = UNITS[kind](public_text(text, kind)), MIN_CHARS
+    if kind == "ts" and path != "web/lib/api.ts":  # api.ts is code; the other content files are wording in code form
+        units = [(section, ts_prose(body)) for section, body in units]
+        min_chars = 0  # each entry has its own name, so a short one must not swallow the next
+    for seq, (section, body) in enumerate(pack(units, max_chars, min_chars)):
         section = section.replace("§", "-")
         out.append({
             "chunk_id": f"{path}#{seq:03d}", "source_path": path, "source_kind": kind, "section": section,

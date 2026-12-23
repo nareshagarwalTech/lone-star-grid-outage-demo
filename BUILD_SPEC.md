@@ -186,7 +186,7 @@ Build **two explicit LangGraph workflows**:
 - **Observability:** Persist every graph execution to DuckDB `agent_traces` (`thread_id`, `graph_name`, `model_tier`, `model_id`, `prompt_version`, `cache_hit`, `node_latencies_ms`, `input_tokens`, `output_tokens`, `retry_count`, `guardrail_status`, `eval_scores`). Automatically enable LangSmith tracing if `LANGSMITH_TRACING=true` and `LANGSMITH_API_KEY` are configured.
 
 ### 8.4 Drift / MLOps & Failure-Mode Toggles (P1)
-- **Drift Panel (`/drift`):** Feature PSI & KS-test vs. training baseline (green/amber/red thresholds), score distribution shift chart, `"Retraining Recommended"` indicator when PSI > 0.2, plus the real **Champion (LightGBM) vs. Challenger (LogisticRegression)** table.
+- **Drift Panel (`/drift`):** Feature PSI & KS-test vs. training baseline (green/amber/red thresholds), score distribution shift chart, retraining advice that follows the shift in the scores (score PSI > 0.2 with no storm or outage to explain it), plus the real **Champion (LightGBM) vs. Challenger (LogisticRegression)** table.
 - **Failure-Mode Toggles:**
   - *Kill Weather Feed:* Switches scoring to `segment_risk_no_weather`, shows persistent amber banner `"DEGRADED MODE — Weather feed unavailable (no-weather fallback model)"`, tags scores `degraded_no_weather=true`.
   - *Corrupt GIS Connectivity:* Detaches 40 seeded segments from feeders; marks them `UNSCORED — Connectivity Unknown` and excludes them from patrol ranking (never guesses topology). Restoring repairs and rescores.

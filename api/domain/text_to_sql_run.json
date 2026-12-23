@@ -1,0 +1,70 @@
+{
+ "date": "2026-12-23",
+ "model": "claude-sonnet-5-5",
+ "questions": [
+  {
+   "q": "How many outages did each zone have?",
+   "sql": "SELECT s.zone AS zone, COUNT(o.outage_id) AS outage_count FROM silver.silver_outages o JOIN silver.silver_segments s ON o.segment_id = s.segment_id GROUP BY s.zone ORDER BY outage_count DESC LIMIT 50",
+   "reference": "SELECT s.zone, COUNT(*) FROM silver.silver_outages o JOIN silver.silver_segments s USING (segment_id) GROUP BY 1",
+   "correct": true,
+   "usd": 0.010133,
+   "latency_ms": 5061
+  },
+  {
+   "q": "How many outages were caused by vegetation?",
+   "sql": "SELECT COUNT(*) AS vegetation_outage_count FROM silver.silver_outages WHERE cause_code ILIKE 'veg%'",
+   "reference": "SELECT COUNT(*) FROM silver.silver_outages WHERE cause_code = 'VEGETATION'",
+   "correct": true,
+   "usd": 0.009568,
+   "latency_ms": 5003
+  },
+  {
+   "q": "What is the total number of customers served by each zone?",
+   "sql": "SELECT zone, SUM(customers) AS customers_served FROM silver.silver_segments GROUP BY zone ORDER BY customers_served DESC LIMIT 50",
+   "reference": "SELECT zone, SUM(customers) FROM silver.silver_segments GROUP BY 1",
+   "correct": true,
+   "usd": 0.009736,
+   "latency_ms": 4927
+  },
+  {
+   "q": "What was the SAIDI in minutes for each zone over the last 12 months? Round to 1 decimal.",
+   "sql": "WITH zone_customers AS (SELECT zone, SUM(customers) AS customers_served FROM silver.silver_segments GROUP BY zone), zone_impact AS (SELECT s.zone, SUM(o.customers_affected * o.duration_min) AS customer_minutes FROM silver.silver_outages o JOIN silver.silver_segments s ON o.segment_id = s.segment_id WHERE o.start_ts >= TIMESTAMP '2025-12-01 00:00:00' GROUP BY s.zone) SELECT c.zone, ROUND(COALESCE(i.customer_minutes, 0) / c.customers_served, 1) AS saidi_min FROM zone_customers c LEFT JOIN zone_impact i ON i.zone = c.zone ORDER BY saidi_min DESC LIMIT 50",
+   "reference": "SELECT s.zone, ROUND(SUM(o.customers_affected * o.duration_min) / MAX(z.served), 1) FROM silver.silver_outages o JOIN silver.silver_segments s USING (segment_id) JOIN (SELECT zone, SUM(customers) served FROM silver.silver_segments GROUP BY 1) z ON z.zone = s.zone WHERE o.start_ts >= DATE '2025-12-01' GROUP BY 1",
+   "correct": true,
+   "usd": 0.015316,
+   "latency_ms": 7837
+  },
+  {
+   "q": "How many outages of each cause were there in summer 2026 (June to September)?",
+   "sql": "SELECT cause_code, COUNT(*) AS outage_count FROM silver.silver_outages WHERE start_ts >= TIMESTAMP '2026-06-01' AND start_ts < TIMESTAMP '2026-10-01' GROUP BY cause_code ORDER BY outage_count DESC, cause_code LIMIT 50",
+   "reference": "SELECT cause_code, COUNT(*) FROM silver.silver_outages WHERE start_ts >= DATE '2026-06-01' AND start_ts < DATE '2026-10-01' GROUP BY 1",
+   "correct": true,
+   "usd": 0.01027,
+   "latency_ms": 5153
+  },
+  {
+   "q": "How many segments are in each risk band right now?",
+   "sql": "SELECT band, COUNT(*) AS segment_count FROM gold.gold_scores GROUP BY band ORDER BY CASE band WHEN 'Critical' THEN 1 WHEN 'High' THEN 2 WHEN 'Medium' THEN 3 WHEN 'Low' THEN 4 ELSE 5 END",
+   "reference": "SELECT band, COUNT(*) FROM gold.gold_scores GROUP BY 1",
+   "correct": true,
+   "usd": 0.009806,
+   "latency_ms": 5146
+  },
+  {
+   "q": "Which 5 feeders had the most customers affected by outages? Give feeder and customers affected.",
+   "sql": "SELECT s.feeder_id, SUM(o.customers_affected) AS customers_affected FROM silver.silver_outages o JOIN silver.silver_segments s ON o.segment_id = s.segment_id GROUP BY s.feeder_id ORDER BY customers_affected DESC, s.feeder_id LIMIT 5",
+   "reference": "SELECT s.feeder_id, SUM(o.customers_affected) c FROM silver.silver_outages o JOIN silver.silver_segments s USING (segment_id) GROUP BY 1 ORDER BY c DESC LIMIT 5",
+   "correct": true,
+   "usd": 0.011164,
+   "latency_ms": 5632
+  },
+  {
+   "q": "How many outages started during each named storm? Give the storm name and the count.",
+   "sql": "SELECT s.storm_name, COUNT(o.outage_id) AS outage_count FROM bronze.bronze_storm_catalog s LEFT JOIN silver.silver_outages o ON o.start_ts >= s.start_date AND o.start_ts <= s.end_date + INTERVAL 1 DAY GROUP BY s.storm_id, s.storm_name ORDER BY outage_count DESC, s.storm_name LIMIT 50",
+   "reference": "SELECT c.storm_name, COUNT(o.outage_id) FROM bronze.bronze_storm_catalog c LEFT JOIN silver.silver_outages o ON o.start_ts >= c.start_date AND o.start_ts < c.end_date + INTERVAL 1 DAY GROUP BY 1",
+   "correct": true,
+   "usd": 0.01109,
+   "latency_ms": 6596
+  }
+ ]
+}

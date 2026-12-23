@@ -41,7 +41,7 @@ function RunList() {
             </Link>
           </li>))}</ul>
       )}
-      {d && <p className="mt-4 text-xs leading-relaxed text-slate-600">Anyone who can open this site can read these runs, including the questions and prompts. Emails, phone numbers and keys are masked. Refused questions are not listed. The newest {d.keep} runs are kept until the server restarts or sleeps.</p>}
+      {d && <p className="mt-4 text-xs leading-relaxed text-slate-600">With a presenter passcode set, this list needs it, because it shows what other visitors asked. A link to one run opens for anyone who has it. Emails, phone numbers and keys are masked. Refused questions are not listed. The newest {d.keep} runs are kept until the server restarts or sleeps.</p>}
     </Card>
   );
 }
@@ -49,18 +49,17 @@ function RunList() {
 function Traces() {
   const q = useSearchParams();
   const id = q.get("id");
-  const { learning, setLearning } = useApp();
+  const { learning } = useApp();
   if (!learning)
     return (
       <div className="mx-auto mt-16 max-w-md rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-600 shadow-sm">
-        <div className="font-semibold text-slate-900">This page is not available in the current view.</div>
-        <button onClick={() => setLearning(true)} className="mt-4 rounded-lg px-3 py-1.5 text-xs ring-1 ring-slate-300 hover:bg-slate-50">Switch view</button>
+        <div className="font-semibold text-slate-900">There is no page here.</div>
         <div className="mt-3"><Link href="/" className="text-xs font-semibold text-sky-700 hover:underline">Back to Live Grid Map</Link></div>
       </div>
     );
   return (
     <div>
-      <PageHeader step="Learning" title={id ? "One run, step by step" : "Step-by-step traces"}
+      <PageHeader title={id ? "One run, step by step" : "Step-by-step traces"}
         subtitle={id ? "Select a step to see what went in, what happened inside, and what came out. All values are from this run." : "What went into each step of a real run, what happened inside it, and what came out."}
         right={id ? <Link href="/traces" className="shrink-0 rounded-lg bg-white px-3 py-1.5 text-sm font-medium text-slate-800 ring-1 ring-slate-300 hover:bg-slate-50">All runs</Link> : undefined} />
       {id ? <TraceView key={id} id={id} step={q.get("step")} /> : <RunList />}

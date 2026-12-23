@@ -30,9 +30,10 @@ const fmtCell = (v: string) => (/^\d{4}-\d\d-\d\d[T ]\d\d:/.test(v) ? v.replace(
 function SampleData({ f }: { f: Feed }) {
   const [s, setS] = useState<FeedSample | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [again, setAgain] = useState(0);
   useEffect(() => {
     api.feedSample(f.id).then((x) => { setS(x); setErr(null); }).catch((e) => setErr(String(e instanceof Error ? e.message : e)));
-  }, [f.id]);
+  }, [f.id, again]);
   return (
     <div className="space-y-4">
       <div>
@@ -41,8 +42,8 @@ function SampleData({ f }: { f: Feed }) {
       </div>
       <div>
         <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">2 · As it lands in Bronze here <span className="normal-case text-slate-500">(5 real rows from {f.bronze})</span></div>
-        {err && <ErrorBox error={err} />}
-        {!s ? <Skeleton className="mt-1 h-32" label="Loading sample rows…" /> : (
+        {err && <ErrorBox error={err} onRetry={() => setAgain((n) => n + 1)} />}
+        {!s ? !err && <Skeleton className="mt-1 h-32" label="Loading sample rows…" /> : (
           <div className="mt-1 overflow-x-auto rounded-lg border border-slate-200">
             <table className="w-full text-[11px] tabular-nums">
               <thead className="bg-slate-50 text-left text-slate-500"><tr>{s.columns.map((c) => <th key={c} className="whitespace-nowrap px-2 py-1 font-mono font-semibold">{c}</th>)}</tr></thead>
@@ -151,11 +152,12 @@ export default function DataFeeds() {
   const { version } = useApp();
   const [d, setD] = useState<FeedCatalog | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [again, setAgain] = useState(0);
   const [sel, setSel] = useState("lidar");
   const detail = useRef<HTMLDivElement>(null);
   useEffect(() => {
     api.feeds().then((x) => { setD(x); setErr(null); }).catch((e) => setErr(String(e instanceof Error ? e.message : e)));
-  }, [version]);
+  }, [version, again]);
   const cur = useMemo(() => d?.feeds.find((f) => f.id === sel) ?? d?.feeds[0], [d, sel]);
   const totals = useMemo(() => d && {
     rows: d.feeds.filter((f) => f.id !== "gis").reduce((a, f) => a + f.bronze_rows, 0),
@@ -164,10 +166,10 @@ export default function DataFeeds() {
 
   return (
     <div>
-      <PageHeader step="Explain · Inputs" title="Data Feeds"
+      <PageHeader about="Inputs" title="Data Feeds"
         subtitle="Every input the model uses: what it is here, which features it drives, live row and quarantine counts, and how a real utility would source, ingest and govern it." />
-      {err && <ErrorBox error={err} />}
-      {!d || !cur || !totals ? <Skeleton className="h-96" label="Loading data feed catalog…" /> : (
+      {err && <ErrorBox error={err} onRetry={() => setAgain((n) => n + 1)} />}
+      {!d || !cur || !totals ? !err && <Skeleton className="h-96" label="Loading data feed catalog…" /> : (
         <>
           <div className="mb-4 grid grid-cols-2 gap-3 @3xl:grid-cols-4">
             <Kpi label="Input feeds" value={String(d.feeds.length)} hint="3 new: LiDAR, line sensors, poles" />

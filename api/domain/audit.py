@@ -1,4 +1,4 @@
-"""Append-only audit log (DuckDB meta.audit_log). Rows are never updated or deleted."""
+"""Audit log (DuckDB meta.audit_log). The app only adds rows; Reset Demo copies them into the restored baseline."""
 from __future__ import annotations
 
 import json
@@ -7,7 +7,7 @@ from typing import Any
 
 from . import db
 
-KINDS = {"SEED_RESET", "HUB_REBUILD", "MODEL_TRAIN", "SCORING_RUN", "STORM_SCORING", "PATROL_FINDING",
+KINDS = {"SEED_RESET", "HUB_REBUILD", "MODEL_TRAIN", "MODEL_ACTIVATED", "SCORING_RUN", "STORM_SCORING", "PATROL_FINDING",
          "PATROL_PLAN_EXPORT", "BOOTSTRAP", "AGENT_RUN", "AGENT_DECISION", "FAILURE_TOGGLE", "GUARDRAIL"}
 
 

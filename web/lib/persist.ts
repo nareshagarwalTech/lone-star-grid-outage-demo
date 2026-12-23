@@ -22,6 +22,12 @@ export function usePersisted(key: string, fallback: string): [string, (v: string
   return [value, set];
 }
 
+export function forget(key: string) {
+  memory.delete(key);
+  try { localStorage.removeItem(key); } catch { /* nothing was stored */ }
+  window.dispatchEvent(new Event(EVENT));
+}
+
 /** Closes a small popup on Escape or on a press outside `ref`. */
 export function useDismiss(ref: React.RefObject<HTMLElement | null>, open: boolean, close: () => void) {
   useEffect(() => {

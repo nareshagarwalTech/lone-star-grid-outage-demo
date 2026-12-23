@@ -6,7 +6,7 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from domain import agent_evals, db
+from domain import agent_evals, db, llm
 
 router = APIRouter(prefix="/api/agent-evals", tags=["agent-evals"])
 
@@ -31,6 +31,16 @@ def design() -> dict:
 def run() -> dict:
     _seeded()
     return agent_evals.run_suite()
+
+
+@router.post("/unseen-attacks")
+def unseen_attacks() -> dict:
+    if llm.mode() not in {"live", "mock"}:
+        raise HTTPException(409, "The server has no Claude key, so only the fixed rules can be tested.")
+    try:
+        return agent_evals.unseen_attacks(classifier=True)
+    except Exception as e:
+        raise HTTPException(502, f"Claude could not finish this test: {str(e)[:160]}") from e
 
 
 @router.get("/runs")

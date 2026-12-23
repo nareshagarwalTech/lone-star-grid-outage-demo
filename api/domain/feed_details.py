@@ -87,7 +87,7 @@ DETAILS: dict[str, dict] = {
     },
     "patrol": {
         "purpose": "What crews actually found when they walked or drove a line, including 'no issue found'.",
-        "value": "It closes the loop. A finding updates the segment's features and its score right away, and becomes a training label next time.",
+        "value": "It closes the loop. A finding updates the segment's features and its score right away. It is also stored as a label, which the retrain in this demo doesn't read yet.",
         "wire_format": "Field app submission (JSON via REST)",
         "wire_example": '{\n  "segment_id": "SEG-0702",\n  "crew_id": "Crew-03",\n  "finding_type": "NO_ISSUE_FOUND",\n  "severity": 0,\n  "gps": [29.9051, -95.3598],\n  "photo_ids": ["IMG_4471.jpg"],\n  "submitted_at": "2026-12-01T09:42:10Z"\n}',
         "tools": {

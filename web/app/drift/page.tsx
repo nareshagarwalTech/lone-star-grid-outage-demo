@@ -11,6 +11,15 @@ const STATUS: Record<string, string> = {
   green: "bg-emerald-50 text-emerald-700 ring-emerald-200",
   amber: "bg-amber-50 text-amber-800 ring-amber-200",
   red: "bg-rose-50 text-rose-700 ring-rose-200",
+  expected: "bg-sky-50 text-sky-800 ring-sky-200",
+};
+
+/** What the monitor advises. Only a shift in the scores themselves, with no known cause, asks for a retrain. */
+const ADVICE: Record<DriftReport["advice"], { title: string; text: string; box: string; tone: string }> = {
+  stable: { title: "No retrain needed", text: "The scores still look like the training scores.", box: "border-emerald-300 bg-emerald-50", tone: "text-emerald-700" },
+  expected_storm: { title: "Expected: storm scoring", text: "The scores moved because a storm is loaded. This is not a reason to retrain.", box: "border-sky-300 bg-sky-50", tone: "text-sky-800" },
+  expected_fallback: { title: "Expected: weather feed down", text: "The no-weather model is scoring. Restore the feed, do not retrain.", box: "border-amber-300 bg-amber-50", tone: "text-amber-800" },
+  retrain: { title: "Look into retraining", text: "The scores moved with no storm and no outage to explain it. A person decides.", box: "border-rose-400 bg-rose-50", tone: "text-rose-700" },
 };
 
 function ChampChall({ champ, chall }: { champ: Metrics; chall: Metrics }) {
@@ -96,39 +105,34 @@ export default function Drift() {
 
   return (
     <div>
-      <PageHeader step="AI Agents & Ops · MLOps" title="Drift & Resilience"
+      <PageHeader about="Monitoring" title="Drift & Resilience"
         subtitle="Feature PSI and KS tests against the training baseline, score-distribution shift, the real Champion vs. Challenger comparison, and failure-mode drills." />
       {err && <ErrorBox error={err} onRetry={bump} />}
       {!d ? <Skeleton className="h-96" label="Computing drift report…" /> : (
         <>
           <div className="mb-4 grid grid-cols-1 gap-3 @2xs:grid-cols-2 @3xl:grid-cols-4">
             <Kpi label="Scoring population" value={d.mode === "normal" ? "Normal day" : d.mode.replace("storm:", "Storm ").replace(/ (\w)/, (m) => m.toUpperCase())} hint={`${d.current.rows.toLocaleString()} segments vs ${d.baseline.rows.toLocaleString()} training rows`} />
-            <Kpi label="Features drifting (PSI > 0.2)" value={String(d.retraining_drivers.length)} hint={`of ${d.features.length} model features`} />
+            <Kpi label="Features to watch (PSI > 0.2)" value={String(d.retraining_drivers.length)} hint={`of ${d.features.length}, not counting weather and season`} />
             <Kpi label="Score PSI" value={d.score_shift.psi.toFixed(3)} hint={`mean ${fmtPct(d.score_shift.baseline_mean, 1)} → ${fmtPct(d.score_shift.current_mean, 1)}`} />
-            <div className={`rounded-xl border-2 p-4 ${d.retraining_recommended ? "border-rose-400 bg-rose-50" : "border-emerald-300 bg-emerald-50"}`}>
+            <div className={`rounded-xl border-2 p-4 ${ADVICE[d.advice].box}`}>
               <div className="text-xs font-semibold uppercase tracking-wide text-slate-600"><Term>Retraining monitor</Term></div>
-              <div className={`mt-1 text-lg font-bold [overflow-wrap:anywhere] @max-md:text-base ${d.retraining_recommended ? "text-rose-700" : "text-emerald-700"}`}>
-                {d.retraining_recommended ? "Retraining Recommended" : "Stable"}
-              </div>
-              <div className="text-xs text-slate-600 [overflow-wrap:anywhere]">
-                {d.retraining_recommended ? `Drivers: ${d.retraining_drivers.slice(0, 3).join(", ")}${d.retraining_drivers.length > 3 ? "…" : ""}` : "All features PSI ≤ 0.2"}
-              </div>
+              <div className={`mt-1 text-lg font-bold [overflow-wrap:anywhere] @max-md:text-base ${ADVICE[d.advice].tone}`}>{ADVICE[d.advice].title}</div>
+              <div className="text-xs text-slate-600 [overflow-wrap:anywhere]">{ADVICE[d.advice].text}</div>
             </div>
           </div>
 
-          {d.mode !== "normal" && d.retraining_drivers.some((f) => f.startsWith("forecast_")) && (
-            <div className="mb-4 rounded-lg border border-sky-200 bg-sky-50 px-4 py-2 text-xs text-sky-900">
-              Storm scoring shifts <b>forecast</b> features by design. A reviewer should confirm whether the drift is an expected event or a
-              real population change before retraining. The monitor flags it, and a person decides.
-            </div>
-          )}
+          <div className="mb-4 rounded-lg border border-sky-200 bg-sky-50 px-4 py-2 text-xs text-sky-900">
+            One day has one forecast per zone and one season, so <b>weather and season features always differ from two years of training days</b>.
+            They are marked “expected” and do not count. The advice follows the shift in the scores (score PSI above {d.thresholds.red}).
+            {d.retraining_drivers.length > 0 && <> Worth watching: {d.features.filter((f) => d.retraining_drivers.includes(f.feature)).map((f) => f.label).join(", ")}.</>}
+          </div>
 
           <div className="grid grid-cols-1 gap-4 @wide:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
             <Card title="Feature drift vs training baseline" subtitle={`PSI: green ≤ ${d.thresholds.amber} · amber ≤ ${d.thresholds.red} · red > ${d.thresholds.red}. KS on a ${"6,000"}-row weighted baseline sample.`}>
               <div className="max-h-[460px] overflow-auto">
-                <table className="@max-wide:min-w-[28rem] w-full text-xs tabular-nums">
+                <table className="@max-wide:min-w-[32rem] w-full text-xs tabular-nums [&_td+td]:pl-3 [&_th+th]:pl-3">
                   <thead className="sticky top-0 bg-white text-left uppercase text-slate-500">
-                    <tr><th className="py-1"><Term>Feature</Term></th><th><Term>Group</Term></th><th className="text-right"><Term align="right">Baseline μ</Term></th><th className="text-right"><Term align="right">Current μ</Term></th><th className="text-right"><Term align="right">PSI</Term></th><th className="text-right"><Term align="right">KS</Term></th><th className="pl-3"><Term k="Drift status">Status</Term></th></tr>
+                    <tr><th className="py-1"><Term>Feature</Term></th><th><Term>Group</Term></th><th className="text-right"><Term align="right">Baseline avg</Term></th><th className="text-right"><Term align="right">Current avg</Term></th><th className="text-right"><Term align="right">PSI</Term></th><th className="text-right"><Term align="right">KS</Term></th><th className="pl-3"><Term k="Drift status">Status</Term></th></tr>
                   </thead>
                   <tbody>
                     {d.features.map((f) => (

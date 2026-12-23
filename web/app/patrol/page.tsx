@@ -52,8 +52,9 @@ export default function Patrol() {
   useEffect(() => {
     api.patrolPlan().then((p) => {
       setPlan(p);
+      setErr(null);
       setForm((f) => (f.segment_id || !p.segments[0] ? f : { ...f, segment_id: p.segments[0].segment_id, crew_id: p.segments[0].crew_id }));
-    }).catch((e) => setErr(String(e)));
+    }).catch((e) => setErr(e instanceof Error ? e.message : String(e)));
     api.labels().then(setLabels).catch(() => undefined);
   }, [version]);
 
@@ -68,18 +69,20 @@ export default function Patrol() {
       toast(`${r.segment_id}: ${fmtPct(r.before_score)} → ${fmtPct(r.after_score)} (${r.before_band} → ${r.after_band})`);
       bump();
     } catch (e) {
-      toast(String(e), "error");
+      toast(e instanceof Error ? e.message : String(e), "error");
     } finally {
       setSubmitting(null);
     }
   };
-  // Quick finding acts on the selected segment (from the URL, the plan table or the form), else the #1 patrol segment.
-  const top = plan?.segments.find((x) => x.segment_id === form.segment_id) ?? plan?.segments[0];
+  // A quick finding is logged on the chosen line only, also when that line is not in the plan. Never on another one.
+  const chosen = form.segment_id.trim();
+  const top = plan?.segments.find((x) => x.segment_id === chosen);
+  const quick = { segment_id: chosen, crew_id: top?.crew_id ?? form.crew_id };
   const maxAbs = result ? Math.max(...[...result.before_shap, ...result.after_shap].map((s) => Math.abs(s.contribution))) : 1;
 
   return (
     <div>
-      <PageHeader step="Step 4 · Feedback loop" title="Patrol Feedback"
+      <PageHeader about="Feedback loop" title="Patrol Feedback"
         subtitle={plain
           ? "When a crew checks a line, they report what they found. The system updates that segment's details straight away, re-scores its risk, and saves the finding, including when nothing was wrong."
           : "Field findings — including NO_ISSUE_FOUND negatives — are stored in gold_patrol_labels, update the segment's real model features, and trigger an immediate LightGBM rescore."}
@@ -88,17 +91,17 @@ export default function Patrol() {
       <div className="grid grid-cols-1 gap-4 @mid:grid-cols-[320px_minmax(0,1fr)] @wide:grid-cols-[380px_minmax(0,1fr)]">
         <div className="space-y-4">
           <Card title="Quick Finding" subtitle={plain ? "Report a finding for the selected segment in one click" : "1-click finding on the selected (default: #1 ranked) patrol segment"}>
-            {top ? (
+            {plan && chosen ? (
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-sm">
-                  <span><b>{top.segment_id}</b> · {top.feeder_id}</span>
-                  <span className="tabular-nums">{fmtPct(top.calibrated_prob)} <RiskPill band={top.band} /></span>
+                  <span><b>{chosen}</b>{top && ` · ${top.feeder_id}`}</span>
+                  {top ? <span className="tabular-nums">{fmtPct(top.calibrated_prob)} <RiskPill band={top.band} /></span> : <span className="text-xs text-slate-500">Not in the current plan</span>}
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  <Button disabled={!!submitting} loading={submitting === "NO_ISSUE_FOUND"} onClick={() => submit({ segment_id: top.segment_id, crew_id: top.crew_id, finding_type: "NO_ISSUE_FOUND", severity: 1, notes: "Quick Finding: clean patrol" })}>
+                  <Button disabled={!!submitting} loading={submitting === "NO_ISSUE_FOUND"} onClick={() => submit({ ...quick, finding_type: "NO_ISSUE_FOUND", severity: 1, notes: "Quick Finding: clean patrol" })}>
                     {plain ? "Crew found no problem" : "Quick Finding: No issue"}
                   </Button>
-                  <Button variant="secondary" disabled={!!submitting} loading={submitting === "VEGETATION_ENCROACHMENT"} onClick={() => submit({ segment_id: top.segment_id, crew_id: top.crew_id, finding_type: "VEGETATION_ENCROACHMENT", severity: 4, notes: "Quick Finding: limbs in primary" })}>
+                  <Button variant="secondary" disabled={!!submitting} loading={submitting === "VEGETATION_ENCROACHMENT"} onClick={() => submit({ ...quick, finding_type: "VEGETATION_ENCROACHMENT", severity: 4, notes: "Quick Finding: limbs in primary" })}>
                     {plain ? "Crew found trees too close" : "Quick Finding: Vegetation"}
                   </Button>
                 </div>
@@ -117,7 +120,7 @@ export default function Patrol() {
               </label>
               <div className="grid grid-cols-2 gap-2">
                 <label className="block text-xs text-slate-500"><Term k="Severity">{plain ? "How serious (1 minor – 5 urgent)" : "Severity (1–5)"}</Term>
-                  <input type="number" min={1} max={5} value={form.severity} onChange={(e) => setForm({ ...form, severity: Number(e.target.value) })} className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1" />
+                  <input type="number" min={1} max={5} value={form.severity} onChange={(e) => setForm({ ...form, severity: Math.min(5, Math.max(1, Math.round(Number(e.target.value)) || 1)) })} className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1" />
                 </label>
                 <label className="block text-xs text-slate-500"><Term k="Patrol crew">Crew</Term>
                   <input value={form.crew_id} onChange={(e) => setForm({ ...form, crew_id: e.target.value })} className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1" />

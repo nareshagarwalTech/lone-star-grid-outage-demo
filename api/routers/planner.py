@@ -8,7 +8,8 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from domain import db, planner
+from domain import db, mcp_tools, planner
+from routers.system import require_budget
 
 router = APIRouter(prefix="/api/planner", tags=["planner"])
 RECORDED = Path(__file__).resolve().parents[1] / "domain" / "planner_runs.json"
@@ -30,11 +31,20 @@ def recorded() -> dict:
     return json.loads(RECORDED.read_text()) if RECORDED.exists() else {"recorded_at": None, "runs": []}
 
 
+@router.get("/mcp")
+async def mcp(storm_id: Literal["alpha", "bravo", "charlie"] = "alpha") -> dict:
+    """The MCP tool list and one real call, as a client sees them. Reads only."""
+    if not db.table_exists("gold", "gold_segment_features"):
+        raise HTTPException(409, "Demo data not seeded yet. Use Reset Demo.")
+    return await mcp_tools.demonstrate(storm_id)
+
+
 @router.post("/runs")
 def start(req: RunRequest) -> dict:
     s = planner.status()
     if not s["ready"]:
         raise HTTPException(503, s["message"])
+    require_budget()
     if not db.table_exists("gold", "gold_segment_features"):
         raise HTTPException(409, "Demo data not seeded yet. Use Reset Demo.")
     try:

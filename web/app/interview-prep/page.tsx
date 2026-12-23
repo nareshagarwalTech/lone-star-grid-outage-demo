@@ -7,21 +7,20 @@ import { PageHeader } from "@/components/ui";
 import { QA_BANK } from "@/lib/learning";
 
 export default function InterviewPrep() {
-  const { learning, setLearning } = useApp();
+  const { learning } = useApp();
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [all, setAll] = useState(false);
   if (!learning)
     return (
       <div className="mx-auto mt-16 max-w-md rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-600 shadow-sm">
-        <div className="font-semibold text-slate-900">This page is not available in the current view.</div>
-        <button onClick={() => setLearning(true)} className="mt-4 rounded-lg px-3 py-1.5 text-xs ring-1 ring-slate-300 hover:bg-slate-50">Switch view</button>
+        <div className="font-semibold text-slate-900">There is no page here.</div>
         <div className="mt-3"><Link href="/" className="text-xs font-semibold text-sky-700 hover:underline">Back to Live Grid Map</Link></div>
       </div>
     );
   const isOpen = (k: string) => all || !!open[k];
   return (
     <div>
-      <PageHeader step="Learning" title="Interview Q&A"
+      <PageHeader title="Interview Q&A"
         subtitle="Short, spoken-style answers to the questions most likely to come up, with a link to the screen that proves each one. Only visible in Learning mode."
         right={<button onClick={() => { setAll((a) => !a); setOpen({}); }} className="rounded-lg px-3 py-1.5 text-xs font-semibold ring-1 ring-slate-300 hover:bg-white">{all ? "Collapse all" : "Expand all"}</button>} />
       <div className="grid grid-cols-1 gap-6 @mid:grid-cols-[180px_minmax(0,1fr)] @wide:grid-cols-[220px_minmax(0,1fr)]">

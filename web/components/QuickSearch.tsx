@@ -1,9 +1,11 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { openHood } from "@/lib/hood";
 import { HOW_IT_WORKS } from "@/lib/howItWorks";
 import { NAV_GROUPS } from "@/lib/nav";
+import { HOOD_TOPICS } from "@/lib/underHood";
 import { useApp } from "./AppState";
 
 type Hit = { id: string; icon: string; label: string; note?: string; run: () => void };
@@ -13,6 +15,7 @@ const SEGMENTS = 1200; // SEG-0001 to SEG-1200
 export function QuickSearch({ onClose, onSegment, onAsk }: { onClose: () => void; onSegment: (id: string) => void; /** Left out on the Ask page itself. */ onAsk?: (q: string) => void }) {
   const { learning } = useApp();
   const router = useRouter();
+  const path = usePathname();
   const [q, setQ] = useState("");
   const [at, setAt] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -30,11 +33,19 @@ export function QuickSearch({ onClose, onSegment, onAsk }: { onClose: () => void
     })
     .filter((x) => x.score > 0).sort((a, b) => b.score - a.score)
     .map(({ n }) => ({ id: n.href, icon: n.icon, label: n.label, note: HOW_IT_WORKS[n.href]?.what, run: () => router.push(n.href) }));
+  const topics: Hit[] = !words.length ? [] : HOOD_TOPICS
+    .map((t) => {
+      const label = t.label.toLowerCase(), all = `${label} ${t.find}`;
+      return { t, score: !words.every((w) => all.includes(w)) ? 0 : words.every((w) => label.includes(w)) ? 2 : 1 };
+    })
+    .filter((x) => x.score > 0).sort((a, b) => b.score - a.score).slice(0, 6)
+    .map(({ t }) => ({ id: `topic-${t.id}`, icon: "⚙", label: t.label, note: t.lead, run: () => { if (path === t.href) openHood(t.id); else router.push(`${t.href}?hood=${t.id}`); } }));
   const num = Number(q.trim().match(/^(?:seg[-\s]?)?(\d{1,4})$/i)?.[1]);
   const seg = num >= 1 && num <= SEGMENTS ? `SEG-${String(num).padStart(4, "0")}` : null;
   const hits: Hit[] = [
     ...(seg ? [{ id: "seg", icon: "ϟ", label: `Power line ${seg}`, note: "Its outage chance and the reasons behind it", run: () => onSegment(seg) }] : []),
     ...pages,
+    ...topics,
     ...(q.trim() && onAsk ? [{ id: "ask", icon: "✦", label: `Ask: “${q.trim()}”`, note: "Puts the question in the Ask panel", run: () => onAsk(q.trim()) }] : []),
   ];
   const cur = Math.min(at, hits.length - 1);
@@ -45,8 +56,8 @@ export function QuickSearch({ onClose, onSegment, onAsk }: { onClose: () => void
       className="mx-auto mt-[12vh] w-[min(36rem,calc(100vw-1.5rem))] rounded-xl bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-slate-950/50 max-sm:mt-3 short:mt-2">
       <div className="flex items-center gap-2 border-b border-slate-200 px-4">
         <span aria-hidden className="text-lg text-slate-500">⌕</span>
-        <input autoFocus value={q} onChange={(e) => { setQ(e.target.value); setAt(0); }} placeholder="Search pages, or type a power line like 487"
-          role="combobox" aria-label="Search pages and power lines" aria-expanded aria-controls="quick-hits" aria-activedescendant={hits[cur] ? `hit-${cur}` : undefined}
+        <input autoFocus value={q} onChange={(e) => { setQ(e.target.value); setAt(0); }} placeholder="Search pages and topics, or a power line like 487"
+          role="combobox" aria-label="Search pages, topics and power lines" aria-expanded aria-controls="quick-hits" aria-activedescendant={hits[cur] ? `hit-${cur}` : undefined}
           autoComplete="off" spellCheck={false}
           onKeyDown={(e) => {
             if (e.key === "ArrowDown") { e.preventDefault(); setAt((cur + 1) % hits.length); }

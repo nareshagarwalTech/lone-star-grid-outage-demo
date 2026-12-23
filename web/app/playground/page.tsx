@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CartesianGrid, Line, LineChart, ReferenceDot, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { useApp } from "@/components/AppState";
 import { BAND_COLORS, Button, Card, ErrorBox, InfoTip, PageHeader, Refreshing, RiskPill, Skeleton, Spinner, Term } from "@/components/ui";
+import { WeatherOff } from "@/components/WeatherOff";
 import { api, fmtNum, fmtPct } from "@/lib/api";
 import type { PgInput, PgResult, PgSegment, PgStage } from "@/lib/types";
 
@@ -78,7 +79,8 @@ export default function Playground() {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const anim = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  useEffect(() => { api.playgroundSegments().then(setSegs).catch((e) => setErr(String(e))); }, [version]);
+  const loadSegs = useCallback(() => { api.playgroundSegments().then(setSegs).catch((e) => setErr(String(e))); }, []);
+  useEffect(loadSegs, [loadSegs, version]);
 
   const runNow = useCallback(async (s: string | null, o: Overrides) => {
     setBusy(true); setErr(null);
@@ -106,11 +108,12 @@ export default function Playground() {
 
   return (
     <div>
-      <PageHeader step="Explain · Try the real model" title="Model Playground"
+      <PageHeader about="Try the real model" title="Model Playground"
         subtitle={plain ? "Pick a power line, move the sliders, and watch the real prediction model work step by step: checks, facts, score, the reasons and where it lands on the crew list. Nothing is saved."
           : "Override one segment's inputs and trace the live pipeline: quality gates → PIT features → LightGBM logit → isotonic calibration → band → TreeSHAP → capacity-bounded patrol rank. Read-only."}
         right={res && <span className="text-xs text-slate-500">Model <b className="font-mono">{res.model_version}</b> · {res.segment.mode}</span>} />
-      {err && <ErrorBox error={err} />}
+      <WeatherOff />
+      {err && <ErrorBox error={err} onRetry={() => { if (!segs.length) loadSegs(); void runNow(seg || null, ov); }} />}
 
       <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
         <span className="text-xs font-semibold uppercase text-slate-500">Power line</span>
@@ -121,7 +124,7 @@ export default function Playground() {
         </select>
         <span className="mx-1 h-5 w-px bg-slate-200" />
         {PRESETS.map((p) => (
-          <button key={p.name} title={p.plainWhy} onClick={() => change({ ...ov, ...p.apply(base) }, p.name)}
+          <button key={p.name} title={p.plainWhy} onClick={() => change(p.apply(base), p.name)}
             className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 transition ${preset === p.name ? "bg-sky-600 text-white ring-sky-600" : "bg-slate-50 text-slate-700 ring-slate-200 hover:bg-sky-50"}`}>{p.name}</button>
         ))}
         <span className="ml-auto flex flex-wrap items-center gap-2 @max-xl:ml-0">
@@ -132,7 +135,7 @@ export default function Playground() {
       </div>
       {preset && <p className="-mt-2 mb-3 text-xs text-sky-800">{PRESETS.find((p) => p.name === preset)?.plainWhy}</p>}
 
-      {!res ? <Skeleton className="h-96" label="Running the model on a power line…" /> : (
+      {!res ? !err && <Skeleton className="h-96" label="Running the model on a power line…" /> : (
         <Refreshing active={busy} blockInput={false} label={plain ? "Running the model…" : "Scoring: features → LightGBM → isotonic → TreeSHAP…"}>
         <div className="grid grid-cols-1 gap-4 @mid:grid-cols-[290px_minmax(0,1fr)] @wide:grid-cols-[340px_minmax(0,1fr)]">
           {/* sliders */}

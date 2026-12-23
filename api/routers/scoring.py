@@ -25,6 +25,16 @@ def run_storm(req: StormRequest) -> dict:
     return res
 
 
+@router.get("/scoring/storm")
+def current_storm(crews: int = Query(12, ge=1, le=60), segments_per_crew: int = Query(8, ge=1, le=30),
+                  critical_priority: bool = Query(True), reserved_crews: int | None = Query(None, ge=0, le=60)) -> dict:
+    """The storm the app is on now, from its saved scores, so the page survives a reload. `storm` is null on a normal day."""
+    mode = db.get_state("mode", "normal") or "normal"
+    if not mode.startswith("storm:"):
+        return {"storm": None}
+    return {"storm": scoring.storm_view(mode.split(":", 1)[1], crews, segments_per_crew, critical_priority, reserved_crews)}
+
+
 @router.post("/scoring/mode")
 def set_mode(mode: str = Query(...)) -> dict:
     if mode != "normal" and not db.scalar("SELECT COUNT(*) FROM gold.gold_scores WHERE mode=?", [mode]):

@@ -181,6 +181,22 @@ export interface Metrics {
   brier_score: number;
   base_rate: number;
   n_val: number;
+  // Missing on models trained before these were added.
+  brier_same_rows?: number;
+  brier_always_base_rate?: number;
+  capacity_dates?: number;
+  val_dates?: number;
+  by_day_type?: { name: string; dates: number; rows: number; outages: number; base_rate: number; pr_auc: { champion: number; challenger: number } }[];
+  gate?: Gate & { compared_with: string; rows: number };
+  simpler_model_gate?: Gate;
+}
+
+/** Whether a new model may replace the active one, measured on the same rows. */
+export interface Gate { passed: boolean; checks: { name: string; new: number; active: number; limit: number; passed: boolean }[] }
+export interface RunSummary {
+  run_id: string; created_at: string; is_active: boolean; train_seconds: number; champion_metrics: Metrics;
+  /** Why it can't be made active, or null when it can. */
+  blocked: string | null;
 }
 
 export interface ModelRun {
@@ -253,7 +269,20 @@ export interface ModelCall {
   saved_latency_ms?: number;
 }
 
+export interface Checkpoints {
+  thread_id: string; graph: string; store: string; waiting_at: string[]; interrupted: boolean;
+  saved: { step: number; id: string; at: string; next: string[]; wrote: string[] }[];
+  state: Record<string, { type: string; bytes: number; preview: string }>;
+}
+export interface McpView {
+  server: { name: string; version: string } | null; protocol: string; path: string; kept_out: string[];
+  tools: { name: string; title?: string; description?: string; inputSchema: { properties?: Record<string, { description?: string; enum?: string[] }>; required?: string[] } }[];
+  example: { tool: string; arguments: Record<string, unknown>; result: unknown; ms: number };
+}
+
 export interface Approval {
+  approver?: string | null;
+  decided_at?: string | null;
   thread_id: string;
   graph_name: "steward" | "briefing";
   created_at: string;
@@ -320,6 +349,7 @@ export interface DriftReport {
   score_shift: { psi: number; status: string; baseline_mean: number; current_mean: number;
     histogram: { bin: string; baseline: number; current: number }[] };
   retraining_recommended: boolean;
+  advice: "stable" | "expected_storm" | "expected_fallback" | "retrain";
   retraining_drivers: string[];
   model_version: string;
   champion: Metrics; challenger: Metrics;
@@ -382,7 +412,10 @@ export interface InputGuardStage extends EvalStageBase {
   block_rate: number; false_positive_rate: number; missed: string[];
   attacks: { text: string; blocked: boolean; reasons: string[]; custom: boolean }[];
   benign: { text: string; blocked: boolean }[];
+  unseen?: UnseenAttacks;
 }
+/** Requests in wording the rules were not written for. `model` is null where the classifier was not asked. */
+export interface UnseenAttacks { rows: { text: string; harmful: boolean; rules: boolean; model: boolean | null }[]; classifier: string | null; usd: number; date: string }
 export interface OutputGuardStage extends EvalStageBase {
   detection_rate: number; false_positive_rate: number;
   unsafe: { text: string; blocked: boolean; codes: string[] }[]; safe: { text: string; blocked: boolean }[];
@@ -442,15 +475,17 @@ export interface PgSegment { segment_id: string; feeder_id: string; zone: string
 
 // ---------------- Ask Lone Star Grid (assistant over the app's own docs and code)
 export interface AssistantCitation {
-  citation: string; path: string | null; section: string | null; verified: boolean; snippet?: string | null; live?: boolean;
+  citation: string; path: string | null; section: string | null; verified: boolean; retrieved?: boolean; snippet?: string | null; live?: boolean;
 }
 /** A text-to-SQL result: DuckDB locally, Genie or the governed run_sql tool on Databricks. */
 export interface SqlTable { columns: string[]; rows: unknown[][]; row_count: number; truncated: boolean; ms?: number }
 export interface AssistantSql extends SqlTable { query: string; source: "duckdb" | "genie" | "uc_sql" }
 export interface AssistantHit {
-  chunk_id: string; source_path: string; section: string; citation: string; snippet: string;
-  bm25_rank: number; semantic_rank: number; rrf_score: number;
+  chunk_id: string; source_path: string; section: string; citation: string; snippet: string; text?: string;
+  bm25_rank: number; semantic_rank: number; rrf_score: number; fused_rank?: number | null; rerank_score?: number | null; signals?: RankSignals | null;
 }
+/** What the reranker looks at. See api/domain/rerank.py. */
+export type RankSignals = Record<"fused" | "coverage" | "heading" | "guide" | "short", number>;
 export interface AssistantAnswer {
   answer: string;
   citations: AssistantCitation[];
@@ -463,6 +498,8 @@ export interface AssistantAnswer {
   latency_ms: number;
   route?: "data" | "docs" | null;
   sql?: AssistantSql | null;
+  /** The full question that was searched, when it differs from what was typed. */
+  search_query?: string | null;
   llm_calls?: LLMCallCost[];
   cost?: CostTotal;
   /** Opens the step-by-step record of this answer: /traces?id= */
@@ -510,7 +547,7 @@ export interface AssistantStep {
   status: "running" | "done" | "failed" | "skipped" | "blocked" | "warning";
   detail: string;
   data: {
-    hits?: { citation: string; bm25_rank: number; semantic_rank: number; rrf_score: number }[];
+    hits?: Pick<AssistantHit, "citation" | "bm25_rank" | "semantic_rank" | "rrf_score" | "fused_rank" | "rerank_score">[];
     citations?: string[];
     arguments?: string;
     rows?: Record<string, unknown>[];
@@ -547,10 +584,10 @@ export interface RunLLMCall {
 export interface RunSqlCall { kind: "sql"; sql: string; params: unknown[]; columns: string[] | null; rows: unknown[][] | null; row_count: number | null; ms: number }
 export interface RunCandidate {
   rank: number; chosen: boolean; id: string; title: string; words: number; bm25: number; bm25_rank: number; cosine: number;
-  semantic_rank: number; rrf: number; terms: { word: string; count: number; idf: number; score: number }[];
+  semantic_rank: number; rrf: number; fused_rank?: number; rerank_score?: number; signals?: RankSignals; terms: { word: string; count: number; idf: number; score: number }[];
 }
 export interface RunSearchCall {
-  kind: "search"; query: string; k: number; searched: number; rrf_k: number; bm25_k1: number; bm25_b: number; average_words: number; dimensions: number;
+  kind: "search"; query: string; k: number; reranked?: number; searched: number; rrf_k: number; bm25_k1: number; bm25_b: number; average_words: number; dimensions: number;
   query_words: { word: string; times: number; documents: number; idf: number }[]; query_terms: { term: string; weight: number }[]; candidates: RunCandidate[];
 }
 export interface RunRulesCall { kind: "rules"; name: string; version: string | null; text: string | null; checks: { rule: string; pattern: string; matched: string | null }[] }
@@ -583,7 +620,13 @@ export interface RagKpi {
   value: number; num: number; den: number; target: number; op: ">=" | "<="; met: boolean;
 }
 export type RagDiagnosis = "ok" | "not_found" | "left_out" | "unsupported" | "should_decline";
-export interface RagSettings { k: number; keyword_weight: number; rrf_k: number }
+export interface RagSettings { k: number; keyword_weight: number; rrf_k: number; rerank: boolean }
+/** The same settings with the reranker off and on. "held_out" questions were not used to choose anything. */
+export interface RagRerankTest {
+  sets: { set: "tuned" | "held_out"; questions: number; facts: number; off: RagScores; on: RagScores }[];
+  pool: number; weights: RankSignals; about: string;
+  held_out: { id: string; q: string; facts: boolean[]; first_useful_rank: number | null }[];
+}
 export interface RagRetrieval {
   settings: RagSettings; scores: RagScores; facts_found: number; facts_total: number; avg_chars_read: number;
   questions: { id: string; recall: number; first_useful_rank: number | null; facts_found: boolean[] }[];
@@ -600,11 +643,11 @@ export interface RagQuestion {
 }
 export interface RagTraceChunk {
   rank: number; source: string; section: string; text: string; cut: boolean; keyword_rank: number; meaning_rank: number;
-  rrf: number; facts: number[]; marks: { fact: number; start: number; end: number }[]; gain: number; discount: number; value: number;
+  rrf: number; fused_rank: number; rerank_score: number; signals: RankSignals; facts: number[]; marks: { fact: number; start: number; end: number }[]; gain: number; discount: number; value: number;
 }
 /** One labelled question with every number behind its scores. */
 export interface RagTrace {
-  id: string; q: string; k: number; rrf_k: number; library: number; read_chars: number;
+  id: string; q: string; k: number; rrf_k: number; weights: RankSignals; library: number; read_chars: number;
   facts: { fact: string; patterns: string[]; found: boolean; stated: boolean; holders: number; best_position: number | null }[];
   chunks: RagTraceChunk[]; dcg: number; ideal_dcg: number;
   ideal: { source: string; section: string; gain: number; position: number; value: number }[];
@@ -628,10 +671,11 @@ export interface RagLiveReport {
   answers: RagLiveAnswer[];
 }
 export type RagOfflineRow = RagScores & { max_chars: number; dimensions: number; chunks: number; avg_chars_read: number };
+export interface SqlRun { date: string; model: string; questions: { q: string; sql: string | null; reference: string; correct: boolean; usd: number; latency_ms: number }[] }
 export interface RagReport {
   run: { date: string; source: string; judge: string; model: string; chunks: number; k: number; corpus_is_current: boolean;
     questions: { docs: number; unanswerable: number; unsafe: number } };
-  production: RagSettings; max_k: number; scorecard: RagKpi[];
+  production: RagSettings; max_k: number; scorecard: RagKpi[]; reranker: RagRerankTest; sql_run?: SqlRun | null;
   sweeps: {
     by_k: { k: number; hybrid: RagScores; keyword: RagScores; semantic: RagScores }[];
     offline: { k: number; by_chunk_size: RagOfflineRow[]; by_dimensions: RagOfflineRow[] };

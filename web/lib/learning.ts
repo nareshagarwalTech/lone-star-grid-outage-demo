@@ -1,6 +1,7 @@
 // Learning-mode content: interview prep notes, deeper tooltip detail and the Q&A bank.
 // None of this renders in Demo mode (the default), so the app stays clean when screen-sharing.
 
+import type { ViewId } from "@/lib/aiArchitecture";
 import { DATABRICKS_QA } from "./databricksQA";
 
 /** Extra detail shown under a glossary tooltip in Learning mode, keyed by the glossary label. */
@@ -110,8 +111,8 @@ export const PAGE_NOTES: Record<string, PageNote> = {
     say: "I plant the fault and let the real code respond. Building this exposed gaps in my own app, such as a blank weather feed that looked like a calm day, and I fixed them.",
   },
   "/audit": {
-    title: "Audit & Traces: governance",
-    points: ["Append-only log of every state change and agent run, with model, tokens and latency. This is the answer to 'how would a regulator review it?'."],
+    title: "Audit Log: governance",
+    points: ["A log of every state change and agent run, with model, tokens and latency. This is the answer to 'how would a regulator review it?'."],
   },
   "/traces": {
     title: "Traces: how you would debug an AI system",
@@ -125,11 +126,13 @@ export const PAGE_NOTES: Record<string, PageNote> = {
   "/architecture": {
     title: "Architecture: how to walk it",
     points: [
-      "Go left to right: source systems (SCADA, ADMS, OMS, AMI, GIS, weather, vegetation, inspections) → lakehouse → features → model → scores → ops apps and agents.",
+      "Start on the high-level map: people, web app, one API, then the AI systems, with Claude outside our own servers. Play 'Someone asks a question', then zoom into the part they ask about.",
+      "Use 'Show me only' to answer one question at a time: where are the models, what are the safety checks, where does a person decide, what is stored?",
+      "Play a failure in Ask or Storm Planner. Showing what goes wrong is more convincing than showing only the happy path.",
       "Mention the enterprise mapping: Databricks or Azure/AWS for the lakehouse, MLflow for registry, a scheduled job for daily scoring, an API for on-demand rescoring.",
       "Databricks end-to-end tab: sources → Auto Loader / Streaming / CDC → Bronze → Silver (expectations + quarantine) → features + MLflow scoring → Gold → BI, storm app, agents. Press 'Follow one SCADA event' and talk over it.",
       "Databricks end-to-end tab, row 8 'Compute & Spark engine': serverless by default, a job cluster with autoscale and spot workers, an interactive cluster with auto-stop, and the engine (Catalyst → AQE → Photon/Tungsten). Click each for details.",
-      "Platform map: the Compute and Network & identity boxes answer 'job clusters or serverless?' and 'how is it locked down?' (Private Link, private endpoints, SCIM groups with UC grants).",
+      "Azure, AWS, Databricks tab: the Compute and Network & identity rows answer 'job clusters or serverless?' and 'how is it locked down?' (Private Link, private endpoints, SCIM groups with UC grants).",
     ],
   },
   "/walkthrough": {
@@ -138,7 +141,7 @@ export const PAGE_NOTES: Record<string, PageNote> = {
       "Open with it when they ask 'walk me through the system'. Press Space to pause on any scene and talk; ←/→ jump scenes; F goes fullscreen.",
       "It runs about 2½ minutes at 1×. At 1.5× it fits a quick intro; pause on Storm, Patrol plan and Briefing agent, where most follow-up questions come from.",
       "Each scene has an 'Open this screen →' link so you can jump straight to the live page. ?scene=briefing deep-links to a scene.",
-      "Detailed architecture tab: hover a box for its connections, press Trace to follow one request, and switch to 'Production on Databricks' for the target design.",
+      "The AI architecture link opens the full diagram, for when they want to go deeper than the tour.",
       "Scene 'How Spark runs a query' covers the engine and compute questions: Catalyst's four plans, AQE, Photon vs Tungsten, driver and workers, autoscaling, spot, and serverless vs job vs interactive clusters.",
       "Databricks concepts tab: the Spark engine & compute group maps each fundamentals question (caching, data skipping, watermarks, managed vs external) to the notebook that runs it. Interview answers are on the Interview Q&A page.",
     ],
@@ -239,8 +242,8 @@ export const QA_BANK: QASection[] = [
         "Model: LightGBM with monotone constraints on weather, a logistic-regression challenger, isotonic calibration on a later time slice, TreeSHAP for explanations.",
       ], href: "/training", link: "How We Train" },
       { q: "Is the model static or continuously retrained?", a: [
-        "Neither extreme. Scoring runs continuously (daily, and on every new forecast during a storm). Retraining is triggered: on a schedule (e.g. monthly or seasonally), when drift crosses a threshold (PSI > 0.2), or when enough new outage labels arrive from storms.",
-        "Every retrain goes through the same gate: beat the champion on PR-AUC and Precision@capacity, keep calibration, pass the leave-one-storm-out backtest, then register and promote. Rollback is one click to the previous version.",
+        "Neither extreme. In production scoring would run daily, and on every new forecast during a storm. Here one click starts it. In this demo a person starts retraining. In production I would trigger it on a schedule (e.g. monthly or seasonally), when the scores drift with no storm to explain it (score PSI > 0.2), or when enough new outage labels arrive from storms.",
+        "Here a new model is compared with the current one and a person makes it active. In production I would make the gate stricter: beat the champion on PR-AUC and Precision@capacity, keep calibration, pass the leave-one-storm-out backtest, then shadow-score a storm before switching.",
         "Labels lag (outage tickets close days later), so we never retrain on the fly from today's scores.",
       ], href: "/drift", link: "Drift & Resilience" },
       { q: "Why is this more than just downloading XGBoost?", a: [
@@ -309,7 +312,7 @@ export const QA_BANK: QASection[] = [
       ] },
       { q: "How do you keep agents safe and measurable?", a: [
         "Human-in-the-loop interrupt before any write, input and output guardrails, structured output with validators, groundedness checks on citations, an eval per stage with thresholds, and full traces of model, tokens and latency.",
-      ], href: "/agent-evals", link: "How Agents Work" },
+      ], href: "/agent-evals", link: "Agent Design & Evals" },
     ],
   },
   {
@@ -398,3 +401,15 @@ export const QA_BANK: QASection[] = [
   },
   ...DATABRICKS_QA,
 ];
+
+/** Learning mode only: how to talk through each view of the AI architecture diagram. */
+export const ARCH_TALK: Record<ViewId, string> = {
+  overview: "Say what is AI and what is not. The outage probability comes from LightGBM, never from Claude. Claude explains, drafts and plans around it. Then point at human approval: every path that changes something goes through it.",
+  ask: "The likely question is 'why not just use embeddings?' Word search finds exact names such as SAIDI, meaning search finds rewordings, and rank fusion needs no tuning between the two. For SQL, stress that the model writes it and a parser decides whether it may run.",
+  briefing: "This is a workflow, not a free agent. The steps are fixed because a briefing should be made the same way every time. Claude fills one step. That makes it easy to test and to audit.",
+  steward: "A good example of keeping the model on a short lead. SQL finds the problems, Claude explains them, code rejects any record the SQL did not find, and a person approves the change.",
+  planner: "Here the model does choose its own steps, because goals differ too much to script. Compare it with the briefing agent, and explain what makes it safe: locked limits, plans checked by code, and caps on turns, time and cost.",
+  model: "Two points carry this view. Features are point in time, so the model never learns from the future. And a crew finding updates the score at once, but retraining does not read findings today. Say so before they ask.",
+  quality: "Lead with the misses. Four of the 18 failures are not caught, and the page says which. Then explain the split: the model gives verdicts, code does the arithmetic.",
+  hosting: "It is one process on purpose. If asked how it would scale: move DuckDB to a warehouse, SQLite to Postgres and the cache to Redis, and keep the same code around them.",
+};

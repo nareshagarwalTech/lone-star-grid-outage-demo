@@ -3,22 +3,21 @@
 // Ask Lone Star Grid chat: used by the floating panel (AskWidget) and the /ask page.
 
 import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import Link from "next/link";
 import { CacheBadge, CacheLine } from "@/components/AnswerCache";
 import { AnswerQuality } from "@/components/LiveQuality";
-import { Button, ErrorBox, LearnNote, LearnOnly, Hint, Term } from "@/components/ui";
-import { api, fmtUsd } from "@/lib/api";
+import { Button, ErrorBox, LearnNote, Hint, Term, fmtElapsed, useElapsed } from "@/components/ui";
+import { api, fmtUsd, type AskSources } from "@/lib/api";
+import { openTrace, setRunOnScreen } from "@/lib/hood";
 import type { AssistantAnswer, AssistantHit, AssistantStatus, AssistantStep, LLMCallCost, SqlTable } from "@/lib/types";
 
 type Turn = { role: "user" | "assistant"; content: string; meta?: AssistantAnswer; steps?: AssistantStep[] };
 
 export const SUGGESTED = [
   "What are the non-negotiable architecture rules?",
-  "How does Storm Mode avoid data leakage?",
   "Which zones had the worst SAIDI in the last 12 months?",
   "How does the DQ gate stop a bad load from reaching Gold?",
   "How many vegetation outages were there last summer, by zone?",
-  "What does the guardrail block on input?",
+  "How does the human approval work in the LangGraph agents?",
   "Which Databricks resources bill while idle and how do I tear them down?",
   "How are agents versioned and promoted in Unity Catalog?",
 ];
@@ -38,7 +37,7 @@ type Source = {
   kind: "doc" | "live" | "sql" | "retrieved";
   title: string;
   section?: string | null;
-  verified?: boolean;
+  verified?: boolean; retrieved?: boolean;
   inline: boolean;
   snippet?: string | null;
   sql?: string;
@@ -86,8 +85,8 @@ function buildSources(text: string, meta?: AssistantAnswer): { sources: Source[]
         snippet: isSql ? undefined : c?.snippet,
       });
     } else {
-      add({ key, kind: "doc", inline: true, title: m[1], section: m[2] ?? null, verified: c?.verified,
-        snippet: c?.snippet ?? hitBy.get(key)?.snippet });
+      add({ key, kind: "doc", inline: true, title: m[1], section: m[2] ?? null, verified: c?.verified, retrieved: c?.retrieved,
+        snippet: hitBy.get(key)?.text ?? c?.snippet ?? hitBy.get(key)?.snippet });
     }
   }
   if (meta?.sql && !sources.some((s) => s.kind === "sql")) {
@@ -232,9 +231,8 @@ const stepCost = (steps: AssistantStep[]) => steps.reduce((n, s) => n + (s.data.
 const llmCount = (steps: AssistantStep[]) => steps.filter((s) => s.data.llm).length;
 
 /** What happens behind the scenes for one question, step by step, as the API reports it. */
-function Steps({ steps, live, compact, defaultOpen = false }:
-  { steps: AssistantStep[]; live: boolean; compact: boolean; defaultOpen?: boolean }) {
-  const [open, setOpen] = useState(live || defaultOpen);
+function Steps({ steps, live, compact }: { steps: AssistantStep[]; live: boolean; compact: boolean }) {
+  const [open, setOpen] = useState(false);
   const show = live || open;
   const total = steps.reduce((n, s) => n + (s.ms ?? 0), 0);
   return (
@@ -273,13 +271,14 @@ function Steps({ steps, live, compact, defaultOpen = false }:
                     {(st.data.sql || st.data.table) && <SqlBlock sql={st.data.sql} table={st.data.table} compact={compact} max={8} />}
                     {st.data.hits && st.data.hits.length > 0 && (
                       <table className="mt-1 w-full text-[10px] text-slate-500">
-                        <thead><tr className="text-left text-slate-500"><th className="font-normal">chunk</th><th className="font-normal"><Term k="BM25 rank">BM25</Term></th><th className="font-normal"><Term k="Semantic rank">semantic</Term></th><th className="font-normal"><Term k="RRF score">RRF</Term></th></tr></thead>
+                        <thead><tr className="text-left text-slate-500"><th className="font-normal">chunk, best first</th><th className="font-normal"><Term k="BM25 rank">BM25</Term></th><th className="font-normal"><Term k="Semantic rank">semantic</Term></th><th className="font-normal"><Term k="RRF score">RRF</Term></th>{st.data.hits[0].fused_rank && <th className="font-normal"><Term k="Rank before" align="right">before re-rank</Term></th>}</tr></thead>
                         <tbody>
                           {st.data.hits.map((h) => (
                             <tr key={h.citation}>
                               <td className={`truncate pr-2 ${compact ? "max-w-[11rem]" : "max-w-[24rem]"}`} title={h.citation}>{h.citation.slice(1, -1)}</td>
                               <td className="tabular-nums">#{h.bm25_rank}</td><td className="tabular-nums">#{h.semantic_rank}</td>
                               <td className="tabular-nums">{h.rrf_score.toFixed(4)}</td>
+                              {h.fused_rank && <td className="tabular-nums">#{h.fused_rank}</td>}
                             </tr>
                           ))}
                         </tbody>
@@ -314,12 +313,14 @@ function Sources({ a, sources, open, setOpen, idBase }:
   { a: AssistantAnswer; sources: Source[]; open: number | null; setOpen: (n: number | null) => void; idBase: string }) {
   const [showPassages, setShowPassages] = useState(false);
   if (a.backend === "guardrail") return null;
+  const noClaude = a.model === "retrieval-only" || a.model === "query-result-only"; // the app answered with what it found
   const uncited = sources.length > 0 && sources.every((s) => !s.inline);
   return (
     <div className="mt-3 border-t border-slate-100 pt-2">
       <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
         Sources{sources.length ? ` (${sources.length})` : ""}
       </div>
+      {a.search_query && <div className="mb-1 text-[11px] text-slate-500">Searched for: “{a.search_query}”</div>}
       {sources.length === 0 && (
         <div className="text-xs text-amber-700">No sources were cited for this answer: treat it as unverified.</div>
       )}
@@ -346,9 +347,10 @@ function Sources({ a, sources, open, setOpen, idBase }:
                 </span>
                 <span className={`shrink-0 rounded px-1 text-[10px] ${tag.tone}`}>{tag.text}</span>
                 {s.verified !== undefined && (
-                  <span className={`shrink-0 text-[10px] ${s.verified ? "text-emerald-700" : "text-amber-700"}`}
-                    title={s.verified ? "Matches an indexed chunk or a tool that ran" : "Not found in the index or the tools that ran"}>
-                    {s.verified ? "✓ verified" : "? unverified"}
+                  <span className={`shrink-0 text-[10px] ${s.verified && s.retrieved !== false ? "text-emerald-700" : "text-amber-700"}`}
+                    title={!s.verified ? "Not found in the index or the tools that ran" : s.retrieved === false ? "This passage exists, but search did not give it to Claude for this question"
+                      : noClaude ? "Search or a tool returned this. Claude did not write this answer" : "This passage or tool result was given to Claude. Whether it supports the sentence is a separate check"}>
+                    {!s.verified ? "? not found" : s.retrieved === false ? "exists, not retrieved" : noClaude ? "✓ found" : "✓ given to Claude"}
                   </span>
                 )}
                 {body && <span className="shrink-0 text-[10px] text-slate-500">{isOpen ? "▾" : "▸"}</span>}
@@ -357,7 +359,7 @@ function Sources({ a, sources, open, setOpen, idBase }:
                 <div className="border-t border-slate-200 px-2 py-1.5">
                   {s.kind === "sql" && a.sql
                     ? <SqlBlock sql={a.sql.query} table={a.sql} max={50} />
-                    : <div className="whitespace-pre-line text-slate-600">{s.snippet}</div>}
+                    : <div className="max-h-72 overflow-y-auto whitespace-pre-line text-slate-600">{s.snippet}</div>}
                 </div>
               )}
             </li>
@@ -374,8 +376,14 @@ function Sources({ a, sources, open, setOpen, idBase }:
           {a.hits.map((h) => (
             <div key={h.chunk_id} className="rounded-lg bg-slate-50 p-2 text-xs text-slate-600">
               <div className="mb-0.5 font-medium text-slate-800">{h.source_path} § {h.section}</div>
-              <div className="line-clamp-3 whitespace-pre-line">{h.snippet}</div>
-              <div className="mt-1 text-[10px] text-slate-500">BM25 #{h.bm25_rank} · semantic #{h.semantic_rank} · RRF {h.rrf_score.toFixed(4)}</div>
+              <details>
+                <summary className="cursor-pointer text-slate-600"><span className="line-clamp-2 whitespace-pre-line">{h.snippet}</span></summary>
+                <div className="mt-1 max-h-72 overflow-y-auto whitespace-pre-line rounded bg-white p-2 ring-1 ring-slate-200">{h.text ?? h.snippet}</div>
+              </details>
+              <div className="mt-1 text-[10px] text-slate-500">
+                BM25 #{h.bm25_rank} · semantic #{h.semantic_rank} · RRF {h.rrf_score.toFixed(4)}
+                {h.fused_rank && h.rerank_score != null && ` · re-ranked from #${h.fused_rank} (score ${h.rerank_score.toFixed(2)}: covers ${Math.round((h.signals?.coverage ?? 0) * 100)}% of the question)`}
+              </div>
             </div>
           ))}
         </div>
@@ -403,6 +411,23 @@ function Answer({ text, meta, live = false }: { text: string; meta?: AssistantAn
 }
 
 const STORE = "lsg-ask-turns";
+
+/** The question being answered. Kept outside the component, so opening another page does not lose it. */
+type Running = { live: { steps: AssistantStep[]; text: string; stop: AbortController } | null; error: string | null };
+const IDLE: Running = { live: null, error: null };
+let running: Running = IDLE;
+function setRunning(r: Running) {
+  running = r;
+  window.dispatchEvent(new Event("lsg-ask-sync"));
+}
+
+/** Empty the chat and stop the answer in progress (the Clear button and Reset Demo). */
+export function clearAsk() {
+  running.live?.stop.abort();
+  mem = "[]";
+  try { sessionStorage.removeItem(STORE); } catch { /* ignore */ }
+  setRunning(IDLE);
+}
 
 /** Shared conversation (sessionStorage) so the floating panel and the /ask page show the same chat. */
 const EMPTY: Turn[] = [];
@@ -455,25 +480,36 @@ export function useAssistantStatus() {
 export function AskChat({ compact = false, draft = "" }: { compact?: boolean; draft?: string }) {
   const [turns, setTurns] = useTurns();
   const [q, setQ] = useState(draft); // `draft` is only filled in, never sent on its own
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const endRef = useRef<HTMLDivElement>(null);
+  const [where, setWhere] = useState<AskSources>("all");
+  const { live, error: err } = useSyncExternalStore(subscribe, () => running, () => IDLE);
+  const busy = !!live;
+  const elapsed = useElapsed(busy);
+  const last = turns.at(-1);
+  const lastTrace = turns.findLast((t) => t.meta?.trace_id)?.meta?.trace_id ?? null;
+  useEffect(() => { if (!compact) setRunOnScreen("/ask", lastTrace); }, [compact, lastTrace]);
+  // A question with no answer and nothing running: the page was reloaded, or the connection dropped, before it came.
+  const unanswered = !busy && last?.role === "user" ? last.content : null;
 
-  const [live, setLive] = useState<{ steps: AssistantStep[]; text: string } | null>(null);
+  // Show a new question and the start of its answer, not the end of a long one.
+  const lastQuestion = useRef<HTMLDivElement>(null);
+  const seen = useRef(compact ? 0 : turns.length);
+  useEffect(() => {
+    if (turns.length > seen.current) lastQuestion.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    seen.current = turns.length;
+  }, [turns.length]);
 
-  useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [turns, busy, live]);
-
-  const send = async (text: string, cacheMode: "use" | "refresh" = "use") => {
+  const send = async (text: string, cacheMode: "use" | "refresh" = "use", again = false) => {
     const question = text.trim();
-    if (!question || busy) return;
-    setErr(null);
+    if (!question || running.live) return;
     setQ("");
-    const history = turns.map(({ role, content }) => ({ role, content })).slice(-20); // the API accepts 20 turns
-    setTurns((t) => [...t, { role: "user", content: question }]);
-    setBusy(true);
+    const before = again ? turns.slice(0, -1) : turns;
+    const history = before.map(({ role, content }) => ({ role, content })).slice(-20); // the API accepts 20 turns
+    if (!again) setTurns((t) => [...t, { role: "user", content: question }]);
+    const stop = new AbortController();
     let steps: AssistantStep[] = [];
     let answer = "";
-    setLive({ steps, text: "" });
+    setRunning({ live: { steps, text: "", stop }, error: null });
+    const mine = () => running.live?.stop === stop; // false once the chat was cleared
     try {
       let result: AssistantAnswer | null = null;
       await api.assistantStream(question, history, (e) => {
@@ -485,16 +521,15 @@ export function AskChat({ compact = false, draft = "" }: { compact?: boolean; dr
         else if (e.event === "reset") answer = "";
         else if (e.event === "error") throw new Error(e.message);
         else if (e.event === "done") result = e.result;
-        setLive({ steps, text: answer });
-      }, cacheMode);
+        if (mine()) setRunning({ live: { steps, text: answer, stop }, error: null });
+      }, cacheMode, stop.signal, where);
       const final = result as AssistantAnswer | null;
-      if (!final) throw new Error("The answer stream ended early. Please ask again.");
+      if (!final) throw new Error("The connection dropped before the answer was complete.");
+      if (!mine()) return;
+      setRunning(IDLE);
       setTurns((t) => [...t, { role: "assistant", content: final.answer, meta: final, steps }]);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
-    } finally {
-      setLive(null);
-      setBusy(false);
+      if (mine()) setRunning({ live: null, error: e instanceof Error ? e.message : String(e) });
     }
   };
 
@@ -513,7 +548,7 @@ export function AskChat({ compact = false, draft = "" }: { compact?: boolean; dr
           </div>
         )}
         {turns.map((t, i) => t.role === "user" ? (
-          <div key={i} className="flex justify-end">
+          <div key={i} ref={i >= turns.length - 2 ? lastQuestion : undefined} className="flex scroll-mt-20 justify-end">
             <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-slate-900 px-3.5 py-2 text-sm text-white">{t.content}</div>
           </div>
         ) : (
@@ -541,13 +576,11 @@ export function AskChat({ compact = false, draft = "" }: { compact?: boolean; dr
               <CacheLine c={t.meta.cache} onFresh={busy || turns[i - 1]?.role !== "user" ? undefined
                 : () => send(turns[i - 1].content, "refresh")} />
             )}
-            {t.steps && t.steps.length > 0 && <Steps steps={t.steps} live={false} compact={compact} defaultOpen={i === turns.length - 1} />}
+            {t.steps && t.steps.length > 0 && <Steps steps={t.steps} live={false} compact={compact} />}
             <Answer text={t.content} meta={t.meta} />
             {t.meta?.check_id && <AnswerQuality id={t.meta.check_id} reusedFrom={t.meta.cache?.status === "hit" ? t.meta.cache.matched_question : undefined} />}
             {t.meta?.trace_id && (
-              <LearnOnly>
-                <Link href={`/traces?id=${t.meta.trace_id}`} className="mt-2 inline-block text-xs font-semibold text-violet-700 hover:underline">Full trace: what went in and out of every step →</Link>
-              </LearnOnly>
+              <button onClick={() => openTrace(t.meta!.trace_id!)} className="mt-2 text-xs font-semibold text-sky-800 hover:underline">Full trace: what went in and out of every step</button>
             )}
             {t.meta?.fallback_reason && (
               <LearnNote title="Fallback" className="mt-2">{t.meta.fallback_reason}. Answered by the API&apos;s hybrid RAG over the same corpus.</LearnNote>
@@ -559,19 +592,33 @@ export function AskChat({ compact = false, draft = "" }: { compact?: boolean; dr
             <Steps steps={live.steps} live compact={compact} />
             {live.text
               ? <div className="relative"><Answer text={live.text} live /><span className="ml-0.5 inline-block h-4 w-1.5 animate-pulse bg-slate-400 align-text-bottom" /></div>
-              : <div className="text-sm text-slate-500">Waiting for the first words…</div>}
+              : <div className="text-sm text-slate-500">Waiting for the first words… <span className="tabular-nums">{fmtElapsed(elapsed)}</span>{elapsed >= 20 && ". This is taking longer than usual. If Claude does not reply, you get the best passages instead."}</div>}
           </div>
         )}
-        {err && <ErrorBox error={err} />}
-        <div ref={endRef} />
+        {err ? <ErrorBox error={err} onRetry={unanswered ? () => send(unanswered, "use", true) : undefined} />
+          : unanswered && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">
+              This question was interrupted before the answer came.
+              <button onClick={() => send(unanswered, "use", true)} className="rounded-lg bg-white px-3 py-1.5 font-medium text-slate-800 ring-1 ring-slate-300 hover:bg-slate-50">Ask again</button>
+            </div>
+          )}
       </div>
       <form className={`flex gap-2 ${compact ? "border-t border-slate-200 p-3" : "mt-4"}`} onSubmit={(e) => { e.preventDefault(); send(q); }}>
         <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={2000} aria-label="Question"
           placeholder={compact ? "Ask about Lone Star Grid…" : "e.g. How does patrol feedback change a segment's score?"}
           className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none" />
         <Button type="submit" loading={busy} disabled={!q.trim()}>Ask</Button>
-        {turns.length > 0 && <Button variant="ghost" onClick={() => setTurns(() => [])}>Clear</Button>}
+        {turns.length > 0 && <Button variant="ghost" onClick={clearAsk}>Clear</Button>}
       </form>
+      {!compact && (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-slate-600" role="group" aria-label="Where to search">
+          Search in
+          {([["all", "Everything"], ["guides", "Guides only"], ["code", "Code only"]] as const).map(([v, label]) => (
+            <button key={v} type="button" aria-pressed={where === v} onClick={() => setWhere(v)}
+              className={`rounded-full px-2.5 py-0.5 ring-1 ${where === v ? "bg-slate-900 text-white ring-slate-900" : "bg-white text-slate-700 ring-slate-300 hover:bg-slate-50"}`}>{label}</button>
+          ))}
+        </div>
+      )}
       <p className={`text-[11px] text-slate-500 ${compact ? "px-3 pb-2" : "mt-2"}`}>Questions and answers are saved for quality checks and shown on the RAG Quality page. Don&apos;t enter personal details.</p>
     </div>
   );

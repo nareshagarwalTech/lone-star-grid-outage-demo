@@ -16,4 +16,5 @@ def test_retrain_runs_in_background_and_reports_progress(client):
         st = client.get("/api/model/train/status").json()
     assert st["status"] == "done", st
     assert st["result"]["run_id"] != before
-    assert client.get("/api/model/runs/active").json()["run_id"] == st["result"]["run_id"]
+    # it waits as a candidate: a person makes it active (test_model_gate.py)
+    assert client.get("/api/model/runs/active").json()["run_id"] == before

@@ -8,6 +8,7 @@ import { CriticalPriorityCard } from "@/components/CriticalPriorityCard";
 import { PatrolPlanTable } from "@/components/PatrolPlanTable";
 import { SegmentDrawer } from "@/components/SegmentDrawer";
 import { Button, Card, ErrorBox, Kpi, PageHeader, Refreshing, Skeleton, Term } from "@/components/ui";
+import { WeatherOff } from "@/components/WeatherOff";
 import { api, fmtNum } from "@/lib/api";
 import { explain } from "@/lib/glossary";
 import type { PatrolOptions, ScoreRow, ScoreSummary, StormResponse } from "@/lib/types";
@@ -18,17 +19,20 @@ const SCEN = [
   { id: "charlie", name: "Storm Charlie", desc: "Dry cold front — high wind, little rain, northern zones exposed" },
 ];
 
+const clamp = (v: string | number, max: number) => Math.min(max, Math.max(1, Math.round(Number(v)) || 1));
+
 export default function Storm() {
   const { toast, setBusy, bump, health, version } = useApp();
   const [storm, setStorm] = useState("alpha");
-  const [crews, setCrews] = useState(12);
-  const [spc, setSpc] = useState(8);
+  const [crews, setCrews] = useState<string | number>(12); // text while typing, checked on leaving the box
+  const [spc, setSpc] = useState<string | number>(8);
   const [res, setRes] = useState<StormResponse | null>(null);
   const [scores, setScores] = useState<ScoreRow[]>([]);
   const [normal, setNormal] = useState<ScoreSummary | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [sel, setSel] = useState<string | null>(null);
   const [scoring, setScoring] = useState(false);
+  const [restoring, setRestoring] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [crit, setCrit] = useState<Required<PatrolOptions>>({ critical_priority: true, reserved_crews: 1 });
   const [replanning, setReplanning] = useState(false);
@@ -36,20 +40,34 @@ export default function Storm() {
   useEffect(() => {
     api.scores("normal", 1).then((d) => setNormal(d.summary)).catch(() => undefined);
   }, [version]);
+  // The storm the app is on, with its plan, so the page is complete after a reload or when you come back to it.
+  const mode = health?.mode;
+  const shownMode = res ? `storm:${res.storm_id}` : null;
   useEffect(() => {
-    if (health?.mode.startsWith("storm:") && !res) {
-      const sid = health.mode.slice(6);
+    if (!mode || scoring || mode === shownMode) return;
+    let stop = false;
+    if (mode === "normal") {
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setStorm(sid);
-      api.scores(health.mode).then((d) => setScores(d.scores)).catch(() => undefined);
+      setRes(null); setScores([]);
+      return;
     }
-  }, [health?.mode, res]);
+    setRestoring(true);
+    Promise.all([api.currentStorm(clamp(crews, 60), clamp(spc, 30), crit), api.scores(mode)]).then(([c, sc]) => {
+      if (stop || !c.storm) return;
+      setStorm(c.storm.storm_id);
+      setRes(c.storm);
+      setScores(sc.scores);
+      setErr(null);
+    }).catch((e) => { if (!stop) setErr(e instanceof Error ? e.message : String(e)); }).finally(() => setRestoring(false));
+    return () => { stop = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the capacity boxes apply on the next run, not here
+  }, [mode, shownMode, scoring, version]);
 
   const run = async () => {
     setScoring(true);
     setBusy(`Scoring ${storm} with forecast-only features…`);
     try {
-      const r = await api.scoreStorm(storm, crews, spc, crit);
+      const r = await api.scoreStorm(storm, clamp(crews, 60), clamp(spc, 30), crit);
       setRes(r);
       const s = await api.scores(`storm:${storm}`);
       setScores(s.scores);
@@ -57,7 +75,7 @@ export default function Storm() {
       toast(`${SCEN.find((x) => x.id === storm)?.name}: ${r.flagged} segments flagged High/Critical`);
       bump();
     } catch (e) {
-      setErr(String(e));
+      setErr(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(null);
       setScoring(false);
@@ -99,10 +117,11 @@ export default function Storm() {
 
   return (
     <div>
-      <PageHeader step="Step 3 · Storm Mode" title="Storm Operations"
+      <PageHeader about="Forecast to crew plan" title="Storm Operations"
         subtitle="Forecast-only scoring: only forecast_* columns from the scenario feed reach the model — observed weather is excluded and enforced by automated leakage tests."
         right={health?.mode.startsWith("storm:") ? <Button variant="secondary" hint="Every page goes back to the everyday forecast scores." loading={leaving} onClick={backToNormal}>Back to Normal Day</Button> : undefined} />
-      {err && <ErrorBox error={err} />}
+      <WeatherOff />
+      {err && <ErrorBox error={err} onRetry={bump} />}
       <div className="grid grid-cols-1 gap-4 @wide:grid-cols-[minmax(0,1fr)_320px]">
         <div className="grid grid-cols-1 gap-3 @xl:grid-cols-3">
           {SCEN.map((s) => (
@@ -117,20 +136,24 @@ export default function Storm() {
         <Card title="Crew capacity">
           <div className="grid grid-cols-2 gap-2 text-sm">
             <label className="text-xs text-slate-500"><Term>Crews</Term>
-              <input type="number" min={1} max={60} value={crews} onChange={(e) => setCrews(Number(e.target.value))} className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1 tabular-nums" />
+              <input type="number" min={1} max={60} value={crews} onChange={(e) => setCrews(e.target.value)} onBlur={() => setCrews(clamp(crews, 60))} className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1 tabular-nums" />
             </label>
             <label className="text-xs text-slate-500"><Term>Segments / crew</Term>
-              <input type="number" min={1} max={30} value={spc} onChange={(e) => setSpc(Number(e.target.value))} className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1 tabular-nums" />
+              <input type="number" min={1} max={30} value={spc} onChange={(e) => setSpc(e.target.value)} onBlur={() => setSpc(clamp(spc, 30))} className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1 tabular-nums" />
             </label>
           </div>
-          <div className="mt-2 text-xs text-slate-500">Capacity: <b className="tabular-nums">{crews * spc}</b> segments</div>
+          <div className="mt-2 text-xs text-slate-500">Capacity: <b className="tabular-nums">{clamp(crews, 60) * clamp(spc, 30)}</b> segments</div>
           <Button className="mt-3 w-full" variant="danger" hint="Scores all 1,200 segments with this storm's forecast and builds the patrol plan. The whole app then shows this storm." loading={scoring} onClick={run}>{scoring ? "Scoring forecast…" : <>Trigger {SCEN.find((x) => x.id === storm)?.name}</>}</Button>
         </Card>
       </div>
 
-      {scoring && !res && <Skeleton className="mt-4 h-64" label="Scoring 1,200 segments with forecast-only features…" />}
+      {(scoring || restoring) && !res && <Skeleton className="mt-4 h-64" label={scoring ? "Scoring 1,200 segments with forecast-only features…" : "Loading the current storm and its plan…"} />}
       {res && plan && (
         <Refreshing active={scoring} label="Re-scoring storm…">
+          <div className="mt-5 flex flex-wrap items-baseline gap-x-3 text-sm">
+            <h2 className="font-semibold text-slate-900">Results for {res.scenario_name}</h2>
+            {storm !== res.storm_id && <span className="text-amber-800">You picked {SCEN.find((x) => x.id === storm)?.name}. Trigger it to see its results.</span>}
+          </div>
           <div className="mt-4 grid grid-cols-2 gap-3 [&>:last-child]:col-span-2 @3xl:grid-cols-5 @3xl:[&>:last-child]:col-span-1">
             <Kpi label="Flagged High / Critical" value={fmtNum(res.flagged)} tone="rose" hint={`vs ${fmtNum(normal?.flagged)} on a normal day`} />
             <Kpi label="Assigned to crews" value={`${fmtNum(plan.assigned)} / ${fmtNum(plan.capacity)}`} hint={`${plan.crews} crews × ${plan.segments_per_crew}`} />
@@ -191,9 +214,6 @@ export default function Storm() {
           </Card>
           </Refreshing>
         </Refreshing>
-      )}
-      {!res && health?.mode.startsWith("storm:") && scores.length > 0 && (
-        <div className="mt-4"><MapPanel scores={scores} selected={sel} onSelect={setSel} height={460} /></div>
       )}
       {!res && !health && <Skeleton className="mt-4 h-64" label="Connecting to the scoring service…" />}
       <SegmentDrawer segmentId={sel} onClose={() => setSel(null)} />

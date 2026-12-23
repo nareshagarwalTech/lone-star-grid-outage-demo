@@ -82,7 +82,7 @@ const ITEMS: Item[] = [
     db: "Databricks Feature Engineering in Unity Catalog; point-in-time lookups so training and scoring use identical definitions.",
     demo: "gold_segment_features / gold_training_set (26 features).", href: "/training" },
   { id: "mlflow", col: 4, kind: "node", label: "Train + MLflow", sub: "LightGBM · isotonic · SHAP",
-    plain: "Trains the model, records every run, and keeps a champion. A new model is promoted only if it beats the champion on a held-out storm.",
+    plain: "Trains the model, records every run, and keeps a champion. The notebook moves the @champion alias on each run. In production, a comparison and a sign-off would come first.",
     db: "Job cluster trains; MLflow tracks params/metrics; model registered in Unity Catalog with a @champion alias and approval.",
     demo: "model.train(): LightGBM + IsotonicRegression, Leave-One-Storm-Out backtest.", href: "/model-lab" },
   { id: "score", col: 4, kind: "node", label: "Batch scoring", sub: "forecast → risk",
@@ -168,7 +168,7 @@ const JOURNEY_TEXT = [
 
 const BARS = [
   { id: "orch", label: "Orchestration · Lakeflow Jobs", text: "ingest → silver → features → score → gold → refresh BI, one job with retries, alerts and run history. Job clusters or serverless start and stop per run.", demo: "Demo: pipeline.bootstrap_if_needed() runs seed → hub → train → score." },
-  { id: "gov", label: "Governance · Unity Catalog", text: "One catalog per environment (dev / test / prod), one schema per layer. Access control, column masking for customer PII, and automatic lineage from source to dashboard.", demo: "Demo: append-only audit log + lineage shown on Data Hub." },
+  { id: "gov", label: "Governance · Unity Catalog", text: "One catalog per environment (dev / test / prod), one schema per layer. Access control, column masking for customer PII, and automatic lineage from source to dashboard.", demo: "Demo: audit log + lineage shown on Data Hub." },
   { id: "ops", label: "Quality, monitoring & cost", text: "Pipeline event log and expectations metrics, Lakehouse Monitoring for drift, system tables + tags per pipeline for FinOps; auto-terminate and spot for batch.", demo: "Demo: Drift & Resilience page, failure toggles, audit traces." },
 ];
 
@@ -270,7 +270,7 @@ export default function LakehouseDiagram() {
                   </div>
                 ))}
                 <div className="flex items-center gap-2 rounded-lg border border-dashed border-amber-400 bg-amber-50 px-3 py-1.5 text-[11px] text-amber-900">
-                  <span className="font-bold">↺ Feedback loop:</span> crew findings and actual outages flow back into Bronze → become labels in Silver → retrain → new champion only if it beats the old one on a held-out storm.
+                  <span className="font-bold">↺ Feedback loop:</span> crew findings and actual outages flow back into Bronze → become labels in Silver → retrain → compare with the champion and sign off (in production).
                 </div>
               </div>
             </div>

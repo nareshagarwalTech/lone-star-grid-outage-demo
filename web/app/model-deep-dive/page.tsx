@@ -44,19 +44,18 @@ const NAV = [
 ];
 
 export default function ModelDeepDive() {
-  const { learning, setLearning } = useApp();
+  const { learning } = useApp();
   if (!learning)
     return (
       <div className="mx-auto mt-16 max-w-md rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-600 shadow-sm">
-        <div className="font-semibold text-slate-900">This page is not available in the current view.</div>
-        <button onClick={() => setLearning(true)} className="mt-4 rounded-lg px-3 py-1.5 text-xs ring-1 ring-slate-300 hover:bg-slate-50">Switch view</button>
+        <div className="font-semibold text-slate-900">There is no page here.</div>
         <div className="mt-3"><Link href="/" className="text-xs font-semibold text-sky-700 hover:underline">Back to Live Grid Map</Link></div>
       </div>
     );
   const card = "space-y-3 rounded-xl border border-slate-200 bg-white p-5 text-[13px] @max-xl:p-4 leading-relaxed text-slate-700 shadow-sm";
   return (
     <div>
-      <PageHeader step="Learning · Technical" title="Model Deep-Dive"
+      <PageHeader about="Technical" title="Model Deep-Dive"
         subtitle="Everything an ML expert may ask about the model: plain-English glossary, where each data feed comes from, and the design choices, metrics, caveats and weaknesses. Numbers are from the current seed-42 run. Only visible in Learning mode." />
       <div className="grid grid-cols-1 gap-6 @mid:grid-cols-[180px_minmax(0,1fr)] @wide:grid-cols-[220px_minmax(0,1fr)]">
         <nav aria-label="On this page" className="h-fit gap-x-1 text-sm @max-mid:flex @max-mid:flex-wrap @mid:sticky @mid:top-24 @mid:space-y-1 @wide:top-20">

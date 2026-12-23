@@ -3,9 +3,12 @@
 import type { Band } from "@/lib/types";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { usePathname } from "next/navigation";
 import { explain, type Tip } from "@/lib/glossary";
 import { TIP_DETAIL } from "@/lib/learning";
 import { useApp } from "./AppState";
+import { groupLabel } from "@/lib/nav";
+import { HoodButton } from "./HoodButton";
 
 export const BAND_COLORS: Record<Band, { pill: string; hex: string }> = {
   Low: { pill: "bg-emerald-50 text-emerald-700 ring-emerald-200", hex: "#10b981" },
@@ -338,24 +341,25 @@ const PLAIN_INTRO: Record<string, string> = {
   "Storm Operations": "Before a storm arrives, the model uses only the forecast (never hindsight) to rank which lines crews should check first.",
   "Drift & Resilience": "Watches whether today's conditions look different from what the model learned, and shows the system keeps working when a data feed fails.",
   "Failure Scenarios": "Break one part of the system on purpose and see where it fails, who notices, and how it is fixed. The fault is planted, but the app's response to it is real.",
-  "Append-only audit log": "A permanent record of everything that happened in the system and who did it. Nothing here can be edited or deleted.",
-  "What-If Storm Simulator": "Move the sliders to imagine a storm and see instantly which areas would be at risk. Nothing is saved.",
+  "Audit Log": "A record of what happened in the system and who did it. The app only adds rows, and Reset Demo keeps them.",
+  "What-If Simulator": "Move the sliders to imagine a storm and see instantly which areas would be at risk. Nothing is saved.",
 }
 
-export function PageHeader({ step, title, subtitle, right }: {
-  step?: string; title: string; subtitle?: string; right?: React.ReactNode;
+export function PageHeader({ about, title, subtitle, right }: {
+  /** A few words on what the page is about, shown after its menu group. */
+  about?: string; title: string; subtitle?: string; right?: React.ReactNode;
 }) {
-  const { plain, learning } = useApp();
+  const { plain } = useApp();
+  const group = groupLabel(usePathname());
   if (plain && PLAIN_INTRO[title]) subtitle = PLAIN_INTRO[title];
-  if (!learning && step?.startsWith("Explain · ")) step = "How it works · " + step.slice(10);
   return (
     <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2 @wide:flex-nowrap">
       <div className="min-w-0 flex-1 basis-72 @wide:min-w-auto @wide:flex-initial @wide:basis-auto">
-        {step && <div className="text-xs font-semibold uppercase tracking-wider text-sky-700">{step}</div>}
+        <div className="text-xs font-semibold uppercase tracking-wider text-sky-700">{[group, about].filter(Boolean).join(" · ")}</div>
         <h1 className="text-xl font-semibold text-slate-900">{title}</h1>
         {subtitle && <p className="mt-0.5 max-w-3xl text-sm text-slate-500">{subtitle}</p>}
       </div>
-      {right}
+      <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">{right}<HoodButton /></div>
     </div>
   );
 }

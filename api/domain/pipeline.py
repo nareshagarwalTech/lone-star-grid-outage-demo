@@ -5,7 +5,7 @@ import os
 import shutil
 import time
 
-from . import audit, db, generators, hub, model, scoring
+from . import audit, db, generators, hub, model, prebuilt, scoring
 
 
 BASELINE_PATH = db.DATA_DIR / "baseline" / "hub.duckdb"
@@ -86,7 +86,7 @@ def quick_reset() -> dict:
             c.execute("DELETE FROM meta.audit_log")
             c.execute("INSERT INTO meta.audit_log SELECT * FROM audit_hist")
             c.unregister("audit_hist")
-        if not model.artifacts_present():
+        if not model.artifacts_present() or not model.has_current_metrics():
             ok = False
         else:
             ok = True
@@ -108,13 +108,16 @@ def needs_bootstrap() -> bool:
             return True
     except Exception:
         return True
-    return not model.artifacts_present()
+    return not model.artifacts_present() or not model.has_current_metrics()
 
 
-def bootstrap_if_needed() -> dict | None:
+def bootstrap_if_needed(prebuild: bool = True) -> dict | None:
+    """`prebuild` also saves the search index, so the server can load it. The server itself never waits for that."""
     if needs_bootstrap():
         res = seed_reset(active_seed() if db.db_exists() else default_seed())
         audit.write("BOOTSTRAP", "Cold-start auto-bootstrap completed", {"seconds": res["seconds"]})
+        if prebuild:
+            prebuilt.save()
         return res
     if not BASELINE_PATH.exists():
         snapshot_baseline()

@@ -28,8 +28,9 @@ An end-to-end AI/ML capability demo for a fictional distribution utility:
   groundedness/faithfulness evaluator self-tests, output-boundary detection, a 7-point briefing rubric, plus latency,
   retry, cache and token metrics from traces), and the **feedback loop**: human rejections and edits are promoted to
   regression cases, new red-team prompts join the golden set, and every run is kept in history. Deterministic, no key needed.
-- **Explain the system (P2):** interactive **Architecture & Business Flow** (same design on This demo / Azure / AWS /
-  Databricks, with a "play a storm through it" walkthrough and live counts), **Data Feeds** catalog (13 feeds → 26
+- **Explain the system (P2):** interactive **AI architecture** (a high-level map that zooms into seven low-level views, with
+  playable flows for normal runs and failures; `web/lib/aiArchitecture.ts`, kept true to the code by
+  `test_architecture_map.py`), the Databricks design, an Azure / AWS / Databricks comparison and the storm-day business flow, **Data Feeds** catalog (13 feeds → 26
   features, live row/quarantine counts, how a real utility sources, ingests and governs each), and a **What-If Storm
   Simulator** that re-scores all segments with the real model for any forecast (nothing persisted). Each feed shows its
   purpose, the value it adds, a sample record as it arrives on the wire plus real Bronze rows and a quarantined example,
@@ -121,7 +122,7 @@ cd web && npm run build           # must pass cleanly (Leaflet is loaded with ne
 | `LLM_MODE` / key | Behaviour |
 |---|---|
 | `ANTHROPIC_API_KEY` set (default) | Live Claude: drafts on `CLAUDE_MODEL` (claude-sonnet-5-5), guardrail triage on `CLAUDE_FAST_MODEL` (claude-haiku-5-5). Structured output via `with_structured_output(method="json_schema")`; no sampling params are passed. |
-| `LLM_MODE=offline` | Deterministic template drafts, clearly labelled "OFFLINE TEMPLATE". Graph, RAG, guardrails, evals, approvals and audit are still real. Good fallback if the network fails mid-interview. |
+| `LLM_MODE=offline` | Deterministic template drafts, clearly labelled "OFFLINE TEMPLATE". Graph, RAG, guardrails, evals, approvals and audit are still real. Good fallback if the network fails mid-demo. |
 | no key, no `LLM_MODE` | `/agents` shows "ANTHROPIC_API_KEY not configured". Everything else works. |
 
 ## Deploy

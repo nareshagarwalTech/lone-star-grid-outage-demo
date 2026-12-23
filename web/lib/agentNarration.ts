@@ -83,7 +83,7 @@ export function narrate(e: AgentEvent, graph: string): { text: string; tone: "in
       return { text: typeof e.written === "number" ? `Done: ${e.written} record${e.written === 1 ? "" : "s"} moved to quarantine.` : "Done: the approved records were moved to quarantine.", tone: "ok" };
     }
     case "decision_recorded":
-      return { text: "Recorded: the decision is saved in Audit & Traces. This run is finished.", tone: "ok" };
+      return { text: "Recorded: the decision is saved in the Audit Log. This run is finished.", tone: "ok" };
     case "decision_failed":
       return { text: e.lost ? "This run is no longer saved, because the demo server restarted or was reset after the draft was written. Nothing was changed. Press Run to draft it again."
         : `Your decision was not confirmed (${String(e.message ?? "")}). The run is still waiting below, so please try again.`, tone: "bad" };
