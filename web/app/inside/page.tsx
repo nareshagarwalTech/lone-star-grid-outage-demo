@@ -1,14 +1,32 @@
 "use client";
 
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
+import { Caches } from "@/components/inside/Caches";
 import { Ingestion } from "@/components/inside/Ingestion";
-import { PageHeader } from "@/components/ui";
-import { LAYERS } from "@/lib/inside";
+import { PageHeader, Skeleton } from "@/components/ui";
+import { LAYERS, type LayerId } from "@/lib/inside";
 
-export default function InsidePage() {
+const VIEWS: Record<LayerId, React.ComponentType> = { ingestion: Ingestion, caches: Caches };
+
+function Inside() {
+  const asked = useSearchParams().get("layer");
+  const layer = LAYERS.find((l) => l.id === asked) ?? LAYERS[0];
+  const View = VIEWS[layer.id];
   return (
     <div>
-      <PageHeader title="Inside the System" about={LAYERS[0].label} subtitle={LAYERS[0].what} />
-      <Ingestion />
+      <PageHeader title="Inside the System" about={layer.label} subtitle={layer.what} />
+      <nav aria-label="Layers" className="mb-4 flex flex-wrap gap-2">
+        {LAYERS.map((l) => (
+          <Link key={l.id} href={`/inside?layer=${l.id}`} scroll={false} aria-current={l.id === layer.id ? "page" : undefined}
+            className={`rounded-lg px-3 py-2 text-sm font-medium ring-1 ${l.id === layer.id ? "bg-slate-900 text-white ring-slate-900" : "bg-white text-slate-800 ring-slate-300 hover:bg-slate-50"}`}>{l.label}</Link>))}
+      </nav>
+      <View key={layer.id} />
     </div>
   );
+}
+
+export default function InsidePage() {
+  return <Suspense fallback={<Skeleton className="h-64" label="Loading…" />}><Inside /></Suspense>;
 }
