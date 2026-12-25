@@ -5,10 +5,12 @@ import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { Caches } from "@/components/inside/Caches";
 import { Ingestion } from "@/components/inside/Ingestion";
+import { Prompt } from "@/components/inside/Prompt";
+import { Search } from "@/components/inside/Search";
 import { PageHeader, Skeleton } from "@/components/ui";
 import { LAYERS, type LayerId } from "@/lib/inside";
 
-const VIEWS: Record<LayerId, React.ComponentType> = { ingestion: Ingestion, caches: Caches };
+const VIEWS: Record<LayerId, React.ComponentType> = { ingestion: Ingestion, search: Search, prompt: Prompt, caches: Caches };
 
 function Inside() {
   const asked = useSearchParams().get("layer");

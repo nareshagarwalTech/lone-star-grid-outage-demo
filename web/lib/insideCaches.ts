@@ -22,7 +22,11 @@ export type CacheStatus = {
   index_in_memory: boolean; word_lists: { entries: number; max: number; hits: number; misses: number };
 };
 
+/** `own_only`: the wording may lean on earlier messages, so only the identical question can match. */
+export type CacheKey = { question: string; normalised: string; backend: string; version: string; version_covers: string[]; input: string; key: string; own_only: boolean };
+
 export const cacheApi = {
+  key: (text: string) => call<CacheKey>("caches/key", { text }),
   ask: (session: string, question: string, switches: Switches) => call<LabRun>("caches/ask", { session, question, switches }),
   forget: (session: string) => call<{ forgotten: boolean }>("caches/forget", { session }),
   tryOne: (id: TryId, on: boolean) => call<Tried>(`caches/try/${id}?on=${on}`),

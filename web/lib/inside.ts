@@ -3,10 +3,12 @@
 import { ApiError } from "./api";
 import { PASSCODE_HEADER, askPasscode, getPasscode, savePasscode } from "./passcode";
 
-export type LayerId = "ingestion" | "caches";
+export type LayerId = "ingestion" | "search" | "prompt" | "caches";
 /** The layers in the order data passes through them. */
 export const LAYERS: { id: LayerId; label: string; what: string }[] = [
   { id: "ingestion", label: "Document ingestion", what: "How a file is cut into chunks, how a chunk becomes numbers, and where both are kept." },
+  { id: "search", label: "Search", what: "How a question is compared with every chunk, twice, and which six chunks win." },
+  { id: "prompt", label: "Prompt and answer", what: "Exactly what is sent to Claude, and how each source in the answer is checked." },
   { id: "caches", label: "Caches", what: "What is kept so that work is not done twice, what each cache saves, and when it goes wrong." },
 ];
 
