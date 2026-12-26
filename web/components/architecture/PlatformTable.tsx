@@ -15,7 +15,7 @@ export default function PlatformTable() {
           {others.map((p) => <button key={p.id} aria-pressed={platform === p.id} onClick={() => setPlatform(p.id)} className={`rounded-md px-3 py-1.5 ${platform === p.id ? "bg-white shadow" : "text-slate-600"}`}>{p.label}</button>)}
         </div>
       }>
-      <table className="w-full text-left text-[13px]">
+      <div className="scroll-x"><table className="w-full text-left text-[13px] @max-mid:min-w-[32rem]">
         <thead>
           <tr className="text-xs text-slate-600">
             <th className="py-2 pr-3 font-semibold">Job</th><th className="py-2 pr-3 font-semibold">This demo</th>
@@ -36,7 +36,7 @@ export default function PlatformTable() {
             </Fragment>
           ))}
         </tbody>
-      </table>
+      </table></div>
     </Card>
   );
 }

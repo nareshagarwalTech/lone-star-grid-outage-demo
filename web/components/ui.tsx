@@ -330,7 +330,7 @@ export function Button({ children, onClick, variant = "primary", disabled, loadi
       {children}
     </button>
   );
-  return hint ? <Hint text={hint} className={className.includes("w-full") ? "flex w-full" : "inline-flex shrink-0"}>{button}</Hint> : button;
+  return hint ? <Hint text={hint} className={className.includes("w-full") ? "flex w-full" : "inline-flex shrink-0 max-sm:max-w-full max-sm:shrink"}>{button}</Hint> : button;
 }
 
 // Plain-English page intros used when the app is in Plain English view.
@@ -385,7 +385,7 @@ export function ShapBars({ items, max }: { items: { label: string; text: string;
         const up = i.contribution >= 0;
         return (
           <div key={i.label} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 text-xs">
-            <div className="truncate text-right text-slate-700" title={i.text}>{i.text}</div>
+            <div className="truncate text-right text-slate-700 max-lg:whitespace-normal" title={i.text}>{i.text}</div>
             <div className="flex items-center gap-1.5">
               <div className="h-3.5 rounded-sm" style={{ width: `${Math.max(w, 2)}%`, background: up ? "#e11d48" : "#0ea5e9" }} />
               <span className={`tabular-nums ${up ? "text-rose-600" : "text-sky-600"}`}>

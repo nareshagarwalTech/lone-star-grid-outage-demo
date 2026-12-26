@@ -33,7 +33,7 @@ function Box({ title, note, bad, children }: { title: string; note?: React.React
 
 export function Grid({ columns, rows }: { columns: string[]; rows: unknown[][] }) {
   return (
-    <div className="max-h-72 overflow-auto rounded-md ring-1 ring-slate-200">
+    <div className="scroll-x max-h-72 overflow-y-auto rounded-md ring-1 ring-slate-200">
       <table className="w-full text-[11px] tabular-nums">
         <thead className="sticky top-0 bg-slate-100 text-left text-slate-600"><tr>{columns.map((c, i) => <th key={i} className="px-2 py-1 font-semibold">{c}</th>)}</tr></thead>
         <tbody>{rows.map((r, i) => (
@@ -118,7 +118,7 @@ function Search({ c }: { c: RunSearchCall }) {
     <Box title={`Search over ${c.searched.toLocaleString()} chunks`} note={`keeps the best ${c.k}`}>
       <p><b>Searched for:</b> {c.query}</p>
       <p>Select a row to see how its scores were worked out. The grey rows just missed the cut.</p>
-      <div className="overflow-x-auto rounded-md ring-1 ring-slate-200">
+      <div className="scroll-x rounded-md ring-1 ring-slate-200">
         <table className="w-full text-[11px] tabular-nums">
           <thead className="bg-slate-100 text-left text-slate-600"><tr>{["Place", "Chunk", "Word score", "Word place", "Meaning score", "Meaning place", "Combined", ...(c.reranked ? ["Before re-rank"] : [])].map((h) => <th key={h} className="whitespace-nowrap px-2 py-1 font-semibold">{h}</th>)}</tr></thead>
           <tbody>{c.candidates.map((y) => (

@@ -57,6 +57,30 @@ body {
     linear-gradient(to left, rgb(15 23 42 / 0.14), transparent) right / 12px 100% no-repeat scroll;
 }
 
+/* Long names in code (paths, table names) break rather than widen the page. */
+:where(code) { overflow-wrap: anywhere; }
+
+/* Fingers need more room than a mouse pointer, and the smallest labels are too small at arm's length.
+   Buttons inside a sentence, or drawn to an exact size, keep it: give those data-inline. */
+@media (pointer: coarse) {
+  @layer base {
+    :where(button:not([data-inline], p button)) { min-width: 2.25rem; min-height: 2.5rem; }
+    :where(select, summary, input:not([type="range"], [type="checkbox"], [type="radio"])) { min-height: 2.5rem; }
+    :where(summary, a[class*="inline-block"]:not(p a)) { padding-block: 0.625rem; }
+    :where(input[type="range"]) { min-height: 2rem; }
+    :where(input[type="checkbox"], input[type="radio"]) { width: 1.25rem; height: 1.25rem; }
+    :where(label:has(> input[type="checkbox"], > input[type="radio"])) { min-height: 2.5rem; }
+  }
+  .text-\[8px\], .text-\[9px\], .text-\[10px\], .text-\[10\.5px\] { font-size: 11px; }
+}
+
+/* Side by side columns need a gap once a table is squeezed. A cell's own padding still wins. */
+@media (pointer: coarse), (width < 64rem) {
+  @layer base {
+    :where(td + td, th + th) { padding-left: 0.625rem; }
+  }
+}
+
 /* iPhones zoom the page when a focused field has text smaller than 16px. */
 @media (pointer: coarse) {
   input:not([type="range"], [type="checkbox"]), select, textarea { font-size: 16px !important; }

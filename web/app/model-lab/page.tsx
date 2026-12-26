@@ -235,7 +235,7 @@ export default function ModelLab() {
             <ResponsiveContainer>
               <BarChart data={imp} layout="vertical" margin={{ left: 10 }}>
                 <XAxis type="number" hide />
-                <YAxis type="category" dataKey="label" width={150} tick={{ fontSize: 10 }} />
+                <YAxis type="category" dataKey="label" width={150} tick={{ fontSize: 11 }} />
                 <Tooltip />
                 <Bar dataKey="gain" fill="#0ea5e9" radius={[0, 3, 3, 0]} />
               </BarChart>

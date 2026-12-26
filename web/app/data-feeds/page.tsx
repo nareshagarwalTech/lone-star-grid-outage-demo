@@ -38,13 +38,13 @@ function SampleData({ f }: { f: Feed }) {
     <div className="space-y-4">
       <div>
         <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">1 · How it arrives from the source <span className="normal-case text-slate-500">({f.wire_format})</span></div>
-        <pre className="mt-1 overflow-x-auto rounded-lg bg-slate-950 p-3 font-mono text-[11px] leading-relaxed text-emerald-200">{f.wire_example}</pre>
+        <pre className="scroll-x mt-1 rounded-lg bg-slate-950 p-3 font-mono text-[11px] leading-relaxed text-emerald-200">{f.wire_example}</pre>
       </div>
       <div>
         <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">2 · As it lands in Bronze here <span className="normal-case text-slate-500">(5 real rows from {f.bronze})</span></div>
         {err && <ErrorBox error={err} onRetry={() => setAgain((n) => n + 1)} />}
         {!s ? !err && <Skeleton className="mt-1 h-32" label="Loading sample rows…" /> : (
-          <div className="mt-1 overflow-x-auto rounded-lg border border-slate-200">
+          <div className="scroll-x mt-1 rounded-lg border border-slate-200">
             <table className="w-full text-[11px] tabular-nums">
               <thead className="bg-slate-50 text-left text-slate-500"><tr>{s.columns.map((c) => <th key={c} className="whitespace-nowrap px-2 py-1 font-mono font-semibold">{c}</th>)}</tr></thead>
               <tbody>

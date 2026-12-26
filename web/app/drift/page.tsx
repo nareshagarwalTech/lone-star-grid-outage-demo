@@ -129,7 +129,7 @@ export default function Drift() {
 
           <div className="grid grid-cols-1 gap-4 @wide:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
             <Card title="Feature drift vs training baseline" subtitle={`PSI: green ≤ ${d.thresholds.amber} · amber ≤ ${d.thresholds.red} · red > ${d.thresholds.red}. KS on a ${"6,000"}-row weighted baseline sample.`}>
-              <div className="max-h-[460px] overflow-auto">
+              <div className="scroll-x max-h-[460px] overflow-y-auto">
                 <table className="@max-wide:min-w-[32rem] w-full text-xs tabular-nums [&_td+td]:pl-3 [&_th+th]:pl-3">
                   <thead className="sticky top-0 bg-white text-left uppercase text-slate-500">
                     <tr><th className="py-1"><Term>Feature</Term></th><th><Term>Group</Term></th><th className="text-right"><Term align="right">Baseline avg</Term></th><th className="text-right"><Term align="right">Current avg</Term></th><th className="text-right"><Term align="right">PSI</Term></th><th className="text-right"><Term align="right">KS</Term></th><th className="pl-3"><Term k="Drift status">Status</Term></th></tr>
@@ -156,8 +156,8 @@ export default function Drift() {
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={d.score_shift.histogram}>
                       <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                      <XAxis dataKey="bin" tick={{ fontSize: 10 }} />
-                      <YAxis tickFormatter={(v) => `${Math.round(v * 100)}%`} tick={{ fontSize: 10 }} />
+                      <XAxis dataKey="bin" tick={{ fontSize: 11 }} />
+                      <YAxis tickFormatter={(v) => `${Math.round(v * 100)}%`} tick={{ fontSize: 11 }} />
                       <Tooltip formatter={(v) => `${(Number(v) * 100).toFixed(1)}%`} />
                       <Legend wrapperStyle={{ fontSize: 11 }} />
                       <Bar dataKey="baseline" name="Training baseline" fill="#94a3b8" isAnimationActive={false} />

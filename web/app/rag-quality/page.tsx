@@ -240,7 +240,7 @@ function LearnSettings() {
   return (
     <LearnOnly>
       <Card title="What happens when you turn each setting" subtitle="Which part it touches, and whether the effect was measured here or is only expected.">
-        <div className="overflow-x-auto">
+        <div className="scroll-x">
           <table className="w-full min-w-[56rem] text-xs leading-relaxed">
             <thead className="text-left text-slate-500"><tr>{["Setting", "Now", "Turn it up", "Turn it down", "Touches", "Evidence"].map((h) => <th key={h} className="py-1 pr-3 font-medium">{h}</th>)}</tr></thead>
             <tbody>{KNOBS.map((k) => (
@@ -399,7 +399,7 @@ export default function RagQuality() {
   return (
     <div>
       <PageHeader about="Search and answers, measured" title="RAG Quality" subtitle="Does Ask Lone Star Grid find the right text, and does it stick to it? Scored on a fixed set of labelled questions."
-        right={<Link href="/ask" className="shrink-0 text-sm font-medium text-sky-700 underline">Try the assistant</Link>} />
+        right={<Link href="/ask" className="shrink-0 text-sm font-medium text-sky-700 underline pointer-coarse:py-2.5">Try the assistant</Link>} />
       {err && <ErrorBox error={err} onRetry={() => setAgain((n) => n + 1)} />}
       {!d ? (!err && <Skeleton className="h-64" label="Scoring search on every labelled question…" />) : (
         <div className="space-y-4">
@@ -408,7 +408,7 @@ export default function RagQuality() {
           </p>
           <nav aria-label="On this page" className="flex flex-wrap gap-1.5 text-xs">
             {[["settings", "Change the settings"], ["reranker", "Reranker test"], ["questions", "Every question"], ["live", "Live answers"]].map(([id, label]) => (
-              <a key={id} href={`#${id}`} className="rounded-full bg-white px-3 py-1 font-medium text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50">{label}</a>
+              <a key={id} href={`#${id}`} className="rounded-full bg-white px-3 py-1 pointer-coarse:py-2.5 font-medium text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50">{label}</a>
             ))}
           </nav>
           {!d.run.corpus_is_current && <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900">The documents have been re-indexed since this run. Search scores are current. Answer scores are from the older index.</div>}

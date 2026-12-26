@@ -130,11 +130,11 @@ export default function Player({ live }: { live: ArchLive | null }) {
         </div>
         {/* progress */}
         <div className="px-5">
-          <div className="flex h-2 gap-0.5">
+          <div className="flex h-2 gap-0.5 pointer-coarse:h-4">
             {SCENES.map((s, i) => (
-              <button key={s.id} title={`${i + 1}. ${s.title}`} style={{ flexGrow: s.dur }}
+              <button key={s.id} data-inline title={`${i + 1}. ${s.title}`} style={{ flexGrow: s.dur }}
                 onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); go(i, ((e.clientX - r.left) / r.width) * s.dur * 1000); }}
-                className="relative h-full overflow-hidden rounded-sm bg-slate-700/70 hover:bg-slate-600">
+                className="relative h-full min-w-0 overflow-hidden rounded-sm bg-slate-700/70 hover:bg-slate-600">
                 <span className="absolute inset-y-0 left-0 bg-sky-400" style={{ width: `${i < idx ? 100 : i === idx ? p * 100 : 0}%` }} />
               </button>
             ))}
@@ -153,7 +153,7 @@ export default function Player({ live }: { live: ArchLive | null }) {
               <button key={s} onClick={() => setSpeed(s)}
                 className={`rounded px-1.5 py-0.5 text-xs font-semibold ${speed === s ? "bg-slate-700 text-white" : "text-slate-400 hover:text-slate-200"}`}>{s}×</button>
             ))}
-            {scene.href && <Link href={scene.href} className="ml-2 rounded-md px-2 py-1 text-xs font-semibold text-sky-400 hover:bg-slate-800">Open this screen →</Link>}
+            {scene.href && <Link href={scene.href} className="ml-2 rounded-md px-2 py-1 pointer-coarse:py-3 text-xs font-semibold text-sky-400 hover:bg-slate-800">Open this screen →</Link>}
             <button onClick={fullscreen} className="ml-1 rounded-md px-2 py-1 hover:bg-slate-800" title="Fullscreen (F)">⛶</button>
           </div>
         </div>

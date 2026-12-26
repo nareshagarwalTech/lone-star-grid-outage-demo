@@ -262,7 +262,7 @@ function StageBody({ s, res, plain }: { s: PgStage; res: PgResult; plain: boolea
         <div>
           <div className="grid grid-cols-1 gap-x-4 @lg:grid-cols-2 @wide:grid-cols-3 gap-y-0.5 text-xs">{show.map((f) => (
             <div key={f.name} className={`flex justify-between gap-2 rounded px-1 ${ch.includes(f) ? "bg-sky-50" : ""}`}>
-              <span className="truncate text-slate-600">{plain ? f.label : <span className="font-mono">{f.name}</span>}</span>
+              <span className="truncate text-slate-600 @max-wide:whitespace-normal">{plain ? f.label : <span className="font-mono">{f.name}</span>}</span>
               <span className="tabular-nums">{ch.includes(f) ? <>{f.base.toFixed(2)} → <b>{f.value.toFixed(2)}</b></> : f.value.toFixed(2)}</span></div>))}</div>
           <div className="mt-1 text-[11px] text-slate-500">{ch.length ? `${ch.length} of 26 facts changed` : "Showing 6 of 26 facts; none changed"}{s.derived && ` · trim overdue = years since trim − ${s.derived.trim_cycle_years}-yr cycle`}</div>
         </div>
@@ -282,8 +282,8 @@ function StageBody({ s, res, plain }: { s: PgStage; res: PgResult; plain: boolea
           <ResponsiveContainer>
             <LineChart data={s.curve} margin={{ top: 4, right: 8, bottom: 0, left: -20 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-              <XAxis dataKey="raw" type="number" domain={[0, 1]} tick={{ fontSize: 9 }} tickFormatter={(v) => `${Math.round(v * 100)}%`} />
-              <YAxis type="number" domain={[0, 1]} tick={{ fontSize: 9 }} tickFormatter={(v) => `${Math.round(v * 100)}%`} />
+              <XAxis dataKey="raw" type="number" domain={[0, 1]} tick={{ fontSize: 11 }} tickFormatter={(v) => `${Math.round(v * 100)}%`} />
+              <YAxis type="number" domain={[0, 1]} tick={{ fontSize: 11 }} tickFormatter={(v) => `${Math.round(v * 100)}%`} />
               <Line dataKey="cal" stroke="#94a3b8" dot={false} isAnimationActive={false} />
               <ReferenceDot x={raw.base} y={s.prob!.base} r={4} fill="#cbd5e1" stroke="#64748b" />
               <ReferenceDot x={raw.value} y={s.prob!.value} r={6} fill="#0ea5e9" stroke="#0369a1" />
@@ -308,7 +308,7 @@ function StageBody({ s, res, plain }: { s: PgStage; res: PgResult; plain: boolea
             const up = r.value >= 0, w = (Math.abs(r.value) / mx) * 50, wb = (Math.abs(r.base) / mx) * 50;
             return (
               <div key={r.feature} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_70px] @wide:grid-cols-[220px_minmax(0,1fr)_70px] items-center gap-2 text-xs">
-                <span className="truncate text-right text-slate-600" title={r.text}>{plain ? r.text : <span className="font-mono">{r.feature}</span>}</span>
+                <span className="truncate text-right text-slate-600 @max-wide:whitespace-normal" title={r.text}>{plain ? r.text : <span className="font-mono">{r.feature}</span>}</span>
                 <div className="relative h-4 rounded bg-slate-50">
                   <span className="absolute left-1/2 top-0 h-full w-px bg-slate-300" />
                   <span className="absolute top-0.5 h-3 rounded-sm border border-dashed border-slate-400" style={{ width: `${wb}%`, left: r.base >= 0 ? "50%" : `${50 - wb}%` }} />
