@@ -15,6 +15,7 @@ import { Ingestion } from "@/components/inside/Ingestion";
 import { LanguageModel } from "@/components/inside/LanguageModel";
 import { Model } from "@/components/inside/Model";
 import { OutageData } from "@/components/inside/OutageData";
+import { Platform } from "@/components/inside/Platform";
 import { Prompt } from "@/components/inside/Prompt";
 import { Search } from "@/components/inside/Search";
 import { Training } from "@/components/inside/Training";
