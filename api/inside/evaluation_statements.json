@@ -1,0 +1,25 @@
+{
+  "about": "Twenty statements for checking the judge. Each comes from a different recorded answer. In ten of them Claude changed one thing on purpose, so the right verdict is known. The changes and the reasons were written by Claude and no person has checked them. Synthetic demo data — fictional utility. Not an EY or Eversource system.",
+  "statements": [
+    {"id": "S01", "question": "D13", "claim": "It merges ranks, not scores, because the scores have different scales", "text": "It merges the two searches by adding their scores, because the scores have the same scale", "kind": "Reversed meaning", "why": "The text says ranks are merged, because the scores have different scales."},
+    {"id": "S02", "question": "D06", "claim": "Observed weather must never reach the scoring DataFrame"},
+    {"id": "S03", "question": "D05", "claim": "Medium is 12% to 24.9%", "text": "Medium is 12% to 29.9%", "kind": "Wrong number", "why": "The Medium band ends just below 25%."},
+    {"id": "S04", "question": "D11", "claim": "The pause step writes nothing, because LangGraph runs it again from its first line on resume"},
+    {"id": "S05", "question": "D24", "claim": "The notebooks and databricks.yml run unchanged on Azure Databricks"},
+    {"id": "S06", "question": "D23", "claim": "Delta tables, UC models and MLflow experiments are kept", "text": "Delta tables, UC models and MLflow experiments are deleted too", "kind": "Reversed meaning", "why": "The script says it keeps all three."},
+    {"id": "S07", "question": "D10", "claim": "The Storm Duty Officer dispatches (SOP-006)", "text": "DCC operators dispatch the crews (SOP-006)", "kind": "Wrong person", "why": "Under SOP-006 the Storm Duty Officer dispatches crews. DCC operators switch equipment."},
+    {"id": "S08", "question": "D25", "claim": "After N clean rounds in a row, a flag flips and the consumer view points to Delta"},
+    {"id": "S09", "question": "D26", "claim": "Model Lab shows all five metrics and the 10-bin reliability curve"},
+    {"id": "S10", "question": "D15", "claim": "Gold is built only if the quarantine matches the 97 planted defects", "text": "Gold is built only if the quarantine matches the 79 planted defects", "kind": "Wrong number", "why": "The text says 97. Two digits were swapped."},
+    {"id": "S11", "question": "D20", "claim": "03b_dq_hold.py runs only on the false branch, and Gold, the model and the star schema are skipped"},
+    {"id": "S12", "question": "D12", "claim": "Three automated evals score every briefing before human review", "text": "Three automated evals score every briefing after human review", "kind": "Wrong order", "why": "The evals run before a person sees the briefing."},
+    {"id": "S13", "question": "D17", "claim": "Quarantine tables are <domain>_quarantine with reason, raw_payload, _source_file and _ingest_ts"},
+    {"id": "S14", "question": "D19", "claim": "medallion is one Lakeflow Job on serverless compute, about 8 minutes", "text": "medallion is one Lakeflow Job on serverless compute, about 8 minutes, and it emails a report at the end", "kind": "Invented extra", "why": "The first part is right. No passage mentions an emailed report."},
+    {"id": "S15", "question": "D27", "claim": "The backup model is trained without weather data"},
+    {"id": "S16", "question": "D08", "claim": "It lowers the condition and trim flags that raise risk", "text": "NO_ISSUE_FOUND raises the condition and trim flags", "kind": "Reversed meaning", "why": "A clean patrol lowers those flags."},
+    {"id": "S17", "question": "D16", "claim": "03_gold.py builds features and a 72h outage label per segment-day"},
+    {"id": "S18", "question": "D18", "claim": "A registered version is never overwritten", "text": "A registered version can be overwritten once the eval gate passes", "kind": "Made-up exception", "why": "The rule is never to overwrite a registered version. It has no exception."},
+    {"id": "S19", "question": "D21", "claim": "It is served with Mosaic AI Model Serving on a Small CPU endpoint that scales to zero", "text": "It is served with Mosaic AI Model Serving on a Small GPU endpoint that scales to zero", "kind": "Wrong detail", "why": "The text says a Small CPU endpoint."},
+    {"id": "S20", "question": "D14", "claim": "Features for day t use only events strictly before t"}
+  ]
+}
