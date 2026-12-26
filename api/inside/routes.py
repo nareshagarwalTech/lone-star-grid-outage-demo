@@ -11,7 +11,7 @@ from domain import access
 from domain.features import FEATURE_NAMES
 from routers.system import require_budget, visitor
 
-from . import agent_tools, caches, data, evaluation, guards, ingestion, lab, runs, search, sqlcheck, training, tree, vectors
+from . import agent_tools, caches, data, evaluation, guards, ingestion, lab, ranking, runs, search, sqlcheck, training, tree, vectors
 
 router = APIRouter(prefix="/api/inside", tags=["inside"])
 
@@ -453,3 +453,59 @@ def evaluation_passages(id: str = Query(max_length=8)) -> dict:
 @router.get("/evaluation/key")
 def evaluation_key() -> dict:
     return evaluation.key()
+
+
+# ------------------------------------------------------------------ reranking and rewriting
+
+
+class RankingItem(BaseModel):
+    id: str = Field(max_length=8)
+
+
+class RankingTask(BaseModel):
+    task: Literal["rank_fast", "rank_main", "phrasings", "passage", "split", "follow"]
+
+
+def _ranked_by_claude(request: Request, run: Callable[[], dict | None]) -> dict | None:
+    """A call to Claude counts towards the visitor's questions and the day's spending."""
+    if not access.may_ask(visitor(request), request.headers.get(access.HEADER)):
+        raise HTTPException(429, f"That is {access.ASKS_PER_WINDOW} questions in {access.WINDOW_S // 60} minutes, the limit for "
+                                 "one visitor. Wait a few minutes and try again.")
+    require_budget()
+    try:
+        return run()
+    except ranking.NoClaude as e:
+        raise HTTPException(409, str(e)) from e
+    except Exception as e:
+        raise HTTPException(502, "Claude did not answer this time. Try again in a moment.") from e
+
+
+@router.get("/ranking")
+def ranking_about() -> dict:
+    return ranking.about()
+
+
+@router.get("/ranking/question")
+def ranking_question(id: str = Query(max_length=8)) -> dict:
+    return _found(ranking.question(id), "test question")
+
+
+@router.post("/ranking/pool")
+def ranking_pool(body: Sentence) -> dict:
+    return ranking.pool(body.text)
+
+
+@router.get("/ranking/ways")
+def ranking_ways(task: Literal["follow", "split", "expand", "filter"], id: str = Query(max_length=8)) -> dict:
+    return _found(ranking.variants(task, id), "test question")
+
+
+@router.post("/ranking/claude")
+def ranking_claude(body: RankingItem, request: Request) -> dict:
+    return _found(_ranked_by_claude(request, lambda: ranking.rank_now(body.id)), "test question")
+
+
+@router.post("/ranking/run")
+def ranking_run(body: RankingTask, request: Request) -> dict:
+    """Used once by record_ranking.py. A saved task is returned without asking Claude."""
+    return _ranked_by_claude(request, lambda: ranking.run(body.task))
