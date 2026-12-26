@@ -21,23 +21,23 @@ export function Loaded<T>({ load, id, label = "Loading…", children }: { load: 
   return err ? <ErrorBox error={err} onRetry={retry} /> : !data ? <Skeleton className="h-64" label={label} /> : <>{children(data, loading)}</>;
 }
 
-/** The first column is text. `text` lists the other columns that hold text, the rest are numbers. */
+/** Short values, such as a number or a date, stay on one line. The first column is text. `text` lists the other columns that hold text, the rest are numbers. */
 export function Table({ head, rows, text = [], strong }: { head: string[]; rows: { id: string; cells: React.ReactNode[] }[]; text?: number[]; strong?: string }) {
   const side = (i: number) => (i && !text.includes(i) ? "text-right" : "text-left");
   return (
     <div className="scroll-x rounded-lg ring-1 ring-slate-200"><table className="w-full text-sm tabular-nums text-slate-800">
       <thead className="bg-slate-100 text-xs text-slate-700"><tr>{head.map((h, i) => <th key={h} scope="col" className={`px-3 py-2 font-semibold ${side(i)}`}>{h}</th>)}</tr></thead>
-      <tbody>{rows.map((r) => <tr key={r.id} className={`border-t border-slate-200 ${r.id === strong ? "bg-sky-50 font-semibold text-slate-900" : ""}`}>{r.cells.map((c, i) => <td key={i} className={`px-3 py-2 align-top ${side(i)}`}>{c}</td>)}</tr>)}</tbody>
+      <tbody>{rows.map((r) => <tr key={r.id} className={`border-t border-slate-200 ${r.id === strong ? "bg-sky-50 font-semibold text-slate-900" : ""}`}>{r.cells.map((c, i) => <td key={i} className={`px-3 py-2 align-top ${side(i)} ${typeof c === "string" && c.length <= 14 ? "whitespace-nowrap" : ""}`}>{c}</td>)}</tr>)}</tbody>
     </table></div>
   );
 }
 
 export const Status = ({ state }: { state: State }) => <b className={STATE[state].tone}>{STATE[state].mark} {STATE[state].word}</b>;
 
-function One({ p }: { p: Pair }) {
+export function One({ p, link }: { p: Pair; link?: boolean }) {
   return (
     <li className="border-t border-slate-200 py-3 text-sm first:border-t-0">
-      <h4 className="font-semibold text-slate-900">{p.idea}</h4>
+      <h4 className="font-semibold text-slate-900">{link ? <Go to={step(p.step)}>{p.idea}</Go> : p.idea}</h4>
       <dl className="mt-1 grid gap-x-6 gap-y-2 @2xl:grid-cols-[1fr_1fr_12rem]">
         <div><dt className="text-xs text-slate-600">On this site</dt><dd className="text-slate-800">{p.here}</dd></div>
         <div className="min-w-0"><dt className="text-xs text-slate-600">In the Databricks code</dt><dd className="text-slate-800">{p.there}<code className="mt-0.5 block font-mono text-xs text-slate-600 [overflow-wrap:anywhere]">{p.file.replace("databricks/", "")}</code></dd></div>

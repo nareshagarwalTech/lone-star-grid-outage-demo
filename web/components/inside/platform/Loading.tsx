@@ -6,7 +6,7 @@ import { useState } from "react";
 import { platform, PAIRS, type Delivery, type Overview, type Reload, type Way } from "@/lib/insidePlatform";
 import { Code, Facts, Mono, Pick } from "../parts";
 import type { WalkStep } from "../Walk";
-import { B, Beside, FromCode, Go, Head, Live, Loaded, P, Stack, Status, Table, clock, delay, num, step } from "./shared";
+import { B, Beside, FromCode, Go, Head, Live, Loaded, One, P, Stack, Status, Table, clock, delay, num, step } from "./shared";
 
 export function Short({ o, steps }: { o: Overview; steps: WalkStep[] }) {
   return (
@@ -25,8 +25,10 @@ export function Map() {
   return (
     <Stack>
       <Facts items={[["This site", "DuckDB, one file"], ["Databricks", "Not connected"], ["Ideas that ran there", `${n("ran")} of ${PAIRS.length}`], ["Runs took place", "Dec 12 to 14, 2026"]]} />
-      <div><Head right={<FromCode />}>Idea by idea</Head><Table head={["Idea", "On this site", "In the Databricks code", "Has it run?"]} text={[1, 2, 3]}
-        rows={PAIRS.map((p) => ({ id: p.idea, cells: [p.step === "map" ? p.idea : <Go key="g" to={step(p.step)}>{p.idea}</Go>, p.here, p.there, <Status key="s" state={p.state} />] }))} /></div>
+      <div><Head right={<FromCode />}>Idea by idea</Head>
+        <ul className="rounded-lg px-4 ring-1 ring-slate-200 @mid:hidden">{PAIRS.map((p) => <One key={p.idea} p={p} link={p.step !== "map"} />)}</ul>
+        <div className="hidden @mid:block"><Table head={["Idea", "On this site", "In the Databricks code", "Has it run?"]} text={[1, 2, 3]}
+        rows={PAIRS.map((p) => ({ id: p.idea, cells: [p.step === "map" ? p.idea : <Go key="g" to={step(p.step)}>{p.idea}</Go>, p.here, p.there, <Status key="s" state={p.state} />] }))} /></div></div>
       <P>The search side is compared in <Go to="/inside?layer=ingestion">Document ingestion</Go>, part 5, and in <Go to="/inside?layer=vectors&step=here">Embeddings</Go>.</P>
     </Stack>
   );
