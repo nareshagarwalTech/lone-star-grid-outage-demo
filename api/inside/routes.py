@@ -11,7 +11,7 @@ from domain import access
 from domain.features import FEATURE_NAMES
 from routers.system import require_budget, visitor
 
-from . import caches, data, ingestion, lab, runs, search, sqlcheck, training, tree, vectors
+from . import caches, data, guards, ingestion, lab, runs, search, sqlcheck, training, tree, vectors
 
 router = APIRouter(prefix="/api/inside", tags=["inside"])
 
@@ -323,6 +323,14 @@ def model_lesson(outage: bool, segment: str = Segment) -> dict:
 @router.get("/model/score")
 def model_score(day: Day = "normal", n: int = Query(1, ge=1, le=5000), segment: str = Segment) -> dict:
     return _found(tree.score(segment, day, n), "line or tree")
+
+
+# ------------------------------------------------------------------ guardrails and security
+
+
+@router.get("/guards")
+def guards_overview() -> dict:
+    return guards.overview()
 
 
 # ------------------------------------------------------------------ agents, checks and hosting
