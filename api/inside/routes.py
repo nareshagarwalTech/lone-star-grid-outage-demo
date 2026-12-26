@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from domain import access
 from routers.system import require_budget, visitor
 
-from . import caches, ingestion, lab, search
+from . import caches, data, ingestion, lab, search, sqlcheck, tree
 
 router = APIRouter(prefix="/api/inside", tags=["inside"])
 
@@ -146,3 +146,69 @@ def caches_ask(body: LabQuestion, request: Request) -> dict:
 def caches_forget(body: LabVisit) -> dict:
     lab.forget(body.session)
     return {"forgotten": True}
+
+
+# ------------------------------------------------------------------ data questions
+
+
+class Statement(BaseModel):
+    sql: str = Field(min_length=1, max_length=sqlcheck.MAX_SQL)
+
+
+@router.get("/sql")
+def sql_about() -> dict:
+    return sqlcheck.about()
+
+
+@router.post("/sql/check")
+def sql_check(body: Statement) -> dict:
+    """Reads the query and never runs it."""
+    return sqlcheck.check(body.sql)
+
+
+@router.get("/sql/recorded/{n}")
+def sql_recorded(n: int) -> dict:
+    return _found(sqlcheck.run_recorded(n), "recorded question")
+
+
+# ------------------------------------------------------------------ outage data
+
+Segment = Query(pattern=r"^SEG-\d{4}$")
+
+
+@router.get("/data/tables")
+def data_tables() -> dict:
+    return {**data.tables(), "examples": data.examples()}
+
+
+@router.get("/data/record")
+def data_record(id: str = Query(pattern=r"^[A-Za-z0-9-]{1,20}$")) -> dict:
+    return _found(data.record(id), "outage")
+
+
+@router.get("/data/facts")
+def data_facts(segment: str = Segment) -> dict:
+    return _found(data.facts(segment), "line")
+
+
+@router.get("/data/fact-rows")
+def data_fact_rows(fact: str = Query(max_length=40), segment: str = Segment) -> dict:
+    return _found(data.fact_rows(segment, fact), "fact")
+
+
+# ------------------------------------------------------------------ the model
+
+
+@router.get("/model")
+def model_files() -> dict:
+    return tree.files()
+
+
+@router.get("/model/lesson")
+def model_lesson(outage: bool, segment: str = Segment) -> dict:
+    return _found(tree.lesson(segment, outage), "training row for this line")
+
+
+@router.get("/model/score")
+def model_score(day: Literal["normal", "alpha", "bravo", "charlie"] = "normal", n: int = Query(1, ge=1, le=5000), segment: str = Segment) -> dict:
+    return _found(tree.score(segment, day, n), "line or tree")

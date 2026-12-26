@@ -4,13 +4,19 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { Caches } from "@/components/inside/Caches";
+import { DataQuestions } from "@/components/inside/DataQuestions";
 import { Ingestion } from "@/components/inside/Ingestion";
+import { Model } from "@/components/inside/Model";
+import { OutageData } from "@/components/inside/OutageData";
 import { Prompt } from "@/components/inside/Prompt";
 import { Search } from "@/components/inside/Search";
 import { PageHeader, Skeleton } from "@/components/ui";
 import { LAYERS, type LayerId } from "@/lib/inside";
 
-const VIEWS: Record<LayerId, React.ComponentType> = { ingestion: Ingestion, search: Search, prompt: Prompt, caches: Caches };
+const VIEWS: Record<LayerId, React.ComponentType> = {
+  ingestion: Ingestion, search: Search, prompt: Prompt, caches: Caches,
+  sql: DataQuestions, data: OutageData, model: Model,
+};
 
 function Inside() {
   const asked = useSearchParams().get("layer");
