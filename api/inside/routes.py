@@ -11,7 +11,7 @@ from domain import access
 from domain.features import FEATURE_NAMES
 from routers.system import require_budget, visitor
 
-from . import agent_tools, caches, data, evaluation, guards, ingestion, lab, runs, search, sqlcheck, training, tree, vectors
+from . import agent_tools, caches, data, evaluation, guards, ingestion, lab, monitoring, runs, search, sqlcheck, training, tree, vectors
 
 router = APIRouter(prefix="/api/inside", tags=["inside"])
 
@@ -453,3 +453,11 @@ def evaluation_passages(id: str = Query(max_length=8)) -> dict:
 @router.get("/evaluation/key")
 def evaluation_key() -> dict:
     return evaluation.key()
+
+
+# ------------------------------------------------------------------ drift and monitoring
+
+
+@router.get("/monitoring")
+def monitoring_overview() -> dict:
+    return monitoring.overview()

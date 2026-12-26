@@ -3,7 +3,7 @@
 import { ApiError } from "./api";
 import { PASSCODE_HEADER, askPasscode, getPasscode, savePasscode } from "./passcode";
 
-export type LayerId = "ingestion" | "search" | "vectors" | "prompt" | "caches" | "sql" | "data" | "training" | "model" | "agents" | "tools" | "guardrails" | "evaluation" | "checks" | "hosting";
+export type LayerId = "ingestion" | "search" | "vectors" | "prompt" | "caches" | "sql" | "data" | "training" | "model" | "agents" | "tools" | "guardrails" | "evaluation" | "checks" | "monitoring" | "hosting";
 /** The layers: first the question side, from files to answers, then the data side, from outages to a score, then what runs and guards both. */
 export const LAYERS: { id: LayerId; label: string; what: string }[] = [
   { id: "ingestion", label: "Document ingestion", what: "How a file is cut into chunks, how a chunk becomes numbers, and where both are kept." },
@@ -20,6 +20,7 @@ export const LAYERS: { id: LayerId; label: string; what: string }[] = [
   { id: "guardrails", label: "Guardrails and security", what: "What stops a harmful request, one check at a time, and what gets through when a check is missing." },
   { id: "evaluation", label: "Evaluation", what: "How the AI parts are tested, how each score is worked out, and how far to trust it." },
   { id: "checks", label: "Checks and traces", what: "What is recorded about each run, and which rules a text has to pass." },
+  { id: "monitoring", label: "Drift and monitoring", what: "How to notice that the model or the AI got worse, what an alarm misses, and when a retrain helps." },
   { id: "hosting", label: "Hosting", what: "What the server holds right now, and what it loses when it restarts." },
 ];
 
@@ -27,6 +28,7 @@ export const LAYERS: { id: LayerId; label: string; what: string }[] = [
 export const HOOD_LAYER: Record<string, LayerId> = {
   chunking: "ingestion", search: "search", rerank: "search", steps: "prompt", cache: "caches", "prompt-cache": "caches", sql: "sql",
   rules: "data", score: "model", leakage: "training", graph: "agents", saved: "agents", loop: "tools", tools: "tools", attacks: "guardrails", trail: "checks", production: "hosting",
+  psi: "monitoring",
 };
 
 export type IndexedFile = { path: string; kind: string; chunks: number; chars: number };
