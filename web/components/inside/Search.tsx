@@ -1,10 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Call } from "@/components/trace/Calls";
 import { Card, ErrorBox, LearnNote, Refreshing, Skeleton } from "@/components/ui";
 import { fmtNum } from "@/lib/api";
-import { SEARCH_EXAMPLES, searchApi, type SearchResult } from "@/lib/insideSearch";
+import { SEARCH_EXAMPLES, searchApi, type Comparison, type SearchResult } from "@/lib/insideSearch";
 import type { RunCall } from "@/lib/types";
 import { AskForm, Bars, Facts, Mono, Origin, Sub, VectorBars, useLoad } from "./parts";
 
@@ -30,6 +31,28 @@ function Question({ d }: { d: SearchResult }) {
   );
 }
 
+/** Two vectors, and the multiplication that turns them into one closeness. */
+export function PairMath({ d }: { d: Comparison }) {
+  if (!d.question) return <p className="text-sm text-slate-700">The question has no vector to compare.</p>;
+  return (
+    <div className="space-y-6">
+      <div className="grid gap-6 @wide:grid-cols-2">
+        <div><Sub>The question</Sub><VectorBars vector={d.question} label="Vector of the question" /></div>
+        <div><Sub>The chunk</Sub><VectorBars vector={d.chunk} label={`Vector of ${d.chunk_id}`} /></div>
+      </div>
+      <p className="text-sm text-slate-700">Closeness (cosine): <b className="text-lg tabular-nums text-slate-900">{d.cosine.toFixed(4)}</b>. Each number of the question is multiplied by the chunk’s number in the same position, and the results are added up.</p>
+      <div className="scroll-x"><table className="w-full text-right text-sm tabular-nums text-slate-700">
+        <thead className="text-xs text-slate-600"><tr><th className="py-1 pr-4 text-left font-medium">Position</th><th className="py-1 pr-4 font-medium">Question</th><th className="py-1 pr-4 font-medium">Chunk</th><th className="py-1 font-medium">Multiplied</th></tr></thead>
+        <tbody>
+          {d.top.map((t) => <tr key={t.position} className="border-t border-slate-200"><td className="py-1.5 pr-4 text-left">{t.position}</td><td className="py-1.5 pr-4">{t.question.toFixed(4)}</td><td className="py-1.5 pr-4">{t.chunk.toFixed(4)}</td><td className="py-1.5">{t.product.toFixed(4)}</td></tr>)}
+          <tr className="border-t border-slate-200"><td className="py-1.5 text-left" colSpan={3}>The other {d.chunk.length - d.top.length} positions</td><td className="py-1.5">{d.rest.toFixed(4)}</td></tr>
+          <tr className="border-t border-slate-400 font-semibold text-slate-900"><td className="py-1.5 text-left" colSpan={3}>Total</td><td className="py-1.5">{d.cosine.toFixed(4)}</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  );
+}
+
 function Compare({ d }: { d: SearchResult }) {
   const ids = [...d.ranking.candidates.map((c) => c.id), ...(d.expected ? [d.expected.id] : [])];
   const [picked, setPicked] = useState<string | null>(null);
@@ -45,22 +68,7 @@ function Compare({ d }: { d: SearchResult }) {
       <div className="mt-4">
         {c.err ? <ErrorBox error={c.err} onRetry={c.retry} /> : !c.data ? <Skeleton className="h-72" label="Comparing…" /> : (
           <Refreshing active={c.loading} label="Comparing…">
-            {!c.data.question ? <p className="text-sm text-slate-700">The question has no vector to compare.</p> : (
-              <div className="space-y-6">
-                <div className="grid gap-6 @wide:grid-cols-2">
-                  <div><Sub>The question</Sub><VectorBars vector={c.data.question} label="Vector of the question" /></div>
-                  <div><Sub>The chunk</Sub><VectorBars vector={c.data.chunk} label={`Vector of ${c.data.chunk_id}`} /></div>
-                </div>
-                <p className="text-sm text-slate-700">Closeness (cosine): <b className="text-lg tabular-nums text-slate-900">{c.data.cosine.toFixed(4)}</b>. Each number of the question is multiplied by the chunk’s number in the same position, and the results are added up.</p>
-                <div className="scroll-x"><table className="w-full text-right text-sm tabular-nums text-slate-700">
-                  <thead className="text-xs text-slate-600"><tr><th className="py-1 pr-4 text-left font-medium">Position</th><th className="py-1 pr-4 font-medium">Question</th><th className="py-1 pr-4 font-medium">Chunk</th><th className="py-1 font-medium">Multiplied</th></tr></thead>
-                  <tbody>
-                    {c.data.top.map((t) => <tr key={t.position} className="border-t border-slate-200"><td className="py-1.5 pr-4 text-left">{t.position}</td><td className="py-1.5 pr-4">{t.question.toFixed(4)}</td><td className="py-1.5 pr-4">{t.chunk.toFixed(4)}</td><td className="py-1.5">{t.product.toFixed(4)}</td></tr>)}
-                    <tr className="border-t border-slate-200"><td className="py-1.5 text-left" colSpan={3}>The other {c.data.chunk.length - c.data.top.length} positions</td><td className="py-1.5">{c.data.rest.toFixed(4)}</td></tr>
-                    <tr className="border-t border-slate-400 font-semibold text-slate-900"><td className="py-1.5 text-left" colSpan={3}>Total</td><td className="py-1.5">{c.data.cosine.toFixed(4)}</td></tr>
-                  </tbody>
-                </table></div>
-              </div>)}
+            <PairMath d={c.data} />
           </Refreshing>)}
       </div>
     </>
@@ -72,7 +80,7 @@ function Missed({ e, searched }: { e: NonNullable<SearchResult["expected"]>; sea
     <div className="mb-4 rounded-lg bg-rose-50 p-4 text-sm text-slate-800 ring-1 ring-rose-200">
       <b className="block text-slate-900">Search misses the rule that answers this.</b>
       <p className="mt-1"><Mono>{e.id}</Mono> says that all database writes wait behind one lock. It is number {fmtNum(e.bm25_rank)} of {fmtNum(searched)} by words and number {fmtNum(e.semantic_rank)} by meaning, so it is not sent to Claude.</p>
-      <p className="mt-1">The question and the rule use different words. The chunk has “{e.words_found.join("”, “")}” but not “{e.words_missing.join("”, “")}”. A neural embedding model may handle this better, because it learns which words mean the same.</p>
+      <p className="mt-1">The question and the rule use different words. The chunk has “{e.words_found.join("”, “")}” but not “{e.words_missing.join("”, “")}”. <Link href="/inside?layer=vectors&step=miss" className="text-sky-800 underline">See the same question with a neural model</Link>.</p>
     </div>
   );
 }
