@@ -7,9 +7,10 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from domain import access
+from domain.features import FEATURE_NAMES
 from routers.system import require_budget, visitor
 
-from . import caches, data, guards, ingestion, lab, runs, search, sqlcheck, tree
+from . import caches, data, guards, ingestion, lab, runs, search, sqlcheck, training, tree
 
 router = APIRouter(prefix="/api/inside", tags=["inside"])
 
@@ -196,6 +197,57 @@ def data_fact_rows(fact: str = Query(max_length=40), segment: str = Segment) -> 
     return _found(data.fact_rows(segment, fact), "fact")
 
 
+# ------------------------------------------------------------------ model training
+
+Day = Literal["normal", "alpha", "bravo", "charlie"]
+
+
+@router.get("/training")
+def training_overview() -> dict:
+    return training.overview()
+
+
+@router.get("/training/row")
+def training_row(outage: bool, segment: str = Segment) -> dict:
+    return _found(training.row(segment, outage), "training row for this line")
+
+
+@router.get("/training/hand")
+def training_hand() -> dict:
+    return training.hand()
+
+
+@router.get("/training/small")
+def training_small(rate: Literal["0.04", "0.1", "0.3"] = "0.04", leaves: Literal["4", "31"] = "31") -> dict:
+    """Trains a small model on a sample and forgets it. The active model is not touched."""
+    return training.small(float(rate), int(leaves))
+
+
+@router.get("/training/calibration")
+def training_calibration() -> dict:
+    return training.calibration()
+
+
+@router.get("/training/ranking")
+def training_ranking() -> dict:
+    return training.ranking()
+
+
+@router.get("/training/thresholds")
+def training_thresholds() -> dict:
+    return training.thresholds()
+
+
+@router.get("/training/reasons")
+def training_reasons(day: Day = "normal", segment: str = Segment) -> dict:
+    return _found(training.reasons(segment, day), "line")
+
+
+@router.get("/training/shift")
+def training_shift(fact: Literal[tuple(FEATURE_NAMES)] = "asset_age_years", day: Day = "normal") -> dict:  # type: ignore[valid-type]
+    return training.shift(fact, day)
+
+
 # ------------------------------------------------------------------ the model
 
 
@@ -210,7 +262,7 @@ def model_lesson(outage: bool, segment: str = Segment) -> dict:
 
 
 @router.get("/model/score")
-def model_score(day: Literal["normal", "alpha", "bravo", "charlie"] = "normal", n: int = Query(1, ge=1, le=5000), segment: str = Segment) -> dict:
+def model_score(day: Day = "normal", n: int = Query(1, ge=1, le=5000), segment: str = Segment) -> dict:
     return _found(tree.score(segment, day, n), "line or tree")
 
 
