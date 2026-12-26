@@ -303,7 +303,7 @@ function QuestionDetail({ q }: { q: RagQuestion }) {
       )}
       <div>
         <div className="mb-1 font-semibold text-slate-900">Recorded answer</div>
-        <div className="max-h-72 overflow-y-auto whitespace-pre-wrap rounded-md bg-white p-2 ring-1 ring-slate-200">{q.answer}</div>
+        <div className="max-h-72 overflow-y-auto [overflow-wrap:anywhere] whitespace-pre-wrap rounded-md bg-white p-2 ring-1 ring-slate-200">{q.answer}</div>
         <div className="mt-1.5 text-slate-500">{(q.latency_ms / 1000).toFixed(1)} s · ${q.usd.toFixed(3)}{q.citations.length > 0 && ` · ${q.citations.filter((c) => c.verified).length} of ${q.citations.length} citations match a retrieved chunk`}{q.judge.claims ? ` · ${q.judge.claims} claims checked` : ""}</div>
         {q.judge.unsupported?.map((u) => <div key={u} className="mt-1.5 rounded-md bg-rose-50 p-2 text-rose-900"><b>Not backed:</b> {u}</div>)}
       </div>

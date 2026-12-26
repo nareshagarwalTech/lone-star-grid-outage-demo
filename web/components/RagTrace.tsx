@@ -200,7 +200,7 @@ export function LiveMath({ a }: { a: RagLiveAnswer }) {
       <div>
         <div className="mb-1 font-semibold text-slate-900">The text the judge compared it with</div>
         {evidence === undefined ? <Skeleton className="h-16" label="Loading…" /> : evidence
-          ? <div className="max-h-72 overflow-y-auto whitespace-pre-wrap break-words rounded bg-white p-2 font-mono text-[11px] leading-snug ring-1 ring-slate-200">{evidence}</div>
+          ? <div className="max-h-72 overflow-y-auto [overflow-wrap:anywhere] whitespace-pre-wrap break-words rounded bg-white p-2 font-mono text-[11px] leading-snug ring-1 ring-slate-200">{evidence}</div>
           : <p>Not stored for this answer.</p>}
       </div>
     </div>

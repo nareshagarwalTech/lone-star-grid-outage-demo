@@ -61,6 +61,9 @@ body {
 /* Long names in code (paths, table names) break rather than widen the page. */
 :where(code) { overflow-wrap: anywhere; }
 
+/* In WebKit a long chosen option pushes a select past its box, and the page with it. */
+@layer base { select { max-width: 100%; contain: paint; } }
+
 /* Fingers need more room than a mouse pointer, and the smallest labels are too small at arm's length.
    Buttons inside a sentence, or drawn to an exact size, keep it: give those data-inline. */
 @media (pointer: coarse) {

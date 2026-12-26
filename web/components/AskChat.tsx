@@ -359,7 +359,7 @@ function Sources({ a, sources, open, setOpen, idBase }:
                 <div className="border-t border-slate-200 px-2 py-1.5">
                   {s.kind === "sql" && a.sql
                     ? <SqlBlock sql={a.sql.query} table={a.sql} max={50} />
-                    : <div className="max-h-72 overflow-y-auto whitespace-pre-line text-slate-600">{s.snippet}</div>}
+                    : <div className="max-h-72 overflow-y-auto [overflow-wrap:anywhere] whitespace-pre-line text-slate-600">{s.snippet}</div>}
                 </div>
               )}
             </li>
@@ -378,7 +378,7 @@ function Sources({ a, sources, open, setOpen, idBase }:
               <div className="mb-0.5 break-words font-medium text-slate-800">{h.source_path} § {h.section}</div>
               <details>
                 <summary className="cursor-pointer text-slate-600"><span className="line-clamp-2 whitespace-pre-line break-words">{h.snippet}</span></summary>
-                <div className="mt-1 max-h-72 overflow-y-auto whitespace-pre-line rounded bg-white p-2 ring-1 ring-slate-200">{h.text ?? h.snippet}</div>
+                <div className="mt-1 max-h-72 overflow-y-auto [overflow-wrap:anywhere] whitespace-pre-line rounded bg-white p-2 ring-1 ring-slate-200">{h.text ?? h.snippet}</div>
               </details>
               <div className="mt-1 text-[10px] text-slate-500">
                 BM25 #{h.bm25_rank} · semantic #{h.semantic_rank} · RRF {h.rrf_score.toFixed(4)}

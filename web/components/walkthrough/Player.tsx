@@ -153,7 +153,7 @@ export default function Player({ live }: { live: ArchLive | null }) {
               <button key={s} onClick={() => setSpeed(s)}
                 className={`rounded px-1.5 py-0.5 text-xs font-semibold ${speed === s ? "bg-slate-700 text-white" : "text-slate-400 hover:text-slate-200"}`}>{s}×</button>
             ))}
-            {scene.href && <Link href={scene.href} className="ml-2 rounded-md px-2 py-1 pointer-coarse:py-3 text-xs font-semibold text-sky-400 hover:bg-slate-800">Open this screen →</Link>}
+            {scene.href && <Link href={scene.href} className="ml-2 rounded-md px-2 py-1 pointer-coarse:py-3 text-xs font-semibold text-sky-400 hover:bg-slate-800 @max-md:ml-0">Open <span className="@max-md:hidden">this </span>screen →</Link>}
             <button onClick={fullscreen} className="ml-1 rounded-md px-2 py-1 hover:bg-slate-800" title="Fullscreen (F)">⛶</button>
           </div>
         </div>

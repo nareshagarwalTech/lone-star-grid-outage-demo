@@ -122,7 +122,7 @@ export default function Playground() {
           className="rounded-md border border-slate-300 px-2 py-1 text-sm">
           {segs.map((s, i) => <option key={s.segment_id} value={s.segment_id}>#{i + 1} {s.segment_id} · {s.feeder_id} · {s.zone} · {fmtPct(s.calibrated_prob, 0)}</option>)}
         </select>
-        <span className="mx-1 h-5 w-px bg-slate-200" />
+        <span className="mx-1 h-5 w-px bg-slate-200 @max-wide:hidden" />
         {PRESETS.map((p) => (
           <button key={p.name} title={p.plainWhy} onClick={() => change(p.apply(base), p.name)}
             className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 transition ${preset === p.name ? "bg-sky-600 text-white ring-sky-600" : "bg-slate-50 text-slate-700 ring-slate-200 hover:bg-sky-50"}`}>{p.name}</button>
