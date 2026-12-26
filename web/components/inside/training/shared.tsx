@@ -24,7 +24,7 @@ export const LineDay = ({ line, day }: { line: string; day: string }) => <><span
 /** The first column is text, the rest are numbers. `strong` marks the row the app uses. */
 export function Table({ head, rows, strong }: { head: string[]; rows: { id: string; cells: React.ReactNode[] }[]; strong?: string }) {
   return (
-    <div className="scroll-x rounded-lg ring-1 ring-slate-200"><table className="w-full text-sm tabular-nums text-slate-800 [&_code]:whitespace-nowrap">
+    <div className="scroll-x rounded-lg ring-1 ring-slate-200"><table className="w-full text-sm tabular-nums text-slate-800">
       <thead className="bg-slate-100 text-xs text-slate-700"><tr>{head.map((h, i) => <th key={h} scope="col" className={`px-3 py-2 font-semibold ${i ? "text-right" : "text-left"}`}>{h}</th>)}</tr></thead>
       <tbody>{rows.map((r) => <tr key={r.id} className={`border-t border-slate-200 ${r.id === strong ? "bg-sky-50 font-semibold text-slate-900" : ""}`}>{r.cells.map((c, i) => <td key={i} className={`px-3 py-2 ${i ? "text-right" : "text-left"}`}>{c}</td>)}</tr>)}</tbody>
     </table></div>
