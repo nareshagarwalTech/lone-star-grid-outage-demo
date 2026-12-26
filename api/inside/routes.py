@@ -382,6 +382,14 @@ def agent_tools_check(body: ToolCall) -> dict:
     return agent_tools.check(body.tool, body.input)
 
 
+# ------------------------------------------------------------------ cost, speed and scaling
+
+
+@router.get("/cost")
+def cost_overview() -> dict:
+    return cost.overview()
+
+
 # ------------------------------------------------------------------ evaluation
 
 

@@ -24,6 +24,7 @@ export const LAYERS: { id: LayerId; label: string; what: string }[] = [
   { id: "checks", label: "Checks and traces", what: "What is recorded about each run, and which rules a text has to pass." },
   { id: "monitoring", label: "Drift and monitoring", what: "How to notice that the model or the AI got worse, what an alarm misses, and when a retrain helps." },
   { id: "hosting", label: "Hosting", what: "What the server holds right now, and what it loses when it restarts." },
+  { id: "cost", label: "Cost, speed and scaling", what: "Where each second and cent goes, and what breaks first when more people come." },
 ];
 
 /** Topics of the "Under the hood" drawer (lib/underHood.ts) with raw data to show here. A test checks both sides. */
