@@ -98,6 +98,7 @@ export function notes(o: Overview): Record<string, Pick<WalkStep, "say" | "asked
       asked: [
         { q: "Which mistake is worse, a miss or a false alarm?", a: "For this app a miss: a wrong claim reaches a planner with a good score next to it. Too many false alarms are also bad, because people stop looking." },
         { q: "Your planted mistakes are easy to spot, are they not?", a: "Some are. Swapping 97 and 79 or CPU and GPU is easy to overlook. But Claude planted them, so mistakes that Claude does not think of are missing. Real mistakes from real answers are the better test." },
+        { q: "If it catches ten of ten, is the judge perfect?", a: `No. A judge that misses ${pct(couldStillFail(10))} of wrong statements could still catch all ten 1 time in 20. Ten is enough to find a bad judge, not to prove a good one. Claude also wrote the key it is compared with.` },
         { q: "What would you do if it missed three of ten?", a: "Look at which kind it missed, change the prompt or use the larger model, and test on new statements, not on the same ones. Until then I would not let the score decide anything." },
       ],
     },
