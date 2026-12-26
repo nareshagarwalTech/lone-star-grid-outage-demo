@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source not "../public"; /* the neural model there is 23 MB, and reading it for class names stalls the build */
 
 /* Layout follows the width the page content really has, not the device: <Shell> makes the area next to
    the sidebar a container, and pages use these container breakpoints.

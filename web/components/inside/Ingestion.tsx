@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Fragment, useState } from "react";
 import { Button, Card, ErrorBox, LearnNote, Refreshing, Skeleton } from "@/components/ui";
 import { fmtNum } from "@/lib/api";
@@ -166,7 +167,7 @@ function Stored() {
           <tbody>{d.memory.map((m) => <tr key={m.name} className="border-t border-slate-200"><td className={cell}>{m.name}</td><td className={`${cell} whitespace-nowrap text-right tabular-nums`}>{m.shape.map((n) => fmtNum(n)).join(" × ")}</td><td className="whitespace-nowrap py-2 text-right align-top tabular-nums">{fmtBytes(m.bytes)}</td></tr>)}</tbody>
         </table></div>
       </div>
-      <p className="max-w-3xl text-sm text-slate-700">There is no vector database here. A search compares the question with all {fmtNum(d.memory[0].shape[0])} rows, which is quick at this size. Index version <Mono>{d.version ?? "unknown"}</Mono>.</p>
+      <p className="max-w-3xl text-sm text-slate-700">There is no vector database here. A search compares the question with all {fmtNum(d.memory[0].shape[0])} rows, which is quick at this size. <Link href="/inside?layer=vectors&step=store" className="text-sky-800 underline">See how a vector database keeps them</Link>. Index version <Mono>{d.version ?? "unknown"}</Mono>.</p>
       <LearnNote title="What the reduction loses">
         Going from {fmtNum(d.vocabulary)} words to {d.memory[0].shape[1]} numbers keeps {Math.round(d.kept_variance * 100)}% of the variation between chunks. That is why search also counts exact words (BM25 over {fmtNum(d.keyword_lists)} word lists) and joins both rankings.
       </LearnNote>

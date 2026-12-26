@@ -14,6 +14,7 @@ data/*
 web/node_modules/
 web/.next/
 web/out/
+web/public/ort/
 web/next-env.d.ts
 web/*.tsbuildinfo
 .DS_Store
