@@ -11,7 +11,7 @@ from domain import access
 from domain.features import FEATURE_NAMES
 from routers.system import require_budget, visitor
 
-from . import caches, data, guards, ingestion, lab, runs, search, sqlcheck, training, tree, vectors
+from . import agent_tools, caches, data, guards, ingestion, lab, runs, search, sqlcheck, training, tree, vectors
 
 router = APIRouter(prefix="/api/inside", tags=["inside"])
 
@@ -359,3 +359,24 @@ def checks_attacks() -> dict:
 @router.get("/hosting")
 def hosting() -> dict:
     return runs.hosting()
+
+
+# ------------------------------------------------------------------ agent tools and memory
+
+
+class ToolCall(BaseModel):
+    tool: str = Field(max_length=40)
+    input: str = Field(min_length=1, max_length=agent_tools.MAX_INPUT)
+
+
+@router.get("/agent-tools")
+def agent_tools_overview() -> dict:
+    return agent_tools.overview()
+
+
+@router.post("/agent-tools/check")
+def agent_tools_check(body: ToolCall) -> dict:
+    """Reads the call and never runs it."""
+    if body.tool not in agent_tools.BY_NAME:
+        raise HTTPException(404, "No such tool")
+    return agent_tools.check(body.tool, body.input)
