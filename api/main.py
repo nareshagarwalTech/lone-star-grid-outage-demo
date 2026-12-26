@@ -75,6 +75,7 @@ async def value_error_handler(_: Request, exc: ValueError):
 for r in (system, hub, model, scoring, patrol, audit):
     app.include_router(r.router)
 
+from inside import routes as inside  # noqa: E402
 from routers import agent_evals, agents, assistant, drift, failures, insights, planner, rag_quality, traces  # noqa: E402
 
 app.include_router(agents.router)
@@ -86,4 +87,5 @@ app.include_router(rag_quality.router)
 app.include_router(failures.router)
 app.include_router(traces.router)
 app.include_router(planner.router)
+app.include_router(inside.router)
 app.router.routes.extend(mcp_app.routes)  # /api/mcp, behind the presenter passcode like every other POST
