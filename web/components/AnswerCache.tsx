@@ -91,7 +91,7 @@ export function AnswerCacheCard() {
           {s.entries.length === 0 ? (
             <p className="mt-4 text-sm text-slate-500">Nothing is stored. Ask a question twice to see a miss, then a hit.</p>
           ) : (
-            <div className="mt-4 max-h-80 overflow-auto">
+            <div className="scroll-x mt-4 max-h-80 overflow-y-auto">
               <table className="@max-wide:min-w-[40rem] w-full text-xs tabular-nums">
                 <thead className="sticky top-0 bg-white">
                   <tr className="border-b border-slate-200 text-left text-slate-500">

@@ -112,8 +112,8 @@ const STEPS: Step[] = [
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={o.calibration.filter((b) => b.mean_pred !== null && b.n > 0)}>
               <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="mean_pred" type="number" domain={[0, 1]} tickFormatter={(v) => `${Math.round(v * 100)}%`} tick={{ fontSize: 10 }} />
-              <YAxis domain={[0, 1]} tickFormatter={(v) => `${Math.round(v * 100)}%`} tick={{ fontSize: 10 }} />
+              <XAxis dataKey="mean_pred" type="number" domain={[0, 1]} tickFormatter={(v) => `${Math.round(v * 100)}%`} tick={{ fontSize: 11 }} />
+              <YAxis domain={[0, 1]} tickFormatter={(v) => `${Math.round(v * 100)}%`} tick={{ fontSize: 11 }} />
               <Tooltip formatter={(v) => fmtPct(Number(v), 1)} labelFormatter={(v) => `predicted ${fmtPct(Number(v), 1)}`} />
               <ReferenceLine segment={[{ x: 0, y: 0 }, { x: 1, y: 1 }]} stroke="#94a3b8" strokeDasharray="4 4" />
               <Line dataKey="observed" name="Observed" stroke="#0ea5e9" strokeWidth={2} dot isAnimationActive={false} />
@@ -165,7 +165,7 @@ const STEPS: Step[] = [
             <BarChart data={o.importance} layout="vertical" margin={{ left: 40 }}>
               <CartesianGrid strokeDasharray="3 3" horizontal={false} />
               <XAxis type="number" hide />
-              <YAxis type="category" dataKey="label" width={170} tick={{ fontSize: 10 }} />
+              <YAxis type="category" dataKey="label" width={170} tick={{ fontSize: 11 }} />
               <Tooltip formatter={(v) => fmtNum(Math.round(Number(v)))} />
               <Bar dataKey="gain" name="Total gain" fill="#6366f1" isAnimationActive={false} />
             </BarChart>

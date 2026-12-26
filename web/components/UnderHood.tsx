@@ -81,7 +81,10 @@ export function UnderHood() {
     window.addEventListener("keydown", onKey, true);
     return () => { clearTimeout(soon); window.removeEventListener("keydown", onKey, true); before?.focus?.({ preventScroll: true }); };
   }, [open]);
-  useEffect(() => { panel.current?.scrollTo({ top: 0 }); }, [current, path]);
+  useEffect(() => {
+    panel.current?.scrollTo({ top: 0 });
+    box.current?.querySelector('[role=tab][aria-selected=true]')?.scrollIntoView({ block: "nearest", inline: "nearest" }); // on a phone the topics are one long row
+  }, [current, path, open]);
 
   return (
     <div ref={box} role="dialog" aria-label="Under the hood" className={`fixed inset-y-0 right-0 z-[950] flex w-[760px] max-w-full flex-col border-l border-slate-200 bg-white text-slate-900 shadow-2xl transition-[translate,visibility] duration-200 ${open ? "translate-x-0" : "invisible translate-x-full"}`}>
@@ -92,7 +95,7 @@ export function UnderHood() {
       {open && (
         <>
           {names.length > 1 && (
-            <div role="tablist" aria-label="Topics" className="flex flex-wrap gap-1.5 border-b border-slate-200 px-5 py-2.5 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-4">
+            <div role="tablist" aria-label="Topics" className="scroll-x flex shrink-0 flex-wrap gap-1.5 border-b border-slate-200 px-5 py-2.5 max-sm:flex-nowrap max-sm:px-4">
               {names.map((n) => (
                 <button key={n.id} role="tab" aria-selected={n.id === current} onClick={() => openHood(n.id)}
                   className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium ${n.id === current ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>{n.label}</button>))}

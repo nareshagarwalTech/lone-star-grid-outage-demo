@@ -235,7 +235,7 @@ export default function LakehouseDiagram() {
                         return (
                           <button key={n.id} data-on={sel === n.id} onClick={() => { setStep(null); setSel(n.id); revealIfStacked(detail.current); }}
                             className={`flex-1 rounded-lg border-2 px-2 py-1.5 text-left transition ${n.kind === "mover" ? "border-dashed bg-white/70" : "bg-white"} ${n.id === "quarantine" ? "bg-rose-50" : ""} ${active ? "border-sky-500 shadow-md ring-2 ring-sky-200" : onPath ? "border-sky-300" : "border-slate-200 hover:border-slate-400"}`}>
-                            <div className={`text-xs font-semibold leading-tight ${n.id === "quarantine" ? "text-rose-800" : ""}`}>{n.label}</div>
+                            <div className={`text-xs font-semibold leading-tight [overflow-wrap:anywhere] ${n.id === "quarantine" ? "text-rose-800" : ""}`}>{n.label}</div>
                             {n.sub && <div className="mt-0.5 text-[10px] leading-tight text-slate-600">{n.sub}</div>}
                             {showDemo && <div className="mt-1 border-t border-slate-100 pt-0.5 text-[10px] leading-tight text-emerald-700">Demo: {n.demo}</div>}
                           </button>
@@ -255,7 +255,7 @@ export default function LakehouseDiagram() {
                   {ITEMS.filter((n) => n.col === 7).map((n) => (
                     <button key={n.id} data-on={sel === n.id} onClick={() => { setStep(null); setSel(n.id); revealIfStacked(detail.current); }}
                       className={`rounded-lg border-2 bg-white px-2 py-1.5 text-left transition ${sel === n.id ? "border-sky-500 shadow-md ring-2 ring-sky-200" : "border-slate-200 hover:border-slate-400"}`}>
-                      <div className="text-xs font-semibold leading-tight">{n.label}</div>
+                      <div className="text-xs font-semibold leading-tight [overflow-wrap:anywhere]">{n.label}</div>
                       {n.sub && <div className="mt-0.5 text-[10px] leading-tight text-slate-600">{n.sub}</div>}
                       {showDemo && <div className="mt-1 border-t border-slate-100 pt-0.5 text-[10px] leading-tight text-emerald-700">Demo: {n.demo}</div>}
                     </button>

@@ -100,8 +100,8 @@ export default function WhatIf() {
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={r.zones.map((z) => ({ zone: z.zone.replace(" ", "\n"), normal: z.base_mean, whatif: z.mean_prob }))}>
                       <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                      <XAxis dataKey="zone" tick={{ fontSize: 10 }} interval={0} />
-                      <YAxis tickFormatter={(v) => `${Math.round(v * 100)}%`} tick={{ fontSize: 10 }} />
+                      <XAxis dataKey="zone" tick={{ fontSize: 11 }} interval={0} />
+                      <YAxis tickFormatter={(v) => `${Math.round(v * 100)}%`} tick={{ fontSize: 11 }} />
                       <Tooltip formatter={(v) => fmtPct(Number(v), 1)} />
                       <Legend wrapperStyle={{ fontSize: 11 }} />
                       <Bar dataKey="normal" name="Normal day" fill="#94a3b8" isAnimationActive={false} />

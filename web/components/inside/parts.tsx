@@ -21,7 +21,7 @@ export function useLoad<T>(load: () => Promise<T>, key: string) {
 
 /** Says where the values come from, so a saved example is never taken for a live one. */
 export function Origin({ children }: { children: React.ReactNode }) {
-  return <span className="inline-flex shrink-0 items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700 ring-1 ring-slate-200">{children}</span>;
+  return <span className="inline-flex max-w-full shrink-0 items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700 ring-1 ring-slate-200">{children}</span>;
 }
 
 export function Facts({ items }: { items: [string, React.ReactNode][] }) {

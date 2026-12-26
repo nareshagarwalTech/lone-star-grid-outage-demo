@@ -198,8 +198,8 @@ export function Limits({ o }: { o: Overview }) {
         <Head right={<Measured o={o} />}>A test: a model that never finishes</Head>
         <P>Claude was replaced by a stand-in that asks for the forecast every time. The app’s own loop did this:</P>
         <ol className="mt-3 text-sm text-slate-800">
-          <li className="grid grid-cols-[8.5rem_1fr] gap-x-3 border-t border-slate-200 py-2"><b className="tabular-nums">After {s.warned_after} decisions</b><span>The app adds a note to the tool results: “{s.warning}”</span></li>
-          <li className="grid grid-cols-[8.5rem_1fr] gap-x-3 border-t border-slate-200 py-2"><b className="tabular-nums">After {s.turns} decisions</b><span>The run ends: “{s.ended}”</span></li>
+          <li className="grid gap-x-3 border-t border-slate-200 py-2 [overflow-wrap:anywhere] @md:grid-cols-[8.5rem_minmax(0,1fr)]"><b className="tabular-nums">After {s.warned_after} decisions</b><span>The app adds a note to the tool results: “{s.warning}”</span></li>
+          <li className="grid gap-x-3 border-t border-slate-200 py-2 [overflow-wrap:anywhere] @md:grid-cols-[8.5rem_minmax(0,1fr)]"><b className="tabular-nums">After {s.turns} decisions</b><span>The run ends: “{s.ended}”</span></li>
         </ol>
       </div>
       <P>If a plan had already passed every check, that plan goes to the person instead, marked as stopped early. A limit ends the work, but it does not throw away a good result.</P>

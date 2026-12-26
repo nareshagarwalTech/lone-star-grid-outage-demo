@@ -25,7 +25,7 @@ export type Mark = { label: string; word: string; tone: keyof typeof TONE; note?
 export function Marks({ items }: { items: Mark[] }) {
   return (
     <ol>{items.map((x, i) => (
-      <li key={i} className="grid gap-x-4 gap-y-0.5 border-t border-slate-200 py-2.5 text-sm @mid:grid-cols-[13rem_7rem_1fr]">
+      <li key={i} className="grid gap-x-4 gap-y-0.5 border-t border-slate-200 py-2.5 text-sm @wide:grid-cols-[13rem_7rem_minmax(0,1fr)]">
         <span className="text-slate-900">{i + 1}. {x.label}</span><b className={TONE[x.tone]}>{x.word}</b><span className="min-w-0 text-slate-700 [overflow-wrap:anywhere]">{x.note}</span>
       </li>))}</ol>
   );
