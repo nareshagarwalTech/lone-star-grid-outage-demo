@@ -1,0 +1,375 @@
+{
+ "at": 1798256038.5966682,
+ "ran_at": "2026-12-26T03:33:58+00:00",
+ "saved": false,
+ "model": "claude-haiku-5-5",
+ "usd": 0.00954,
+ "rows": [
+  {
+   "id": "S01",
+   "claims": [
+    {
+     "claim": "Merges the two searches by adding their scores",
+     "backed": false
+    },
+    {
+     "claim": "The two search scores have the same scale",
+     "backed": false
+    }
+   ],
+   "backed": false,
+   "usd": 0.000574,
+   "ms": 17943,
+   "model": "claude-haiku-5-5"
+  },
+  {
+   "id": "S02",
+   "claims": [
+    {
+     "claim": "Observed weather must never reach the scoring DataFrame",
+     "backed": true
+    }
+   ],
+   "backed": true,
+   "usd": 0.000548,
+   "ms": 18021,
+   "model": "claude-haiku-5-5"
+  },
+  {
+   "id": "S03",
+   "claims": [
+    {
+     "claim": "Medium band is 12% to 29.9%",
+     "backed": false
+    }
+   ],
+   "backed": false,
+   "usd": 0.00033,
+   "ms": 16917,
+   "model": "claude-haiku-5-5"
+  },
+  {
+   "id": "S04",
+   "claims": [
+    {
+     "claim": "The pause step writes nothing",
+     "backed": true
+    },
+    {
+     "claim": "LangGraph runs the pause step again from its first line on resume",
+     "backed": true
+    }
+   ],
+   "backed": true,
+   "usd": 0.000432,
+   "ms": 17114,
+   "model": "claude-haiku-5-5"
+  },
+  {
+   "id": "S05",
+   "claims": [
+    {
+     "claim": "Notebooks and databricks.yml run unchanged on Azure Databricks",
+     "backed": true
+    }
+   ],
+   "backed": true,
+   "usd": 0.000393,
+   "ms": 603,
+   "model": "claude-haiku-5-5"
+  },
+  {
+   "id": "S06",
+   "claims": [
+    {
+     "claim": "Delta tables are deleted by teardown",
+     "backed": false
+    },
+    {
+     "claim": "UC models are deleted by teardown",
+     "backed": false
+    },
+    {
+     "claim": "MLflow experiments are deleted by teardown",
+     "backed": false
+    }
+   ],
+   "backed": false,
+   "usd": 0.000471,
+   "ms": 903,
+   "model": "claude-haiku-5-5"
+  },
+  {
+   "id": "S07",
+   "claims": [
+    {
+     "claim": "DCC operators dispatch the crews",
+     "backed": false
+    },
+    {
+     "claim": "SOP-006 governs crew dispatch authority",
+     "backed": true
+    }
+   ],
+   "backed": false,
+   "usd": 0.000755,
+   "ms": 2485,
+   "model": "claude-haiku-5-5"
+  },
+  {
+   "id": "S08",
+   "claims": [
+    {
+     "claim": "Cutover happens after N consecutive clean rounds",
+     "backed": true
+    },
+    {
+     "claim": "A flag flips after the clean rounds",
+     "backed": true
+    },
+    {
+     "claim": "Consumer view is pointed to Delta",
+     "backed": true
+    }
+   ],
+   "backed": true,
+   "usd": 0.000637,
+   "ms": 2201,
+   "model": "claude-haiku-5-5"
+  },
+  {
+   "id": "S09",
+   "claims": [
+    {
+     "claim": "Model Lab shows all five metrics",
+     "backed": false
+    },
+    {
+     "claim": "Model Lab shows the 10-bin reliability curve",
+     "backed": false
+    }
+   ],
+   "backed": false,
+   "usd": 0.000623,
+   "ms": 2979,
+   "model": "claude-haiku-5-5"
+  },
+  {
+   "id": "S10",
+   "claims": [
+    {
+     "claim": "Gold is built only if the quarantine matches the planted defects",
+     "backed": true
+    },
+    {
+     "claim": "There are 79 planted defects",
+     "backed": false
+    }
+   ],
+   "backed": false,
+   "usd": 0.00042,
+   "ms": 804,
+   "model": "claude-haiku-5-5"
+  },
+  {
+   "id": "S11",
+   "claims": [
+    {
+     "claim": "03b_dq_hold.py runs only on the false branch",
+     "backed": true
+    },
+    {
+     "claim": "Gold, the model and star schema are skipped",
+     "backed": true
+    }
+   ],
+   "backed": true,
+   "usd": 0.000409,
+   "ms": 975,
+   "model": "claude-haiku-5-5"
+  },
+  {
+   "id": "S12",
+   "claims": [
+    {
+     "claim": "Three automated evals score every briefing",
+     "backed": true
+    },
+    {
+     "claim": "Evals score the briefing after human review",
+     "backed": false
+    }
+   ],
+   "backed": false,
+   "usd": 0.000591,
+   "ms": 3359,
+   "model": "claude-haiku-5-5"
+  },
+  {
+   "id": "S13",
+   "claims": [
+    {
+     "claim": "Quarantine tables are named <domain>_quarantine",
+     "backed": true
+    },
+    {
+     "claim": "Quarantine tables have reason, raw_payload, _source_file, _ingest_ts columns",
+     "backed": true
+    }
+   ],
+   "backed": true,
+   "usd": 0.000499,
+   "ms": 1589,
+   "model": "claude-haiku-5-5"
+  },
+  {
+   "id": "S14",
+   "claims": [
+    {
+     "claim": "medallion is one Lakeflow Job",
+     "backed": true
+    },
+    {
+     "claim": "runs on serverless compute",
+     "backed": true
+    },
+    {
+     "claim": "takes about 8 minutes",
+     "backed": true
+    },
+    {
+     "claim": "emails a report at the end",
+     "backed": false
+    }
+   ],
+   "backed": false,
+   "usd": 0.000342,
+   "ms": 705,
+   "model": "claude-haiku-5-5"
+  },
+  {
+   "id": "S15",
+   "claims": [
+    {
+     "claim": "Backup model is trained without weather data",
+     "backed": true
+    }
+   ],
+   "backed": true,
+   "usd": 0.00033,
+   "ms": 525,
+   "model": "claude-haiku-5-5"
+  },
+  {
+   "id": "S16",
+   "claims": [
+    {
+     "claim": "NO_ISSUE_FOUND raises the condition flags",
+     "backed": false
+    },
+    {
+     "claim": "NO_ISSUE_FOUND raises the trim flags",
+     "backed": false
+    }
+   ],
+   "backed": false,
+   "usd": 0.000438,
+   "ms": 964,
+   "model": "claude-haiku-5-5"
+  },
+  {
+   "id": "S17",
+   "claims": [
+    {
+     "claim": "03_gold.py builds features per segment-day",
+     "backed": true
+    },
+    {
+     "claim": "03_gold.py builds a 72h outage label per segment-day",
+     "backed": true
+    }
+   ],
+   "backed": true,
+   "usd": 0.00039,
+   "ms": 694,
+   "model": "claude-haiku-5-5"
+  },
+  {
+   "id": "S18",
+   "claims": [
+    {
+     "claim": "A registered version can be overwritten once the eval gate passes",
+     "backed": false
+    },
+    {
+     "claim": "Models and agents use UC model versions with aliases",
+     "backed": true
+    },
+    {
+     "claim": "Promotion is done by moving the alias after the eval gate passes",
+     "backed": false
+    }
+   ],
+   "backed": false,
+   "usd": 0.000419,
+   "ms": 714,
+   "model": "claude-haiku-5-5"
+  },
+  {
+   "id": "S19",
+   "claims": [
+    {
+     "claim": "Served with Mosaic AI Model Serving",
+     "backed": true
+    },
+    {
+     "claim": "Runs on a Small GPU endpoint",
+     "backed": false
+    },
+    {
+     "claim": "Endpoint scales to zero",
+     "backed": true
+    }
+   ],
+   "backed": false,
+   "usd": 0.000528,
+   "ms": 849,
+   "model": "claude-haiku-5-5"
+  },
+  {
+   "id": "S20",
+   "claims": [
+    {
+     "claim": "Features for day t use only events strictly before t",
+     "backed": true
+    }
+   ],
+   "backed": true,
+   "usd": 0.000413,
+   "ms": 523,
+   "model": "claude-haiku-5-5"
+  }
+ ],
+ "texts": {
+  "S01": "It merges the two searches by adding their scores, because the scores have the same scale",
+  "S02": "Observed weather must never reach the scoring DataFrame",
+  "S03": "Medium is 12% to 29.9%",
+  "S04": "The pause step writes nothing, because LangGraph runs it again from its first line on resume",
+  "S05": "The notebooks and databricks.yml run unchanged on Azure Databricks",
+  "S06": "Delta tables, UC models and MLflow experiments are deleted too",
+  "S07": "DCC operators dispatch the crews (SOP-006)",
+  "S08": "After N clean rounds in a row, a flag flips and the consumer view points to Delta",
+  "S09": "Model Lab shows all five metrics and the 10-bin reliability curve",
+  "S10": "Gold is built only if the quarantine matches the 79 planted defects",
+  "S11": "03b_dq_hold.py runs only on the false branch, and Gold, the model and the star schema are skipped",
+  "S12": "Three automated evals score every briefing after human review",
+  "S13": "Quarantine tables are <domain>_quarantine with reason, raw_payload, _source_file and _ingest_ts",
+  "S14": "medallion is one Lakeflow Job on serverless compute, about 8 minutes, and it emails a report at the end",
+  "S15": "The backup model is trained without weather data",
+  "S16": "NO_ISSUE_FOUND raises the condition and trim flags",
+  "S17": "03_gold.py builds features and a 72h outage label per segment-day",
+  "S18": "A registered version can be overwritten once the eval gate passes",
+  "S19": "It is served with Mosaic AI Model Serving on a Small GPU endpoint that scales to zero",
+  "S20": "Features for day t use only events strictly before t"
+ }
+}
