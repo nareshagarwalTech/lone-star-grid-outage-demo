@@ -71,6 +71,7 @@ export const CLICKS: Record<string, ClickScript> = {
   "/storm": {
     open: "This is the moment the system is built for. A storm is forecast, and we have limited crews.",
     clicks: [
+      { click: "Point at the numbers on the three storm cards", see: "Wind, rain and lightning for each storm. The dark mark is a normal day.", say: "Each storm is a forecast. Alpha is wind and lightning, Bravo is rain, Charlie is wind without rain. The model gets these three numbers for each zone." },
       { click: "Storm Alpha, then Trigger Storm Alpha", see: "All 1,200 lines are scored again with the storm forecast.", say: "The model is the same. Only the weather forecast changed. Risky lines go from almost none to 369." },
       { click: "Point at the five numbers", see: "What crews can cover and what they can't.", say: "Twelve crews with eight lines each can check 96 lines. The other flagged lines are shown too, because hiding them would be dishonest." },
       { click: "Critical-load priority, off and on", see: "Hospital and water lines move up the list.", say: "The model's percentages don't change. This is a business rule on top: hospitals go first." },
@@ -78,6 +79,7 @@ export const CLICKS: Record<string, ClickScript> = {
       { click: "Back to Normal Day, when you are done", see: "Every page returns to the everyday forecast.", say: "I put it back, so that the next pages start from a normal day." },
     ],
     asked: [
+      { q: "Where do the storm numbers come from?", a: "I designed three storms to test three different kinds of weather. They are not real events. In production, a weather provider's forecast would fill the same table." },
       { q: "Do you use the weather that really happened?", a: "Never. That would be cheating, because we would not have it before the storm. Only forecast columns are allowed, and a test fails if anything else gets in." },
       { q: "Why chance times customers?", a: "A 40% chance on a line with 200 homes matters more than a 90% chance on a line with 5." },
     ],
