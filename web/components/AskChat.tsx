@@ -118,8 +118,8 @@ function Inline({ text }: { text: string }) {
       const label = m[1] ? `${m[1]}${m[2] ? ` § ${m[2]}` : ""}` : `live: ${m[3]}`;
       parts.push(n ? (
         <sup key={i++}>
-          <button type="button" onClick={() => onCite?.(n)} title={label} aria-label={`Source ${n}: ${label}`}
-            className="mx-0.5 inline-block rounded bg-sky-50 px-1 py-px align-baseline text-[10px] font-semibold leading-none text-sky-700 ring-1 ring-sky-200 hover:bg-sky-100">
+          <button type="button" data-inline onClick={() => onCite?.(n)} title={label} aria-label={`Source ${n}: ${label}`}
+            className="relative mx-0.5 inline-block rounded bg-sky-50 px-1 py-px pointer-coarse:mx-1 pointer-coarse:px-2 pointer-coarse:py-1 pointer-coarse:before:absolute pointer-coarse:before:-inset-2 pointer-coarse:before:content-[''] align-baseline text-[10px] font-semibold leading-none text-sky-700 ring-1 ring-sky-200 hover:bg-sky-100">
             {n}
           </button>
         </sup>
@@ -154,7 +154,7 @@ function Markdown({ text }: { text: string }) {
         if (rows.length >= 2 && rows.every((l) => l.trim().startsWith("|")) && /^\|?\s*:?-{2,}/.test(rows[1].trim())) {
           const cells = (l: string) => l.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
           return (
-            <div key={bi} className="overflow-x-auto">
+            <div key={bi} className="scroll-x">
               <table className="w-full text-xs tabular-nums">
                 <thead><tr className="border-b border-slate-200 text-left text-slate-500">{cells(rows[0]).map((c, ci) => <th key={ci} className="px-2 py-1 font-medium"><Inline text={c} /></th>)}</tr></thead>
                 <tbody>{rows.slice(2).map((r, ri) => (
@@ -201,7 +201,7 @@ function SqlBlock({ sql, table, compact, max = 20 }: { sql?: string; table?: Sql
     <div className="mt-1 space-y-1">
       {sql && <pre className="max-h-40 overflow-auto whitespace-pre-wrap rounded-md bg-slate-900 p-2 font-mono text-[10px] leading-snug text-slate-100">{sql}</pre>}
       {table && table.columns.length > 0 && (
-        <div className={`overflow-auto rounded-md ring-1 ring-slate-200 ${compact ? "max-h-40" : "max-h-64"}`}>
+        <div className={`scroll-x overflow-y-auto rounded-md ring-1 ring-slate-200 ${compact ? "max-h-40" : "max-h-64"}`}>
           <table className="w-full text-[10px] tabular-nums">
             <thead className="sticky top-0 bg-slate-50 text-left text-slate-500">
               <tr>{table.columns.map((c) => <th key={c} className="px-1.5 py-0.5 font-medium">{c}</th>)}</tr>
@@ -270,7 +270,7 @@ function Steps({ steps, live, compact }: { steps: AssistantStep[]; live: boolean
                     {st.data.llm && <CostChip c={st.data.llm} />}
                     {(st.data.sql || st.data.table) && <SqlBlock sql={st.data.sql} table={st.data.table} compact={compact} max={8} />}
                     {st.data.hits && st.data.hits.length > 0 && (
-                      <table className="mt-1 w-full text-[10px] text-slate-500">
+                      <div className="scroll-x"><table className="mt-1 w-full text-[10px] text-slate-500">
                         <thead><tr className="text-left text-slate-500"><th className="font-normal">chunk, best first</th><th className="font-normal"><Term k="BM25 rank">BM25</Term></th><th className="font-normal"><Term k="Semantic rank">semantic</Term></th><th className="font-normal"><Term k="RRF score">RRF</Term></th>{st.data.hits[0].fused_rank && <th className="font-normal"><Term k="Rank before" align="right">before re-rank</Term></th>}</tr></thead>
                         <tbody>
                           {st.data.hits.map((h) => (
@@ -282,7 +282,7 @@ function Steps({ steps, live, compact }: { steps: AssistantStep[]; live: boolean
                             </tr>
                           ))}
                         </tbody>
-                      </table>
+                      </table></div>
                     )}
                     {st.data.citations && st.data.citations.length > 0 && (
                       <ul className="mt-1 space-y-0.5 text-[10px] text-slate-500">
@@ -359,7 +359,7 @@ function Sources({ a, sources, open, setOpen, idBase }:
                 <div className="border-t border-slate-200 px-2 py-1.5">
                   {s.kind === "sql" && a.sql
                     ? <SqlBlock sql={a.sql.query} table={a.sql} max={50} />
-                    : <div className="max-h-72 overflow-y-auto whitespace-pre-line text-slate-600">{s.snippet}</div>}
+                    : <div className="max-h-72 overflow-y-auto [overflow-wrap:anywhere] whitespace-pre-line text-slate-600">{s.snippet}</div>}
                 </div>
               )}
             </li>
@@ -375,10 +375,10 @@ function Sources({ a, sources, open, setOpen, idBase }:
         <div className="mt-2 space-y-1.5">
           {a.hits.map((h) => (
             <div key={h.chunk_id} className="rounded-lg bg-slate-50 p-2 text-xs text-slate-600">
-              <div className="mb-0.5 font-medium text-slate-800">{h.source_path} § {h.section}</div>
+              <div className="mb-0.5 break-words font-medium text-slate-800">{h.source_path} § {h.section}</div>
               <details>
-                <summary className="cursor-pointer text-slate-600"><span className="line-clamp-2 whitespace-pre-line">{h.snippet}</span></summary>
-                <div className="mt-1 max-h-72 overflow-y-auto whitespace-pre-line rounded bg-white p-2 ring-1 ring-slate-200">{h.text ?? h.snippet}</div>
+                <summary className="cursor-pointer text-slate-600"><span className="line-clamp-2 whitespace-pre-line break-words">{h.snippet}</span></summary>
+                <div className="mt-1 max-h-72 overflow-y-auto [overflow-wrap:anywhere] whitespace-pre-line rounded bg-white p-2 ring-1 ring-slate-200">{h.text ?? h.snippet}</div>
               </details>
               <div className="mt-1 text-[10px] text-slate-500">
                 BM25 #{h.bm25_rank} · semantic #{h.semantic_rank} · RRF {h.rrf_score.toFixed(4)}

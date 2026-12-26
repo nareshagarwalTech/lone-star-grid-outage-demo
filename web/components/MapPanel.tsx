@@ -30,9 +30,9 @@ export function MapPanel({ scores, selected, onSelect, height = 560 }: {
     return m;
   }, [scores]);
   return (
-    <div className="relative isolate overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    <div className="relative isolate self-start overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       <div className="absolute left-14 top-3 z-[500] flex items-center gap-2 @max-xl:right-3">
-        <input type="search" aria-label="Search the map" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Search feeder, segment or zone…"
+        <input type="search" aria-label="Search the map" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Feeder, segment or zone…"
           className="w-64 min-w-0 rounded-lg border border-slate-300 bg-white/95 px-3 py-1.5 text-sm shadow-sm outline-none focus:ring-2 focus:ring-sky-300" />
         {hovered && <span className="rounded-md bg-slate-900/85 px-2 py-1 text-xs text-white">Feeder {hovered}</span>}
       </div>

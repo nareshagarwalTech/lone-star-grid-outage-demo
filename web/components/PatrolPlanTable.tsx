@@ -29,7 +29,7 @@ export function PatrolPlanTable({ plan, onSelect, maxRows }: { plan: PatrolPlan;
   const th = { sort, toggle };
   const flagThreshold = plan.critical?.flag_threshold ?? 0.25;
   return (
-    <div className="max-h-[min(460px,70dvh)] overflow-auto @wide:max-h-[460px] rounded-lg border border-slate-200">
+    <div className="scroll-x max-h-[min(460px,70dvh)] overflow-y-auto @wide:max-h-[460px] rounded-lg border border-slate-200">
       <table className="w-full text-sm @max-wide:min-w-[50rem]">
         <thead className="sticky top-0 z-10 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
           <tr><SortTh id="rank" label="Rank" {...th} className="px-2 py-2" /><SortTh id="crew" label="Crew" {...th} /><SortTh id="segment" label="Segment" {...th} /><SortTh id="feeder" label="Feeder" {...th} /><SortTh id="zone" label="Zone" {...th} /><SortTh id="prob" label="Prob" right {...th} /><th className="pl-3"><Term>Band</Term></th><SortTh id="customers" label="Cust." right {...th} /><SortTh id="impact" label="Prob×Cust" right {...th} /><SortTh id="priority" label="Priority" right {...th} className="px-2" /></tr>

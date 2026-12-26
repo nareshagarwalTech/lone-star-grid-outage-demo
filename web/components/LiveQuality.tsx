@@ -73,7 +73,7 @@ function Detail({ a }: { a: RagLiveAnswer }) {
     <div className="mb-3 grid grid-cols-1 gap-4 @2xl:ml-7 rounded-lg bg-slate-50 p-3 text-xs leading-relaxed text-slate-700 @mid:grid-cols-2">
       <div>
         <div className="mb-1 font-semibold text-slate-900">Answer</div>
-        <div className="max-h-72 overflow-y-auto whitespace-pre-wrap break-words rounded-md bg-white p-2 ring-1 ring-slate-200">{a.answer}</div>
+        <div className="max-h-72 overflow-y-auto [overflow-wrap:anywhere] whitespace-pre-wrap break-words rounded-md bg-white p-2 ring-1 ring-slate-200">{a.answer}</div>
         <div className="mt-1.5 text-slate-500">{(a.latency_ms / 1000).toFixed(1)} s{a.usd !== null && ` · $${a.usd.toFixed(3)}`} · from {a.source === "data" ? "a SQL result" : "the documents"} · {a.model}</div>
       </div>
       <div>

@@ -134,7 +134,7 @@ export default function DataHub() {
           </div>
           <Card title={<span><Term>Sample rows</Term> · <span className="font-mono">{pick.tier}.{pick.table}</span></span>} subtitle="Click any table above to inspect it">
             {!sample ? <Skeleton className="h-40" label="Loading sample rows…" /> : sample.rows.length === 0 ? <div className="text-sm text-slate-500">No rows.</div> : (
-              <div tabIndex={0} role="region" aria-label="Sample rows" className="max-h-80 overflow-auto">
+              <div tabIndex={0} role="region" aria-label="Sample rows" className="scroll-x max-h-80 overflow-y-auto">
                 <table className="w-full text-xs">
                   <thead className="sticky top-0 bg-slate-50 text-left">
                     <tr>{sample.columns.map((c) => <th key={c} className="whitespace-nowrap px-2 py-1 font-mono">{c}</th>)}</tr>

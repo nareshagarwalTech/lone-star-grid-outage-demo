@@ -35,7 +35,7 @@ export function Overview() {
             <li key={g.id} className="grid gap-x-8 gap-y-3 border-t border-slate-200 py-5 last:pb-0 @wide:grid-cols-[16rem_minmax(0,1fr)]">
               <div><h2 className="text-base font-semibold text-slate-900">{i + 1}. {g.label}</h2><p className="mt-1 text-sm text-slate-700">{g.what}</p></div>
               <ul className="space-y-3">{g.layers.map((id) => (
-                <li key={id} className="text-sm"><Link href={`/inside?layer=${id}`} className={go}>{byId(id).label}</Link><p className="mt-0.5 text-slate-700">{byId(id).what}</p></li>))}</ul>
+                <li key={id} className="text-sm"><Link href={`/inside?layer=${id}`} className={`${go} pointer-coarse:inline-block pointer-coarse:py-2`}>{byId(id).label}</Link><p className="mt-0.5 text-slate-700">{byId(id).what}</p></li>))}</ul>
             </li>))}
         </ol>
       </Card>

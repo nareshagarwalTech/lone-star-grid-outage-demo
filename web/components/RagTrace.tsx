@@ -28,11 +28,11 @@ export function Fold({ title, children, className = "" }: { title: string; child
 export function Definitions() {
   return (
     <Fold title="What the words mean: useful chunk, fact, claim, backed" className="mb-3">
-      <table className="w-full">
+      <div className="scroll-x"><table className="w-full @max-mid:min-w-[34rem]">
         <thead className="text-left text-slate-500"><tr><th className="w-36 py-1 pr-3 font-medium">Word</th><th className="py-1 pr-3 font-medium">What it means here</th><th className="py-1 font-medium">Where it can mislead</th></tr></thead>
         <tbody>{DEFINITIONS.map((x) => (
           <tr key={x.term} className="border-t border-violet-100 align-top"><td className="py-1.5 pr-3 font-semibold text-slate-900">{x.term}</td><td className="py-1.5 pr-3">{x.what}</td><td className="py-1.5">{x.careful}</td></tr>))}</tbody>
-      </table>
+      </table></div>
     </Fold>
   );
 }
@@ -67,7 +67,7 @@ function Sum({ label, math, result }: { label: string; math: string; result: str
   );
 }
 
-const Panel = ({ children }: { children: React.ReactNode }) => <div className="overflow-x-auto rounded-md bg-white px-3 py-1 ring-1 ring-slate-200">{children}</div>;
+const Panel = ({ children }: { children: React.ReactNode }) => <div className="scroll-x rounded-md bg-white px-3 py-1 ring-1 ring-slate-200">{children}</div>;
 
 export function QuestionTrace({ q }: { q: RagQuestion }) {
   const [t, setT] = useState<RagTrace | null>(null);
@@ -91,7 +91,7 @@ export function QuestionTrace({ q }: { q: RagQuestion }) {
       <Step n={1} title="Start from the answer key">
         <p className="mb-1">A full answer to &ldquo;{t.q}&rdquo; needs {t.facts.length} {t.facts.length === 1 ? "fact" : "facts"}. Each fact has text patterns that prove a chunk holds it. All of a fact&apos;s patterns must match. Inside a pattern, | means &ldquo;or&rdquo;.</p>
         <Panel>
-          <table className="w-full">
+          <table className="w-full @max-mid:min-w-[34rem]">
             <thead className="text-left text-slate-500"><tr><th className="py-1 pr-3 font-medium">Fact</th><th className="py-1 pr-3 font-medium">Patterns that prove it</th><th className="py-1 pr-3 font-medium">Where it is in the library</th><th className="py-1 pr-3 font-medium">Found</th><th className="py-1 font-medium">Stated</th></tr></thead>
             <tbody>{t.facts.map((f, i) => (
               <tr key={f.fact} className="border-t border-slate-100 align-top">
@@ -107,7 +107,7 @@ export function QuestionTrace({ q }: { q: RagQuestion }) {
       <Step n={2} title={`Search picks ${t.k} chunks`}>
         <p className="mb-1">Two searches each rank all {t.library.toLocaleString()} chunks: one by keyword, one by meaning. The final score is 1 ÷ ({t.rrf_k} + keyword rank) + 1 ÷ ({t.rrf_k} + meaning rank). The best 30 are then scored again by how much of the question each one covers, and the highest {t.k} go to the model. A chunk is <b>useful</b> when it holds at least one of the facts above. Click a chunk to read it, with the matching words highlighted.</p>
         <Panel>
-          <table className="w-full tabular-nums">
+          <table className="w-full tabular-nums @max-mid:min-w-[34rem]">
             <thead className="text-left text-slate-500"><tr><th className="py-1 pr-3 font-medium">Position</th><th className="py-1 pr-3 font-medium">Chunk</th><th className="py-1 pr-3 font-medium">Why it is here</th><th className="py-1 pr-3 font-medium">Useful?</th></tr></thead>
             <tbody>{t.chunks.map((c) => (
               <tr key={c.rank} className="border-t border-slate-100 align-top">
@@ -200,7 +200,7 @@ export function LiveMath({ a }: { a: RagLiveAnswer }) {
       <div>
         <div className="mb-1 font-semibold text-slate-900">The text the judge compared it with</div>
         {evidence === undefined ? <Skeleton className="h-16" label="Loading…" /> : evidence
-          ? <div className="max-h-72 overflow-y-auto whitespace-pre-wrap break-words rounded bg-white p-2 font-mono text-[11px] leading-snug ring-1 ring-slate-200">{evidence}</div>
+          ? <div className="max-h-72 overflow-y-auto [overflow-wrap:anywhere] whitespace-pre-wrap break-words rounded bg-white p-2 font-mono text-[11px] leading-snug ring-1 ring-slate-200">{evidence}</div>
           : <p>Not stored for this answer.</p>}
       </div>
     </div>

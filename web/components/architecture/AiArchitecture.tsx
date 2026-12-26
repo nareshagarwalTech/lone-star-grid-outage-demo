@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { useApp } from "@/components/AppState";
 import { LearnNote } from "@/components/ui";
 import {
@@ -276,7 +277,7 @@ export default function AiArchitecture({ live, onDatabricks }: { live: ArchLive 
       <div ref={stage} onKeyDown={onKey} className={`scroll-mt-16 bg-[#070c1a] text-slate-100 ${full ? "flex h-full flex-col overflow-auto" : "rounded-2xl"}`}>
         {full && <p className="bg-amber-50 px-4 py-1 text-center text-xs font-medium text-amber-900">{BANNER}</p>}
         <nav aria-label="Parts of the architecture" className="flex items-center gap-1 border-b border-slate-800 px-3 py-2">
-          <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none]">
+          <div className="flex min-w-0 flex-1 flex-wrap gap-1">
             {VIEW_ORDER.map((v) => (
               <button key={v} onClick={() => show(v)} aria-current={v === viewId ? "page" : undefined}
                 className={`min-h-9 shrink-0 rounded-full px-3 text-[13px] font-medium ${v === viewId ? "bg-white text-slate-900" : "text-slate-300 hover:bg-slate-800 hover:text-white"}`}>{SHORT_NAME[v]}</button>
@@ -351,13 +352,13 @@ export default function AiArchitecture({ live, onDatabricks }: { live: ArchLive 
                 {viewId !== "overview" && <PartsList view={view} lens={lens} onNode={(n) => setSelected(n.id)} />}
               </>
             )}
-            {node && (
+            {/* Portalled: in some browsers "fixed" inside the page container follows the container, not the screen. */}
+            {node && createPortal(
               <div className="fixed inset-0 z-[1050] flex items-end bg-slate-950/60" onClick={() => setSelected(null)}>
-                <div ref={focusOnOpen} tabIndex={-1} role="dialog" aria-modal="true" aria-label={`Details of ${node.label}`} onClick={(ev) => ev.stopPropagation()} className="lsg-pop mx-auto max-h-[80dvh] outline-none w-full max-w-xl overflow-y-auto rounded-t-3xl bg-slate-900 p-4 pb-8 ring-1 ring-slate-600">
+                <div ref={focusOnOpen} tabIndex={-1} role="dialog" aria-modal="true" aria-label={`Details of ${node.label}`} onClick={(ev) => ev.stopPropagation()} className="lsg-pop mx-auto max-h-[80dvh] outline-none w-full max-w-xl overflow-y-auto rounded-t-3xl bg-slate-900 p-4 pb-8 text-slate-100 ring-1 ring-slate-600">
                   <Detail node={node} live={live} onClose={() => setSelected(null)} onOpen={open} />
                 </div>
-              </div>
-            )}
+              </div>, document.body)}
           </div>
         )}
       </div>

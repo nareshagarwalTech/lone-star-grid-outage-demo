@@ -185,7 +185,7 @@ export function Proof({ a, onOpen }: { a: About; onOpen: (id: string) => void })
     ...(a.claude.rank_fast && { rank_fast: [seconds(a.claude.rank_fast.ms), dollars(a.claude.rank_fast.usd / a.claude.rank_fast.n)] }),
     ...(a.claude.rank_main && { rank_main: [seconds(a.claude.rank_main.ms), dollars(a.claude.rank_main.usd / a.claude.rank_main.n)] }),
   };
-  const list = (r: OrderRow[]) => <ul className="mt-1 space-y-1 text-sm">{r.map((x) => <li key={x.id}><button type="button" data-inline onClick={() => onOpen(x.id)} className="text-left text-sky-800 underline">{x.q}</button> <span className="whitespace-nowrap tabular-nums text-slate-700">{x.ways.second.first ?? "none"} → {x.ways[rival].first ?? "none"}</span></li>)}</ul>;
+  const list = (r: OrderRow[]) => <ul className="mt-1 space-y-1 text-sm">{r.map((x) => <li key={x.id}><button type="button" data-inline onClick={() => onOpen(x.id)} className="text-left text-sky-800 underline pointer-coarse:py-1.5">{x.q}</button> <span className="whitespace-nowrap tabular-nums text-slate-700">{x.ways.second.first ?? "none"} → {x.ways[rival].first ?? "none"}</span></li>)}</ul>;
   return (
     <Stack>
       <Pick label="Questions" value={which} onChange={setWhich} options={[{ id: "all", label: `All ${a.orders.length}` }, { id: "tuned", label: `The ${a.orders.length - held} the five signals were tuned on` }, { id: "held", label: `The ${held} held back` }]} />

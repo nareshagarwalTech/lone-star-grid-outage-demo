@@ -29,7 +29,7 @@ function BusinessFlow() {
   const [sel, setSel] = useState(0);
   const [playing, setPlaying] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
-  useEffect(() => { centerInScroller(scroller.current, scroller.current?.querySelector("[data-on=true]")); }, [sel]);
+  useEffect(() => { centerInScroller(scroller.current, scroller.current?.querySelector("[data-on=true]"), 104); }, [sel]);
   useEffect(() => {
     if (!playing) return;
     const t = setTimeout(() => setSel((s) => { if (s >= FLOW.length - 1) { setPlaying(false); return s; } return s + 1; }), 2400);
@@ -42,13 +42,13 @@ function BusinessFlow() {
         right={<Button hint="Steps through the storm day from the forecast to the review." variant={playing ? "secondary" : "primary"} onClick={() => { if (!playing) setSel(0); setPlaying(!playing); }}>{playing ? "■ Stop" : "▶ Play the storm day"}</Button>}>
         <div ref={scroller} className="scroll-x">
           <div className="min-w-[1000px]">
-            <div className="grid grid-cols-[150px_repeat(9,minmax(0,1fr))] gap-1 text-center text-[10px] font-semibold text-slate-500">
+            <div className="grid grid-cols-[150px_repeat(9,minmax(0,1fr))] gap-1 text-center text-[10px] font-semibold text-slate-500 @max-wide:grid-cols-[104px_repeat(9,minmax(0,1fr))]">
               <div />
               {FLOW.map((s, i) => <div key={i} className={sel === i ? "text-sky-700" : ""}>{s.t}</div>)}
             </div>
             {FLOW_LANES.map((lane) => (
-              <div key={lane} className="mt-1 grid grid-cols-[150px_repeat(9,minmax(0,1fr))] items-center gap-1">
-                <div className="rounded-l-lg bg-slate-100 px-2 py-3 text-[11px] font-semibold text-slate-600">{lane}</div>
+              <div key={lane} className="mt-1 grid grid-cols-[150px_repeat(9,minmax(0,1fr))] items-center gap-1 @max-wide:grid-cols-[104px_repeat(9,minmax(0,1fr))]">
+                <div className="rounded-l-lg bg-slate-100 px-2 py-3 @max-wide:sticky @max-wide:left-0 @max-wide:z-10 @max-wide:flex @max-wide:h-full @max-wide:items-center @max-wide:shadow-[4px_0_6px_-2px_rgb(15_23_42/0.18)] text-[11px] font-semibold text-slate-600">{lane}</div>
                 {FLOW.map((s, i) => (
                   <div key={i} className="h-full border-l border-dashed border-slate-200 px-0.5">
                     {s.lane === lane && (

@@ -41,5 +41,5 @@ export function PastDecisions({ rows }: { rows: Approval[] }) {
 
 const Text = ({ title, text }: { title: string; text: string }) => (
   <div className="min-w-0"><div className="mb-1 text-xs font-semibold text-slate-700">{title}</div>
-    <div className="max-h-72 overflow-y-auto whitespace-pre-wrap break-words rounded-lg bg-slate-50 p-3 text-xs leading-relaxed text-slate-800 ring-1 ring-slate-200">{text}</div></div>
+    <div className="max-h-72 overflow-y-auto [overflow-wrap:anywhere] whitespace-pre-wrap break-words rounded-lg bg-slate-50 p-3 text-xs leading-relaxed text-slate-800 ring-1 ring-slate-200">{text}</div></div>
 );

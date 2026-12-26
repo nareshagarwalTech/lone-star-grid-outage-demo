@@ -49,6 +49,14 @@ function Comet({ d, color, still }: { d: string; color: string; still: boolean }
   );
 }
 
+/** Splits a name at the space nearest its middle, so it can be larger on a narrow screen. */
+function twoLines(name: string): string[] {
+  const spaces = [...name].flatMap((c, i) => (c === " " ? [i] : []));
+  if (name.length < 11 || !spaces.length) return [name];
+  const cut = spaces.reduce((a, b) => (Math.abs(b - name.length / 2) < Math.abs(a - name.length / 2) ? b : a));
+  return [name.slice(0, cut), name.slice(cut + 1)];
+}
+
 /** What this step hands on, shown beside the part it came from. */
 function Payload({ text, x, y, width }: { text: string; x: number; y: number; width: number }) {
   const short = text.length > 46 ? `${text.slice(0, 45)}…` : text;
@@ -133,7 +141,8 @@ export default function Canvas({ view, steps, step, lens, selected, still, onPic
               <g transform={`translate(${p.r * 0.78} ${-p.r * 0.78})`} aria-hidden="true"><circle r={7.5} fill="#f8fafc" /><path d="M-3.5 0H3.5M0-3.5V3.5" stroke="#0f172a" strokeWidth={1.7} strokeLinecap="round" /></g>
             )}
             <g textAnchor="middle" stroke="#070c1a" strokeWidth={4} paintOrder="stroke" strokeLinejoin="round">
-              <text y={p.r + 17} fontSize={tall ? 11 : n.small ? 11.5 : 12.5} fontWeight={600} fill="#f8fafc">{label}</text>
+              {tall ? <text y={p.r + 17} fontSize={13} fontWeight={600} fill="#f8fafc">{twoLines(label).map((line, i) => <tspan key={line} x={0} dy={i ? 14 : 0}>{line}</tspan>)}</text>
+                : <text y={p.r + 17} fontSize={n.small ? 11.5 : 12.5} fontWeight={600} fill="#f8fafc">{label}</text>}
               {n.sub && !tall && <text y={p.r + 31} fontSize={10.5} fill="#cbd5e1">{n.sub}</text>}
             </g>
           </g>
