@@ -1,0 +1,9 @@
+[
+  { "id": "route", "job": "Decide where a question goes", "page": "Ask", "tier": "fast", "max_tokens": 1024, "effort": null, "reply": "Fixed fields" },
+  { "id": "answer", "job": "Write the answer", "page": "Ask", "tier": "main", "max_tokens": 4000, "effort": null, "reply": "Text, as it is written" },
+  { "id": "sql", "job": "Write a database query", "page": "Ask", "tier": "main", "max_tokens": 8000, "effort": null, "reply": "Fixed fields" },
+  { "id": "judge", "job": "Check an answer against its sources", "page": "Ask", "tier": "fast", "max_tokens": 6000, "effort": null, "reply": "Fixed fields" },
+  { "id": "triage", "job": "Judge a request before an agent runs", "page": "Agents", "tier": "fast", "max_tokens": 1024, "effort": null, "reply": "Fixed fields" },
+  { "id": "draft", "job": "Draft a briefing or a data fix", "page": "Agents", "tier": "main", "max_tokens": 8000, "effort": null, "reply": "Fixed fields" },
+  { "id": "planner", "job": "Choose the next tool", "page": "Storm Planner", "tier": "main", "max_tokens": 6000, "effort": "medium", "reply": "Text and tool calls" }
+]

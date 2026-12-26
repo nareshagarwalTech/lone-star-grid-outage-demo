@@ -1,0 +1,9 @@
+GPT-2 small (124M), Copyright (c) 2019 OpenAI, under a modified MIT license:
+https://github.com/openai/gpt-2/blob/master/LICENSE
+
+merges.txt is GPT-2's own list of merge rules, unchanged. Source file:
+https://s3.amazonaws.com/models.huggingface.co/bert/gpt2-merges.txt, sha256
+1ce1664773c50f3e0cc8842619a93edc4624525b728b188a9e0be33b7726adc5.
+
+saved.json holds values and texts that were created with GPT-2 by api/inside/record_llm.py. The texts are invented by the
+model and are not facts. The model's weights are not included here.
