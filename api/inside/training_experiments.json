@@ -1,0 +1,284 @@
+{
+ "recorded_at": "2026-12-26T02:04:34+00:00",
+ "seed": 42,
+ "rows": 55951,
+ "yes": 6341,
+ "storms": [
+  "H1",
+  "H2",
+  "H3"
+ ],
+ "settings": [
+  {
+   "id": "as_used",
+   "learned": 0.6499,
+   "held_back": 0.6508,
+   "within_day": 0.7994,
+   "storms": [
+    0.8497,
+    0.6257,
+    0.8167
+   ],
+   "storm_mean": 0.764,
+   "seconds": 2.9
+  },
+  {
+   "id": "trees_100",
+   "learned": 0.5852,
+   "held_back": 0.675,
+   "within_day": 0.8116,
+   "storms": [
+    0.8539,
+    0.6009,
+    0.8091
+   ],
+   "storm_mean": 0.7546,
+   "seconds": 1.4
+  },
+  {
+   "id": "trees_1000",
+   "learned": 0.8159,
+   "held_back": 0.6038,
+   "within_day": 0.7729,
+   "storms": [
+    0.8231,
+    0.5938,
+    0.7893
+   ],
+   "storm_mean": 0.7354,
+   "seconds": 6.0
+  },
+  {
+   "id": "rate_high",
+   "learned": 0.9076,
+   "held_back": 0.5133,
+   "within_day": 0.7491,
+   "storms": [
+    0.775,
+    0.5573,
+    0.7265
+   ],
+   "storm_mean": 0.6863,
+   "seconds": 2.0
+  },
+  {
+   "id": "leaves_7",
+   "learned": 0.5796,
+   "held_back": 0.6804,
+   "within_day": 0.8119,
+   "storms": [
+    0.8527,
+    0.6272,
+    0.8247
+   ],
+   "storm_mean": 0.7682,
+   "seconds": 1.5
+  },
+  {
+   "id": "leaves_127",
+   "learned": 0.8164,
+   "held_back": 0.6166,
+   "within_day": 0.7884,
+   "storms": [
+    0.8246,
+    0.607,
+    0.8026
+   ],
+   "storm_mean": 0.7447,
+   "seconds": 4.3
+  },
+  {
+   "id": "no_directions",
+   "learned": 0.7324,
+   "held_back": 0.6571,
+   "within_day": 0.7982,
+   "storms": [
+    0.8417,
+    0.6261,
+    0.8136
+   ],
+   "storm_mean": 0.7605,
+   "seconds": 1.8
+  },
+  {
+   "id": "no_yes_weight",
+   "learned": 0.6853,
+   "held_back": 0.6624,
+   "within_day": 0.8054,
+   "storms": [
+    0.8532,
+    0.6185,
+    0.8229
+   ],
+   "storm_mean": 0.7649,
+   "seconds": 2.7
+  },
+  {
+   "id": "row_weights",
+   "learned": 0.67,
+   "held_back": 0.6979,
+   "within_day": 0.7974,
+   "storms": [
+    0.8565,
+    0.5828,
+    0.8132
+   ],
+   "storm_mean": 0.7508,
+   "seconds": 2.7
+  }
+ ],
+ "curve": [
+  {
+   "trees": 1,
+   "learned": 0.3693,
+   "held_back": 0.4697,
+   "storm_mean": 0.5219
+  },
+  {
+   "trees": 5,
+   "learned": 0.4956,
+   "held_back": 0.5817,
+   "storm_mean": 0.6417
+  },
+  {
+   "trees": 10,
+   "learned": 0.5313,
+   "held_back": 0.6212,
+   "storm_mean": 0.6738
+  },
+  {
+   "trees": 25,
+   "learned": 0.5525,
+   "held_back": 0.6519,
+   "storm_mean": 0.6991
+  },
+  {
+   "trees": 50,
+   "learned": 0.5586,
+   "held_back": 0.6571,
+   "storm_mean": 0.72
+  },
+  {
+   "trees": 75,
+   "learned": 0.574,
+   "held_back": 0.6656,
+   "storm_mean": 0.7421
+  },
+  {
+   "trees": 100,
+   "learned": 0.5852,
+   "held_back": 0.675,
+   "storm_mean": 0.7546
+  },
+  {
+   "trees": 125,
+   "learned": 0.5903,
+   "held_back": 0.6733,
+   "storm_mean": 0.7604
+  },
+  {
+   "trees": 150,
+   "learned": 0.5976,
+   "held_back": 0.6736,
+   "storm_mean": 0.7642
+  },
+  {
+   "trees": 200,
+   "learned": 0.6109,
+   "held_back": 0.6692,
+   "storm_mean": 0.7658
+  },
+  {
+   "trees": 250,
+   "learned": 0.6242,
+   "held_back": 0.6632,
+   "storm_mean": 0.7675
+  },
+  {
+   "trees": 300,
+   "learned": 0.6371,
+   "held_back": 0.6562,
+   "storm_mean": 0.7659
+  },
+  {
+   "trees": 350,
+   "learned": 0.6499,
+   "held_back": 0.6508,
+   "storm_mean": 0.764
+  }
+ ],
+ "cheating": [
+  {
+   "id": "honest",
+   "held_back": 0.6508
+  },
+  {
+   "id": "past_only",
+   "held_back": 0.6633
+  },
+  {
+   "id": "same_days",
+   "held_back": 0.7199
+  },
+  {
+   "id": "flickers_after",
+   "held_back": 0.6623
+  },
+  {
+   "id": "gasps_after",
+   "held_back": 0.992
+  }
+ ],
+ "rivals": [
+  {
+   "id": "trees",
+   "held_back": 0.6508,
+   "within_day": 0.7994,
+   "storm_days": 0.8126,
+   "quiet_days": 0.039
+  },
+  {
+   "id": "logistic",
+   "held_back": 0.5628,
+   "within_day": 0.8125,
+   "storm_days": 0.802,
+   "quiet_days": 0.0413
+  },
+  {
+   "id": "gust",
+   "held_back": 0.3671,
+   "within_day": 0.5329,
+   "storm_days": 0.4255,
+   "quiet_days": 0.0093
+  }
+ ],
+ "luck": {
+  "same_seed_identical": true,
+  "seeds": [
+   {
+    "seed": 42,
+    "held_back": 0.6508
+   },
+   {
+    "seed": 43,
+    "held_back": 0.6441
+   },
+   {
+    "seed": 44,
+    "held_back": 0.6535
+   },
+   {
+    "seed": 45,
+    "held_back": 0.6476
+   },
+   {
+    "seed": 46,
+    "held_back": 0.6611
+   },
+   {
+    "seed": 47,
+    "held_back": 0.6495
+   }
+  ]
+ }
+}

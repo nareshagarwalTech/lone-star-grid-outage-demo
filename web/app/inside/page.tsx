@@ -14,12 +14,13 @@ import { Model } from "@/components/inside/Model";
 import { OutageData } from "@/components/inside/OutageData";
 import { Prompt } from "@/components/inside/Prompt";
 import { Search } from "@/components/inside/Search";
+import { Training } from "@/components/inside/Training";
 import { PageHeader, Skeleton } from "@/components/ui";
 import { LAYERS, type LayerId } from "@/lib/inside";
 
 const VIEWS: Record<LayerId, React.ComponentType> = {
   ingestion: Ingestion, search: Search, prompt: Prompt, caches: Caches,
-  sql: DataQuestions, data: OutageData, model: Model, agents: Agents, evaluation: Evaluation, checks: ChecksAndTraces, hosting: Hosting,
+  sql: DataQuestions, data: OutageData, training: Training, model: Model, agents: Agents, evaluation: Evaluation, checks: ChecksAndTraces, hosting: Hosting,
 };
 
 function Inside() {
