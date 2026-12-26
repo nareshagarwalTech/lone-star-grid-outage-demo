@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from domain import access
 from routers.system import require_budget, visitor
 
-from . import caches, data, ingestion, lab, runs, search, sqlcheck, tree
+from . import caches, data, guards, ingestion, lab, runs, search, sqlcheck, tree
 
 router = APIRouter(prefix="/api/inside", tags=["inside"])
 
@@ -212,6 +212,14 @@ def model_lesson(outage: bool, segment: str = Segment) -> dict:
 @router.get("/model/score")
 def model_score(day: Literal["normal", "alpha", "bravo", "charlie"] = "normal", n: int = Query(1, ge=1, le=5000), segment: str = Segment) -> dict:
     return _found(tree.score(segment, day, n), "line or tree")
+
+
+# ------------------------------------------------------------------ guardrails and security
+
+
+@router.get("/guards")
+def guards_overview() -> dict:
+    return guards.overview()
 
 
 # ------------------------------------------------------------------ agents, checks and hosting
