@@ -3,7 +3,7 @@
 import { ApiError } from "./api";
 import { PASSCODE_HEADER, askPasscode, getPasscode, savePasscode } from "./passcode";
 
-export type LayerId = "ingestion" | "search" | "vectors" | "prompt" | "caches" | "sql" | "data" | "training" | "model" | "agents" | "tools" | "guardrails" | "checks" | "hosting";
+export type LayerId = "ingestion" | "search" | "vectors" | "prompt" | "caches" | "sql" | "data" | "training" | "model" | "agents" | "tools" | "guardrails" | "evaluation" | "checks" | "hosting";
 /** The layers: first the question side, from files to answers, then the data side, from outages to a score, then what runs and guards both. */
 export const LAYERS: { id: LayerId; label: string; what: string }[] = [
   { id: "ingestion", label: "Document ingestion", what: "How a file is cut into chunks, how a chunk becomes numbers, and where both are kept." },
@@ -18,6 +18,7 @@ export const LAYERS: { id: LayerId; label: string; what: string }[] = [
   { id: "agents", label: "Agents", what: "What an agent remembers after every step, and how it waits for a person." },
   { id: "tools", label: "Agent tools and memory", what: "How Claude asks for a tool, how it picks the next step, and what is remembered or lost." },
   { id: "guardrails", label: "Guardrails and security", what: "What stops a harmful request, one check at a time, and what gets through when a check is missing." },
+  { id: "evaluation", label: "Evaluation", what: "How the AI parts are tested, how each score is worked out, and how far to trust it." },
   { id: "checks", label: "Checks and traces", what: "What is recorded about each run, and which rules a text has to pass." },
   { id: "hosting", label: "Hosting", what: "What the server holds right now, and what it loses when it restarts." },
 ];
