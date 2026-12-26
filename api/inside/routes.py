@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from domain import access
 from routers.system import require_budget, visitor
 
-from . import caches, data, ingestion, lab, runs, search, sqlcheck, tree
+from . import caches, data, evaluation, ingestion, lab, runs, search, sqlcheck, tree
 
 router = APIRouter(prefix="/api/inside", tags=["inside"])
 
@@ -240,3 +240,76 @@ def checks_attacks() -> dict:
 @router.get("/hosting")
 def hosting() -> dict:
     return runs.hosting()
+
+
+# ------------------------------------------------------------------ evaluation
+
+
+class Judged(BaseModel):
+    id: str = Field(max_length=8)
+    text: str = Field(min_length=3, max_length=300)
+
+
+def _judge(request: Request, run):
+    """Judging costs money, so it counts towards the visitor's questions and the day's spending."""
+    if not access.may_ask(visitor(request), request.headers.get(access.HEADER)):
+        raise HTTPException(429, f"That is {access.ASKS_PER_WINDOW} questions in {access.WINDOW_S // 60} minutes, the limit for "
+                                 "one visitor. Wait a few minutes and try again.")
+    require_budget()
+    try:
+        return run()
+    except evaluation.NoJudge as e:
+        raise HTTPException(409, str(e)) from e
+    except Exception as e:
+        raise HTTPException(502, "The judge did not answer this time. Try again in a moment.") from e
+
+
+@router.get("/evaluation")
+def evaluation_overview() -> dict:
+    return evaluation.overview()
+
+
+@router.get("/evaluation/question")
+def evaluation_question(id: str = Query(max_length=8)) -> dict:
+    return _found(evaluation.question(id), "test question with facts")
+
+
+@router.get("/evaluation/compare")
+def evaluation_compare() -> dict:
+    return evaluation.compare()
+
+
+@router.get("/evaluation/sql/{n}")
+def evaluation_sql(n: int) -> dict:
+    return _found(evaluation.sql(n), "recorded question")
+
+
+@router.get("/evaluation/judge")
+def evaluation_judge() -> dict:
+    return evaluation.judge_about()
+
+
+@router.post("/evaluation/judge")
+def evaluation_judge_one(body: Judged, request: Request) -> dict:
+    """The statement is sent to Claude and not stored."""
+    return _found(_judge(request, lambda: evaluation.judge_one(body.id, body.text)), "statement")
+
+
+@router.post("/evaluation/exam")
+def evaluation_exam(request: Request) -> dict:
+    return _judge(request, evaluation.exam)
+
+
+@router.get("/evaluation/statements")
+def evaluation_statements() -> dict:
+    return evaluation.statements()
+
+
+@router.get("/evaluation/passages")
+def evaluation_passages(id: str = Query(max_length=8)) -> dict:
+    return _found(evaluation.passages(id), "statement")
+
+
+@router.get("/evaluation/key")
+def evaluation_key() -> dict:
+    return evaluation.key()
