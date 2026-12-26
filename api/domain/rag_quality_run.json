@@ -1,8 +1,8 @@
 {
  "run": {
   "date": "2026-12-23",
-  "source": "The live Ask Lone Star Grid API, one request per question. D07, D08, D18 and U01 were asked again after a fix to the answer check and to the text they read. D01, D02, D04, D10 and D20 were asked again on 2026-12-26, after a rebuild of the index changed what they read. Answer times leave out the slow first minute after a restart: D02, D03, D07, D08 and D10 use the time of a question on a warm server. D01 is the exception: it was the first question after a restart, so its time includes that wait.",
-  "corpus_version": "30fea00dcb27",
+  "source": "The live Ask Lone Star Grid API, one request per question. D07, D08, D18 and U01 were asked again after a fix to the answer check and to the text they read. D01, D02, D04, D10 and D20 were asked again on 2026-12-26, after a rebuild of the index changed what they read. Answer times leave out the slow first minute after a restart: D02, D03, D07, D08 and D10 use the time of a question on a warm server. D01 is the exception: it was the first question after a restart, so its time includes that wait. The index was rebuilt once more on 2026-12-26 (30fea00dcb27 to d938e7d5b940) for one line of help text. Every question still gets the same passages with the same text, so no answer was asked again.",
+  "corpus_version": "d938e7d5b940",
   "k": 6,
   "parallel_requests": 3,
   "judge": "Claude Opus 5.6, reading each answer against the text that was retrieved for it. One pass, one judge, no human review yet."

@@ -3,7 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "copy-ort": "node scripts/copy-ort.mjs",
+    "predev": "node scripts/copy-ort.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/copy-ort.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"
@@ -24,6 +27,7 @@
     "@types/react-dom": "19.3.0",
     "eslint": "10.16.0",
     "eslint-config-next": "16.5.1",
+    "onnxruntime-web": "1.31.1",
     "tailwindcss": "4.3.3",
     "typescript": "5.9.3"
   }
