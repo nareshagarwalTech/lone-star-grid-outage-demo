@@ -7,6 +7,7 @@ import { Agents } from "@/components/inside/Agents";
 import { Caches } from "@/components/inside/Caches";
 import { ChecksAndTraces } from "@/components/inside/ChecksAndTraces";
 import { DataQuestions } from "@/components/inside/DataQuestions";
+import { Guardrails } from "@/components/inside/Guardrails";
 import { Hosting } from "@/components/inside/Hosting";
 import { Ingestion } from "@/components/inside/Ingestion";
 import { Model } from "@/components/inside/Model";
@@ -20,7 +21,7 @@ import { LAYERS, type LayerId } from "@/lib/inside";
 
 const VIEWS: Record<LayerId, React.ComponentType> = {
   ingestion: Ingestion, search: Search, vectors: Vectors, prompt: Prompt, caches: Caches,
-  sql: DataQuestions, data: OutageData, training: Training, model: Model, agents: Agents, checks: ChecksAndTraces, hosting: Hosting,
+  sql: DataQuestions, data: OutageData, training: Training, model: Model, agents: Agents, guardrails: Guardrails, checks: ChecksAndTraces, hosting: Hosting,
 };
 
 function Inside() {
