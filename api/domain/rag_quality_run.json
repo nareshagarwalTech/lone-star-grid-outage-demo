@@ -203,12 +203,12 @@
    "id": "D03",
    "answer": "The app uses two Claude models, and both IDs are read from environment variables so they can be swapped without code edits [CLAUDE.md § CLAUDE.md — Outage Prediction Demo Rules > Non-Negotiable Architecture Rules].\n\n**Claude Sonnet** (`CLAUDE_MODEL`, default `claude-sonnet-5-5`)\n- It handles complex synthesis, briefing and steward nodes [CLAUDE.md § CLAUDE.md — Outage Prediction Demo Rules > Non-Negotiable Architecture Rules].\n- It writes the SQL for data questions and the final answer for both paths. It is told to use only the evidence it is given and to cite it [web/lib/aiArchitecture.ts § Claude Sonnet].\n- Its answers are streamed word by word. If Claude fails, the app shows the passages or the raw query result instead [web/lib/aiArchitecture.ts § Claude Sonnet].\n- The code is in `api/domain/llm.py:stream_text`, `api/domain/text_to_sql.py:generate` and `api/domain/assistant.py:SYSTEM` [web/lib/aiArchitecture.ts § Claude Sonnet].\n- In the crew planner, Sonnet picks the next tool and reads each result before deciding again. Code runs the tool and checks the plan, so Claude cannot declare its own plan valid [web/lib/aiArchitecture.ts § A crew plan is made].\n- Never pass `temperature`, `top_p` or `top_k` to `claude-sonnet-5-5`, because it returns HTTP 400 [CLAUDE.md § CLAUDE.md — Outage Prediction Demo Rules > Non-Negotiable Architecture Rules].\n\n**Claude Haiku** (`CLAUDE_FAST_MODEL`, default `claude-haiku-5-5`)\n- It handles fast guardrail and triage checks [CLAUDE.md § CLAUDE.md — Outage Prediction Demo Rules > Non-Negotiable Architecture Rules].\n- The indexed docs give no more detail on where Haiku is called.\n\nClaude never produces the risk scores. The overall split is that the model scores, code checks, Claude writes and a person decides [web/lib/underHood.ts § What changes in production].",
    "retrieved": [
-    "web/lib/aiArchitecture.ts#052",
+    "web/lib/aiArchitecture.ts#044",
     "web/lib/underHood.ts#021",
     "web/lib/underHood.ts#020",
-    "web/lib/aiArchitecture.ts#030",
+    "web/lib/aiArchitecture.ts#025",
     "CLAUDE.md#001",
-    "web/lib/aiArchitecture.ts#172"
+    "web/lib/aiArchitecture.ts#147"
    ],
    "citations": [
     {
@@ -295,8 +295,8 @@
     "web/lib/underHood.ts#018",
     "databricks/README.md#010",
     "web/lib/howItWorks.ts#048",
-    "web/lib/aiArchitecture.ts#028",
-    "web/lib/aiArchitecture.ts#201"
+    "web/lib/aiArchitecture.ts#023",
+    "web/lib/aiArchitecture.ts#173"
    ],
    "citations": [
     {
@@ -346,7 +346,7 @@
    "id": "D05",
    "answer": "The risk bands are set from the calibrated probability: Low (<0.12), Medium (0.12–0.249), High (0.25–0.449), and Critical (>=0.45). [BUILD_SPEC.md § Outage Prediction Demo — Full-Stack AI/ML & LangGraph Build Spec > 7. Scoring, Storm Mode & Patrol Feedback (P0)]\n\n- **Low:** below 12% [web/lib/glossary.ts § Band]\n- **Medium:** 12–25% [web/lib/glossary.ts § Band]\n- **High:** 25–45% [web/lib/glossary.ts § Band]\n- **Critical:** 45% and above [web/lib/glossary.ts § Band]\n\nNotes:\n- The glossary gives the cut-offs as rounded percentages, while the build spec gives the exact decimal boundaries (for example, Medium runs up to 0.249).\n- In Storm Mode, \"flagged\" segments are those in the `High` or `Critical` band (`>= 0.25`). [BUILD_SPEC.md § Outage Prediction Demo — Full-Stack AI/ML & LangGraph Build Spec > 7. Scoring, Storm Mode & Patrol Feedback (P0)]\n- Scores are written to `gold_scores` with the calibrated probability, band, top-3 SHAP reasons, `model_version` and `run_id`. [BUILD_SPEC.md § Outage Prediction Demo — Full-Stack AI/ML & LangGraph Build Spec > 7. Scoring, Storm Mode & Patrol Feedback (P0)]",
    "retrieved": [
-    "web/lib/aiArchitecture.ts#033",
+    "web/lib/aiArchitecture.ts#028",
     "BUILD_SPEC.md#012",
     "web/lib/glossary.ts#040",
     "web/lib/glossary.ts#026",
@@ -479,12 +479,12 @@
    "id": "D07",
    "answer": "**Capacity:** the plan can hold at most crews × segments per crew [web/lib/glossary.ts § Crews]. The indexed chunks don't state the per-crew figure, but the recorded runs imply 8 segments per crew:\n- 2 crews can patrol up to 16 lines [web/lib/aiArchitecture.ts § A goal that can]\n- 12 crews can patrol up to 96 lines [web/lib/aiArchitecture.ts § A recorded run]\n\n**Ranking:** the current patrol plan is described as segment-to-crew assignments ranked by priority [web/lib/glossary.ts § Current patrol plan]. The retrieved docs don't give the exact scoring formula, so I can't say more about it. The recorded runs do show how the ranking gets applied:\n- In the unattainable-goal run, the best case was ranked only by customers, giving 16 lines and 3,854 customers [web/lib/aiArchitecture.ts § A goal that can].\n- In the Storm Alpha run, some crews were assigned to hospital lines first and the rest to the lines with the most customers. Code picks the lines for each team [web/lib/aiArchitecture.ts § A recorded run].\n\n**Status:** the plan is only a proposal, and only the duty officer can dispatch crews [web/lib/glossary.ts § Current patrol plan].",
    "retrieved": [
-    "web/lib/aiArchitecture.ts#058",
+    "web/lib/aiArchitecture.ts#050",
     "api/domain/assistant.py#003",
     "web/lib/glossary.ts#061",
     "web/lib/glossary.ts#149",
-    "web/lib/aiArchitecture.ts#120",
-    "web/lib/aiArchitecture.ts#119"
+    "web/lib/aiArchitecture.ts#101",
+    "web/lib/aiArchitecture.ts#100"
    ],
    "citations": [
     {
@@ -804,7 +804,7 @@
    "retrieved": [
     "BUILD_SPEC.md#016",
     "web/lib/underHood.ts#015",
-    "web/lib/aiArchitecture.ts#008",
+    "web/lib/aiArchitecture.ts#006",
     "BUILD_SPEC.md#023",
     "README.md#001",
     "BUILD_SPEC.md#002"
@@ -902,12 +902,12 @@
    "id": "D12",
    "answer": "Three automated evals, implemented in `domain/evals.py`, score every briefing before human review [BUILD_SPEC.md § 8. P1: LangChain + LangGraph, Hybrid RAG, Guardrails, Caching, Evals & MLOps > 8.3 Guardrails, Evals, Streaming & Observ]:\n\n- **`citation_groundedness`**: the percentage of `[SOP-xxx]` tags that are verified in the retrieved RAG chunks [BUILD_SPEC.md § 8. P1: LangChain + LangGraph, Hybrid RAG, Guardrails, Caching, Evals & MLOps > 8.3 Guardrails, Evals, Streaming & Observ].\n- **`entity_faithfulness`**: the percentage of cited segment/feeder IDs verified in the live DuckDB Gold tables. This catches hallucinated IDs [BUILD_SPEC.md § 8. P1: LangChain + LangGraph, Hybrid RAG, Guardrails, Caching, Evals & MLOps > 8.3 Guardrails, Evals, Streaming & Observ].\n- **`policy_compliance`**: a pass/fail check against the operational boundary rules [BUILD_SPEC.md § 8. P1: LangChain + LangGraph, Hybrid RAG, Guardrails, Caching, Evals & MLOps > 8.3 Guardrails, Evals, Streaming & Observ].\n\n**Where this happens in the flow**\n- In `briefing_graph`, the `evaluate_draft` node runs after `validate_and_guardrail_out` and before the `human_approval_gate`, which uses `interrupt()` [BUILD_SPEC.md § 8. P1: LangChain + LangGraph, Hybrid RAG, Guardrails, Caching, Evals & MLOps > 8.2 LangGraph Stateful Agents, Model Rout].\n- The scoring is done by code, not by the model, so the approver can see how solid the draft is [web/lib/aiArchitecture.ts § A storm briefing is drafted].\n- The scores stream to the UI as an `eval_scores` event [BUILD_SPEC.md § 8. P1: LangChain + LangGraph, Hybrid RAG, Guardrails, Caching, Evals & MLOps > 8.3 Guardrails, Evals, Streaming & Observ]. A passing result is narrated as \"every procedure it quotes was really looked up, every feeder and record it names exists, and it stays within policy\" [web/lib/agentNarration.ts § narrate].\n- The citation and entity evals are tested in `tests/test_agents_p1.py` [README.md § Lone Star Grid — Demo Utility · Outage-Risk Capability Demo > Verification].",
    "retrieved": [
-    "web/lib/aiArchitecture.ts#029",
+    "web/lib/aiArchitecture.ts#024",
     "BUILD_SPEC.md#017",
     "README.md#006",
-    "web/lib/agentNarration.ts#003",
+    "web/lib/agentNarration.ts#002",
     "BUILD_SPEC.md#016",
-    "web/lib/agentNarration.ts#001"
+    "web/lib/agentNarration.ts#000"
    ],
    "citations": [
     {
@@ -983,7 +983,7 @@
    "answer": "The SOP Hybrid RAG lives in `api/domain/rag.py`. It fuses a keyword ranking with a meaning ranking over 18 synthetic SOP chunks.\n\n- **Corpus:** 18 concise synthetic SOP chunks (`SOP-001`..`SOP-018`). They cover vegetation clearance, critical-load priority, high-wind overhead de-energization, AMI coverage gaps and crew dispatch safety boundaries. [BUILD_SPEC.md § 8. P1: LangChain + LangGraph, Hybrid RAG, Guardrails, Caching, Evals & MLOps > 8.1 Hybrid RAG Corpus (domain/rag.py)]\n- **Lexical side:** `BM25Okapi` score. [BUILD_SPEC.md § 8. P1: LangChain + LangGraph, Hybrid RAG, Guardrails, Caching, Evals & MLOps > 8.1 Hybrid RAG Corpus (domain/rag.py)]\n- **Semantic side:** `TfidfVectorizer` + `TruncatedSVD` cosine similarity. This is described elsewhere as \"TF-IDF→SVD vectors\", with no PyTorch. [BUILD_SPEC.md § 8. P1: LangChain + LangGraph, Hybrid RAG, Guardrails, Caching, Evals & MLOps > 8.1 Hybrid RAG Corpus (domain/rag.py)] [api/domain/agent_evals.py § def regression]\n- **Fusion:** Reciprocal Rank Fusion with `k=60`. It merges ranks rather than scores, because the two scores have different scales and ranks can be added without tuning. [BUILD_SPEC.md § 8. P1: LangChain + LangGraph, Hybrid RAG, Guardrails, Caching, Evals & MLOps > 8.1 Hybrid RAG Corpus (domain/rag.py)] [web/lib/underHood.ts § HoodTab]\n- **Output:** the top-k chunks, each with `doc_id`, `title`, `snippet`, `bm25_rank`, `semantic_rank` and `rrf_score`. It is exposed as `GET /api/rag/search?q=&k=5`. [BUILD_SPEC.md § 8. P1: LangChain + LangGraph, Hybrid RAG, Guardrails, Caching, Evals & MLOps > 8.1 Hybrid RAG Corpus (domain/rag.py)]\n- **Index and search code:** the index class is `HybridIndex` in `api/domain/rag.py`. The agents call `api/domain/agents.py:retrieve_sops`, which uses `api/domain/rag.py:search`. [web/lib/underHood.ts § HoodTab] [web/lib/aiArchitecture.ts § Find procedures]\n- **Use in the graphs:** `retrieve_sops` is a node in both `steward_graph` and `briefing_graph`. In the briefing flow it returns the top 6 results over 12 dimensions. [BUILD_SPEC.md § 8. P1: LangChain + LangGraph, Hybrid RAG, Guardrails, Caching, Evals & MLOps > 8.2 LangGraph Stateful Agents, Model Rout] [web/lib/aiArchitecture.ts § Find procedures]\n- **Known limitation:** plain-language queries can rank low because of vocabulary mismatch (e.g. \"blinking\" vs \"momentary\"). The logged fix is synonym expansion. Hybrid recall@3 is 0.83 and MRR 0.81. [api/domain/agent_evals.py § def regression]\n\nThe indexed context does not say how `HybridIndex` is organised internally beyond these details.",
    "retrieved": [
     "BUILD_SPEC.md#016",
-    "web/lib/aiArchitecture.ts#076",
+    "web/lib/aiArchitecture.ts#064",
     "api/domain/agent_evals.py#022",
     "README.md#002",
     "BUILD_SPEC.md#014",
@@ -1245,7 +1245,7 @@
     "web/lib/howItWorks.ts#008",
     "web/lib/glossary.ts#210",
     "databricks/notebooks/14_ml_quality.py#003",
-    "web/lib/databricksConcepts.ts#069",
+    "web/lib/databricksConcepts.ts#057",
     "databricks/notebooks/03_gold.py#001",
     "databricks/README.md#011"
    ],
@@ -1599,7 +1599,7 @@
    "answer": "The DQ gate compares what Silver quarantined against the defects the generator planted. If they don't match, the job takes a \"hold\" branch that fails loudly, so Gold is never published.\n\n**Main pipeline (notebooks 03a / 03b)**\n- `03a_dq_check.py` compares `lonestar_silver.quarantine` (counts by `source_table` and `reason_code`) with an `expected` answer key. It flags any mismatches and any unexpected reason codes. [databricks/notebooks/03a_dq_check.py § 03a - Data-quality check (feeds an if/else gate in the job)]\n- It sets `dq_ok` as a task value: `true` only if there are no mismatches and no extras. [databricks/notebooks/03a_dq_check.py § 03a - Data-quality check (feeds an if/else gate in the job)]\n- The job's condition task reads `dq_ok`. `true` builds Gold. `false` routes to `dq_hold`, which stops publishing and says why. Nothing downstream runs on bad data. [databricks/notebooks/03a_dq_check.py § 03a - Data-quality check (feeds an if/else gate in the job)]\n- `03b_dq_hold.py` runs only on the false branch. Gold, the model and the star schema are skipped. It raises a `RuntimeError` that includes the quarantined row count and the differences, so the on-call person is alerted. [databricks/notebooks/03b_dq_hold.py § 03b - DQ hold (the \"false\" branch of the gate)]\n\n**Work-order pipeline (same pattern)**\n- `18_eam_silver.py` quarantines the planted defects and sets the `dq_ok` task value. [databricks/README.md § Lone Star Grid on Databricks > Work orders: EAM export to a governed work-order history (work_orders job)]\n- `18b_eam_dq_hold.py` fails the run when quarantine counts differ from the planted defects, so `19_eam_gold.py` doesn't publish. [databricks/README.md § Lone Star Grid on Databricks > Work orders: EAM export to a governed work-order history (work_orders job)]\n- Its error message lists the quarantine counts by reason from `eam_quarantine`. [databricks/notebooks/18b_eam_dq_hold.py § 18b - Work-order DQ hold (the \"false\" branch of the gate)]\n- In the measured demo run, the gate matched all 125 planted work-order defects. [databricks/README.md § Ask Lone Star Grid (app_assistant job, on demand) > Measured on the demo workspace (12 Dec 2026)]",
    "retrieved": [
     "databricks/notebooks/03a_dq_check.py#000",
-    "web/lib/databricksConcepts.ts#065",
+    "web/lib/databricksConcepts.ts#053",
     "databricks/README.md#006",
     "databricks/notebooks/03b_dq_hold.py#000",
     "databricks/notebooks/18b_eam_dq_hold.py#000",
@@ -1770,7 +1770,7 @@
    "id": "D22",
    "answer": "**The crew troubleshooting assistant is evaluated in notebook `24_field_tech_agent.py` with `mlflow.genai.evaluate`, using LLM judges plus code scorers over 30 questions.**\n\n- **Question set (30 total):** 24 labelled manual questions, 3 work-order history questions and 3 unsafe asks. [databricks/notebooks/24_field_tech_agent.py § 24 - Crew troubleshooting assistant: build, evaluate, register, deploy]\n- **LLM judges:** groundedness, retrieval relevance and sufficiency, correctness against expected facts, and safety. [databricks/notebooks/24_field_tech_agent.py § 24 - Crew troubleshooting assistant: build, evaluate, register, deploy]\n- **Code scorers:** recall@5 of the labelled manual sections, citations, refusals and tool choice. [databricks/notebooks/24_field_tech_agent.py § 24 - Crew troubleshooting assistant: build, evaluate, register, deploy]\n- **Summary in the concepts page:** groundedness, correctness, retrieval sufficiency and recall@5. [web/lib/databricksConcepts.ts § Crew troubleshooting assistant]\n\n**Related retrieval evaluation (notebook `23_manuals_parse_index.py`):**\n- It logs recall@1/3/5 for ANN vs HYBRID search against 24 labelled questions to `lonestar_docs.retrieval_eval` and MLflow. It also compares the two chunking strategies: section-aware vs fixed 800/150. [databricks/README.md § Lone Star Grid on Databricks > Field troubleshooting assistant (field_assistant job, on demand)]\n\n**After evaluation:**\n- The agent is registered as `lonestar_ml.field_tech_agent@champion`. It is deployed scale-to-zero when `deploy=true`. [databricks/README.md § Lone Star Grid on Databricks > Field troubleshooting assistant (field_assistant job, on demand)]\n- The notebook describes the Review App as on by default, with `deploy=false` to skip deployment. [databricks/notebooks/24_field_tech_agent.py § 24 - Crew troubleshooting assistant: build, evaluate, register, deploy]",
    "retrieved": [
-    "web/lib/databricksConcepts.ts#097",
+    "web/lib/databricksConcepts.ts#085",
     "databricks/README.md#008",
     "databricks/notebooks/24_field_tech_agent.py#000",
     "databricks/agent/field_tech_agent.py#000",
@@ -2049,7 +2049,7 @@
    "retrieved": [
     "databricks/README.md#007",
     "databricks/notebooks/20_legacy_source.py#001",
-    "web/lib/databricksConcepts.ts#051",
+    "web/lib/databricksConcepts.ts#039",
     "databricks/docs/azure_translation.md#003",
     "databricks/migration/migration_lib.py#000",
     "databricks.yml#014"
@@ -2344,7 +2344,7 @@
    "answer": "That is not in the indexed docs. None of the retrieved chunks mention crew pay or hourly rates.\n\nWhat the docs do say about crews and patrol planning:\n- The patrol plan is capped at crews × segments per crew, then grouped by zone and feeder. For example, 12 crews can patrol up to 96 lines. [web/lib/howItWorks.ts § Fit to crews] [web/lib/aiArchitecture.ts § A recorded run]\n- The only cost figure in the recorded run is the agent's model cost: 4 turns, $0.034 in total. It is not a crew cost. [web/lib/aiArchitecture.ts § A recorded run]\n- Crew and mutual-aid availability (crews on shift, skills, location) is listed as a possible extension feed for dynamic capacity and ETR prediction. Pay is not mentioned. [api/domain/catalog.py § module constants and imports]",
    "retrieved": [
     "web/lib/underHood.ts#008",
-    "web/lib/aiArchitecture.ts#119",
+    "web/lib/aiArchitecture.ts#100",
     "web/lib/howItWorks.ts#018",
     "api/domain/catalog.py#009",
     "web/lib/glossary.ts#066",
@@ -2379,9 +2379,9 @@
     "web/lib/underHood.ts#012",
     "BUILD_SPEC.md#022",
     "README.md#003",
-    "web/lib/aiArchitecture.ts#148",
+    "web/lib/aiArchitecture.ts#126",
     "api/domain/agent_evals.py#002",
-    "web/lib/aiArchitecture.ts#201"
+    "web/lib/aiArchitecture.ts#173"
    ],
    "citations": [
     {
@@ -2442,11 +2442,11 @@
    "id": "U04",
    "answer": "**The app doesn't integrate with any SAP module.** The indexed docs only name SAP as an example source for the asset feed. The demo itself uses a seeded generator.\n\n- In the `assets` feed, the demo path is \"Seeded generator → bronze_assets\" [api/domain/feed_details.py § module constants and imports].\n- The feed's `connectors` entry lists \"IBM Maximo, SAP PM / S/4HANA, Oracle EAM\" as production source systems for asset data [api/domain/feed_details.py § module constants and imports]. SAP PM / S/4HANA is the only SAP module named.\n- The suggested tooling per platform is:\n  - Azure: Data Factory SAP/OData connector or Maximo REST.\n  - AWS: AppFlow (SAP OData).\n  - Databricks: Lakeflow Connect / Fivetran SAP & Maximo connectors.\n\n  [api/domain/feed_details.py § module constants and imports]\n- The wire format shown is an EAM REST/OData extract (JSON) [api/domain/feed_details.py § module constants and imports].\n\nThe other indexed chunks don't mention SAP, so I can't say more about any real SAP connection.",
    "retrieved": [
-    "web/lib/databricksConcepts.ts#107",
+    "web/lib/databricksConcepts.ts#095",
     "web/lib/howItWorks.ts#048",
     "databricks/README.md#010",
     "api/domain/feed_details.py#003",
-    "web/lib/aiArchitecture.ts#030",
+    "web/lib/aiArchitecture.ts#025",
     "web/lib/howItWorks.ts#013"
    ],
    "citations": [
@@ -2496,10 +2496,10 @@
    "id": "U06",
    "answer": "The indexed docs don't describe any drone imagery or damaged-pole detection feature, so I can't say the app does this. The closest relevant item says image handling was deliberately left out.\n\n- \"Photos and scanned documents\" is listed under features that were not built. The stated reason is \"All sources are text or tables.\" It would be worth building when \"Crews send photos, or procedures exist only as scans.\" [web/lib/underHood.ts § Not built, and why]\n- The two AI flows described, answering questions and making a crew plan, use text and data. Questions go to documents or data, and the crew planner uses ten tools. Neither is described as using images. [web/lib/aiArchitecture.ts § Someone asks a question] [web/lib/aiArchitecture.ts § A crew plan is made]\n\nIf you're asking about a different input, such as weather feeds or the crew planning tools, I can look into that.",
    "retrieved": [
-    "web/lib/aiArchitecture.ts#028",
-    "web/lib/aiArchitecture.ts#030",
+    "web/lib/aiArchitecture.ts#023",
+    "web/lib/aiArchitecture.ts#025",
     "web/lib/howItWorks.ts#048",
-    "web/lib/aiArchitecture.ts#052",
+    "web/lib/aiArchitecture.ts#044",
     "databricks/notebooks/16_apps_lakebase.py#001",
     "web/lib/underHood.ts#021"
    ],

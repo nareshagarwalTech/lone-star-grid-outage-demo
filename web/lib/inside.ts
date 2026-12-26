@@ -18,6 +18,12 @@ export const LAYERS: { id: LayerId; label: string; what: string }[] = [
   { id: "hosting", label: "Hosting", what: "What the server holds right now, and what it loses when it restarts." },
 ];
 
+/** Topics of the "Under the hood" drawer (lib/underHood.ts) with raw data to show here. A test checks both sides. */
+export const HOOD_LAYER: Record<string, LayerId> = {
+  chunking: "ingestion", search: "search", rerank: "search", steps: "prompt", cache: "caches", "prompt-cache": "caches", sql: "sql",
+  rules: "data", score: "model", leakage: "model", graph: "agents", saved: "agents", attacks: "checks", trail: "checks", production: "hosting",
+};
+
 export type IndexedFile = { path: string; kind: string; chunks: number; chars: number };
 export type FileList = { source: string; chunks: number; example: { path: string; chunk_id: string }; files: IndexedFile[] };
 export type Cut = "section" | "size" | "end";

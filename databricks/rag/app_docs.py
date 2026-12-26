@@ -30,6 +30,7 @@ from private import public_text
 TITLE = "Lone Star Grid"
 MAX_CHARS = 1800
 MIN_CHARS = 160
+MIN_PROSE = 20  # a shorter entry of a content file is a label, not a passage
 
 # Some files must never be added, and parts of others are left out: read private.py first.
 # Order matters only for display. Never add .env files, keys or anything under data/ (generated, may be large).
@@ -312,6 +313,11 @@ def ts_prose(body: str) -> str:
     return "\n".join(lines)
 
 
+def says_more(section: str, prose: str) -> bool:
+    """False for an entry with no wording beyond its own name, such as a title over a group. It answers no question."""
+    return len(prose) >= MIN_PROSE and prose.rstrip(".") != section
+
+
 def text_units(text: str) -> list[tuple[str, str]]:
     return [("script", text)]
 
@@ -326,7 +332,7 @@ def chunk_file(path: str, text: str, kind: str | None = None, max_chars: int = M
     out = []
     units, min_chars = UNITS[kind](public_text(text, kind)), MIN_CHARS
     if kind == "ts" and path != "web/lib/api.ts":  # api.ts is code; the other content files are wording in code form
-        units = [(section, ts_prose(body)) for section, body in units]
+        units = [(section, prose) for section, body in units if says_more(section, prose := ts_prose(body))]
         min_chars = 0  # each entry has its own name, so a short one must not swallow the next
     for seq, (section, body) in enumerate(pack(units, max_chars, min_chars)):
         section = section.replace("§", "-")

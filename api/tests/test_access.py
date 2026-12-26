@@ -40,7 +40,9 @@ def test_every_write_route_is_protected_unless_listed(locked):
     assert len(writes) > 15
     is_open = {p for p in writes if not access.protected("POST", p)}
     assert is_open == {"/api/assistant/ask", "/api/assistant/ask/stream", "/api/whatif", "/api/playground/run",
-                       "/api/agents/guardrail-test", "/api/presenter/check", "/api/failures/{scenario_id}/run"}
+                       "/api/agents/guardrail-test", "/api/presenter/check", "/api/failures/{scenario_id}/run",
+                       *(f"/api/inside/{p}" for p in ("ingestion/try", "search", "search/compare", "prompt", "caches/key", "caches/ask",
+                                                      "caches/forget", "sql/check", "checks/rules"))}
 
 
 def test_the_list_of_everyones_questions_needs_the_passcode(client, locked):

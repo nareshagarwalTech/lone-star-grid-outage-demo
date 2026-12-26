@@ -410,7 +410,7 @@ def generate(seed: int = 42) -> tuple[dict[str, pd.DataFrame], dict[str, int]]:
     bad_ami_idx = rng.choice(len(ami), 12, replace=False)
     ami.loc[bad_ami_idx[:6], "ami_coverage_ratio"] = 1.42
     ami.loc[bad_ami_idx[6:], "blink_count"] = -3
-    ami["ingested_at"] = pd.Timestamp(START_DATE) + pd.Timedelta(days=1)
+    ami["ingested_at"] = ami["read_date"] + pd.Timedelta(days=1)
     ami["source_system"] = "AMI_HEADEND"
 
     # ---- Bronze: weather + forecasts -----------------------------------

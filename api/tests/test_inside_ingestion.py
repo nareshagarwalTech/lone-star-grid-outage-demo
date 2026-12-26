@@ -83,3 +83,9 @@ def test_the_databricks_column_matches_the_notebook():
     assert len(names) >= 4
     notebook = NOTEBOOK.read_text(encoding="utf-8")
     assert [n for n in names if n not in notebook] == []
+
+
+def test_no_indexed_entry_is_only_a_label():
+    """A title over a group has no wording of its own, so it can't answer anything."""
+    chunks = [c for c in assistant.corpus()["chunks"] if c["source_kind"] == "ts" and c["source_path"] != "web/lib/api.ts"]
+    assert chunks and not [c["chunk_id"] for c in chunks if len(c["text"]) < 20 or c["text"].rstrip(".") == c["section"]]

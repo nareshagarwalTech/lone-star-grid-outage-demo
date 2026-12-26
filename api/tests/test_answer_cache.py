@@ -157,6 +157,7 @@ def test_expiry_model_change_and_size_limit(llm, monkeypatch):
 @pytest.mark.parametrize("q,alone", [
     ("Which zones had the worst SAIDI in the last 12 months?", True), ("and by zone?", False),
     ("Why is that number so high in summer?", False), ("What about last summer?", False),
+    ("What is Leave-One-Storm-Out backtesting?", True), ("Which one has the most outages?", False),
 ])
 def test_keyword_check_for_follow_ups(q, alone):
     assert assistant.heuristic_standalone(q) is alone
