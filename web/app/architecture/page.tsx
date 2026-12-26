@@ -100,7 +100,7 @@ export default function ArchitecturePage() {
   useEffect(() => { api.archLive().then(setLive).catch(() => setLive(null)); }, [version]);
   return (
     <div>
-      <PageHeader about="Every part and flow" title="Architecture & Flow"
+      <PageHeader title="Architecture & Flow"
         subtitle="Every part of the system and every path through it. Play a flow, zoom into a part, or watch something fail." />
       <div className="mb-4 flex max-w-full flex-wrap gap-1 rounded-lg bg-slate-200/60 p-1 text-sm font-semibold" style={{ width: "fit-content" }}>
         {TABS.map(([id, label]) => (

@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useApp } from "@/components/AppState";
 import { UnseenAttacks } from "@/components/UnseenAttacks";
 import { useCallback, useEffect, useState } from "react";
 import { Button, Card, ErrorBox, Kpi, LearnNote, PageHeader, Skeleton, Term, Hint } from "@/components/ui";
+import { STEPS } from "@/lib/agentNarration";
 import { api, fmtPct } from "@/lib/api";
 import { usePersisted } from "@/lib/persist";
 import type { AgentDesign, EvalHistory, EvalRun, Regression } from "@/lib/types";
@@ -49,6 +51,7 @@ function Pass({ ok }: { ok: boolean | null }) {
 
 // ------------------------------------------------------------------ tab 1: how it's built
 function Built({ d }: { d: AgentDesign }) {
+  const { plain } = useApp();
   const [graph, setGraph] = useState<string>("briefing");
   const [sel, setSel] = useState<string>("retrieve_sops");
   const nodes = d.graphs[graph] || [];
@@ -67,7 +70,7 @@ function Built({ d }: { d: AgentDesign }) {
               <div key={n} className="flex items-center gap-1.5">
                 <button onClick={() => setSel(n)}
                   className={`rounded-lg px-2.5 py-2 text-left text-xs ring-1 transition ${KIND_TONE[k] || ""} ${sel === n ? "outline outline-2 outline-offset-2 outline-sky-500" : ""}`}>
-                  <div className="font-mono font-semibold">{n}</div>
+                  <div className={plain ? "font-semibold" : "font-mono font-semibold"}>{(plain && STEPS[n]?.plain) || n}</div>
                   <div className="text-[10px]">{k}{d.nodes[n]?.eval ? " · eval ✓" : ""}</div>
                 </button>
                 {i < nodes.length - 1 && <span className="text-slate-500">→</span>}
@@ -80,7 +83,8 @@ function Built({ d }: { d: AgentDesign }) {
           <div className="mt-4 grid grid-cols-1 gap-3 @3xl:grid-cols-3">
             <div className="rounded-lg bg-slate-50 p-3 @3xl:col-span-2">
               <div className="text-xs font-semibold uppercase text-slate-500">{info.kind}</div>
-              <div className="font-mono text-sm font-semibold">{sel}</div>
+              {plain && STEPS[sel]?.plain && <div className="text-sm font-semibold">{STEPS[sel].plain}</div>}
+              <div className={plain ? "font-mono text-xs text-slate-500" : "font-mono text-sm font-semibold"}>{sel}</div>
               <p className="mt-1 text-sm text-slate-700">{info.what}</p>
             </div>
             <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3">
@@ -366,7 +370,7 @@ export default function AgentEvalsPage() {
 
   return (
     <div>
-      <PageHeader about="How they are built and tested" title="Agent Design & Evals"
+      <PageHeader title="Agent Design & Evals"
         subtitle="Two LangGraph approval workflows with retrieval, guardrails and a human gate. Each stage has its own eval, and a person’s edits and rejections can join the test set." />
       {err && <ErrorBox error={err} onRetry={() => (d ? void onRun() : setAgain((n) => n + 1))} />}
       <div className="mb-4 flex flex-wrap gap-1">

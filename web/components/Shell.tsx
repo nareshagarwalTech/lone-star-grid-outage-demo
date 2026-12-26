@@ -5,13 +5,13 @@ import { usePathname, useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { api, modeLabel } from "@/lib/api";
 import { useApp } from "./AppState";
-import { PAGE_NOTES } from "@/lib/learning";
-import { HOW_IT_WORKS } from "@/lib/howItWorks";
 import { Hint, Spinner, TouchTitles } from "./ui";
 import { BANNER } from "@/lib/banner";
-import { isLearningPage, nextPage, pageLabel } from "@/lib/nav";
+import { isLearningPage, pageLabel } from "@/lib/nav";
+import { storyAt } from "@/lib/story";
 import { agentRun } from "@/lib/agentRun";
 import { forget, useDismiss, usePersisted } from "@/lib/persist";
+import { LearningPanel } from "./LearningPanel";
 import { clearAsk } from "./AskChat";
 import { AskWidget } from "./AskWidget";
 import { PasscodeDialog } from "./PasscodeDialog";
@@ -22,11 +22,11 @@ import { UnderHood } from "./UnderHood";
 
 
 const GUIDE = [
-  { href: "/", cue: "Normal day: 1,200 segments scored by the trained LightGBM. Click the top segment → calibrated probability + SHAP." },
-  { href: "/data-hub", cue: "Bronze → Silver quarantine (every seeded defect caught, nothing silently dropped) → Gold PIT features." },
-  { href: "/model-lab", cue: "Champion LightGBM vs LogReg challenger, LOSO backtest, calibration, and the threshold ROI slider." },
-  { href: "/storm", cue: "Trigger Storm Alpha (forecast-only, leakage-tested). 369 flagged; 12 crews × 8 = 96 ranked by prob × customers × criticality. Flip Critical-load priority OFF/ON to show hospitals jump the queue (Storm Charlie: 11% hospital line ranks #36)." },
-  { href: "/patrol", cue: "Quick Finding on the #1 segment → live LightGBM rescore + SHAP diff, appended to gold_patrol_labels." },
+  { href: "/", cue: "A normal day. Click the first row of the table: the model gives a percentage, then its reasons." },
+  { href: "/data-hub", cue: "Raw records are cleaned in three layers. Bad rows are set aside with a reason, never thrown away." },
+  { href: "/model-lab", cue: "Proof on days the model has not seen. Move the threshold slider: more outages caught, more wasted trips." },
+  { href: "/storm", cue: "Trigger Storm Alpha. The same model reads a new forecast, and 12 crews get the 96 lines that matter most." },
+  { href: "/patrol", cue: "Report that the crew found no problem. The facts change, and the risk is scored again straight away." },
 ];
 
 function ResetButton({ compact = false }: { compact?: boolean }) {
@@ -156,98 +156,40 @@ function GuideIfLearning(props: { small: boolean; onSmallClose: () => void }) {
   return learning && path !== "/traces" ? <DemoGuideDock {...props} /> : null; // it would cover the values on a trace
 }
 
-/** Docked bottom-right on a laptop. Below 1024px it stays closed until opened from the top bar (`small`). */
+/** The five-page version of the demo. A small button on a laptop until it is opened, so it never covers a table by itself.
+ *  Below 1024px it is opened from the top bar (`small`). */
 function DemoGuideDock({ small, onSmallClose }: { small: boolean; onSmallClose: () => void }) {
-  const [open, setOpen] = useState(true);
-  const [hidden, setHidden] = useState(false);
+  const [open, setOpen] = useState(false);
   const path = usePathname();
   const router = useRouter();
-  const idx = Math.max(0, GUIDE.findIndex((g) => g.href === path));
+  const idx = GUIDE.findIndex((g) => g.href === path); // -1 on the pages the short demo leaves out
   const go = (i: number) => router.push(GUIDE[i].href);
+  const close = () => { setOpen(false); onSmallClose(); };
   return (
     <>
-    {hidden && (
-      <button onClick={() => setHidden(false)} className="fixed bottom-20 right-5 z-40 rounded-full bg-slate-900 px-3 py-1.5 text-xs font-medium text-white shadow-lg max-lg:hidden">
-        5-Min Demo Guide
+    {!open && (
+      <button onClick={() => setOpen(true)} className="fixed bottom-20 right-5 z-40 rounded-full bg-slate-900 px-3 py-1.5 text-xs font-medium text-white shadow-lg max-lg:hidden">
+        5-minute demo
       </button>
     )}
-    <section aria-label="Demo guide" className={`fixed bottom-20 right-5 z-40 w-80 rounded-xl border border-slate-200 bg-white shadow-xl max-lg:bottom-[max(0.75rem,env(safe-area-inset-bottom))] max-lg:right-3 max-sm:left-3 max-sm:w-auto ${small ? "" : "max-lg:hidden"} ${hidden ? "lg:hidden" : ""}`}>
+    <section aria-label="Demo guide" className={`fixed bottom-20 right-5 z-40 w-80 rounded-xl border border-slate-200 bg-white shadow-xl max-lg:bottom-[max(0.75rem,env(safe-area-inset-bottom))] max-lg:right-3 max-sm:left-3 max-sm:w-auto ${small ? "" : "max-lg:hidden"} ${open ? "" : "lg:hidden"}`}>
       <div className="flex items-center justify-between border-b border-slate-100 px-3 py-2">
-        <button className="text-xs font-semibold text-slate-800" onClick={() => setOpen((o) => !o)}>
-          5-Min Demo Guide · Step {idx + 1}/5 {open ? "▾" : "▸"}
-        </button>
-        <button className="text-xs text-slate-500 hover:text-slate-700 max-lg:hidden" onClick={() => setHidden(true)}>Hide</button>
-        <button className="-my-1 px-2 py-1 text-xs text-slate-500 lg:hidden" onClick={onSmallClose}>Close</button>
+        <h2 className="text-xs font-semibold text-slate-800">5-minute demo{idx >= 0 && ` · Page ${idx + 1} of ${GUIDE.length}`}</h2>
+        <button className="-my-1 px-2 py-1 text-xs text-slate-500 hover:text-slate-700" onClick={close}>Close</button>
       </div>
-      {open && (
-        <div className="px-3 py-2">
-          <p className="text-xs leading-relaxed text-slate-600">{GUIDE[idx].cue}</p>
-          <div className="mt-2 flex justify-between">
-            <button disabled={idx === 0} onClick={() => go(idx - 1)} className="rounded px-2 py-1 text-xs ring-1 ring-slate-300 disabled:opacity-40 max-lg:px-4 max-lg:py-2">Back</button>
-            <button disabled={idx === GUIDE.length - 1} onClick={() => go(idx + 1)} className="rounded bg-slate-900 px-2 py-1 text-xs text-white disabled:opacity-40 max-lg:px-4 max-lg:py-2">Next</button>
-          </div>
-        </div>
-      )}
-    </section>
-    </>
-  );
-}
-
-/** Learning mode only: what the page does, step by step, with the interview notes folded inside.
- *  Open or closed is remembered across pages and visits. */
-function HowItWorksPanel() {
-  const { learning, plain } = useApp();
-  const path = usePathname();
-  const [saved, setSaved] = usePersisted("howItWorksOpen", "1");
-  const open = saved !== "0";
-  const [notes, setNotes] = useState(false);
-  const h = HOW_IT_WORKS[path];
-  const n = PAGE_NOTES[path];
-  if (!learning || !h) return null;
-  const toggle = () => setSaved(open ? "0" : "1");
-  return (
-    <section className="mb-4 rounded-xl border border-violet-200 bg-violet-50/70 text-sm text-slate-700">
-      <button onClick={toggle} aria-expanded={open} aria-controls="how-it-works" className="flex w-full items-baseline justify-between gap-4 px-4 py-2.5 text-left">
-        <span className="min-w-0">
-          <span className="font-semibold text-violet-900">How this page works</span>
-          <span className="ml-2 text-[13px] text-slate-600">{h.what}</span>
-        </span>
-        <span className="shrink-0 text-xs font-medium text-violet-700">{open ? "Hide ▴" : "Show ▾"}</span>
-      </button>
-      {open && (
-        <div id="how-it-works" className="px-4 pb-3">
-          <ol className="grid gap-x-5 gap-y-3 @xl:grid-cols-2 @wide:grid-cols-4">
-            {h.steps.map((s, i) => (
-              <li key={s.title} className="flex gap-2 text-[13px] leading-relaxed">
-                <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-violet-600 text-[11px] font-semibold text-white">{i + 1}</span>
-                <span className="min-w-0"><b className="text-slate-900">{s.title}</b><br />{plain ? s.plain : s.tech}</span>
-              </li>
-            ))}
-          </ol>
-          <div className="mt-3 grid gap-x-5 gap-y-1 border-t border-violet-200 pt-2.5 text-[13px] leading-relaxed @xl:grid-cols-2">
-            <p><b className="text-slate-900">Try it:</b> {h.tryIt}</p>
-            <p><b className="text-slate-900">Good to know:</b> {h.goodToKnow}</p>
-          </div>
-          {n && (
-            <div className="mt-2.5 border-t border-violet-200 pt-2">
-              <button onClick={() => setNotes((v) => !v)} aria-expanded={notes} className="text-xs font-semibold text-violet-700 hover:underline">
-                {notes ? "▾ Hide interview notes" : "▸ Show interview notes"}
-              </button>
-              {notes && (
-                <div className="mt-1.5">
-                  <div className="text-[13px] font-semibold text-slate-900">{n.title}</div>
-                  <ul className="mt-1 list-disc space-y-1 pl-5 text-[13px] leading-relaxed">
-                    {n.points.map((p) => <li key={p}>{p}</li>)}
-                  </ul>
-                  {n.say && <p className="mt-2 text-[13px] italic text-violet-900">Say it like this: &ldquo;{n.say}&rdquo;</p>}
-                  <Link href="/interview-prep" className="mt-2 inline-block text-xs font-semibold text-violet-700 hover:underline">Open the full interview Q&amp;A →</Link>
-                </div>
-              )}
-            </div>
+      <div className="px-3 py-2">
+        <p className="text-xs leading-relaxed text-slate-600">{idx >= 0 ? GUIDE[idx].cue : "The short demo uses five pages. This page is not one of them."}</p>
+        <div className="mt-2 flex justify-between">
+          {idx < 0 ? <button onClick={() => go(0)} className="rounded bg-slate-900 px-2 py-1 text-xs text-white max-lg:px-4 max-lg:py-2">Start at the Live Grid Map</button> : (
+            <>
+              <button disabled={idx === 0} onClick={() => go(idx - 1)} className="rounded px-2 py-1 text-xs ring-1 ring-slate-300 disabled:opacity-40 max-lg:px-4 max-lg:py-2">Back</button>
+              <button disabled={idx === GUIDE.length - 1} onClick={() => go(idx + 1)} className="rounded bg-slate-900 px-2 py-1 text-xs text-white disabled:opacity-40 max-lg:px-4 max-lg:py-2">Next</button>
+            </>
           )}
         </div>
-      )}
+      </div>
     </section>
+    </>
   );
 }
 
@@ -280,13 +222,34 @@ function DegradedBanner() {
   );
 }
 
-/** A quiet way on to the next page of the demo. */
+/** Where this page stands in the demo and the question it answers, in both modes. */
+function StoryStrip({ path }: { path: string }) {
+  const at = storyAt(path);
+  if (!at) return null;
+  const link = "rounded-lg px-2 py-1 font-medium text-slate-600 hover:bg-white hover:text-slate-900 pointer-coarse:py-2.5";
+  return (
+    <nav aria-label="Demo steps" className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-slate-200 pb-2 text-sm">
+      <span className="shrink-0 rounded-full bg-slate-900 px-2.5 py-0.5 text-xs font-semibold text-white">Step {at.step} of {at.total}</span>
+      <span className="min-w-0 flex-1 basis-64 font-medium text-slate-900">{at.here.question}</span>
+      <span className="-mx-2 flex shrink-0 text-xs">
+        {at.prev ? <Link href={at.prev.href} title={at.prev.label} className={link}>← Back</Link> : <Link href="/walkthrough" className={link}>Watch the short tour</Link>}
+        {at.next && <Link href={at.next.href} title={at.next.label} className={link}>Next →</Link>}
+      </span>
+    </nav>
+  );
+}
+
+/** The way on at the end of a page: the next question, or the detailed layers after the last one. */
 function NextLink({ path }: { path: string }) {
-  const next = nextPage(path);
-  if (!next) return null;
+  const at = storyAt(path);
+  if (!at) return null;
+  const next = at.next ?? { href: "/inside", label: "Inside the System", question: "What is really inside each part?" };
   return (
     <div className="mt-8 flex justify-end border-t border-slate-200 pt-3">
-      <Link href={next.href} className="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-white hover:text-slate-900">Next: {next.label} →</Link>
+      <Link href={next.href} className="rounded-lg px-3 py-2 text-right text-sm text-slate-600 hover:bg-white hover:text-slate-900">
+        <span className="block text-slate-500">{next.question}</span>
+        <span className="font-medium">Next: {next.label} →</span>
+      </Link>
     </div>
   );
 }
@@ -328,7 +291,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <div inert={menu} className={`@container flex min-h-dvh flex-col lg:transition-[margin] lg:duration-200 ${rail ? "lg:ml-16" : "lg:ml-60"}`}>
         <TopBar menuButton={menuButton} menuOpen={menu} onMenu={() => setMenu(true)} onGuide={() => { setAsk(false); setGuide((g) => !g); }} onAsk={() => { setGuide(false); setAsk((a) => !a); }} />
         <DegradedBanner />
-        <main id="content" tabIndex={-1} className="flex-1 px-6 py-5 outline-none max-lg:px-4 max-lg:py-4"><HowItWorksPanel /><Fragment key={resets}>{children}</Fragment><NextLink path={path} /></main>
+        <main id="content" tabIndex={-1} className="flex-1 px-6 py-5 outline-none max-lg:px-4 max-lg:py-4"><StoryStrip path={path} />{path !== "/inside" && <LearningPanel path={path} />}<Fragment key={resets}>{children}</Fragment><NextLink path={path} /></main>
         <Footer />
       </div>
       <GuideIfLearning small={guide} onSmallClose={() => setGuide(false)} />

@@ -1,9 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { useApp } from "@/components/AppState";
 import { Button, Card, ErrorBox, PageHeader, Refreshing, Skeleton, Term } from "@/components/ui";
 import { api, fmtNum } from "@/lib/api";
+import { explain } from "@/lib/glossary";
+import { TABLE } from "@/lib/hubTables";
+import { pageLabel } from "@/lib/nav";
 import type { HubTables } from "@/lib/types";
 
 const TIER_STYLE: Record<string, string> = {
@@ -16,8 +20,13 @@ const TIER_DESC: Record<string, string> = {
   silver: "Deduped, conformed, connectivity-resolved. Invalid rows quarantined with reason codes.",
   gold: "Strict point-in-time features (events < t). Forecast-only weather for scoring.",
 };
+const TIER_PLAIN: Record<string, string> = {
+  bronze: "Raw. Everything is stored exactly as it arrived, mistakes included.",
+  silver: "Clean. Duplicates and impossible values are set aside with a reason.",
+  gold: "Ready for the model. Clean data turned into facts about each line.",
+};
 export default function DataHub() {
-  const { version, toast, setBusy, bump } = useApp();
+  const { version, toast, setBusy, bump, plain } = useApp();
   const [t, setT] = useState<HubTables | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [sample, setSample] = useState<{ columns: string[]; rows: Record<string, unknown>[] } | null>(null);
@@ -31,6 +40,12 @@ export default function DataHub() {
     setSample(null);
     api.hubSample(pick.tier, pick.table, 25).then(setSample).catch(() => setSample({ columns: [], rows: [] }));
   }, [pick, version]);
+
+  const sampleBox = useRef<HTMLDivElement>(null);
+  const choose = (tier: string, table: string) => {
+    setPick({ tier, table });
+    sampleBox.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  };
 
   const [rebuilding, setRebuilding] = useState(false);
   const rebuild = async () => {
@@ -54,13 +69,14 @@ export default function DataHub() {
 
   return (
     <div>
-      <PageHeader about="Governed data" title="Reliability Data Hub"
+      <PageHeader title="Reliability Data Hub"
         subtitle="DuckDB medallion hub. Every seeded data defect is caught in Silver with a reason code — nothing is silently dropped."
-        right={<Button hint="Runs all three layers again from the raw data. Counts stay the same, because the same input always gives the same output." onClick={rebuild} loading={rebuilding}>{rebuilding ? "Rebuilding hub…" : "Rebuild hub (idempotent)"}</Button>} />
+        right={<Button hint="Runs all three layers again from the raw data. Counts stay the same, because the same input always gives the same output." onClick={rebuild} loading={rebuilding}>{rebuilding ? "Rebuilding hub…" : plain ? "Run the three layers again" : "Rebuild hub (idempotent)"}</Button>} />
       {err && <ErrorBox error={err} onRetry={bump} />}
       {!t ? <Skeleton className="h-64" label="Loading Bronze / Silver / Gold tables…" /> : (
         <Refreshing active={rebuilding} label="Rebuilding Bronze → Silver → Gold…">
         <div className="space-y-4">
+          <p className="text-sm text-slate-600">Click a table to see its rows. All of them are kept in one DuckDB database file on the server.</p>
           <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-3">
             {(["bronze", "silver", "gold"] as const).map((tier) => (
               <div key={tier} className={`rounded-xl border-2 p-4 ${TIER_STYLE[tier]}`}>
@@ -68,19 +84,44 @@ export default function DataHub() {
                   <h2 className="text-sm font-bold uppercase tracking-wider"><Term k={tier[0].toUpperCase() + tier.slice(1)}>{tier}</Term></h2>
                   <span className="text-xs text-slate-500">{tier === "bronze" ? "→" : tier === "silver" ? "→" : ""}</span>
                 </div>
-                <p className="mb-2 mt-1 text-xs text-slate-600">{TIER_DESC[tier]}</p>
+                <p className="mb-2 mt-1 text-xs text-slate-600">{(plain ? TIER_PLAIN : TIER_DESC)[tier]}</p>
                 {t.tables.filter((x) => x.tier === tier).map((x) => (
-                  <button key={x.table} onClick={() => setPick({ tier, table: x.table })}
-                    className={`flex w-full justify-between gap-2 rounded px-2 py-1 pointer-coarse:py-2 text-left text-xs hover:bg-white ${pick.table === x.table ? "bg-white font-semibold" : ""}`}>
-                    <span className="min-w-0 break-words font-mono">{x.table}</span>
+                  <button key={x.table} onClick={() => choose(tier, x.table)} aria-pressed={pick.table === x.table}
+                    className={`flex w-full justify-between gap-2 rounded px-2 py-1 pointer-coarse:py-2 text-left text-xs hover:bg-white ${pick.table === x.table ? "bg-white font-semibold ring-1 ring-sky-500" : ""}`}>
+                    <span className="min-w-0 break-words">{TABLE[x.table] ? <>{TABLE[x.table].name} <span className="block font-mono text-[11px] font-normal text-slate-500">{x.table}</span></> : <span className="font-mono">{x.table}</span>}</span>
                     <span className="tabular-nums">{fmtNum(x.rows)}</span>
                   </button>
                 ))}
               </div>
             ))}
           </div>
+          <div ref={sampleBox} className="scroll-mt-20 max-lg:scroll-mt-28">
+          <Card title={<span><Term>Sample rows</Term> · {TABLE[pick.table]?.name ?? "Table"} <span className="font-mono font-normal text-slate-500">{pick.tier}.{pick.table}</span></span>}
+            subtitle={<>{TABLE[pick.table]?.holds}{TABLE[pick.table]?.seen && <> Used on <Link href={TABLE[pick.table].seen!} className="font-medium text-sky-800 underline">{pageLabel(TABLE[pick.table].seen!)}</Link>.</>} First 25 rows.</>}>
+            {!sample ? <Skeleton className="h-40" label="Loading sample rows…" /> : sample.rows.length === 0 ? <div className="text-sm text-slate-500">No rows.</div> : (
+              <div tabIndex={0} role="region" aria-label="Sample rows" className="scroll-x max-h-64 overflow-y-auto">
+                <table className="w-full text-xs">
+                  <thead className="sticky top-0 bg-slate-50 text-left">
+                    <tr>{sample.columns.map((c) => <th key={c} className="whitespace-nowrap px-2 py-1 font-mono">{c}</th>)}</tr>
+                  </thead>
+                  <tbody>
+                    {sample.rows.map((r, i) => (
+                      <tr key={i} className="border-t border-slate-100">
+                        {sample.columns.map((c) => (
+                          <td key={c} className="max-w-[220px] truncate whitespace-nowrap px-2 py-1 tabular-nums" title={String(r[c] ?? "")}>
+                            {typeof r[c] === "number" ? Number(r[c]).toLocaleString("en-US", { maximumFractionDigits: 3 }) : String(r[c] ?? "")}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
+          </div>
           <div className="grid grid-cols-1 gap-4 @wide:grid-cols-2">
-            <Card title="Seeded defects vs. Silver quarantine" subtitle={`${fmtNum(totalQ)} rows set aside with a reason · each rule checked against what was planted`}>
+            <Card title={plain ? "Mistakes planted and caught" : "Seeded defects vs. Silver quarantine"} tip={explain("Seeded defects vs. Silver quarantine")?.what} subtitle={`${fmtNum(totalQ)} rows set aside with a reason · each rule checked against what was planted`}>
               <div className="scroll-x"><table className="@max-wide:min-w-[34rem] w-full text-sm">
                 <thead className="text-left text-xs uppercase text-slate-500">
                   <tr><th className="py-1"><Term>Defect injected in Bronze</Term></th><th className="pr-2 text-right"><Term>Injected</Term></th><th className="pr-2 text-right"><Term>Caught</Term></th><th className="pl-3"><Term>Rule / reason code</Term></th></tr>
@@ -109,7 +150,7 @@ export default function DataHub() {
                 </tbody>
               </table></div>
             </Card>
-            <Card title="Silver rule metrics" subtitle="Pass / quarantine counts per rule">
+            <Card title={plain ? "What each cleaning rule did" : "Silver rule metrics"} tip={explain("Silver rule metrics")?.what} subtitle={plain ? "Rows that passed, and rows set aside" : "Pass / quarantine counts per rule"}>
               <div className="scroll-x"><table className="@max-wide:min-w-[34rem] w-full text-sm">
                 <thead className="text-left text-xs uppercase text-slate-500">
                   <tr><th className="py-1"><Term>Rule</Term></th><th><Term>Source</Term></th><th className="text-right"><Term>Passed</Term></th><th className="text-right"><Term align="right">Quarantined</Term></th></tr>
@@ -132,28 +173,6 @@ export default function DataHub() {
               </div>
             </Card>
           </div>
-          <Card title={<span><Term>Sample rows</Term> · <span className="font-mono">{pick.tier}.{pick.table}</span></span>} subtitle="Click any table above to inspect it">
-            {!sample ? <Skeleton className="h-40" label="Loading sample rows…" /> : sample.rows.length === 0 ? <div className="text-sm text-slate-500">No rows.</div> : (
-              <div tabIndex={0} role="region" aria-label="Sample rows" className="scroll-x max-h-80 overflow-y-auto">
-                <table className="w-full text-xs">
-                  <thead className="sticky top-0 bg-slate-50 text-left">
-                    <tr>{sample.columns.map((c) => <th key={c} className="whitespace-nowrap px-2 py-1 font-mono">{c}</th>)}</tr>
-                  </thead>
-                  <tbody>
-                    {sample.rows.map((r, i) => (
-                      <tr key={i} className="border-t border-slate-100">
-                        {sample.columns.map((c) => (
-                          <td key={c} className="max-w-[220px] truncate whitespace-nowrap px-2 py-1 tabular-nums" title={String(r[c] ?? "")}>
-                            {typeof r[c] === "number" ? Number(r[c]).toLocaleString("en-US", { maximumFractionDigits: 3 }) : String(r[c] ?? "")}
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </Card>
         </div>
         </Refreshing>
       )}

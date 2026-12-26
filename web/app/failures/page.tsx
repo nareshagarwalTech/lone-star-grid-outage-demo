@@ -9,6 +9,8 @@ import { usePersisted } from "@/lib/persist";
 import { openTrace } from "@/lib/hood";
 import { OUTCOME, OUTCOMES, STEP, VERDICT, type Exam, type FailureCatalogue, type Outcome, type Phase, type Scenario, type ScenarioRun } from "@/lib/failures";
 
+/** Opens first: it breaks something people know, and shows the run with and without its safeguard. */
+const FIRST = "blank-forecast";
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 function OutcomePill({ outcome }: { outcome: Outcome }) {
@@ -192,14 +194,14 @@ export default function Failures() {
   };
 
   const find = (id: string | null) => data?.scenarios.find((s) => s.id === id);
-  const current = find(asked) ?? find(last) ?? data?.scenarios[0];
+  const current = find(asked) ?? find(last) ?? find(FIRST) ?? data?.scenarios[0];
   const picked = current?.id ?? null;
   const shown = data?.scenarios.filter((s) => !only || s.outcome === only) ?? [];
   const groups = [...new Set(shown.map((s) => s.group))];
 
   return (
     <div>
-      <PageHeader about="Resilience" title="Failure Scenarios"
+      <PageHeader title="Failure Scenarios"
         subtitle="Break one part of the system on purpose and see where it fails, who notices, and how it is fixed. The fault is planted; the app's response to it is real." />
       {error && <ErrorBox error={error} onRetry={() => setAgain((n) => n + 1)} />}
       {!data ? !error && <Skeleton className="h-96" label="Loading the scenarios…" /> : (

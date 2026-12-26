@@ -96,7 +96,7 @@ export function requirementLines(r: Requirements): string[] {
 export function comparisonText(plan: PlanView, c: Comparison): string {
   const diff = Math.abs(c.customers_difference).toLocaleString("en-US");
   const sites = c.metrics.critical_site_lines_covered - plan.metrics.critical_site_lines_covered;
-  const critical = sites > 0 ? ` The ranked list covers ${count(sites, "more line")} that serve critical sites.` : "";
+  const critical = sites > 0 ? ` The ranked list covers ${count(sites, "more line")} that ${sites === 1 ? "serves a critical site" : "serve critical sites"}.` : "";
   const cover = c.customers_difference === 0 ? "Both cover the same number of customers." : `The planner covers ${diff} ${c.customers_difference > 0 ? "more" : "fewer"} expected customers.`;
   if (c.planner_checks_passed > c.checks_passed)
     return `The ranked list breaks ${count(c.checks_total - c.checks_passed, "limit")} of this goal. The planner's plan breaks none. ${cover}${critical}`;

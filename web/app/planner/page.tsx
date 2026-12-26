@@ -159,7 +159,7 @@ export default function PlannerPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader about="An agent that plans" title="Storm Planner"
+      <PageHeader title="Storm Planner"
         subtitle="Say what the patrol plan should achieve. The agent decides which tools to use, builds a plan, checks it, and changes it until it meets your limits. A person approves the result." />
       <WeatherOff />
       {error && <ErrorBox error={error} onRetry={load} />}

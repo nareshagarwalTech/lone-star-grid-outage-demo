@@ -13,11 +13,12 @@ import type { AssistantAnswer, AssistantHit, AssistantStatus, AssistantStep, LLM
 type Turn = { role: "user" | "assistant"; content: string; meta?: AssistantAnswer; steps?: AssistantStep[] };
 
 export const SUGGESTED = [
-  "What are the non-negotiable architecture rules?",
-  "Which zones had the worst SAIDI in the last 12 months?",
-  "How does the DQ gate stop a bad load from reaching Gold?",
+  "How does Storm Mode avoid data leakage?",
   "How many vegetation outages were there last summer, by zone?",
   "How does the human approval work in the LangGraph agents?",
+  "Which zones had the worst SAIDI (average outage minutes per customer) in the last 12 months?",
+  "How does the DQ gate stop a bad load from reaching Gold?",
+  "What are the non-negotiable architecture rules?",
   "Which Databricks resources bill while idle and how do I tear them down?",
   "How are agents versioned and promoted in Unity Catalog?",
 ];

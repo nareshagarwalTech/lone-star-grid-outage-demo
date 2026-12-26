@@ -338,11 +338,10 @@ export default function Agents() {
 
   return (
     <div>
-      <PageHeader about="Governed workflows" title="LangGraph Agents"
+      <PageHeader title="LangGraph Agents"
         subtitle={plain
           ? "Two AI assistants do paperwork for the control room: one drafts the storm briefing, one cleans up bad outage records. They follow company procedures, check their own work, and a person approves before anything takes effect."
-          : "LangGraph StateGraphs with SQLite checkpoints, Hybrid RAG over SOPs, tiered Claude routing, guardrails, automated evals, and a native interrupt() so a human approves every action."}
-        right={<span className="text-xs text-slate-500">{plain ? "Technical view (Settings) shows graph and rule details" : "Plain English view available in Settings"}</span>} />
+          : "LangGraph StateGraphs with SQLite checkpoints, Hybrid RAG over SOPs, tiered Claude routing, guardrails, automated evals, and a native interrupt() so a human approves every action."} />
       {err && <ErrorBox error={err} onRetry={bump} />}
       {status && !status.configured && (
         <div className="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
@@ -368,7 +367,7 @@ export default function Agents() {
                 <select aria-label="Storm" value={storm} onChange={(e) => agentRun.set({ storm: e.target.value } satisfies Partial<AgentRunState>)} className="rounded-md border border-slate-300 px-2 py-1 text-sm">
                   <option value="alpha">Storm Alpha</option><option value="bravo">Storm Bravo</option><option value="charlie">Storm Charlie</option>
                 </select>
-                <label className="flex items-center gap-1 text-xs text-slate-600"><input type="checkbox" checked={bypass} onChange={(e) => setBypass(e.target.checked)} /> Bypass Cache<InfoTip text="Ask the AI for a new draft even if one is already stored for this storm, model and prompt." /></label>
+                <label className="flex items-center gap-1 text-xs text-slate-600"><input type="checkbox" checked={bypass} onChange={(e) => setBypass(e.target.checked)} /> {plain ? "Write a new draft" : "Bypass cache"}<InfoTip text="Ask the AI for a new draft even if one is already stored for this storm, model and prompt." /></label>
               </>
             ) : (
               <Button variant="secondary" hint="Adds a few impossible outage records, such as more customers out than the line serves, so the clean-up assistant has something to find." loading={action === "inject"} disabled={running} onClick={inject}>Inject bad data</Button>

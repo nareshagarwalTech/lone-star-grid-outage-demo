@@ -57,7 +57,7 @@ function narrate(s: PgStage, r: PgResult, plain: boolean): string {
       `Isotonic map raw ${fmtPct(r.stages.find((x) => x.key === "model")?.raw_prob?.value ?? 0, 1)} → calibrated ${fmtPct(s.prob!.value, 1)}.`);
     case "band": return pick(`That puts it in the ${s.band!.value} level: about ${fmtNum(s.expected_customers!.value, 0)} of its ${r.segment.customers} customers are expected to lose power if nothing is done.`,
       `band=${s.band!.value}; flagged=${s.flagged!.value} (≥${s.threshold}); E[customers]=${s.expected_customers!.value.toFixed(1)}.`);
-    case "shap": { const top = s.rows![0]; return pick(`Biggest reason: ${top.text}. Red bars push risk up, green bars pull it down.`,
+    case "shap": { const top = s.rows![0]; return pick(`Biggest reason: ${top.text}. Red bars push risk up, blue bars push it down.`,
       `TreeSHAP log-odds; base ${s.base_value!.toFixed(2)} + Σφ = logit. Top: ${top.feature} ${top.value >= 0 ? "+" : ""}${top.value.toFixed(2)}.`); }
     case "patrol": { const v = s.value!; return v.rank == null ? pick("Below the 25% line, so it drops off the crew patrol list.", "Not flagged → not ranked.")
       : pick(`It ranks #${v.rank} of ${v.flagged_total} flagged lines; crews can cover 96, so it is ${v.in_plan ? "on" : "NOT on"} today's patrol list.`,
@@ -108,7 +108,7 @@ export default function Playground() {
 
   return (
     <div>
-      <PageHeader about="Try the real model" title="Model Playground"
+      <PageHeader title="Model Playground"
         subtitle={plain ? "Pick a power line, move the sliders, and watch the real prediction model work step by step: checks, facts, score, the reasons and where it lands on the crew list. Nothing is saved."
           : "Override one segment's inputs and trace the live pipeline: quality gates → PIT features → LightGBM logit → isotonic calibration → band → TreeSHAP → capacity-bounded patrol rank. Read-only."}
         right={res && <span className="text-xs text-slate-500">Model <b className="font-mono">{res.model_version}</b> · {res.segment.mode}</span>} />
@@ -116,7 +116,7 @@ export default function Playground() {
       {err && <ErrorBox error={err} onRetry={() => { if (!segs.length) loadSegs(); void runNow(seg || null, ov); }} />}
 
       <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
-        <span className="text-xs font-semibold uppercase text-slate-500">Power line</span>
+        <span className="text-xs font-semibold uppercase text-slate-500">Power line<InfoTip text="Listed by chance × customers, the way crews are sent. The Live Grid Map lists by chance alone, so its order differs." /></span>
         {segs.length === 0 && <span className="flex items-center gap-1.5 text-xs text-slate-500"><Spinner className="h-3 w-3" /> Loading power lines…</span>}
         <select aria-label="Power line" value={seg ?? ""} onChange={(e) => { setSeg(e.target.value); setOv({}); setPreset(null); void runNow(e.target.value, {}); }}
           className="rounded-md border border-slate-300 px-2 py-1 text-sm">
@@ -312,9 +312,9 @@ function StageBody({ s, res, plain }: { s: PgStage; res: PgResult; plain: boolea
                 <div className="relative h-4 rounded bg-slate-50">
                   <span className="absolute left-1/2 top-0 h-full w-px bg-slate-300" />
                   <span className="absolute top-0.5 h-3 rounded-sm border border-dashed border-slate-400" style={{ width: `${wb}%`, left: r.base >= 0 ? "50%" : `${50 - wb}%` }} />
-                  <span className="absolute top-0.5 h-3 rounded-sm transition-all duration-700" style={{ width: `${w}%`, left: up ? "50%" : `${50 - w}%`, background: up ? "#e11d48" : "#10b981" }} />
+                  <span className="absolute top-0.5 h-3 rounded-sm transition-all duration-700" style={{ width: `${w}%`, left: up ? "50%" : `${50 - w}%`, background: up ? "#e11d48" : "#0ea5e9" }} />
                 </div>
-                <span className={`tabular-nums ${up ? "text-rose-600" : "text-emerald-700"}`}>{up ? "+" : "−"}{Math.abs(r.value).toFixed(2)}{Math.abs(r.value - r.base) > 0.005 && <span className="ml-1 text-[10px] text-slate-500">({r.base >= 0 ? "+" : "−"}{Math.abs(r.base).toFixed(2)})</span>}</span>
+                <span className={`tabular-nums ${up ? "text-rose-600" : "text-sky-700"}`}>{up ? "+" : "−"}{Math.abs(r.value).toFixed(2)}{Math.abs(r.value - r.base) > 0.005 && <span className="ml-1 text-[10px] text-slate-500">({r.base >= 0 ? "+" : "−"}{Math.abs(r.base).toFixed(2)})</span>}</span>
               </div>
             );
           })}

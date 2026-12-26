@@ -46,12 +46,5 @@ export const isActive = (href: string, path: string) => (href === "/" ? path ===
 const findGroup = (path: string) => NAV_GROUPS.find((g) => g.items.some((n) => isActive(n.href, path)));
 export const groupLabel = (path: string) => findGroup(path)?.label;
 
-/** The page after this one in the demo. Nothing after the last page, or on the pages to explore freely. */
-export function nextPage(path: string): NavItem | undefined {
-  const story = NAV_GROUPS.filter((g) => !g.learning && g.id !== "how").flatMap((g) => g.items);
-  const at = story.findIndex((n) => isActive(n.href, path));
-  return at < 0 ? undefined : story[at + 1];
-}
-
 export const pageLabel = (path: string) => NAV_GROUPS.flatMap((g) => g.items).find((n) => isActive(n.href, path))?.label;
 export const isLearningPage = (path: string) => !!findGroup(path)?.learning;
