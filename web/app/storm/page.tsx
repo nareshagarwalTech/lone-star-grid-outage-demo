@@ -6,6 +6,7 @@ import { useApp } from "@/components/AppState";
 import { MapPanel } from "@/components/MapPanel";
 import { CriticalPriorityCard } from "@/components/CriticalPriorityCard";
 import { PatrolPlanTable } from "@/components/PatrolPlanTable";
+import { StormNumbers, StormZones, useStormForecasts } from "@/components/StormForecast";
 import { SegmentDrawer } from "@/components/SegmentDrawer";
 import { Button, Card, ErrorBox, Kpi, PageHeader, Refreshing, Skeleton, Term } from "@/components/ui";
 import { WeatherOff } from "@/components/WeatherOff";
@@ -14,8 +15,8 @@ import { explain } from "@/lib/glossary";
 import type { PatrolOptions, ScoreRow, ScoreSummary, StormResponse } from "@/lib/types";
 
 const SCEN = [
-  { id: "alpha", name: "Storm Alpha", desc: "Gulf squall line: damaging gusts and heavy lightning, worst near the coast" },
-  { id: "bravo", name: "Storm Bravo", desc: "Slow tropical rain: more than 200 mm, soaked soil, moderate wind" },
+  { id: "alpha", name: "Storm Alpha", desc: "Gulf squall line: damaging gusts, rain and heavy lightning, worst near the coast" },
+  { id: "bravo", name: "Storm Bravo", desc: "Slow tropical rain: far more rain than the others, moderate wind" },
   { id: "charlie", name: "Storm Charlie", desc: "Dry cold front: high wind, little rain, worst in the north" },
 ];
 
@@ -29,6 +30,7 @@ const clamp = (v: string | number, max: number) => Math.min(max, Math.max(1, Mat
 
 export default function Storm() {
   const { toast, setBusy, bump, health, version, plain } = useApp();
+  const forecasts = useStormForecasts(version);
   const [storm, setStorm] = useState("alpha");
   const [crews, setCrews] = useState<string | number>(12); // text while typing, checked on leaving the box
   const [spc, setSpc] = useState<string | number>(8);
@@ -132,9 +134,11 @@ export default function Storm() {
         <div className="grid grid-cols-1 gap-3 @xl:grid-cols-3">
           {SCEN.map((s) => (
             <button key={s.id} onClick={() => setStorm(s.id)}
-              className={`rounded-xl border-2 p-4 text-left transition ${storm === s.id ? "border-rose-500 bg-rose-50" : "border-slate-200 bg-white hover:border-slate-300"}`}>
+              aria-pressed={storm === s.id}
+              className={`flex flex-col rounded-xl border-2 p-4 text-left transition ${storm === s.id ? "border-rose-500 bg-rose-50" : "border-slate-200 bg-white hover:border-slate-300"}`}>
               <div className="text-sm font-semibold">{s.name}</div>
-              <div className="mt-1 text-xs text-slate-600">{s.desc}</div>
+              <div className="mb-3 mt-1 text-xs text-slate-600">{s.desc}</div>
+              <StormNumbers forecasts={forecasts} id={s.id} />
             </button>
           ))}
         </div>
@@ -151,6 +155,7 @@ export default function Storm() {
           <Button className="mt-3 w-full" variant="danger" hint="Scores all 1,200 segments with this storm's forecast and builds the patrol plan. The whole app then shows this storm." loading={scoring} onClick={run}>{scoring ? "Scoring forecast…" : <>Trigger {SCEN.find((x) => x.id === storm)?.name}</>}</Button>
         </Card>
       </div>
+      <StormZones forecasts={forecasts} id={storm} name={SCEN.find((x) => x.id === storm)?.name ?? ""} />
 
       {!res && !scoring && !restoring && mode === "normal" && (
         <Card className="mt-4" title="What happens when you trigger a storm">
