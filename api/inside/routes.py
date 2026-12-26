@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from domain import access
 from routers.system import require_budget, visitor
 
-from . import caches, ingestion, lab
+from . import caches, ingestion, lab, search
 
 router = APIRouter(prefix="/api/inside", tags=["inside"])
 
@@ -50,6 +50,34 @@ def ingestion_try(body: Sentence) -> dict:
     return ingestion.try_text(body.text)
 
 
+# ------------------------------------------------------------------ search, prompt and answer
+
+
+class Comparison(Sentence):
+    chunk_id: str = Field(max_length=220)
+
+
+@router.post("/search")
+def search_one(body: Sentence) -> dict:
+    return search.search(body.text)
+
+
+@router.post("/search/compare")
+def search_compare(body: Comparison) -> dict:
+    return _found(search.compare(body.text, body.chunk_id), "chunk")
+
+
+@router.get("/prompt/saved")
+def prompt_saved() -> dict:
+    return search.saved()
+
+
+@router.post("/prompt")
+def prompt_one(body: Sentence) -> dict:
+    """Builds the prompt and does not send it."""
+    return search.prompt(body.text)
+
+
 # ------------------------------------------------------------------ caches
 
 Session = Field(pattern=r"^[0-9a-f]{16,40}$", description="A random name for this visit, made in the browser")
@@ -75,6 +103,11 @@ class LabVisit(BaseModel):
 @router.get("/caches/status")
 def caches_status() -> dict:
     return caches.status()
+
+
+@router.post("/caches/key")
+def caches_key(body: Sentence) -> dict:
+    return caches.key(body.text)
 
 
 @router.get("/caches/try/{name}")

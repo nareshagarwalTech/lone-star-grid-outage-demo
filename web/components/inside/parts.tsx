@@ -3,6 +3,7 @@
 // Pieces shared by the layers of Inside the System.
 
 import { useEffect, useState } from "react";
+import { Button } from "@/components/ui";
 
 export function useLoad<T>(load: () => Promise<T>, key: string) {
   const [state, setState] = useState<{ key: string; data: T | null; err: string | null }>({ key, data: null, err: null });
@@ -89,5 +90,24 @@ export function VectorBars({ vector, label }: { vector: number[]; label: string 
       <div className="mt-1 text-xs text-slate-600">Blue bars are above zero, orange bars are below.</div>
       {asNumbers && <p className="mt-2 max-h-48 overflow-y-auto rounded bg-slate-50 p-3 font-mono text-xs leading-relaxed text-slate-800">[{vector.map((v) => v.toFixed(4)).join(", ")}]</p>}
     </div>
+  );
+}
+
+/** A question to type or pick. Picking an example asks it at once. */
+export function AskForm({ value, onChange, onAsk, busy, action, examples }: {
+  value: string; onChange: (text: string) => void; onAsk: (text: string) => void; busy: boolean; action: string; examples: { label: string; question: string }[];
+}) {
+  return (
+    <>
+      <form onSubmit={(e) => { e.preventDefault(); if (value.trim() && !busy) onAsk(value); }} className="flex flex-wrap gap-2">
+        <input value={value} onChange={(e) => onChange(e.target.value)} maxLength={300} aria-label="Your question" className="min-w-0 flex-1 basis-60 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        <Button type="submit" loading={busy} disabled={!value.trim()}>{action}</Button>
+      </form>
+      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+        <span className="text-slate-600">Examples:</span>
+        {examples.map((x) => <button key={x.label} type="button" disabled={busy} onClick={() => { onChange(x.question); onAsk(x.question); }} className="py-1 text-sky-800 underline disabled:opacity-60">{x.label}</button>)}
+      </div>
+      <p className="mt-1 text-xs text-slate-600">Your question is not saved.</p>
+    </>
   );
 }

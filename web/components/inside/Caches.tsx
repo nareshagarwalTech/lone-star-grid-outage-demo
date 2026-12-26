@@ -7,9 +7,9 @@ import { Button, Card, ErrorBox, LearnNote, Skeleton } from "@/components/ui";
 import { fmtNum, fmtUsd } from "@/lib/api";
 import { fmtBytes } from "@/lib/inside";
 import {
-  CACHES, EXAMPLES, SWITCHES, TRIES, VISIT_MINUTES, cacheApi, type KvRun, type LabRun, type LabStep, type StepState, type Switches, type TryId, type Tried,
+  CACHES, EXAMPLES, SWITCHES, TRIES, VISIT_MINUTES, cacheApi, type CacheKey, type KvRun, type LabRun, type LabStep, type StepState, type Switches, type TryId, type Tried,
 } from "@/lib/insideCaches";
-import { Facts, Origin, Sub, useLoad } from "./parts";
+import { AskForm, Facts, Mono, Origin, Sub, useLoad } from "./parts";
 
 const LIVE = <Origin>Live from the server</Origin>;
 const fmtMs = (ms: number) => (ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : ms >= 10 ? `${Math.round(ms)} ms` : ms >= 0.01 ? `${ms.toFixed(2)} ms` : "under 0.01 ms");
@@ -323,6 +323,40 @@ function Rules() {
   );
 }
 
+function KeyMaker() {
+  const [text, setText] = useState(EXAMPLES[0].question);
+  const [made, setMade] = useState<CacheKey[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const make = async (question: string) => {
+    setBusy(true);
+    try { const k = await cacheApi.key(question); setMade((m) => [k, ...m].slice(0, 5)); setErr(null); } catch (e) { setErr(message(e)); }
+    setBusy(false);
+  };
+  const [now, before] = made;
+  return (
+    <>
+      <AskForm value={text} onChange={setText} onAsk={make} busy={busy} action="Make the key" examples={[
+        EXAMPLES[0], { label: "Other capitals and spaces", question: "  how does STORM MODE avoid   data leakage" }, { label: "One word changed", question: EXAMPLES[2].question }]} />
+      {err && <div className="mt-4"><ErrorBox error={err} /></div>}
+      {now && (
+        <div className="mt-4 space-y-4" aria-live="polite">
+          <ol className="list-decimal space-y-2 pl-5 text-sm text-slate-700">
+            <li>Capitals, extra spaces and the last question mark are removed: <Mono>{now.normalised}</Mono></li>
+            <li>A version number is added. It stands for {now.version_covers.slice(0, -1).join(", ")} and {now.version_covers.at(-1)}. When one of them changes, no old key matches.</li>
+            <li>The three parts are joined: <Mono>{now.input}</Mono></li>
+            <li>SHA-256 turns them into a short, fixed-length key: <b><Mono>{now.key}</Mono></b></li>
+          </ol>
+          {before && <p className="text-sm font-semibold text-slate-900">{now.key === before.key ? "Same key as your last question, so its answer would be reused." : "A different key from your last question. The same-meaning check would look next."}</p>}
+          {now.own_only && <p className="text-sm text-slate-700">This wording may lean on earlier messages, so Ask skips the same-meaning check for it.</p>}
+          {made.length > 1 && <ul className="space-y-1 text-sm text-slate-700">{made.map((k, i) => <li key={made.length - i}><Mono>{k.key}</Mono> <span className="whitespace-pre-wrap">{k.question}</span></li>)}</ul>}
+        </div>
+      )}
+      <p className="mt-3 text-sm text-slate-700">This page does not say whether an answer is stored under a key, because visitors share that cache.</p>
+    </>
+  );
+}
+
 export function Caches() {
   return (
     <div className="space-y-4">
@@ -336,7 +370,8 @@ export function Caches() {
         <Card title="4. When a cache answers the wrong question" right={LIVE}><LookAlikes /></Card>
         <Card title="5. When a cache is out of date" right={LIVE}><StaleTry /></Card>
       </div>
-      <Card title="6. Where each cache lives and what ends it"><Rules /></Card>
+      <Card title="6. How a stored answer gets its name" subtitle="The key decides whether two questions count as the same." right={LIVE}><KeyMaker /></Card>
+      <Card title="7. Where each cache lives and what ends it"><Rules /></Card>
     </div>
   );
 }

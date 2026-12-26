@@ -23,6 +23,8 @@ from . import kv
 QUESTION = "What is Leave-One-Storm-Out backtesting?"
 SQL = ("SELECT s.zone AS zone, COUNT(o.outage_id) AS outages FROM silver.silver_outages o "
        "JOIN silver.silver_segments s ON o.segment_id = s.segment_id GROUP BY s.zone ORDER BY outages DESC")
+BACKEND = "auto"  # what the Ask page sends
+VERSION_COVERS = ["the indexed text", "the second ranking step", "the prompts", "both Claude models", "the backend settings"]
 RECORDED = json.loads((Path(__file__).parent / "recorded_build.json").read_text(encoding="utf-8"))
 _disk = threading.Lock()  # one 13 MB load at a time: the free server has little memory
 
@@ -129,6 +131,17 @@ def stale(check: bool) -> dict:
 
 
 # ------------------------------------------------------------------ right now
+
+
+def key(question: str) -> dict:
+    """How Ask names a stored answer: the cleaned question, the backend and everything that shapes an answer, hashed.
+
+    It does not say whether that answer is stored, because visitors share the cache."""
+    clean, version = answer_cache.normalise(question), assistant._cache_version()
+    return {"question": question, "normalised": clean, "backend": BACKEND, "version": version[:12], "version_covers": VERSION_COVERS,
+            "input": json.dumps([version[:12] + "…", BACKEND, clean], ensure_ascii=False),
+            "key": answer_cache._hash(version, BACKEND, clean),
+            "own_only": not assistant.heuristic_standalone(question)}
 
 
 def status() -> dict:
