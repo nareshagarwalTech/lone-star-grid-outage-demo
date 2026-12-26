@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { TraceView } from "@/components/trace/TraceView";
 import { Button, Card, ErrorBox, LearnNote, Skeleton } from "@/components/ui";
@@ -73,13 +74,15 @@ export function ChecksAndTraces() {
     <div className="space-y-4">
       <Card title="1. Everything recorded about one run" subtitle="Open a step to see what went in, what came out, how long it took and what it cost." right={<Origin>{t.origin}</Origin>}>
         <Pick label="Run" value={kind} onChange={setKind} options={TRACES} />
+        {kind === "docs" && <p className="mt-3 max-w-[70ch] text-sm text-slate-700">This was the first question after a restart, so it is much slower than usual. Most of the time is in “Decide: numbers or documents”, because the server loads the library that talks to Claude at that moment. <Link href="/inside?layer=cost&step=start" className="text-sky-800 underline">See why the first question is slow</Link>.</p>}
         <div className="mt-4"><SavedTrace key={kind} kind={kind} /></div>
       </Card>
       <Card title="2. Try the fixed rules" subtitle="Patterns that look for orders and tricks. They cost nothing and always give the same result." right={<Origin>Live from the server</Origin>}>
         <Rules />
         <LearnNote title="Why there are two sets" className="mt-4">The first set reads what a person asks for. The second reads what an agent wrote, because a harmless request can still get a draft that orders crews out.</LearnNote>
       </Card>
-      <Card title="3. When the rules are not enough" right={<Origin>Recorded run</Origin>}><Attacks /></Card>
+      <Card title="3. When the rules are not enough" right={<Origin>Recorded run</Origin>}><Attacks />
+        <p className="mt-3 text-sm text-slate-700"><Link href="/inside?layer=guardrails" className="text-sky-800 underline">Guardrails and security</Link> follows an attack through every check.</p></Card>
     </div>
   );
 }

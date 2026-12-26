@@ -113,7 +113,7 @@ export function Settings({ o }: { o: Overview }) {
       <div>
         <Head right={<Kept o={o} />}>The same training with one setting changed</Head>
         <Table strong="as_used" head={["Version", "Rows it learned from", "Held-back rows", "Storms left out, average"]} rows={s.settings.map((x) => ({ id: x.id, cells: [TRIED[x.id], n3(x.learned), n3(x.held_back), n3(x.storm_mean)] }))} />
-        <p className="mt-2 max-w-[70ch] text-sm text-slate-700">All numbers are PR-AUC, where 1 is perfect. Compare within a column, because each column has different days. Six runs that differ only in the seed gave {n3(lo)} to {n3(hi)} on held-back rows, so differences of about {(hi - lo).toFixed(2)} can be chance.</p>
+        <p className="mt-2 max-w-[70ch] text-sm text-slate-700">All numbers are PR-AUC, a score for how well the lines are ordered, where 1 is perfect. Compare within a column, because each column has different days. Six runs that differ only in the seed gave {n3(lo)} to {n3(hi)} on held-back rows, so differences of about {(hi - lo).toFixed(2)} can be chance.</p>
       </div>
       <P>The settings were chosen by hand, not by a search. {best.id !== "as_used" && <>The version “{TRIED[best.id]}” did best on storms left out ({n3(best.storm_mean)} against {n3(used.storm_mean)}) and scored {n3(best.held_back)} against {n3(used.held_back)} on held-back rows. It is a good candidate for a next model. </>}A fair search would need a third set of days, kept untouched until the end.</P>
     </Stack>

@@ -25,7 +25,7 @@ export function Short({ o, steps }: { o: Overview; steps: { id: string; label: s
     boosting: `${o.settings.n_estimators} small trees, each correcting the ones before.`,
     settings: `Chosen by hand. ${o.saved.settings.length - 1} other versions were measured.`,
     calibration: "Turn a raw score into a real chance.",
-    results: `On storm days, ${pct(t.precision_at_capacity, 0)} of the 96 lines picked for crews had an outage.`,
+    results: `In the held-back storm, ${pct(t.precision_at_capacity, 0)} of the 96 lines picked for crews had an outage. With each of the three storms left out in turn, it was ${pct(Math.min(...o.storms.map((s) => s.precision_at_capacity)), 0)} to ${pct(Math.max(...o.storms.map((s) => s.precision_at_capacity)), 0)}.`,
     baseline: "A simpler model does nearly as well at ordering the lines of one day.",
     threshold: "From 25%, a line is flagged for a patrol.",
     reasons: "Every score splits into the push of each fact.",
@@ -162,7 +162,7 @@ export function Split({ o }: { o: Overview }) {
         <Head right={<Live />}>A second test: leave out a whole storm</Head>
         <P>The model is trained again without one storm and without the 3 days on each side of it, then tested on that storm. This is done for each of the {o.storms.length} storms.</P>
         <div className="mt-3"><Table head={["Storm left out", "Rows", "Say yes", "Picked 96, had an outage", "PR-AUC"]} rows={o.storms.map((s) => ({ id: s.storm_id, cells: [s.storm_id, fmtNum(s.n), pct(s.positives / s.n), pct(s.precision_at_capacity), s.pr_auc.toFixed(3)] }))} /></div>
-        <p className="mt-2 text-sm text-slate-700">Each storm day has {fmtNum(span)} rows. PR-AUC is explained in the Results step.</p>
+        <p className="mt-2 text-sm text-slate-700">Each storm day has {fmtNum(span)} rows. PR-AUC is one score for the whole order of the list: 1 means every line with an outage came first, and picking at random scores the “say yes” column. The Results step explains it.</p>
       </div>
     </Stack>
   );
@@ -182,7 +182,7 @@ export function Leakage({ o }: { o: Overview }) {
     <Stack>
       <div>
         <Head right={<Kept o={o} />}>What breaking the rule does to the score</Head>
-        <P>Each version was trained for real. A higher number looks better (PR-AUC, 1 is perfect), but only the honest ones would hold up on a new day.</P>
+        <P>Each version was trained for real. A higher number looks better (PR-AUC, a score for how well the lines are ordered, 1 is perfect), but only the honest ones would hold up on a new day.</P>
         <div className="mt-3 grid gap-4 @wide:grid-cols-2">
           <Table head={["Which days", "Score"]} rows={[of("past_only"), of("same_days")]} strong="past_only" />
           <Table head={["Which facts", "Score"]} rows={[of("honest"), of("flickers_after"), of("gasps_after")]} strong="honest" />
