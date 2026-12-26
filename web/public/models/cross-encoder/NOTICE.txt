@@ -1,0 +1,7 @@
+cross-encoder/ms-marco-MiniLM-L6-v2, a model that scores how well a passage answers a question, by the sentence-transformers
+project, under the Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0).
+
+Changed here: the network is written out as an ONNX file and the weights are stored as 8-bit whole numbers
+(api/inside/build_cross_encoder.py), which takes the file from 90 MB to 23 MB. Source of the weights: model.safetensors in
+the Docker image semitechnologies/reranker-transformers:cross-encoder-ms-marco-MiniLM-L-6-v2-1.2.0. The full-size network
+gives the scores of the published example (8.607 and -4.320). The word list is the one in ../minilm/vocab.txt.

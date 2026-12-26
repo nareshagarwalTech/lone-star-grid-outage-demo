@@ -3,30 +3,54 @@
 import { ApiError } from "./api";
 import { PASSCODE_HEADER, askPasscode, getPasscode, savePasscode } from "./passcode";
 
-export type LayerId = "ingestion" | "search" | "vectors" | "prompt" | "caches" | "sql" | "data" | "training" | "model" | "agents" | "tools" | "guardrails" | "evaluation" | "checks" | "hosting";
-/** The layers: first the question side, from files to answers, then the data side, from outages to a score, then what runs and guards both. */
+export type LayerId = "data" | "platform" | "training" | "model" | "ingestion" | "search" | "vectors" | "ranking" | "prompt" | "llm" | "sql"
+  | "tools" | "agents" | "guardrails" | "evaluation" | "checks" | "monitoring" | "caches" | "hosting" | "cost";
+/** The layers in the order they are best explained. A layer uses only ideas from the ones before it. */
 export const LAYERS: { id: LayerId; label: string; what: string }[] = [
+  { id: "data", label: "Outage data", what: "One outage followed from the raw feed to the facts the model uses." },
+  { id: "platform", label: "Data platform", what: "How data is loaded, checked, kept, traced and protected, on this site and in Databricks." },
+  { id: "training", label: "Model training", what: "How past outages become a risk model, from the first question to the day it needs replacing." },
+  { id: "model", label: "Risk model", what: "What the model learned from, and how one line's facts become a probability." },
   { id: "ingestion", label: "Document ingestion", what: "How a file is cut into chunks, how a chunk becomes numbers, and where both are kept." },
   { id: "search", label: "Search", what: "How a question is compared with every chunk, twice, and which six chunks win." },
   { id: "vectors", label: "Embeddings", what: "How a neural model turns text into numbers, how a vector database keeps them, and how it searches millions of them." },
+  { id: "ranking", label: "Reranking and rewriting", what: "Why the best passage isn’t always first, and what a better order or a better question changes." },
   { id: "prompt", label: "Prompt and answer", what: "Exactly what is sent to Claude, and how each source in the answer is checked." },
-  { id: "caches", label: "Caches", what: "What is kept so that work is not done twice, what each cache saves, and when it goes wrong." },
+  { id: "llm", label: "Inside the language model", what: "How a language model turns text into the next word, why it can be wrong, and what that means for this app." },
   { id: "sql", label: "Data questions", what: "How a question about numbers becomes a database query, and what stops a harmful one." },
-  { id: "data", label: "Outage data", what: "One outage followed from the raw feed to the facts the model uses." },
-  { id: "training", label: "Model training", what: "How past outages become a risk model, from the first question to the day it needs replacing." },
-  { id: "model", label: "Risk model", what: "What the model learned from, and how one line's facts become a probability." },
-  { id: "agents", label: "Agents", what: "What an agent remembers after every step, and how it waits for a person." },
   { id: "tools", label: "Agent tools and memory", what: "How Claude asks for a tool, how it picks the next step, and what is remembered or lost." },
+  { id: "agents", label: "A saved agent run", what: "One storm briefing, step by step: what the agent knows after each one, and how it waits for a person." },
   { id: "guardrails", label: "Guardrails and security", what: "What stops a harmful request, one check at a time, and what gets through when a check is missing." },
   { id: "evaluation", label: "Evaluation", what: "How the AI parts are tested, how each score is worked out, and how far to trust it." },
   { id: "checks", label: "Checks and traces", what: "What is recorded about each run, and which rules a text has to pass." },
+  { id: "monitoring", label: "Drift and monitoring", what: "How to notice that the model or the AI got worse, what an alarm misses, and when a retrain helps." },
+  { id: "caches", label: "Caches", what: "What is kept so that work is not done twice, what each cache saves, and when it goes wrong." },
   { id: "hosting", label: "Hosting", what: "What the server holds right now, and what it loses when it restarts." },
+  { id: "cost", label: "Cost, speed and scaling", what: "Where each second and cent goes, and what breaks first when more people come." },
 ];
+
+/** The parts of the story. A test checks that together they hold every layer once, in the order above. */
+export const GROUPS: { id: string; label: string; what: string; layers: LayerId[] }[] = [
+  { id: "score", label: "Data and model", what: "How outage records become a risk score.", layers: ["data", "platform", "training", "model"] },
+  { id: "find", label: "Finding the right text", what: "How Ask picks the passages an answer is built on.", layers: ["ingestion", "search", "vectors", "ranking"] },
+  { id: "answer", label: "Writing the answer", what: "How Claude turns passages or a table into an answer.", layers: ["prompt", "llm", "sql"] },
+  { id: "agents", label: "Agents", what: "How Claude takes several steps by itself, and where it stops for a person.", layers: ["tools", "agents"] },
+  { id: "trust", label: "Can you trust it?", what: "What stops harm, how quality is measured, and how problems are noticed.", layers: ["guardrails", "evaluation", "checks", "monitoring"] },
+  { id: "run", label: "Running it", what: "What it takes to keep all of this fast, online and affordable.", layers: ["caches", "hosting", "cost"] },
+];
+
+export const nextLayer = (id: LayerId) => LAYERS[LAYERS.findIndex((l) => l.id === id) + 1];
 
 /** Topics of the "Under the hood" drawer (lib/underHood.ts) with raw data to show here. A test checks both sides. */
 export const HOOD_LAYER: Record<string, LayerId> = {
-  chunking: "ingestion", search: "search", rerank: "search", steps: "prompt", cache: "caches", "prompt-cache": "caches", sql: "sql",
-  rules: "data", score: "model", leakage: "training", graph: "agents", saved: "agents", loop: "tools", tools: "tools", attacks: "guardrails", trail: "checks", production: "hosting",
+  chunking: "ingestion", search: "search", rerank: "ranking", models: "cost", score: "model", rules: "data", days: "training", calibration: "training",
+  gate: "training", leakage: "training", steps: "prompt", sql: "sql", cache: "caches", attacks: "guardrails", method: "evaluation", graph: "agents",
+  saved: "agents", loop: "tools", tools: "tools", "prompt-cache": "caches", evals: "evaluation", psi: "monitoring", trail: "checks", production: "cost",
+};
+/** The step that matches the topic, where the layer has steps. */
+export const HOOD_STEP: Record<string, string> = {
+  rerank: "signals", models: "models", days: "results", calibration: "calibration", gate: "release", leakage: "leakage", attacks: "follow",
+  method: "claims", loop: "loop", tools: "mcp", evals: "agents", psi: "today", production: "production",
 };
 
 export type IndexedFile = { path: string; kind: string; chunks: number; chars: number };

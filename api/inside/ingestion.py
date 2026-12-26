@@ -17,7 +17,8 @@ import numpy as np
 
 from domain import assistant, prebuilt
 
-EXAMPLE = {"path": "CLAUDE.md", "chunk_id": "CLAUDE.md#002"}
+# One of the six chunks that the first example of the Search layer sends to Claude.
+EXAMPLE = {"path": "databricks/README.md", "chunk_id": "databricks/README.md#006"}
 CLOSEST = 5
 STRONGEST = 12
 
@@ -165,7 +166,7 @@ def storage() -> dict:
     disk = [
         _on_disk("assistant_corpus.json", "The text of every chunk, with its file and section", assistant.SNAPSHOT),
         _on_disk("index.pkl", "The vectors, the word counts and the vocabulary", prebuilt.FOLDER / "index.pkl"),
-        _on_disk("reranker.pkl", "Word statistics for the second ranking step", prebuilt.FOLDER / "reranker.pkl"),
+        _on_disk("reranker.pkl", "Word statistics for reranking", prebuilt.FOLDER / "reranker.pkl"),
     ]
     vectors, table = index.doc_vecs, index.svd.components_
     return {

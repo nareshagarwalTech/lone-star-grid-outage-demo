@@ -45,6 +45,7 @@ export function Questions({ o }: { o: Overview }) {
         <Pick label="Show" value={kind} onChange={setKind} options={KINDS} />
         <ul className="mt-3 divide-y divide-slate-200 text-sm text-slate-900">{rows.map((q) => <li key={q.id} className="flex justify-between gap-4 py-2"><span className="min-w-0">{q.q}</span>{q.facts > 0 && <span className="shrink-0 text-slate-700">{q.facts} {q.facts === 1 ? "fact" : "facts"}</span>}</li>)}</ul>
       </div>
+      <P>That makes {o.questions.length + o.held_out.questions} questions in all. Search is scored on the {o.questions.filter((q) => q.kind === "docs").length} with an answer in the documents and the {o.held_out.questions} held out, together {o.questions.filter((q) => q.kind === "docs").length + o.held_out.questions}. That is the number the Embeddings and Reranking layers use.</P>
       <P>Claude wrote these questions after reading the documents. Real users ask shorter, vaguer and stranger things, so a good score here does not promise a good score with them.</P>
     </Stack>
   );
@@ -185,7 +186,7 @@ function Versus({ d }: { d: Compared }) {
     <Stack>
       <Pick label="Questions" value={set} onChange={setSet} options={[{ id: "held_out", label: "Held out" }, { id: "tuned", label: "Used while choosing the settings" }]} />
       <div>
-        <Head right={<Live />}>With the second ranking step, compared with no second step</Head>
+        <Head right={<Live />}>With reranking, compared with no reranking</Head>
         <Table numbers={3} head={["Per question", "Better", "The same", "Worse"]} rows={[
           { id: "p", cells: ["Place of the first useful passage", place.better, place.same, place.worse] }, { id: "f", cells: ["Needed facts found", facts.better, facts.same, facts.worse] }]} />
         <p className="mt-2 max-w-[70ch] text-sm text-slate-700">On average, recall {went(pct(share(s, "off")), pct(share(s, "on")))}, and MRR {went(mean(s, "off").toFixed(2), mean(s, "on").toFixed(2))}.</p>

@@ -24,7 +24,8 @@ function Question({ d }: { d: SearchResult }) {
         </table></div>
       </div>
       <div>
-        <Sub>For the meaning search: {d.ranking.dimensions} numbers</Sub>
+        <Sub>For the vector search: {d.ranking.dimensions} numbers</Sub>
+        <p className="mb-3 text-sm text-slate-700">They are made from the words of the question, the same way as for the chunks. Texts that use the same words, or words that often appear together, get similar numbers.</p>
         {d.vector ? <VectorBars vector={d.vector} label="Vector of the question" /> : <p className="text-sm text-slate-700">None of these words are in the index, so there is no vector.</p>}
       </div>
     </div>
@@ -79,7 +80,7 @@ function Missed({ e, searched }: { e: NonNullable<SearchResult["expected"]>; sea
   return (
     <div className="mb-4 rounded-lg bg-rose-50 p-4 text-sm text-slate-800 ring-1 ring-rose-200">
       <b className="block text-slate-900">Search misses the rule that answers this.</b>
-      <p className="mt-1"><Mono>{e.id}</Mono> says that all database writes wait behind one lock. It is number {fmtNum(e.bm25_rank)} of {fmtNum(searched)} by words and number {fmtNum(e.semantic_rank)} by meaning, so it is not sent to Claude.</p>
+      <p className="mt-1"><Mono>{e.id}</Mono> says that all database writes wait behind one lock. It is number {fmtNum(e.bm25_rank)} of {fmtNum(searched)} in the word search and number {fmtNum(e.semantic_rank)} in the vector search, so it is not sent to Claude.</p>
       <p className="mt-1">The question and the rule use different words. The chunk has “{e.words_found.join("”, “")}” but not “{e.words_missing.join("”, “")}”. <Link href="/inside?layer=vectors&step=miss" className="text-sky-800 underline">See the same question with a neural model</Link>.</p>
     </div>
   );
@@ -91,10 +92,10 @@ function Places({ d }: { d: SearchResult }) {
   return (
     <>
       {d.expected && <Missed e={d.expected} searched={r.searched} />}
-      <Facts items={[["Chunks compared", fmtNum(r.searched)], ["Looked at again", fmtNum(r.reranked ?? 0)], ["Sent to Claude", fmtNum(r.k)], ["Time on the server", `${Math.round(d.ms)} ms`]]} />
+      <Facts items={[["Chunks compared", fmtNum(r.searched)], ["Reranked", fmtNum(r.reranked ?? 0)], ["Sent to Claude", fmtNum(r.k)], ["Time on the server", `${Math.round(d.ms)} ms`]]} />
       <p className="mt-4 text-sm text-slate-700">The place of each chunk in every list, where 1 is best:</p>
       <div className="scroll-x mt-1"><table className="w-full text-left text-sm tabular-nums text-slate-700">
-        <thead className="text-xs text-slate-600"><tr><th className="py-1 pr-3 font-medium">Chunk</th><th className={th}>Words</th><th className={th}>Meaning</th><th className={th}>Merged</th><th className={th}>Final</th></tr></thead>
+        <thead className="text-xs text-slate-600"><tr><th className="py-1 pr-3 font-medium">Chunk</th><th className={th}>Word search</th><th className={th}>Vector search</th><th className={th}>Merged</th><th className={th}>Final</th></tr></thead>
         <tbody>{r.candidates.map((c) => (
           <tr key={c.id} className={`border-t border-slate-200 ${c.chosen ? "bg-emerald-50" : ""}`}>
             <th className="py-2 pr-3 font-normal"><span className="block font-semibold text-slate-900 [overflow-wrap:anywhere]">{c.id}</span><span className="text-xs text-slate-600">{c.section}</span></th>
@@ -104,7 +105,7 @@ function Places({ d }: { d: SearchResult }) {
       </table></div>
       <LearnNote title="Why there are four places" className="mt-4">
         <p>The two searches give scores on different scales, so the scores can’t be added. Merging uses the places only: 1 / ({r.rrf_k} + place) from each list, added together.</p>
-        <p className="mt-1">Merging is quick but never looks at the question and the chunk together. The second look does, for the best {d.pool}.</p>
+        <p className="mt-1">Merging is quick but never looks at the question and the chunk together. Reranking does, for the best {d.pool}.</p>
       </LearnNote>
     </>
   );
@@ -114,7 +115,7 @@ const SIGNAL: Record<string, string> = {
   fused: "Merged score", coverage: "How much of the question the chunk covers", heading: "The same, for its title only", guide: "It is a written guide, not code", short: "It is very short",
 };
 
-function SecondLook({ d }: { d: SearchResult }) {
+function Reranking({ d }: { d: SearchResult }) {
   const [at, setAt] = useState(0);
   const again = d.ranking.candidates.filter((c) => c.signals);
   const c = again[Math.min(at, again.length - 1)];
@@ -147,14 +148,14 @@ export function Search() {
   const show = (body: (d: SearchResult) => React.ReactNode) => (err || !d ? wait : <Refreshing active={loading} label="Searching…">{body(d)}</Refreshing>);
   return (
     <div className="space-y-4">
-      <Card title="1. Ask a question" subtitle="It is searched the way Ask searches. Claude is not called, so it costs nothing." right={LIVE}>
+      <Card title="1. Ask a question" subtitle="It is searched the way Ask searches. Claude is not called, so it costs nothing. “DQ” in the first example is short for data quality." right={LIVE}>
         <AskForm value={text} onChange={setText} onAsk={(q) => setAsked(q.trim())} busy={loading} action="Search" examples={SEARCH_EXAMPLES} />
       </Card>
-      <Card title="2. Which chunks win" subtitle="Two searches run side by side. Their lists are merged, and the best are ranked again." right={LIVE}>{show((x) => <Places d={x} />)}</Card>
+      <Card title="2. Which chunks win" subtitle="Two searches run side by side. Their lists are merged, and the best are reranked." right={LIVE}>{show((x) => <Places d={x} />)}</Card>
       {!err && <>
         <Card title="3. The question in the form each search needs" right={LIVE}>{show((x) => <Question d={x} />)}</Card>
         <Card title="4. Two vectors side by side" right={LIVE}>{show((x) => <Compare key={x.question} d={x} />)}</Card>
-        <Card title="5. The second look" subtitle="Five signals, each with a fixed weight." right={LIVE}>{show((x) => <SecondLook key={x.question} d={x} />)}</Card>
+        <Card title="5. Reranking" subtitle="Five signals, each with a fixed weight." right={LIVE}>{show((x) => <Reranking key={x.question} d={x} />)}</Card>
         <Card title="6. Every score, worked out" right={LIVE}>{show((x) => <Call c={x.ranking as RunCall} />)}</Card>
       </>}
     </div>

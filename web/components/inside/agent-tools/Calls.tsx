@@ -192,7 +192,7 @@ export function Limits({ o }: { o: Overview }) {
       <div>
         <Head right={<Live />}>The limits of one run</Head>
         <Facts items={[["Decisions", l.turns], ["Tool calls", l.tool_calls], ["Time", `${l.seconds / 60} minutes`], ["Cost", usd(l.usd, 2)], ["Cost of all runs in a day", usd(l.daily_usd, 2)], ["Runs at the same time", 1]]} />
-        <p className="mt-3 max-w-[70ch] text-sm text-slate-700">Code checks them before every decision. Claude is told about the {l.turns} decisions, but it cannot change any limit.</p>
+        <p className="mt-3 max-w-[70ch] text-sm text-slate-700">Code checks them before every decision. Claude is told about the {l.turns} decisions, but it cannot change any limit. The {usd(l.daily_usd, 2)} a day is only for this agent. It is part of the $5 a day that all calls to Claude share, and both limits apply.</p>
       </div>
       <div>
         <Head right={<Measured o={o} />}>A test: a model that never finishes</Head>
