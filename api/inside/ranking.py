@@ -30,6 +30,7 @@ SAVED = HERE / "ranking_saved.json"  # written by build_ranking.py
 CLAUDE = HERE / "ranking_claude.json"  # written by record_ranking.py from a live server
 RRF_K = rq.PRODUCTION["rrf_k"]
 DOUBLE = 2 * SENT
+DRAWS = 5000
 BEST = 10  # passages Claude puts in order
 REUSE_S = 6 * 3600
 
@@ -283,6 +284,19 @@ def score_orders() -> list[dict]:
             for i, x in _labelled().items() for o in (orders(i),)]
 
 
+def gains(rows: list[dict]) -> dict[str, dict]:
+    """How much each order adds over the five signals, and how far that moves when the questions are drawn again with repeats."""
+    draws = np.random.default_rng(42).integers(0, len(rows), (DRAWS, len(rows)))
+    out = {}
+    for way in rows[0]["ways"]:
+        out[way] = {}
+        for score, of in (("mrr", lambda r: 1 / r["first"] if r["first"] else 0.0), ("ndcg", lambda r: r["ndcg"])):
+            each = np.array([of(r["ways"][way]) - of(r["ways"]["second"]) for r in rows])
+            low, high = np.percentile(each[draws].mean(axis=1), [2.5, 97.5])
+            out[way][score] = [round(float(v), 3) for v in (each.mean(), low, high)]
+    return out
+
+
 def score_ways(task: str) -> list[dict]:
     return [{"id": i, "q": x["q"], "held": x["held"], "ways": {way: _score(x["evidence"], got) for way, _, got in _ways(task, x)}}
             for i in _items(task) for x in (_item(task, i),)]
@@ -291,7 +305,7 @@ def score_ways(task: str) -> list[dict]:
 def about() -> dict:
     s = saved()
     return {"made": s["made"], "current": s["corpus"] == corpus_key(), "chunks": len(assistant.corpus()["chunks"]), "pool": POOL, "sent": SENT,
-            "cross_ms": s["cross_ms"], "orders": s["orders"], "ways": s["ways"],
+            "cross_ms": s["cross_ms"], "orders": s["orders"], "gains": s["gains"], "ways": s["ways"],
             "claude": {t: {k: r[k] for k in ("model", "made", "usd")} | {"ms": float(np.median([x["ms"] for x in r["rows"]])), "n": len(r["rows"])}
                        for t, r in recorded().items()},
             "prompts": {t: TASKS[t]["system"] for t in TASKS}, "claude_ready": llm.mode() in {"live", "mock"}, "fast_model": llm.model_id("fast"),

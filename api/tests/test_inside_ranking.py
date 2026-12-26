@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from domain import assistant, llm, rag_quality as rq
-from inside import ranking, vectors
+from inside import ranking, search, vectors
 
 
 def test_saved_results_belong_to_this_index():
@@ -14,6 +14,24 @@ def test_saved_results_belong_to_this_index():
     assert ranking.saved()["corpus"] == vectors.corpus_key(), "index rebuilt: run python -m inside.build_ranking"
     if ranking.CLAUDE.is_file():
         assert ranking.recorded(), "index rebuilt: run python -m inside.record_ranking, then build_ranking"
+
+
+def test_what_the_page_says_in_words_is_still_true():
+    """Sentences that are not worked out from the saved results."""
+    rows = {r["id"]: r for r in ranking.saved()["orders"]}
+    assert all(x["evidence"].any(axis=1).all() for x in ranking._labelled().values())  # every fact is in some passage
+    assert rows["D08"]["ways"]["merged"]["found"] == 0 and rows["D08"]["ways"]["second"]["first"] == 1  # the opening example
+    assert rows["D04"]["in_pool"] == 0
+    merged = ranking._merged([search.MISSED])[1].tolist()
+    assert all(merged.index(ranking._numbers()[c]) + 1 > 100 for c in (vectors._direct_answer(), search._missed_chunk()))
+    total = lambda rs, way: sum(r["ways"][way]["found"] for r in rs)  # noqa: E731
+    split, expand = ranking.saved()["ways"]["split"], ranking.saved()["ways"]["expand"]
+    assert total(split, "claude_12") > max(total(split, "whole_12"), total(split, "claude")) > total(split, "whole")
+    assert total(expand, "phrasings") < total(expand, "plain") < total(expand, "passage")
+    low = {way: g["mrr"][1] for way, g in ranking.saved()["gains"].items()}
+    assert low["rank_fast"] > 0 > low["cross"]
+    assert any("storm model" in t for t in ranking._row("follow", "F11")["texts"])
+    assert next(w["found"] for w in ranking.variants("expand", "D04")["ways"] if w["way"] == "passage") == [True, True]
 
 
 def _same(now: list[dict], before: list[dict]) -> None:

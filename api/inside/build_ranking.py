@@ -51,6 +51,7 @@ def main() -> None:
     ranking.SAVED.write_text(json.dumps(out), encoding="utf-8")
     ranking.saved.cache_clear()
     out["orders"] = ranking.score_orders()
+    out["gains"] = ranking.gains(out["orders"])
     out["ways"] = {task: ranking.score_ways(task) for task in ("follow", "split", "expand", "filter")}
     ranking.SAVED.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print(summary(out))
