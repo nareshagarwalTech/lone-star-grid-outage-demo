@@ -209,7 +209,7 @@ function HowItWorksPanel() {
     <section className="mb-4 rounded-xl border border-violet-200 bg-violet-50/70 text-sm text-slate-700">
       <button onClick={toggle} aria-expanded={open} aria-controls="how-it-works" className="flex w-full items-baseline justify-between gap-4 px-4 py-2.5 text-left">
         <span className="min-w-0">
-          <span className="font-semibold text-violet-900 [overflow-wrap:anywhere]">How this page works</span>
+          <span className="font-semibold text-violet-900">How this page works</span>
           <span className="ml-2 text-[13px] text-slate-600">{h.what}</span>
         </span>
         <span className="shrink-0 text-xs font-medium text-violet-700">{open ? "Hide ▴" : "Show ▾"}</span>
