@@ -33,7 +33,7 @@ export const VECTOR_NOTES: Record<string, Pick<WalkStep, "say" | "asked">> = {
     asked: [
       { q: "Is one more fact a real improvement?", a: "Not proven. With this few questions, a difference of one can be luck. I would collect more questions, best from real users, before deciding." },
       { q: "Why is ‘joined with exact words’ slightly worse with neural?", a: "Joining uses only the places in the two lists. A chunk that is average in both can pass one that is excellent in one. The difference is three facts, so I would not read much into it." },
-      { q: "How would you improve it?", a: "Tune the second look for neural vectors, cut chunks at one topic, and try a larger model. Change one thing at a time and keep the 16 held-back questions for the final check." },
+      { q: "How would you improve it?", a: "Tune the reranking for neural vectors, cut chunks at one topic, and try a larger model. Change one thing at a time and keep the 16 held-back questions for the final check." },
       { q: "What is recall?", a: "Facts found divided by facts needed. For example, 71 found of 112 needed is 63%." },
     ],
   },

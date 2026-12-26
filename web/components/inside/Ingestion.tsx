@@ -30,7 +30,7 @@ function Cuts({ list, file, picked, onFile, onChunk }: {
           ["Chunks", fmtNum(file.chunks.length)],
           ...(r ? [
             ["Characters in the file", fmtNum(r.raw_chars)],
-            ["Left out as private notes", r.raw_chars === r.public_chars ? "None" : `${fmtNum(r.raw_chars - r.public_chars)} characters`],
+            ["Left out as private notes", r.raw_chars - r.public_chars < 2 ? "None" /* one is the line break at the end of the file */ : `${fmtNum(r.raw_chars - r.public_chars)} characters`],
           ] as [string, string][] : []),
         ]} />
       </div>
@@ -136,7 +136,7 @@ function TryIt({ onChunk }: { onChunk: (id: string) => void }) {
             <div><Sub>Words it recognised</Sub><WordBars d={d.words} /></div>
             <div><Sub>Closest chunks</Sub><ClosestChunks items={d.closest} onChunk={onChunk} /></div>
           </div>
-          <p className="text-sm text-slate-700">Worked out in {d.ms} ms. This is the closeness of meaning alone. Ask also counts exact words and then ranks a second time.</p>
+          <p className="text-sm text-slate-700">Worked out in {d.ms} ms. This compares the numbers only. They come from word counts, so texts that use the same words are close. Ask also searches for the exact words, and then reranks the best results.</p>
           <Positions d={d.positions} />
         </div>
       )}
@@ -167,7 +167,7 @@ function Stored() {
           <tbody>{d.memory.map((m) => <tr key={m.name} className="border-t border-slate-200"><td className={cell}>{m.name}</td><td className={`${cell} whitespace-nowrap text-right tabular-nums`}>{m.shape.map((n) => fmtNum(n)).join(" × ")}</td><td className="whitespace-nowrap py-2 text-right align-top tabular-nums">{fmtBytes(m.bytes)}</td></tr>)}</tbody>
         </table></div>
       </div>
-      <p className="max-w-3xl text-sm text-slate-700">There is no vector database here. A search compares the question with all {fmtNum(d.memory[0].shape[0])} rows, which is quick at this size. <Link href="/inside?layer=vectors&step=store" className="text-sky-800 underline">See how a vector database keeps them</Link>. Index version <Mono>{d.version ?? "unknown"}</Mono>.</p>
+      <p className="max-w-3xl text-sm text-slate-700">Ask does not use a vector database. A search compares the question with all {fmtNum(d.memory[0].shape[0])} rows, which is quick at this size. <Link href="/inside?layer=vectors&step=store" className="text-sky-800 underline">The Embeddings layer</Link> shows a real one with the same chunks, for comparison. Index version <Mono>{d.version ?? "unknown"}</Mono>.</p>
       <LearnNote title="What the reduction loses">
         Going from {fmtNum(d.vocabulary)} words to {d.memory[0].shape[1]} numbers keeps {Math.round(d.kept_variance * 100)}% of the variation between chunks. That is why search also counts exact words (BM25 over {fmtNum(d.keyword_lists)} word lists) and joins both rankings.
       </LearnNote>

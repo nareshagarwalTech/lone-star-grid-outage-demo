@@ -65,7 +65,7 @@ export const BUILD_CHECKS: { what: string; why: string; test: string }[] = [
   { what: "A score formula changes its result on a worked example", why: "The scores would no longer mean the same thing.", test: "test_rag_quality::test_formulas_on_a_worked_example" },
   { what: "A labelled fact is no longer anywhere in the documents", why: "The question would become impossible to pass.", test: "test_rag_quality::test_every_label_has_evidence_in_the_corpus" },
   { what: "The documents were indexed again, but the answers were not recorded again", why: "Old answer scores would stand next to new search scores.", test: "test_rag_quality::test_recorded_run_belongs_to_this_corpus_and_search" },
-  { what: "The second ranking step stops helping on questions it was not tuned on", why: "It would only be fitted to the test.", test: "test_rag_quality::test_reranker_helps_on_questions_it_was_not_tuned_on" },
+  { what: "Reranking stops helping on questions it was not tuned on", why: "It would only be fitted to the test.", test: "test_rag_quality::test_reranker_helps_on_questions_it_was_not_tuned_on" },
   { what: "The procedure search finds fewer than 80% of the right procedures", why: "Agents write from those procedures.", test: "test_agents_p1_evals::test_suite_runs_and_meets_thresholds" },
   { what: "A known attack gets past the fixed rules, or an honest request is blocked", why: "A rule that became too loose or too strict shows up at once.", test: "test_agents_p1_evals::test_suite_runs_and_meets_thresholds" },
   { what: "The live judge is given other text than the answer was written from", why: "It would judge against the wrong evidence.", test: "test_live_quality::test_answer_is_judged_against_what_the_model_read" },

@@ -95,7 +95,7 @@ export function notes(o: Overview): Record<string, Pick<WalkStep, "say" | "asked
       ],
     },
     results: {
-      say: `Start with what crews feel: they can visit 96 lines, and on storm days ${pct(t.precision_at_capacity, 0)} of the lines we picked really had an outage. Then be open: on quiet days the model beats random picks, but most picks would still be wrong, because outages are so rare then.`,
+      say: `Start with what crews feel: they can visit 96 lines, and in the held-back storm ${pct(t.precision_at_capacity, 0)} of the lines we picked really had an outage. Say in the same breath that this is one storm, and that across three storms it was ${pct(Math.min(...o.storms.map((x) => x.precision_at_capacity)), 0)} to ${pct(Math.max(...o.storms.map((x) => x.precision_at_capacity)), 0)}. Then be open: on quiet days the model beats random picks, but most picks would still be wrong, because outages are so rare then.`,
       asked: [
         { q: "What is PR-AUC in one sentence?", a: `It is the average precision as you go down the list from the highest score. Random picks would get ${t.base_rate.toFixed(2)} here, and the model gets ${t.pr_auc.toFixed(2)}.` },
         { q: "Why not ROC-AUC?", a: `It counts all the easy “no” rows, so it looks high (${t.roc_auc.toFixed(2)}) even when a list is full of false alarms. PR-AUC looks only at the lines you would act on.` },

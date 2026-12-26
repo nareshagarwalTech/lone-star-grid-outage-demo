@@ -7,6 +7,8 @@ import { fmtBytes } from "@/lib/inside";
 import { fmtAge, runsApi } from "@/lib/insideRuns";
 import { Facts, Mono, Origin, useLoad } from "./parts";
 
+const PLAN_MB = 512; // Render’s free plan. A test compares it with the plan in api/inside/cost.py
+
 export function Hosting() {
   const [n, setN] = useState(0);
   const { data: got, loading, err, retry } = useLoad(async () => {
@@ -26,7 +28,7 @@ export function Hosting() {
     <div className="space-y-4">
       <Card title="1. The server right now" right={<Origin>Live from the server</Origin>}>
         <Refreshing active={loading} label="Asking again…">
-          <Facts items={[["Running for", fmtAge(d.up_s)], ["Memory in use", d.memory_bytes ? fmtBytes(d.memory_bytes) : "Not reported"], ["Files it holds", fmtBytes(rows.reduce((a, r) => a + r.bytes, 0))], ["This request took", `${fmtNum(ms)} ms`]]} />
+          <Facts items={[["Running for", fmtAge(d.up_s)], ["Memory in use", d.memory_bytes ? `${fmtBytes(d.memory_bytes)} of ${PLAN_MB} MB` : "Not reported"], ["Files it holds", fmtBytes(rows.reduce((a, r) => a + r.bytes, 0))], ["This request took", `${fmtNum(ms)} ms`]]} />
         </Refreshing>
         <div className="mt-4"><Button variant="secondary" loading={loading} onClick={() => setN(n + 1)}>Ask again</Button></div>
         <p className="mt-3 text-sm text-slate-700">The server sleeps when nobody uses it. The first request after that has to wait for it to start, so “Running for” begins again at zero.</p>

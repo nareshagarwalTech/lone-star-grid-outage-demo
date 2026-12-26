@@ -6,7 +6,9 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { Card, LearnOnly } from "@/components/ui";
+import { Card } from "@/components/ui";
+import { nextLayer, type LayerId } from "@/lib/inside";
+import { Spoken } from "./Spoken";
 
 export type WalkStep = {
   id: string;
@@ -25,27 +27,13 @@ export type WalkStep = {
 
 const link = "rounded-lg px-4 py-2 text-sm font-medium ring-1";
 
-function Spoken({ step }: { step: WalkStep }) {
-  if (!step.say && !step.asked?.length) return null;
-  return (
-    <LearnOnly>
-      <section className="rounded-xl border border-violet-200 bg-violet-50/70 p-4 text-sm leading-relaxed text-slate-800">
-        {step.say && <><h3 className="font-semibold text-violet-800">How to say it</h3><div className="mt-1">{step.say}</div></>}
-        {!!step.asked?.length && (
-          <div className={step.say ? "mt-4" : ""}>
-            <h3 className="font-semibold text-violet-800">If they ask</h3>
-            {step.asked.map((x) => (
-              <details key={x.q} className="border-t border-violet-200 py-2 first-of-type:mt-1">
-                <summary className="cursor-pointer font-medium text-slate-900">{x.q}</summary>
-                <div className="mt-1 pl-4">{x.a}</div>
-              </details>))}
-          </div>)}
-      </section>
-    </LearnOnly>
-  );
+/** The way on when a layer ends. The last layer leads back to the overview. */
+export function NextLayer({ layer }: { layer: LayerId }) {
+  const next = nextLayer(layer);
+  return <Link href={next ? `/inside?layer=${next.id}` : "/inside"} className={`${link} bg-slate-900 text-white ring-slate-900 hover:bg-slate-800`}>{next ? `Next layer: ${next.label}` : "All layers"}</Link>;
 }
 
-export function Walk({ layer, steps }: { layer: string; steps: WalkStep[] }) {
+export function Walk({ layer, steps }: { layer: LayerId; steps: WalkStep[] }) {
   const router = useRouter();
   const asked = useSearchParams().get("step");
   const at = Math.max(0, steps.findIndex((s) => s.id === asked));
@@ -86,7 +74,7 @@ export function Walk({ layer, steps }: { layer: string; steps: WalkStep[] }) {
         <Spoken step={step} />
         <div className="flex justify-between gap-3">
           {before ? <Link href={href(before)} scroll={false} className={`${link} bg-white text-slate-800 ring-slate-300 hover:bg-slate-50`}>Back<span className="hidden @mid:inline">: {before.label}</span></Link> : <span />}
-          {after && <Link href={href(after)} scroll={false} className={`${link} bg-slate-900 text-white ring-slate-900 hover:bg-slate-800`}>Next: {after.label}</Link>}
+          {!after ? <NextLayer layer={layer} /> : <Link href={href(after)} scroll={false} className={`${link} bg-slate-900 text-white ring-slate-900 hover:bg-slate-800`}>Next: {after.label}</Link>}
         </div>
       </div>
     </div>
