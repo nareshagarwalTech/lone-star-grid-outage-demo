@@ -29,7 +29,7 @@ export const NAV_GROUPS: NavGroup[] = [
   ] },
   { id: "how", label: "Explore", accent: "bg-sky-300 text-slate-950", items: [
     { href: "/walkthrough", label: "End-to-End Walkthrough", icon: "▶", find: "animation video tour databricks concepts" },
-    { href: "/inside", label: "Inside the System", icon: "⊞", find: "raw data chunks chunking embeddings vectors storage search ranking bm25 rrf rerank prompt citation cache caching semantic kv under the hood infrastructure" },
+    { href: "/inside", label: "Inside the System", icon: "⊞", find: "raw data chunks chunking embeddings vectors storage search ranking bm25 rrf rerank prompt citation cache caching semantic kv sql query bronze silver gold record lineage tree lightgbm model under the hood infrastructure" },
     { href: "/data-feeds", label: "Data Feeds", icon: "≋", find: "lidar scada ami oms weather sensors" },
     { href: "/playground", label: "Model Playground", icon: "◉", find: "sliders try features" },
     { href: "/what-if", label: "What-If Simulator", icon: "⚡", find: "storm forecast wind rain" },

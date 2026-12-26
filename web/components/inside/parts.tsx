@@ -111,3 +111,42 @@ export function AskForm({ value, onChange, onAsk, busy, action, examples }: {
     </>
   );
 }
+
+const DATE = /^\d{4}-\d{2}-\d{2}T/;
+/** A stored value as text. Midnight means the column holds a day, not a time. */
+export const cell = (v: unknown) =>
+  v === null || v === undefined ? "empty" : typeof v === "string" && DATE.test(v) ? (v.slice(11, 19) === "00:00:00" ? v.slice(0, 10) : `${v.slice(0, 10)} ${v.slice(11, 16)}`) : typeof v === "object" ? JSON.stringify(v) : String(v);
+
+/** Database rows as they are, with the table's own column names. */
+export function Records({ rows, none = "No rows." }: { rows: Record<string, unknown>[]; none?: string }) {
+  if (!rows.length) return <p className="text-sm text-slate-700">{none}</p>;
+  const columns = Object.keys(rows[0]);
+  return (
+    <div className="scroll-x rounded-lg ring-1 ring-slate-200"><table className="w-full text-left text-xs tabular-nums text-slate-800">
+      <thead className="bg-slate-100 text-slate-700"><tr>{columns.map((c) => <th key={c} className="whitespace-nowrap px-3 py-2 font-mono font-semibold">{c}</th>)}</tr></thead>
+      <tbody>{rows.map((r, i) => <tr key={i} className="border-t border-slate-200">{columns.map((c) => <td key={c} className="whitespace-nowrap px-3 py-2">{cell(r[c])}</td>)}</tr>)}</tbody>
+    </table></div>
+  );
+}
+
+export const Code = ({ children }: { children: string }) => <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-slate-900 p-3 font-mono text-xs leading-relaxed text-slate-100 [overflow-wrap:anywhere]">{children}</pre>;
+
+export function Pick<T extends string>({ label, value, onChange, options }: { label: string; value: T; onChange: (v: T) => void; options: { id: T; label: string }[] }) {
+  return (
+    <label className="block min-w-0 text-sm text-slate-700">{label}
+      <select value={value} onChange={(e) => onChange(e.target.value as T)} className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-2 py-2 text-sm text-slate-900 @xl:w-auto">
+        {options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+      </select>
+    </label>
+  );
+}
+
+const MARK = { passed: ["✓", "Passed", "text-emerald-800"], failed: ["✗", "Failed", "text-rose-800"], not_reached: ["–", "Not reached", "text-slate-600"] } as const;
+export function Checks({ items }: { items: { id: string; label: string; state: keyof typeof MARK; note?: React.ReactNode }[] }) {
+  return (
+    <ol className="space-y-2">{items.map((c) => {
+      const [mark, word, tone] = MARK[c.state];
+      return <li key={c.id} className="grid grid-cols-[6.5rem_1fr] gap-x-3 text-sm"><span className={`font-semibold ${tone}`}>{mark} {word}</span><span className="min-w-0 text-slate-900">{c.label}{c.note && <span className="block text-slate-700 [overflow-wrap:anywhere]">{c.note}</span>}</span></li>;
+    })}</ol>
+  );
+}
