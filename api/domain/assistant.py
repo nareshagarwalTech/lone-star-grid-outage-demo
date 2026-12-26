@@ -121,9 +121,10 @@ def heuristic_route(question: str) -> str:
     return "data" if DATA_ASK.search(q) and DATA_WORDS.search(q) and not DOCS_ASK.search(q) else "docs"
 
 
+# A word inside a hyphenated name, as in "Leave-One-Storm-Out", points at nothing.
 LEANS_ON_CHAT = re.compile(r"^(and|but|so|also|then|why|what about|how about|ok|yes|no)\b|"
-                           r"\b(it|its|that|this|these|those|they|them|their|he|she|same|one|ones|instead|above|previous|"
-                           r"earlier|again|more|else|other|others)\b", re.I)
+                           r"(?<!-)\b(it|its|that|this|these|those|they|them|their|he|she|same|one|ones|instead|above|previous|"
+                           r"earlier|again|more|else|other|others)\b(?!-)", re.I)
 
 
 def heuristic_standalone(question: str) -> bool:

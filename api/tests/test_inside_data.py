@@ -113,3 +113,7 @@ def test_routes():
     assert get("data/facts?segment=x'--").status_code == 422
     assert http.post("/api/inside/sql/check", json={"sql": "DROP TABLE x"}).json()["allowed"] is False
     assert http.post("/api/inside/sql/check", json={"sql": "x" * 2001}).status_code == 422
+
+
+def test_no_meter_reading_arrives_before_its_day():
+    assert db.scalar("SELECT COUNT(*) FROM bronze.bronze_ami_daily WHERE ingested_at <= read_date") == 0

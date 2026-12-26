@@ -69,3 +69,12 @@ def test_failure_totals_match_the_catalogue():
     handled, flagged, missed = (outcomes.count(o) for o in ("handled", "flagged", "missed"))
     assert f"{handled} are handled, {flagged} are only flagged and {missed} are missed" in MAP
     assert f"{len(outcomes)} failures" in MAP
+
+
+def test_drawer_topics_open_a_layer_that_exists():
+    text = (ROOT / "web/lib/inside.ts").read_text()
+    links = re.search(r"HOOD_LAYER[^{]*\{(.*?)\n\};", text, re.S).group(1)
+    pairs = re.findall(r'"?([\w-]+)"?: "(\w+)"', links)
+    assert len(pairs) > 10
+    assert {t for t, _ in pairs} <= set(re.findall(r'\bid: "([\w-]+)"', HOOD))
+    assert {layer for _, layer in pairs} <= set(re.findall(r'\{ id: "(\w+)", label:', text))

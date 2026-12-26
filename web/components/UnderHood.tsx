@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { closeHood, openHood, RUN_TAB, useHood, useRunOnScreen } from "@/lib/hood";
 import { BANNER } from "@/lib/banner";
+import { HOOD_LAYER, LAYERS } from "@/lib/inside";
 import { hoodTabs, type HoodTab } from "@/lib/underHood";
 import { LIVE } from "./hood/Live";
 import { HoodTable } from "./hood/Table";
@@ -15,6 +16,7 @@ const H = ({ children }: { children: React.ReactNode }) => <h3 className="mb-1.5
 
 function Tab({ t }: { t: HoodTab }) {
   const Live = t.live && LIVE[t.live];
+  const layer = LAYERS.find((l) => l.id === HOOD_LAYER[t.id]);
   return (
     <div className="space-y-5 text-sm leading-relaxed text-slate-700">
       <p className="text-[15px] text-slate-900">{t.lead}</p>
@@ -27,6 +29,7 @@ function Tab({ t }: { t: HoodTab }) {
           <ul className="space-y-3">{t.choices.map((c) => (
             <li key={c.what} className="border-l-2 border-sky-300 pl-3"><b className="text-slate-900">{c.what}.</b> {c.why}
               {c.production && <span className="mt-0.5 block text-slate-600"><b className="text-slate-800">In production:</b> {c.production}</span>}</li>))}</ul></section>)}
+      {layer && <p className="rounded-lg bg-sky-50 p-3 ring-1 ring-sky-200">{layer.what} <Link href={`/inside?layer=${layer.id}`} onClick={closeHood} className="whitespace-nowrap font-semibold text-sky-800 hover:underline">See the raw data →</Link></p>}
       {t.link && <Link href={t.link.href} onClick={closeHood} className="inline-block font-semibold text-sky-800 hover:underline">{t.link.label} →</Link>}
       {t.code.length > 0 && <p className="border-t border-slate-200 pt-3 text-xs text-slate-500">Code: <span className="break-words font-mono">{t.code.join(", ")}</span></p>}
     </div>

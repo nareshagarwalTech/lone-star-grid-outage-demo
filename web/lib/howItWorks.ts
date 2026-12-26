@@ -265,4 +265,15 @@ export const HOW_IT_WORKS: Record<string, HowItWorks> = {
     tryIt: "Ask a question twice to see a cache miss, then a hit. Open Behind the scenes to follow each step.",
     goodToKnow: "The formulas behind the quality scores are on the RAG Quality page.",
   },
+  "/inside": {
+    what: "The raw data and stored values behind each layer of the app, from a file to an answer and from an outage to a score.",
+    steps: [
+      { title: "Choose a layer", plain: "Ten layers follow the work: documents, search, prompt, caches, data, model, agents, checks and hosting.", tech: "Each layer reads the same tables, index, model and prompts that the app itself uses." },
+      { title: "Follow one example", plain: "Each layer opens on a real record, with its values at every stage.", tech: "Chunks, 128-number vectors, BM25 and cosine ranks, SQL checks, tree paths and saved agent states." },
+      { title: "Try your own", plain: "Type a sentence, a question or a query and watch what happens to it.", tech: "Read-only routes. Typed text is limited in length and not stored." },
+      { title: "Switch caches off and on", plain: "Run the same question with and without each cache and compare time and cost.", tech: "Exact, semantic, search and prompt caches, kept apart for each visit, plus a KV cache in a small model of our own." },
+    ],
+    tryIt: "Open Caches, switch off the first two, and run the same question twice.",
+    goodToKnow: "A label on each panel says whether its values are live or recorded.",
+  },
 };

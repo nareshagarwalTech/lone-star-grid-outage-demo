@@ -30,7 +30,8 @@ WRONG_PER_WINDOW = 10
 MAX_ADDRESSES = 5000
 
 # POST routes that change nothing another visitor can see.
-OPEN_POSTS = re.compile(r"^/api/(assistant/ask(/stream)?|whatif|playground/run|failures/[^/]+/run|agents/guardrail-test|presenter/check)/?$")
+OPEN_POSTS = re.compile(r"^/api/(assistant/ask(/stream)?|whatif|playground/run|failures/[^/]+/run|agents/guardrail-test|presenter/check|"
+                        r"inside/(ingestion/try|search(/compare)?|prompt|caches/(key|ask|forget)|sql/check|checks/rules))/?$")
 
 # The list of everyone's questions. One trace stays open: its id is random, and only the person who ran it gets it.
 PROTECTED_READS = {"/api/traces"}
