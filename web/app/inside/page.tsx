@@ -3,8 +3,11 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
+import { Agents } from "@/components/inside/Agents";
 import { Caches } from "@/components/inside/Caches";
+import { ChecksAndTraces } from "@/components/inside/ChecksAndTraces";
 import { DataQuestions } from "@/components/inside/DataQuestions";
+import { Hosting } from "@/components/inside/Hosting";
 import { Ingestion } from "@/components/inside/Ingestion";
 import { Model } from "@/components/inside/Model";
 import { OutageData } from "@/components/inside/OutageData";
@@ -15,7 +18,7 @@ import { LAYERS, type LayerId } from "@/lib/inside";
 
 const VIEWS: Record<LayerId, React.ComponentType> = {
   ingestion: Ingestion, search: Search, prompt: Prompt, caches: Caches,
-  sql: DataQuestions, data: OutageData, model: Model,
+  sql: DataQuestions, data: OutageData, model: Model, agents: Agents, checks: ChecksAndTraces, hosting: Hosting,
 };
 
 function Inside() {
