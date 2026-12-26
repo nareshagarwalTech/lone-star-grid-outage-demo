@@ -72,8 +72,8 @@ function BiggestGroup({ fact }: { fact: string }) {
           <P>{d.label}, from {g.from} to {g.to}:</P>
           <ol className="mt-2 max-w-[70ch] list-decimal space-y-1.5 pl-5 text-sm tabular-nums leading-relaxed text-slate-800">
             <li>In the training rows, {pct(g.then, 1)} of lines were in this group. Of 1,200 lines that would be {fmtNum(Math.round(g.then * 1200))}.</li>
-            <li>Today it is {pct(g.now, 1)}, which is {fmtNum(Math.round(g.now * 1200))} lines.</li>
-            <li>The difference is {(g.now - g.then).toFixed(4)}. The ratio is {(g.now / g.then).toFixed(2)}, and its natural logarithm is {Math.log(g.now / g.then).toFixed(4)}.</li>
+            <li>Today it is {pct(g.now, 1)}, which is {fmtNum(Math.round(g.now * 1200))} lines.{g.now <= 0.0001 && " An empty group counts as 0.0001, because the logarithm of 0 does not exist."}</li>
+            <li>The difference is {(g.now - g.then).toFixed(4)}. The ratio is {(g.now / g.then).toFixed(g.now / g.then < 0.1 ? 4 : 2)}, and its natural logarithm is {Math.log(g.now / g.then).toFixed(4)}.</li>
             <li>Multiply the two: <B>{g.adds.toFixed(4)}</B>. All {d.bins.length} groups together give <B>{d.psi.toFixed(4)}</B>.</li>
           </ol>
         </div>);
