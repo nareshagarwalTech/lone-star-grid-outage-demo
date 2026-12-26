@@ -1,6 +1,7 @@
 """Routes of the Inside the System page. None of them changes the app's data or another visitor's results."""
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -10,7 +11,7 @@ from domain import access
 from domain.features import FEATURE_NAMES
 from routers.system import require_budget, visitor
 
-from . import agent_tools, caches, data, ingestion, lab, runs, search, sqlcheck, training, tree
+from . import agent_tools, caches, data, guards, ingestion, lab, runs, search, sqlcheck, training, tree, vectors
 
 router = APIRouter(prefix="/api/inside", tags=["inside"])
 
@@ -77,6 +78,64 @@ def prompt_saved() -> dict:
 def prompt_one(body: Sentence) -> dict:
     """Builds the prompt and does not send it."""
     return search.prompt(body.text)
+
+
+# ------------------------------------------------------------------ embeddings and vector databases
+
+
+class Embedded(Sentence):
+    vector: list[float] | None = Field(None, min_length=vectors.SIZE, max_length=vectors.SIZE,
+                                       description="Made in the browser. Not needed for a saved question")
+
+
+class EmbeddedPair(Embedded):
+    chunk_id: str = Field(max_length=220)
+
+
+class VectorQuery(Embedded):
+    kind: str | None = Field(None, max_length=20)
+    when: Literal["inside", "after"] = "inside"
+
+
+class GraphWalk(Embedded):
+    width: int = Field(10, ge=vectors.SENT, le=200)
+
+
+def _with_vector(run: Callable[[], dict | None]) -> dict:
+    try:
+        return _found(run(), "chunk")
+    except vectors.NoVector as e:
+        raise HTTPException(422, str(e)) from e
+
+
+@router.get("/vectors")
+def vectors_about() -> dict:
+    return vectors.about()
+
+
+@router.get("/vectors/map")
+def vectors_map() -> dict:
+    return vectors.flat_map()
+
+
+@router.post("/vectors/search")
+def vectors_search(body: Embedded) -> dict:
+    return _with_vector(lambda: vectors.compare_search(body.text.strip(), body.vector))
+
+
+@router.post("/vectors/compare")
+def vectors_compare(body: EmbeddedPair) -> dict:
+    return _with_vector(lambda: vectors.compare_pair(body.text.strip(), body.vector, body.chunk_id))
+
+
+@router.post("/vectors/query")
+def vectors_query(body: VectorQuery) -> dict:
+    return _with_vector(lambda: vectors.query(body.text.strip(), body.vector, body.kind, body.when))
+
+
+@router.post("/vectors/walk")
+def vectors_walk(body: GraphWalk) -> dict:
+    return _with_vector(lambda: vectors.walk(body.text.strip(), body.vector, body.width))
 
 
 # ------------------------------------------------------------------ caches
@@ -264,6 +323,14 @@ def model_lesson(outage: bool, segment: str = Segment) -> dict:
 @router.get("/model/score")
 def model_score(day: Day = "normal", n: int = Query(1, ge=1, le=5000), segment: str = Segment) -> dict:
     return _found(tree.score(segment, day, n), "line or tree")
+
+
+# ------------------------------------------------------------------ guardrails and security
+
+
+@router.get("/guards")
+def guards_overview() -> dict:
+    return guards.overview()
 
 
 # ------------------------------------------------------------------ agents, checks and hosting

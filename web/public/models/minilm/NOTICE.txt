@@ -1,0 +1,7 @@
+all-MiniLM-L6-v2, a sentence embedding model by the sentence-transformers project, under the Apache License 2.0
+(https://www.apache.org/licenses/LICENSE-2.0).
+
+Changed here: the weights are stored as 8-bit whole numbers, one scale per output channel (onnxruntime
+quantize_dynamic, QInt8, per_channel=True), which takes the file from 90 MB to 23 MB. Source file:
+https://chroma-onnx-models.s3.amazonaws.com/all-MiniLM-L6-v2/onnx.tar.gz, model.onnx, sha256
+4f148ba8ae9c2c7fbee4af2b132db8d06c6a6545b47fc83bbb98c3d22b8393e6. vocab.txt is unchanged.

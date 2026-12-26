@@ -20,19 +20,19 @@
    "recall": 0.9,
    "precision": 0.4444,
    "hit_rate": 0.9259,
-   "mrr": 0.7296,
-   "ndcg": 0.4366
+   "mrr": 0.7358,
+   "ndcg": 0.4377
   },
   {
    "max_chars": 1800,
    "dimensions": 128,
    "chunks": 1751,
-   "avg_chars_read": 6552,
+   "avg_chars_read": 6528,
    "recall": 0.925,
    "precision": 0.4506,
    "hit_rate": 0.9259,
    "mrr": 0.7543,
-   "ndcg": 0.4581
+   "ndcg": 0.4585
   },
   {
    "max_chars": 2600,
@@ -73,12 +73,12 @@
    "max_chars": 1800,
    "dimensions": 128,
    "chunks": 1751,
-   "avg_chars_read": 6552,
+   "avg_chars_read": 6528,
    "recall": 0.925,
    "precision": 0.4506,
    "hit_rate": 0.9259,
    "mrr": 0.7543,
-   "ndcg": 0.4581
+   "ndcg": 0.4585
   },
   {
    "max_chars": 1800,
@@ -88,8 +88,8 @@
    "recall": 0.9125,
    "precision": 0.4321,
    "hit_rate": 0.9259,
-   "mrr": 0.7728,
-   "ndcg": 0.4508
+   "mrr": 0.7716,
+   "ndcg": 0.4506
   }
  ]
 }
