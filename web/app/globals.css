@@ -88,7 +88,7 @@ body {
 /* On a phone, columns of sentences scroll sideways instead of shrinking to one word a line. */
 @media (width < 40rem) {
   @layer base {
-    .scroll-x td.text-left { min-width: 7rem; }
+    .scroll-x td.text-left { min-width: 8rem; }
     .scroll-x td.text-left code { white-space: nowrap; }
   }
 }

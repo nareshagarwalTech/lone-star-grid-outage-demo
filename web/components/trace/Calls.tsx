@@ -83,7 +83,7 @@ function Working({ c, x }: { c: RunSearchCall; x: RunCandidate }) {
   const size = (1 - c.bm25_b + c.bm25_b * (x.words / c.average_words)).toFixed(3);
   return (
     <div className="space-y-2.5 rounded-md bg-violet-50 p-3 text-xs leading-relaxed ring-1 ring-violet-200">
-      <div className="font-semibold text-violet-900">How “{x.title}” got place {x.rank}</div>
+      <div className="font-semibold text-violet-900 [overflow-wrap:anywhere]">How “{x.title}” got place {x.rank}</div>
       <div>
         <b>1. Word score (BM25) = {x.bm25.toFixed(4)}, place {x.bm25_rank} of {c.searched.toLocaleString()}.</b> Each question word that is in the chunk adds points. Rare words add more, and long chunks are marked down.
         This chunk has {x.words} words and the average is {c.average_words}, so its length factor is 1 − {c.bm25_b} + {c.bm25_b} × {x.words} / {c.average_words} = {size}.
