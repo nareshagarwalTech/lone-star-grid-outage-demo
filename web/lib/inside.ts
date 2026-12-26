@@ -3,7 +3,7 @@
 import { ApiError } from "./api";
 import { PASSCODE_HEADER, askPasscode, getPasscode, savePasscode } from "./passcode";
 
-export type LayerId = "ingestion" | "search" | "vectors" | "prompt" | "caches" | "sql" | "data" | "training" | "model" | "agents" | "tools" | "guardrails" | "evaluation" | "checks" | "hosting";
+export type LayerId = "ingestion" | "search" | "vectors" | "prompt" | "caches" | "sql" | "data" | "platform" | "training" | "model" | "agents" | "tools" | "guardrails" | "evaluation" | "checks" | "hosting";
 /** The layers: first the question side, from files to answers, then the data side, from outages to a score, then what runs and guards both. */
 export const LAYERS: { id: LayerId; label: string; what: string }[] = [
   { id: "ingestion", label: "Document ingestion", what: "How a file is cut into chunks, how a chunk becomes numbers, and where both are kept." },
@@ -13,6 +13,7 @@ export const LAYERS: { id: LayerId; label: string; what: string }[] = [
   { id: "caches", label: "Caches", what: "What is kept so that work is not done twice, what each cache saves, and when it goes wrong." },
   { id: "sql", label: "Data questions", what: "How a question about numbers becomes a database query, and what stops a harmful one." },
   { id: "data", label: "Outage data", what: "One outage followed from the raw feed to the facts the model uses." },
+  { id: "platform", label: "Data platform", what: "How data is loaded, checked, kept, traced and protected, on this site and in Databricks." },
   { id: "training", label: "Model training", what: "How past outages become a risk model, from the first question to the day it needs replacing." },
   { id: "model", label: "Risk model", what: "What the model learned from, and how one line's facts become a probability." },
   { id: "agents", label: "Agents", what: "What an agent remembers after every step, and how it waits for a person." },

@@ -11,7 +11,7 @@ from domain import access
 from domain.features import FEATURE_NAMES
 from routers.system import require_budget, visitor
 
-from . import agent_tools, caches, data, evaluation, guards, ingestion, lab, runs, search, sqlcheck, training, tree, vectors
+from . import agent_tools, caches, data, dataplatform, evaluation, guards, ingestion, lab, runs, search, sqlcheck, training, tree, vectors
 
 router = APIRouter(prefix="/api/inside", tags=["inside"])
 
@@ -453,3 +453,43 @@ def evaluation_passages(id: str = Query(max_length=8)) -> dict:
 @router.get("/evaluation/key")
 def evaluation_key() -> dict:
     return evaluation.key()
+
+
+# ------------------------------------------------------------------ data platform
+
+
+@router.get("/platform")
+def platform_overview() -> dict:
+    return dataplatform.overview()
+
+
+@router.get("/platform/reload")
+def platform_reload() -> dict:
+    """Runs in a database that exists only for this request."""
+    return dataplatform.reload()
+
+
+@router.get("/platform/stream")
+def platform_stream(wait: int = Query(30, ge=0, le=180)) -> dict:
+    return dataplatform.stream(wait)
+
+
+@router.get("/platform/late")
+def platform_late(day: Literal["normal", "alpha", "bravo", "charlie"] = "normal") -> dict:
+    return dataplatform.late(day)
+
+
+@router.get("/platform/lines")
+def platform_lines() -> list[str]:
+    return dataplatform.lineage_lines()
+
+
+@router.get("/platform/lineage")
+def platform_lineage(segment: str = Query(max_length=12)) -> dict:
+    return _found(dataplatform.lineage(segment), "line")
+
+
+@router.get("/platform/seen")
+def platform_seen(pii: bool = False, zones: bool = False) -> dict:
+    """The sample accounts as someone in these groups would see them."""
+    return dataplatform.seen_by([g for g, on in zip(dataplatform.GROUPS, (pii, zones)) if on])
