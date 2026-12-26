@@ -1,0 +1,93 @@
+{
+ "recorded": "2026-12-26",
+ "where": "The live server, one question at a time, over the internet",
+ "before": {
+  "up_s": 6363,
+  "memory_mb": 382,
+  "claude_calls": 0
+ },
+ "questions": [
+  {"id": "q1", "question": "What is Leave-One-Storm-Out backtesting?", "kind": "docs", "first_after_start": true, "first_word_s": 22.15, "done_s": 26.06, "server_ms": 25622, "words": 226, "steps": [{"id": "guardrail", "ms": 0}, {"id": "route-question", "ms": 20506}, {"id": "retrieve", "ms": 109}, {"id": "generate", "ms": 4912}, {"id": "verify", "ms": 1}], "calls": [{"for": "route", "model": "claude-haiku-5-5", "input": 883, "output": 73, "usd": 0.000125}, {"for": "answer", "model": "claude-sonnet-5-5", "input": 3821, "output": 616, "usd": 0.013802}], "usd": 0.013927, "judge": {"usd": 0.000705, "ms": 2239}, "memory_mb": 439},
+  {"id": "q2", "question": "Why does the app use isotonic regression?", "kind": "docs", "first_after_start": false, "first_word_s": 2.23, "done_s": 4.2, "server_ms": 3913, "words": 128, "steps": [{"id": "guardrail", "ms": 0}, {"id": "route-question", "ms": 1128}, {"id": "retrieve", "ms": 22}, {"id": "generate", "ms": 2758}, {"id": "verify", "ms": 0}], "calls": [{"for": "route", "model": "claude-haiku-5-5", "input": 877, "output": 66, "usd": 0.000121}, {"for": "answer", "model": "claude-sonnet-5-5", "input": 2110, "output": 264, "usd": 0.00686}], "usd": 0.006981, "judge": {"usd": 0.000377, "ms": 1043}, "memory_mb": 441},
+  {"id": "q3", "question": "Which zones had the most outages in 2026?", "kind": "data", "first_after_start": false, "first_word_s": 4.29, "done_s": 6.41, "server_ms": 6103, "words": 155, "steps": [{"id": "guardrail", "ms": 0}, {"id": "route-question", "ms": 947}, {"id": "sql-generate", "ms": 1986}, {"id": "sql-validate", "ms": 7}, {"id": "sql-run", "ms": 39}, {"id": "generate", "ms": 3118}, {"id": "verify", "ms": 0}], "calls": [{"for": "route", "model": "claude-haiku-5-5", "input": 878, "output": 67, "usd": 0.000121}, {"for": "sql", "model": "claude-sonnet-5-5", "input": 2451, "output": 206, "usd": 0.006962}, {"for": "answer", "model": "claude-sonnet-5-5", "input": 517, "output": 339, "usd": 0.004424}], "usd": 0.011507, "judge": {"usd": 0.000474, "ms": 2842}, "memory_mb": 447},
+  {"id": "q4", "question": "What happens when a crew reports no issue found?", "kind": "docs", "first_after_start": false, "first_word_s": 4.01, "done_s": 7.0, "server_ms": 6566, "words": 204, "steps": [{"id": "guardrail", "ms": 0}, {"id": "route-question", "ms": 813}, {"id": "retrieve", "ms": 66}, {"id": "generate", "ms": 5681}, {"id": "verify", "ms": 1}], "calls": [{"for": "route", "model": "claude-haiku-5-5", "input": 878, "output": 68, "usd": 0.000122}, {"for": "answer", "model": "claude-sonnet-5-5", "input": 2124, "output": 833, "usd": 0.012578}], "usd": 0.0127, "judge": {"usd": 0.00076, "ms": 3663}, "memory_mb": 447},
+  {"id": "q5", "question": "Why is the database lock needed?", "kind": "docs", "first_after_start": false, "first_word_s": 4.8, "done_s": 7.69, "server_ms": 6889, "words": 177, "steps": [{"id": "guardrail", "ms": 0}, {"id": "route-question", "ms": 1643}, {"id": "retrieve", "ms": 40}, {"id": "generate", "ms": 5116}, {"id": "verify", "ms": 0}], "calls": [{"for": "route", "model": "claude-haiku-5-5", "input": 874, "output": 63, "usd": 0.000119}, {"for": "answer", "model": "claude-sonnet-5-5", "input": 2905, "output": 613, "usd": 0.01194}], "usd": 0.012059, "judge": null, "memory_mb": 465},
+  {"id": "q6", "question": "How does the storm page rank lines for crews?", "kind": "docs", "first_after_start": false, "first_word_s": 3.84, "done_s": 7.56, "server_ms": 7209, "words": 244, "steps": [{"id": "guardrail", "ms": 0}, {"id": "route-question", "ms": 998}, {"id": "retrieve", "ms": 108}, {"id": "generate", "ms": 6098}, {"id": "verify", "ms": 0}], "calls": [{"for": "route", "model": "claude-haiku-5-5", "input": 878, "output": 66, "usd": 0.000121}, {"for": "answer", "model": "claude-sonnet-5-5", "input": 2392, "output": 860, "usd": 0.013384}], "usd": 0.013505, "judge": null, "memory_mb": 465},
+  {"id": "q7", "question": "What does the guardrail check before a question is answered?", "kind": "docs", "first_after_start": false, "first_word_s": 3.33, "done_s": 6.37, "server_ms": 6032, "words": 181, "steps": [{"id": "guardrail", "ms": 0}, {"id": "route-question", "ms": 1032}, {"id": "retrieve", "ms": 186}, {"id": "generate", "ms": 4808}, {"id": "verify", "ms": 1}], "calls": [{"for": "route", "model": "claude-haiku-5-5", "input": 879, "output": 72, "usd": 0.000124}, {"for": "answer", "model": "claude-sonnet-5-5", "input": 2694, "output": 622, "usd": 0.011608}], "usd": 0.011732, "judge": null, "memory_mb": 466},
+  {"id": "q8", "question": "What is the difference between the bronze and gold tables?", "kind": "docs", "first_after_start": false, "first_word_s": 4.62, "done_s": 10.18, "server_ms": 9885, "words": 355, "steps": [{"id": "guardrail", "ms": 0}, {"id": "route-question", "ms": 1176}, {"id": "retrieve", "ms": 90}, {"id": "generate", "ms": 8614}, {"id": "verify", "ms": 0}], "calls": [{"for": "route", "model": "claude-haiku-5-5", "input": 880, "output": 78, "usd": 0.000127}, {"for": "answer", "model": "claude-sonnet-5-5", "input": 3167, "output": 1434, "usd": 0.020674}], "usd": 0.020801, "judge": null, "memory_mb": 467},
+  {"id": "q9", "question": "How many outages were caused by vegetation in 2025?", "kind": "data", "first_after_start": false, "first_word_s": 4.31, "done_s": 5.56, "server_ms": 5288, "words": 85, "steps": [{"id": "guardrail", "ms": 0}, {"id": "route-question", "ms": 832}, {"id": "sql-generate", "ms": 2390}, {"id": "sql-validate", "ms": 1}, {"id": "sql-run", "ms": 6}, {"id": "generate", "ms": 2051}, {"id": "verify", "ms": 0}], "calls": [{"for": "route", "model": "claude-haiku-5-5", "input": 881, "output": 73, "usd": 0.000125}, {"for": "sql", "model": "claude-sonnet-5-5", "input": 2454, "output": 258, "usd": 0.007488}, {"for": "answer", "model": "claude-sonnet-5-5", "input": 370, "output": 195, "usd": 0.00269}], "usd": 0.010303, "judge": null, "memory_mb": 466},
+  {"id": "q10", "question": "How does the planner agent stop running for ever?", "kind": "docs", "first_after_start": false, "first_word_s": 2.24, "done_s": 6.04, "server_ms": 5759, "words": 256, "steps": [{"id": "guardrail", "ms": 0}, {"id": "route-question", "ms": 992}, {"id": "retrieve", "ms": 90}, {"id": "generate", "ms": 4672}, {"id": "verify", "ms": 0}], "calls": [{"for": "route", "model": "claude-haiku-5-5", "input": 878, "output": 77, "usd": 0.000126}, {"for": "answer", "model": "claude-sonnet-5-5", "input": 2170, "output": 660, "usd": 0.01094}], "usd": 0.011066, "judge": null, "memory_mb": 466}
+ ],
+ "same_question_again": [
+  {
+   "kept": false,
+   "seconds": 6.06,
+   "usd": 0.013278
+  },
+  {
+   "kept": true,
+   "seconds": 0.38,
+   "usd": 0
+  },
+  {
+   "kept": true,
+   "seconds": 0.42,
+   "usd": 0
+  }
+ ],
+ "prompt_cache": {
+  "recorded": "2026-12-25",
+  "without_usd": 0.0116,
+  "storing_usd": 0.0138,
+  "reusing_usd": 0.0026,
+  "reused_tokens": 4723
+ },
+ "briefing": {
+  "storm": "alpha",
+  "done_s": 44.96,
+  "usd": 0.038787,
+  "steps": [
+   {
+    "id": "guardrail_in",
+    "ms": 1035
+   },
+   {
+    "id": "load_storm_context",
+    "ms": 24964
+   },
+   {
+    "id": "retrieve_sops",
+    "ms": 194
+   },
+   {
+    "id": "draft_briefing",
+    "ms": 17823
+   },
+   {
+    "id": "validate_and_guardrail_out",
+    "ms": 70
+   },
+   {
+    "id": "evaluate_draft",
+    "ms": 6
+   }
+  ],
+  "calls": [
+   {
+    "for": "check",
+    "model": "claude-haiku-5-5",
+    "input": 465,
+    "output": 82,
+    "usd": 8.7e-05
+   },
+   {
+    "for": "draft",
+    "model": "claude-sonnet-5-5",
+    "input": 5415,
+    "output": 2787,
+    "usd": 0.0387
+   }
+  ],
+  "lines_scored": 1200
+ }
+}

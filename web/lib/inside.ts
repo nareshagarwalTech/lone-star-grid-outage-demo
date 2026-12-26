@@ -3,7 +3,7 @@
 import { ApiError } from "./api";
 import { PASSCODE_HEADER, askPasscode, getPasscode, savePasscode } from "./passcode";
 
-export type LayerId = "ingestion" | "search" | "vectors" | "prompt" | "caches" | "sql" | "data" | "training" | "model" | "agents" | "tools" | "guardrails" | "evaluation" | "checks" | "hosting";
+export type LayerId = "ingestion" | "search" | "vectors" | "prompt" | "caches" | "sql" | "data" | "training" | "model" | "agents" | "tools" | "guardrails" | "evaluation" | "checks" | "hosting" | "cost";
 /** The layers: first the question side, from files to answers, then the data side, from outages to a score, then what runs and guards both. */
 export const LAYERS: { id: LayerId; label: string; what: string }[] = [
   { id: "ingestion", label: "Document ingestion", what: "How a file is cut into chunks, how a chunk becomes numbers, and where both are kept." },
@@ -21,6 +21,7 @@ export const LAYERS: { id: LayerId; label: string; what: string }[] = [
   { id: "evaluation", label: "Evaluation", what: "How the AI parts are tested, how each score is worked out, and how far to trust it." },
   { id: "checks", label: "Checks and traces", what: "What is recorded about each run, and which rules a text has to pass." },
   { id: "hosting", label: "Hosting", what: "What the server holds right now, and what it loses when it restarts." },
+  { id: "cost", label: "Cost, speed and scaling", what: "Where each second and cent goes, and what breaks first when more people come." },
 ];
 
 /** Topics of the "Under the hood" drawer (lib/underHood.ts) with raw data to show here. A test checks both sides. */

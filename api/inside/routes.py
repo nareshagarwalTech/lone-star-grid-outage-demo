@@ -11,7 +11,7 @@ from domain import access
 from domain.features import FEATURE_NAMES
 from routers.system import require_budget, visitor
 
-from . import agent_tools, caches, data, evaluation, guards, ingestion, lab, runs, search, sqlcheck, training, tree, vectors
+from . import agent_tools, caches, cost, data, evaluation, guards, ingestion, lab, runs, search, sqlcheck, training, tree, vectors
 
 router = APIRouter(prefix="/api/inside", tags=["inside"])
 
@@ -380,6 +380,14 @@ def agent_tools_check(body: ToolCall) -> dict:
     if body.tool not in agent_tools.BY_NAME:
         raise HTTPException(404, "No such tool")
     return agent_tools.check(body.tool, body.input)
+
+
+# ------------------------------------------------------------------ cost, speed and scaling
+
+
+@router.get("/cost")
+def cost_overview() -> dict:
+    return cost.overview()
 
 
 # ------------------------------------------------------------------ evaluation
