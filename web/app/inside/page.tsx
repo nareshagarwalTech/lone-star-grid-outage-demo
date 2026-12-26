@@ -4,10 +4,12 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { Agents } from "@/components/inside/Agents";
+import { AgentTools } from "@/components/inside/AgentTools";
 import { Caches } from "@/components/inside/Caches";
 import { ChecksAndTraces } from "@/components/inside/ChecksAndTraces";
 import { DataQuestions } from "@/components/inside/DataQuestions";
 import { Evaluation } from "@/components/inside/Evaluation";
+import { Guardrails } from "@/components/inside/Guardrails";
 import { Hosting } from "@/components/inside/Hosting";
 import { Ingestion } from "@/components/inside/Ingestion";
 import { Model } from "@/components/inside/Model";
@@ -15,12 +17,13 @@ import { OutageData } from "@/components/inside/OutageData";
 import { Prompt } from "@/components/inside/Prompt";
 import { Search } from "@/components/inside/Search";
 import { Training } from "@/components/inside/Training";
+import { Vectors } from "@/components/inside/Vectors";
 import { PageHeader, Skeleton } from "@/components/ui";
 import { LAYERS, type LayerId } from "@/lib/inside";
 
 const VIEWS: Record<LayerId, React.ComponentType> = {
-  ingestion: Ingestion, search: Search, prompt: Prompt, caches: Caches,
-  sql: DataQuestions, data: OutageData, training: Training, model: Model, agents: Agents, evaluation: Evaluation, checks: ChecksAndTraces, hosting: Hosting,
+  ingestion: Ingestion, search: Search, vectors: Vectors, prompt: Prompt, caches: Caches,
+  sql: DataQuestions, data: OutageData, training: Training, model: Model, agents: Agents, tools: AgentTools, guardrails: Guardrails, evaluation: Evaluation, checks: ChecksAndTraces, hosting: Hosting,
 };
 
 function Inside() {

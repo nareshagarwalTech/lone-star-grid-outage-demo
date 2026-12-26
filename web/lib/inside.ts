@@ -3,11 +3,12 @@
 import { ApiError } from "./api";
 import { PASSCODE_HEADER, askPasscode, getPasscode, savePasscode } from "./passcode";
 
-export type LayerId = "ingestion" | "search" | "prompt" | "caches" | "sql" | "data" | "training" | "model" | "agents" | "evaluation" | "checks" | "hosting";
+export type LayerId = "ingestion" | "search" | "vectors" | "prompt" | "caches" | "sql" | "data" | "training" | "model" | "agents" | "tools" | "guardrails" | "evaluation" | "checks" | "hosting";
 /** The layers: first the question side, from files to answers, then the data side, from outages to a score, then what runs and guards both. */
 export const LAYERS: { id: LayerId; label: string; what: string }[] = [
   { id: "ingestion", label: "Document ingestion", what: "How a file is cut into chunks, how a chunk becomes numbers, and where both are kept." },
   { id: "search", label: "Search", what: "How a question is compared with every chunk, twice, and which six chunks win." },
+  { id: "vectors", label: "Embeddings", what: "How a neural model turns text into numbers, how a vector database keeps them, and how it searches millions of them." },
   { id: "prompt", label: "Prompt and answer", what: "Exactly what is sent to Claude, and how each source in the answer is checked." },
   { id: "caches", label: "Caches", what: "What is kept so that work is not done twice, what each cache saves, and when it goes wrong." },
   { id: "sql", label: "Data questions", what: "How a question about numbers becomes a database query, and what stops a harmful one." },
@@ -15,6 +16,8 @@ export const LAYERS: { id: LayerId; label: string; what: string }[] = [
   { id: "training", label: "Model training", what: "How past outages become a risk model, from the first question to the day it needs replacing." },
   { id: "model", label: "Risk model", what: "What the model learned from, and how one line's facts become a probability." },
   { id: "agents", label: "Agents", what: "What an agent remembers after every step, and how it waits for a person." },
+  { id: "tools", label: "Agent tools and memory", what: "How Claude asks for a tool, how it picks the next step, and what is remembered or lost." },
+  { id: "guardrails", label: "Guardrails and security", what: "What stops a harmful request, one check at a time, and what gets through when a check is missing." },
   { id: "evaluation", label: "Evaluation", what: "How the AI parts are tested, how each score is worked out, and how far to trust it." },
   { id: "checks", label: "Checks and traces", what: "What is recorded about each run, and which rules a text has to pass." },
   { id: "hosting", label: "Hosting", what: "What the server holds right now, and what it loses when it restarts." },
@@ -23,7 +26,7 @@ export const LAYERS: { id: LayerId; label: string; what: string }[] = [
 /** Topics of the "Under the hood" drawer (lib/underHood.ts) with raw data to show here. A test checks both sides. */
 export const HOOD_LAYER: Record<string, LayerId> = {
   chunking: "ingestion", search: "search", rerank: "search", steps: "prompt", cache: "caches", "prompt-cache": "caches", sql: "sql",
-  rules: "data", score: "model", leakage: "training", graph: "agents", saved: "agents", attacks: "checks", trail: "checks", production: "hosting",
+  rules: "data", score: "model", leakage: "training", graph: "agents", saved: "agents", loop: "tools", tools: "tools", attacks: "guardrails", trail: "checks", production: "hosting",
 };
 
 export type IndexedFile = { path: string; kind: string; chunks: number; chars: number };
