@@ -3,7 +3,7 @@
 import { ApiError } from "./api";
 import { PASSCODE_HEADER, askPasscode, getPasscode, savePasscode } from "./passcode";
 
-export type LayerId = "ingestion" | "search" | "prompt" | "caches" | "sql" | "data" | "model" | "agents" | "checks" | "hosting";
+export type LayerId = "ingestion" | "search" | "prompt" | "caches" | "sql" | "data" | "model" | "agents" | "tools" | "checks" | "hosting";
 /** The layers: first the question side, from files to answers, then the data side, from outages to a score, then what runs and guards both. */
 export const LAYERS: { id: LayerId; label: string; what: string }[] = [
   { id: "ingestion", label: "Document ingestion", what: "How a file is cut into chunks, how a chunk becomes numbers, and where both are kept." },
@@ -14,6 +14,7 @@ export const LAYERS: { id: LayerId; label: string; what: string }[] = [
   { id: "data", label: "Outage data", what: "One outage followed from the raw feed to the facts the model uses." },
   { id: "model", label: "Risk model", what: "What the model learned from, and how one line's facts become a probability." },
   { id: "agents", label: "Agents", what: "What an agent remembers after every step, and how it waits for a person." },
+  { id: "tools", label: "Agent tools and memory", what: "How Claude asks for a tool, how it picks the next step, and what is remembered or lost." },
   { id: "checks", label: "Checks and traces", what: "What is recorded about each run, and which rules a text has to pass." },
   { id: "hosting", label: "Hosting", what: "What the server holds right now, and what it loses when it restarts." },
 ];
@@ -21,7 +22,7 @@ export const LAYERS: { id: LayerId; label: string; what: string }[] = [
 /** Topics of the "Under the hood" drawer (lib/underHood.ts) with raw data to show here. A test checks both sides. */
 export const HOOD_LAYER: Record<string, LayerId> = {
   chunking: "ingestion", search: "search", rerank: "search", steps: "prompt", cache: "caches", "prompt-cache": "caches", sql: "sql",
-  rules: "data", score: "model", leakage: "model", graph: "agents", saved: "agents", attacks: "checks", trail: "checks", production: "hosting",
+  rules: "data", score: "model", leakage: "model", graph: "agents", saved: "agents", loop: "tools", tools: "tools", attacks: "checks", trail: "checks", production: "hosting",
 };
 
 export type IndexedFile = { path: string; kind: string; chunks: number; chars: number };

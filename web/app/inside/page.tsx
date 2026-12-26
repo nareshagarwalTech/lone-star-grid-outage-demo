@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { Agents } from "@/components/inside/Agents";
+import { AgentTools } from "@/components/inside/AgentTools";
 import { Caches } from "@/components/inside/Caches";
 import { ChecksAndTraces } from "@/components/inside/ChecksAndTraces";
 import { DataQuestions } from "@/components/inside/DataQuestions";
@@ -18,7 +19,7 @@ import { LAYERS, type LayerId } from "@/lib/inside";
 
 const VIEWS: Record<LayerId, React.ComponentType> = {
   ingestion: Ingestion, search: Search, prompt: Prompt, caches: Caches,
-  sql: DataQuestions, data: OutageData, model: Model, agents: Agents, checks: ChecksAndTraces, hosting: Hosting,
+  sql: DataQuestions, data: OutageData, model: Model, agents: Agents, tools: AgentTools, checks: ChecksAndTraces, hosting: Hosting,
 };
 
 function Inside() {
