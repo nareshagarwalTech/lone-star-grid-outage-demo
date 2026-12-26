@@ -160,12 +160,12 @@ const STEPS: Step[] = [
       <>
         <p><b>TreeSHAP</b> runs directly on the LightGBM booster and splits each prediction into feature contributions, rendered as sentences like
           &quot;Forecast wind gust 66 mph&quot; or &quot;LiDAR: closest vegetation 1.8 ft&quot;. Below: what the model leans on overall.</p>
-        <div className="mt-3 h-64">
+        <div className="mt-3 h-96">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={o.importance} layout="vertical" margin={{ left: 40 }}>
               <CartesianGrid strokeDasharray="3 3" horizontal={false} />
               <XAxis type="number" hide />
-              <YAxis type="category" dataKey="label" width={170} tick={{ fontSize: 11 }} />
+              <YAxis type="category" dataKey="label" width={170} interval={0} tick={{ fontSize: 11 }} />
               <Tooltip formatter={(v) => fmtNum(Math.round(Number(v)))} />
               <Bar dataKey="gain" name="Total gain" fill="#6366f1" isAnimationActive={false} />
             </BarChart>
@@ -221,7 +221,7 @@ export default function Training() {
   const s = STEPS[sel];
   return (
     <div>
-      <PageHeader about="The model, step by step" title="How We Train"
+      <PageHeader title="How We Train"
         subtitle="Ten steps from raw outage records to a calibrated, explainable risk score, with live numbers from the model that is running right now." />
       {err && <ErrorBox error={err} onRetry={bump} />}
       {!o ? <Skeleton className="h-96" label="Loading training pipeline…" /> : (

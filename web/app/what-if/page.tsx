@@ -52,7 +52,7 @@ export default function WhatIf() {
 
   return (
     <div>
-      <PageHeader about="Try a storm" title="What-If Simulator"
+      <PageHeader title="What-If Simulator"
         subtitle="Dial in a hypothetical 72h forecast and the real champion LightGBM + isotonic calibrator re-scores all 1,200 segments live. Nothing is saved; operations are unaffected." />
       {err && <ErrorBox error={err} onRetry={() => setAgain((n) => n + 1)} />}
       <div className="grid grid-cols-1 gap-4 @mid:grid-cols-[300px_minmax(0,1fr)] @wide:grid-cols-[320px_minmax(0,1fr)]">
@@ -81,8 +81,8 @@ export default function WhatIf() {
             </div>
           </Card>
           <div className="rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-600">
-            Test &quot;what if the forecast shifts 10 mph&quot; before committing crews. Risk is monotone in gust, rain and lightning.
-            {r?.degraded_no_weather && <div className="mt-2 font-semibold text-amber-700">Weather feed is killed on /drift, so the no-weather model ignores these sliders. Restore it to see the effect.</div>}
+            Try &quot;what if the wind is 10 mph stronger?&quot; before sending crews. More wind, rain or lightning can never lower a line&apos;s risk: the model was built with that rule.
+            {r?.degraded_no_weather && <div className="mt-2 font-semibold text-amber-700">The weather feed is switched off, so these sliders have no effect. Restore it on Drift &amp; Resilience.</div>}
           </div>
         </div>
         <Refreshing active={loading && !!r} label="Re-scoring 1,200 segments with the real model…">
@@ -91,11 +91,11 @@ export default function WhatIf() {
             <>
               <div className="grid grid-cols-2 gap-3 @wide:grid-cols-4">
                 <Kpi label="Segments flagged (≥25%)" value={fmtNum(r.flagged)} hint={`normal day: ${r.baseline_flagged}`} tone={r.flagged > r.patrol.capacity ? "rose" : "sky"} />
-                <Kpi label="Critical / High" value={`${r.bands.Critical} / ${r.bands.High}`} hint={`${r.bands.Medium} medium`} tone="amber" />
+                <Kpi label="Critical / High" value={`${r.bands.Critical} / ${r.bands.High}`} hint={`and ${fmtNum(r.bands.Medium)} Medium`} tone="amber" />
                 <Kpi label="Patrol capacity" value={`${r.patrol.assigned}/${r.patrol.capacity}`} hint={r.patrol.unpatrolled ? `${r.patrol.unpatrolled} flagged left unpatrolled` : "all flagged segments covered"} tone={r.patrol.unpatrolled ? "rose" : "emerald"} />
-                <Kpi label="Expected customers at risk" value={fmtNum(Math.round(r.customers_at_risk))} hint="Σ prob × customers (flagged)" />
+                <Kpi label="Expected customers at risk" value={fmtNum(Math.round(r.customers_at_risk))} hint="chance × customers, flagged lines" />
               </div>
-              <Card title="Mean 72h outage probability by zone" subtitle="Hypothetical forecast vs normal day">
+              <Card title="Average chance of an outage by zone, next 72 hours" subtitle="Your forecast next to a normal day">
                 <div className="scroll-x"><div className="@max-wide:min-w-[40rem] h-60">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={r.zones.map((z) => ({ zone: z.zone.replace(" ", "\n"), normal: z.base_mean, whatif: z.mean_prob }))}>
@@ -110,7 +110,7 @@ export default function WhatIf() {
                   </ResponsiveContainer>
                 </div></div>
               </Card>
-              <Card title="Top segments to patrol" subtitle="Ranked by probability × customers, with the model's own reasons">
+              <Card title="Top segments to patrol" subtitle="Ranked by chance × customers, with the model's own reasons">
                 {r.top.length === 0 ? <p className="text-sm text-slate-500">No segment crosses the 25% flag threshold under this forecast.</p> : (
                   <div className="scroll-x"><table className="@max-wide:min-w-[38rem] w-full text-xs tabular-nums">
                     <thead className="text-left uppercase text-slate-500"><tr><th className="py-1"><Term>Segment</Term></th><th><Term>Zone</Term></th><th className="text-right"><Term>Normal</Term></th><th className="text-right"><Term>What-if</Term></th><th className="pl-2"><Term>Band</Term></th><th className="text-right"><Term align="right">Cust.</Term></th><th className="pl-3"><Term>Top reasons (TreeSHAP)</Term></th></tr></thead>

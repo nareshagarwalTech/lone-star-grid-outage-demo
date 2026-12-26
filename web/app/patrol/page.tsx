@@ -20,6 +20,8 @@ const FEATURE_NAME: Record<string, string> = {
   canopy_density: "Tree cover over the line", trim_overdue_years: "Tree trimming overdue (years)", years_since_trim: "Years since last trim",
   condition_score: "Equipment condition (1 good – 5 poor)", days_since_clean_patrol: "Days since a clean patrol",
 };
+/** The page opens on the first planned line below this, because a finding hardly moves a line that is already near 100%. */
+const ROOM_TO_MOVE = 0.6;
 const fmtFeat = (k: string, v: number) => (k === "canopy_density" ? `${Math.round(v * 100)}%` : Number(v).toFixed(k === "condition_score" || k === "days_since_clean_patrol" ? 0 : 1));
 
 function explainChange(r: FindingResult): { headline: string; body: string; tone: string } {
@@ -53,7 +55,8 @@ export default function Patrol() {
     api.patrolPlan().then((p) => {
       setPlan(p);
       setErr(null);
-      setForm((f) => (f.segment_id || !p.segments[0] ? f : { ...f, segment_id: p.segments[0].segment_id, crew_id: p.segments[0].crew_id }));
+      const first = p.segments.find((s) => s.calibrated_prob < ROOM_TO_MOVE) ?? p.segments[0];
+      setForm((f) => (f.segment_id || !first ? f : { ...f, segment_id: first.segment_id, crew_id: first.crew_id }));
     }).catch((e) => setErr(e instanceof Error ? e.message : String(e)));
     api.labels().then(setLabels).catch(() => undefined);
   }, [version]);
@@ -82,7 +85,7 @@ export default function Patrol() {
 
   return (
     <div>
-      <PageHeader about="Feedback loop" title="Patrol Feedback"
+      <PageHeader title="Patrol Feedback"
         subtitle={plain
           ? "When a crew checks a line, they report what they found. The system updates that segment's details straight away, re-scores its risk, and saves the finding, including when nothing was wrong."
           : "Field findings — including NO_ISSUE_FOUND negatives — are stored in gold_patrol_labels, update the segment's real model features, and trigger an immediate LightGBM rescore."}
@@ -90,7 +93,7 @@ export default function Patrol() {
       {err && <ErrorBox error={err} onRetry={bump} />}
       <div className="grid grid-cols-1 gap-4 @mid:grid-cols-[320px_minmax(0,1fr)] @wide:grid-cols-[380px_minmax(0,1fr)]">
         <div className="space-y-4">
-          <Card title="Quick Finding" subtitle={plain ? "Report a finding for the selected segment in one click" : "1-click finding on the selected (default: #1 ranked) patrol segment"}>
+          <Card title="Quick Finding" subtitle={plain ? "Report a finding for the selected segment in one click" : "1-click finding on the selected patrol segment"}>
             {plan && chosen ? (
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-sm">
@@ -105,6 +108,7 @@ export default function Patrol() {
                     {plain ? "Crew found trees too close" : "Quick Finding: Vegetation"}
                   </Button>
                 </div>
+                {top && top.calibrated_prob >= ROOM_TO_MOVE && <p className="text-xs text-slate-500">This line is already near the top of the scale, so a finding may change it only a little.</p>}
               </div>
             ) : plan ? <div className="text-sm text-slate-500">No segments currently flagged (≥ 25%). Trigger a storm or log a finding manually below.</div> : <Skeleton className="h-16" />}
           </Card>

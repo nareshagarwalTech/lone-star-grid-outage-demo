@@ -335,7 +335,7 @@ export function Button({ children, onClick, variant = "primary", disabled, loadi
 
 // Plain-English page intros used when the app is in Plain English view.
 const PLAIN_INTRO: Record<string, string> = {
-  "Live Grid Map": "Every section of power line gets a score: the chance it loses power in the next 72 hours. Red means likely. Click any line to see why.",
+  "Live Grid Map": "Every section of power line gets a score: the chance it loses power in the next 72 hours. Red means likely, green means unlikely. Click any line to see why.",
   "Reliability Data Hub": "Raw data from grid systems is cleaned in stages. Anything that looks wrong is set aside with a reason, never silently thrown away.",
   "Model Lab & ROI": "How good the prediction model is, and how many customers it helps protect per day depending on how many lines we choose to flag.",
   "Storm Operations": "Before a storm arrives, the model uses only the forecast (never hindsight) to rank which lines crews should check first.",
@@ -387,7 +387,7 @@ export function ShapBars({ items, max }: { items: { label: string; text: string;
           <div key={i.label} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 text-xs">
             <div className="truncate text-right text-slate-700 max-lg:whitespace-normal" title={i.text}>{i.text}</div>
             <div className="flex items-center gap-1.5">
-              <div className="h-3.5 rounded-sm" style={{ width: `${Math.max(w, 2)}%`, background: up ? "#e11d48" : "#0ea5e9" }} />
+              <div className="h-3.5 shrink-0 rounded-sm" style={{ width: `calc((100% - 3rem) * ${Math.max(w, 2) / 100})`, background: up ? "#e11d48" : "#0ea5e9" }} />
               <span className={`tabular-nums ${up ? "text-rose-600" : "text-sky-600"}`}>
                 {up ? "+" : "−"}{Math.abs(i.contribution).toFixed(2)}
               </span>

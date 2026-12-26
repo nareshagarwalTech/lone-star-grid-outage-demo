@@ -122,7 +122,7 @@ export default function ModelLab() {
   const imp = run.feature_importance.slice(0, 12).map((f) => ({ ...f, gain: Math.round(f.gain) }));
   return (
     <div>
-      <PageHeader about="Proof" title="Model Lab & ROI"
+      <PageHeader title="Model Lab & ROI"
         subtitle={`Run ${run.run_id} · ${fmtNum(run.n_rows)} gold training rows (${run.date_start.slice(0, 10)} → ${run.date_end.slice(0, 10)}) · trained in ${run.train_seconds}s · ${run.feature_version}`}
         right={<Button hint="Trains new models on the current data in the background. Takes a few minutes on the hosted demo. The active model keeps working: the new one waits until you make it active." onClick={retrain} loading={training}>{training ? `Retraining… ${job?.progress ?? 0}%` : "Retrain models"}</Button>} />
       {training && (
@@ -231,11 +231,11 @@ export default function ModelLab() {
           </div>
         </Card>
         <Card title="Feature importance (gain)" subtitle="Champion LightGBM">
-          <div className="h-64">
+          <div className="h-96">
             <ResponsiveContainer>
               <BarChart data={imp} layout="vertical" margin={{ left: 10 }}>
                 <XAxis type="number" hide />
-                <YAxis type="category" dataKey="label" width={150} tick={{ fontSize: 11 }} />
+                <YAxis type="category" dataKey="label" width={150} interval={0} tick={{ fontSize: 11 }} />
                 <Tooltip />
                 <Bar dataKey="gain" fill="#0ea5e9" radius={[0, 3, 3, 0]} />
               </BarChart>

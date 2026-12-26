@@ -14,15 +14,21 @@ import { explain } from "@/lib/glossary";
 import type { PatrolOptions, ScoreRow, ScoreSummary, StormResponse } from "@/lib/types";
 
 const SCEN = [
-  { id: "alpha", name: "Storm Alpha", desc: "Gulf squall line — damaging gusts + heavy lightning, coastal zones hit hardest" },
-  { id: "bravo", name: "Storm Bravo", desc: "Slow tropical rain — 200mm+ rainfall, saturated soils, moderate wind" },
-  { id: "charlie", name: "Storm Charlie", desc: "Dry cold front — high wind, little rain, northern zones exposed" },
+  { id: "alpha", name: "Storm Alpha", desc: "Gulf squall line: damaging gusts and heavy lightning, worst near the coast" },
+  { id: "bravo", name: "Storm Bravo", desc: "Slow tropical rain: more than 200 mm, soaked soil, moderate wind" },
+  { id: "charlie", name: "Storm Charlie", desc: "Dry cold front: high wind, little rain, worst in the north" },
+];
+
+const WHAT_HAPPENS = [
+  { title: "Read the forecast", text: "Wind, rain and lightning for the next 72 hours, for each zone. Never the weather that really happened." },
+  { title: "Score every line again", text: "The same trained model scores all 1,200 lines with this forecast. Nothing is retrained." },
+  { title: "Send the crews", text: "The list is cut to what the crews can visit. Lines beyond that are shown as not covered." },
 ];
 
 const clamp = (v: string | number, max: number) => Math.min(max, Math.max(1, Math.round(Number(v)) || 1));
 
 export default function Storm() {
-  const { toast, setBusy, bump, health, version } = useApp();
+  const { toast, setBusy, bump, health, version, plain } = useApp();
   const [storm, setStorm] = useState("alpha");
   const [crews, setCrews] = useState<string | number>(12); // text while typing, checked on leaving the box
   const [spc, setSpc] = useState<string | number>(8);
@@ -117,7 +123,7 @@ export default function Storm() {
 
   return (
     <div>
-      <PageHeader about="Forecast to crew plan" title="Storm Operations"
+      <PageHeader title="Storm Operations"
         subtitle="Forecast-only scoring: only forecast_* columns from the scenario feed reach the model — observed weather is excluded and enforced by automated leakage tests."
         right={health?.mode.startsWith("storm:") ? <Button variant="secondary" hint="Every page goes back to the everyday forecast scores." loading={leaving} onClick={backToNormal}>Back to Normal Day</Button> : undefined} />
       <WeatherOff />
@@ -129,7 +135,6 @@ export default function Storm() {
               className={`rounded-xl border-2 p-4 text-left transition ${storm === s.id ? "border-rose-500 bg-rose-50" : "border-slate-200 bg-white hover:border-slate-300"}`}>
               <div className="text-sm font-semibold">{s.name}</div>
               <div className="mt-1 text-xs text-slate-600">{s.desc}</div>
-              <div className="mt-2 text-[11px] uppercase tracking-wide text-slate-600">72h forecast scenario</div>
             </button>
           ))}
         </div>
@@ -147,6 +152,18 @@ export default function Storm() {
         </Card>
       </div>
 
+      {!res && !scoring && !restoring && mode === "normal" && (
+        <Card className="mt-4" title="What happens when you trigger a storm">
+          <ol className="grid grid-cols-1 gap-4 text-sm @3xl:grid-cols-3">
+            {WHAT_HAPPENS.map((w, i) => (
+              <li key={w.title} className="flex gap-3">
+                <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-slate-900 text-xs font-semibold text-white">{i + 1}</span>
+                <span><b className="text-slate-900">{w.title}</b><br /><span className="text-slate-600">{w.text}</span></span>
+              </li>
+            ))}
+          </ol>
+        </Card>
+      )}
       {(scoring || restoring) && !res && <Skeleton className="mt-4 h-64" label={scoring ? "Scoring 1,200 segments with forecast-only features…" : "Loading the current storm and its plan…"} />}
       {res && plan && (
         <Refreshing active={scoring} label="Re-scoring storm…">
@@ -158,8 +175,8 @@ export default function Storm() {
             <Kpi label="Flagged High / Critical" value={fmtNum(res.flagged)} tone="rose" hint={`vs ${fmtNum(normal?.flagged)} on a normal day`} />
             <Kpi label="Assigned to crews" value={`${fmtNum(plan.assigned)} / ${fmtNum(plan.capacity)}`} hint={`${plan.crews} crews × ${plan.segments_per_crew}`} />
             <Kpi label="Unpatrolled flagged" value={fmtNum(plan.unpatrolled_flagged)} tone="amber" hint="beyond crew capacity" />
-            <Kpi label="Expected cust. covered" value={fmtNum(plan.assigned_expected_customers)} tone="emerald" hint="Σ prob × customers" />
-            <Kpi label="Expected cust. unpatrolled" value={fmtNum(plan.unpatrolled_expected_customers)} tone="rose" hint="residual risk surfaced" />
+            <Kpi label="Expected cust. covered" value={fmtNum(plan.assigned_expected_customers)} tone="emerald" hint={plain ? "chance × customers" : "Σ prob × customers"} />
+            <Kpi label="Expected cust. unpatrolled" value={fmtNum(plan.unpatrolled_expected_customers)} tone="rose" hint={plain ? "still at risk, shown openly" : "residual risk surfaced"} />
           </div>
           <div className="mt-4 grid grid-cols-1 gap-4 @mid:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
             <MapPanel scores={scores} selected={sel} onSelect={setSel} height={460} />

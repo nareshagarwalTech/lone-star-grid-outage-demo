@@ -398,7 +398,7 @@ export default function RagQuality() {
   const total = d ? d.run.questions.docs + d.run.questions.unanswerable + d.run.questions.unsafe : 0;
   return (
     <div>
-      <PageHeader about="Search and answers, measured" title="RAG Quality" subtitle="Does Ask Lone Star Grid find the right text, and does it stick to it? Scored on a fixed set of labelled questions."
+      <PageHeader title="RAG Quality" subtitle="Does Ask Lone Star Grid find the right text, and does it stick to it? Scored on a fixed set of labelled questions."
         right={<Link href="/ask" className="shrink-0 text-sm font-medium text-sky-700 underline pointer-coarse:py-2.5">Try the assistant</Link>} />
       {err && <ErrorBox error={err} onRetry={() => setAgain((n) => n + 1)} />}
       {!d ? (!err && <Skeleton className="h-64" label="Scoring search on every labelled question…" />) : (

@@ -27,6 +27,7 @@ import { Search } from "@/components/inside/Search";
 import { Spoken } from "@/components/inside/Spoken";
 import { Training } from "@/components/inside/Training";
 import { Vectors } from "@/components/inside/Vectors";
+import { LearningPanel } from "@/components/LearningPanel";
 import { PageHeader, Skeleton } from "@/components/ui";
 import { GROUPS, LAYERS, type LayerId } from "@/lib/inside";
 
@@ -39,11 +40,11 @@ const VIEWS: Record<LayerId, React.ComponentType> = {
 function Inside() {
   const asked = useSearchParams().get("layer");
   const layer = LAYERS.find((l) => l.id === asked);
-  if (!layer) return <div><PageHeader title="Inside the System" subtitle="The real data behind every part, from a raw outage record to a finished answer." /><Overview /></div>;
+  if (!layer) return <div><PageHeader title="Inside the System" subtitle="The real data behind every part, from a raw outage record to a finished answer." /><LearningPanel path="/inside" /><Overview /></div>; // each layer brings its own notes
   const View = VIEWS[layer.id], at = GROUPS.findIndex((g) => g.layers.includes(layer.id)), notes = PANEL_NOTES[layer.id];
   return (
     <div>
-      <PageHeader title="Inside the System" about={layer.label} subtitle={layer.what} />
+      <PageHeader title={layer.label} about="Inside the System" subtitle={layer.what} />
       <nav aria-label="Layers" className="mb-4">
         <p className="mb-2 text-sm text-slate-700"><Link href="/inside" className="py-1 text-sky-800 underline">All layers</Link><span aria-hidden> / </span>Part {at + 1} of {GROUPS.length}: {GROUPS[at].label}</p>
         <div className="flex flex-wrap gap-2">{GROUPS[at].layers.map((id) => LAYERS.find((l) => l.id === id)!).map((l) => (

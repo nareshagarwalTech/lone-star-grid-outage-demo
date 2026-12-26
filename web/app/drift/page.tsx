@@ -105,7 +105,7 @@ export default function Drift() {
 
   return (
     <div>
-      <PageHeader about="Monitoring" title="Drift & Resilience"
+      <PageHeader title="Drift & Resilience"
         subtitle="Feature PSI and KS tests against the training baseline, score-distribution shift, the real Champion vs. Challenger comparison, and failure-mode drills." />
       {err && <ErrorBox error={err} onRetry={bump} />}
       {!d ? <Skeleton className="h-96" label="Computing drift report…" /> : (
