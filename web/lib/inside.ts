@@ -3,10 +3,11 @@
 import { ApiError } from "./api";
 import { PASSCODE_HEADER, askPasscode, getPasscode, savePasscode } from "./passcode";
 
-export type LayerId = "ingestion";
+export type LayerId = "ingestion" | "caches";
 /** The layers in the order data passes through them. */
 export const LAYERS: { id: LayerId; label: string; what: string }[] = [
   { id: "ingestion", label: "Document ingestion", what: "How a file is cut into chunks, how a chunk becomes numbers, and where both are kept." },
+  { id: "caches", label: "Caches", what: "What is kept so that work is not done twice, what each cache saves, and when it goes wrong." },
 ];
 
 export type IndexedFile = { path: string; kind: string; chunks: number; chars: number };
@@ -35,7 +36,7 @@ const WAKING = new Set([502, 503, 504]);
 const WAITS_MS = [1000, 3000, 5000, 10000, 15000, 15000];
 
 /** Reads wait for a sleeping server. A server without these routes says so in plain words. */
-async function call<T>(path: string, body?: unknown): Promise<T> {
+export async function call<T>(path: string, body?: unknown): Promise<T> {
   for (let i = 0; ; i++) {
     const code = getPasscode();
     const res = await fetch(`/api/inside/${path}`, {
