@@ -85,7 +85,7 @@ export function Results({ o }: { o: Overview }) {
       <div>
         <Head right={<Live />}>All held-back days together</Head>
         <Facts items={[[`PR-AUC (random is ${t.base_rate.toFixed(2)})`, t.pr_auc.toFixed(3)], ["ROC-AUC (random is 0.5)", t.roc_auc.toFixed(3)], ["Picked 96, had an outage", pct(t.precision_at_capacity)], ["Brier score", t.brier_score.toFixed(4)]]} />
-        <p className="mt-3 max-w-[70ch] text-sm text-slate-700">The third number is the average of the 5 storm days. ROC-AUC looks high partly because telling storm days from quiet days is easy.</p>
+        <p className="mt-3 max-w-[70ch] text-sm text-slate-700">The third number is the average of the 5 storm days here, which belong to one storm. When each storm was left out in turn, it was {pct(Math.min(...o.storms.map((s) => s.precision_at_capacity)))} to {pct(Math.max(...o.storms.map((s) => s.precision_at_capacity)))}. ROC-AUC looks high partly because telling storm days from quiet days is easy.</p>
       </div>
     </Stack>
   );

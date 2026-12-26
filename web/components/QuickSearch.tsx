@@ -4,6 +4,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { openHood } from "@/lib/hood";
 import { HOW_IT_WORKS } from "@/lib/howItWorks";
+import { LAYERS } from "@/lib/inside";
+import { LAYER_FIND, LAYER_STEPS } from "@/lib/insideSteps";
 import { NAV_GROUPS } from "@/lib/nav";
 import { HOOD_TOPICS } from "@/lib/underHood";
 import { useApp } from "./AppState";
@@ -40,12 +42,23 @@ export function QuickSearch({ onClose, onSegment, onAsk }: { onClose: () => void
     })
     .filter((x) => x.score > 0).sort((a, b) => b.score - a.score).slice(0, 6)
     .map(({ t }) => ({ id: `topic-${t.id}`, icon: "⚙", label: t.label, note: t.lead, run: () => { if (path === t.href) openHood(t.id); else router.push(`${t.href}?hood=${t.id}`); } }));
+  const layerName = (id: string) => LAYERS.find((l) => l.id === id)!.label;
+  const inside: Hit[] = !words.length ? [] : [
+    ...LAYERS.map((l) => ({ id: l.id, label: l.label, note: l.what, find: LAYER_FIND[l.id] ?? "", href: `/inside?layer=${l.id}` })),
+    ...LAYER_STEPS.map((s) => ({ id: `${s.layer}-${s.id}`, label: s.title, note: `${layerName(s.layer)}: ${s.label}`, find: `${s.label} ${s.find ?? ""}`, href: `/inside?layer=${s.layer}&step=${s.id}` })),
+  ].map((x) => {
+    const label = x.label.toLowerCase(), all = `${label} ${x.find.toLowerCase()}`;
+    return { x, score: !words.every((w) => all.includes(w)) ? 0 : words.every((w) => label.includes(w)) ? 2 : 1 };
+  })
+    .filter((h) => h.score > 0).sort((a, b) => b.score - a.score).slice(0, 6)
+    .map(({ x }) => ({ id: `inside-${x.id}`, icon: "▤", label: x.label, note: x.note, run: () => router.push(x.href) }));
   const num = Number(q.trim().match(/^(?:seg[-\s]?)?(\d{1,4})$/i)?.[1]);
   const seg = num >= 1 && num <= SEGMENTS ? `SEG-${String(num).padStart(4, "0")}` : null;
   const hits: Hit[] = [
     ...(seg ? [{ id: "seg", icon: "ϟ", label: `Power line ${seg}`, note: "Its outage chance and the reasons behind it", run: () => onSegment(seg) }] : []),
     ...pages,
     ...topics,
+    ...inside,
     ...(q.trim() && onAsk ? [{ id: "ask", icon: "✦", label: `Ask: “${q.trim()}”`, note: "Puts the question in the Ask panel", run: () => onAsk(q.trim()) }] : []),
   ];
   const cur = Math.min(at, hits.length - 1);

@@ -11,7 +11,7 @@ from domain import access
 from domain.features import FEATURE_NAMES
 from routers.system import require_budget, visitor
 
-from . import agent_tools, caches, data, evaluation, guards, ingestion, lab, runs, search, sqlcheck, training, tree, vectors
+from . import agent_tools, caches, cost, data, dataplatform, evaluation, guards, ingestion, lab, monitoring, ranking, runs, search, sqlcheck, training, tree, vectors
 
 router = APIRouter(prefix="/api/inside", tags=["inside"])
 
@@ -382,6 +382,14 @@ def agent_tools_check(body: ToolCall) -> dict:
     return agent_tools.check(body.tool, body.input)
 
 
+# ------------------------------------------------------------------ cost, speed and scaling
+
+
+@router.get("/cost")
+def cost_overview() -> dict:
+    return cost.overview()
+
+
 # ------------------------------------------------------------------ evaluation
 
 
@@ -453,3 +461,107 @@ def evaluation_passages(id: str = Query(max_length=8)) -> dict:
 @router.get("/evaluation/key")
 def evaluation_key() -> dict:
     return evaluation.key()
+
+
+# ------------------------------------------------------------------ data platform
+
+
+@router.get("/platform")
+def platform_overview() -> dict:
+    return dataplatform.overview()
+
+
+@router.get("/platform/reload")
+def platform_reload() -> dict:
+    """Runs in a database that exists only for this request."""
+    return dataplatform.reload()
+
+
+@router.get("/platform/stream")
+def platform_stream(wait: int = Query(30, ge=0, le=180)) -> dict:
+    return dataplatform.stream(wait)
+
+
+@router.get("/platform/late")
+def platform_late(day: Literal["normal", "alpha", "bravo", "charlie"] = "normal") -> dict:
+    return dataplatform.late(day)
+
+
+@router.get("/platform/lines")
+def platform_lines() -> list[str]:
+    return dataplatform.lineage_lines()
+
+
+@router.get("/platform/lineage")
+def platform_lineage(segment: str = Query(max_length=12)) -> dict:
+    return _found(dataplatform.lineage(segment), "line")
+
+
+@router.get("/platform/seen")
+def platform_seen(pii: bool = False, zones: bool = False) -> dict:
+    """The sample accounts as someone in these groups would see them."""
+    return dataplatform.seen_by([g for g, on in zip(dataplatform.GROUPS, (pii, zones)) if on])
+
+
+# ------------------------------------------------------------------ drift and monitoring
+
+
+@router.get("/monitoring")
+def monitoring_overview() -> dict:
+    return monitoring.overview()
+
+
+# ------------------------------------------------------------------ reranking and rewriting
+
+
+class RankingItem(BaseModel):
+    id: str = Field(max_length=8)
+
+
+class RankingTask(BaseModel):
+    task: Literal["rank_fast", "rank_main", "phrasings", "passage", "split", "follow"]
+
+
+def _ranked_by_claude(request: Request, run: Callable[[], dict | None]) -> dict | None:
+    """A call to Claude counts towards the visitor's questions and the day's spending."""
+    if not access.may_ask(visitor(request), request.headers.get(access.HEADER)):
+        raise HTTPException(429, f"That is {access.ASKS_PER_WINDOW} questions in {access.WINDOW_S // 60} minutes, the limit for "
+                                 "one visitor. Wait a few minutes and try again.")
+    require_budget()
+    try:
+        return run()
+    except ranking.NoClaude as e:
+        raise HTTPException(409, str(e)) from e
+    except Exception as e:
+        raise HTTPException(502, "Claude did not answer this time. Try again in a moment.") from e
+
+
+@router.get("/ranking")
+def ranking_about() -> dict:
+    return ranking.about()
+
+
+@router.get("/ranking/question")
+def ranking_question(id: str = Query(max_length=8)) -> dict:
+    return _found(ranking.question(id), "test question")
+
+
+@router.post("/ranking/pool")
+def ranking_pool(body: Sentence) -> dict:
+    return ranking.pool(body.text)
+
+
+@router.get("/ranking/ways")
+def ranking_ways(task: Literal["follow", "split", "expand", "filter"], id: str = Query(max_length=8)) -> dict:
+    return _found(ranking.variants(task, id), "test question")
+
+
+@router.post("/ranking/claude")
+def ranking_claude(body: RankingItem, request: Request) -> dict:
+    return _found(_ranked_by_claude(request, lambda: ranking.rank_now(body.id)), "test question")
+
+
+@router.post("/ranking/run")
+def ranking_run(body: RankingTask, request: Request) -> dict:
+    """Used once by record_ranking.py. A saved task is returned without asking Claude."""
+    return _ranked_by_claude(request, lambda: ranking.run(body.task))

@@ -157,7 +157,7 @@ function Two({ q }: { q: Asked }) {
 // ------------------------------------------------------------------ 4. does it help
 
 const STAGES: { id: Stage; label: string }[] = [
-  { id: "alone", label: "Vector search alone" }, { id: "with_words", label: "Joined with exact words" }, { id: "full", label: "The full search, with the second look" },
+  { id: "alone", label: "Vector search alone" }, { id: "with_words", label: "Joined with exact words" }, { id: "full", label: "The full search, with reranking" },
 ];
 
 const total = (about: About, stage: Stage, vectors: "counts" | "neural", which = "all") => {
@@ -182,8 +182,8 @@ function Proof({ about }: { about: About }) {
           })}</tbody>
         </Table>
       </div>
-      <P>A fact is found when one of the six chunks sent to Claude holds it. The exact-word search and the second look already make up for most of what word-count vectors miss, so a better vector adds little here.</P>
-      <P>The second look was tuned with word-count vectors. The questions and their facts were written by Claude, not by a person.</P>
+      <P>A fact is found when one of the six chunks sent to Claude holds it. The exact-word search and reranking already make up for most of what word-count vectors miss, so a better vector adds little here.</P>
+      <P>Reranking was tuned with word-count vectors. The questions and their facts were written by Claude, not by a person.</P>
     </div>
   );
 }
@@ -336,6 +336,7 @@ function Scale({ about }: { about: About }) {
           })}</tbody>
         </Table></div>
         <div className="mt-3"><P>Exact search takes about ten times longer for ten times the vectors. The graph barely slows down. The vectors are {scale.source}, made with the same model. Each time is the middle one of {scale.asked} questions on one processor core, for the closest {scale.closest}.</P></div>
+        <div className="mt-3"><P>These times are for comparing the numbers only. A whole search in Ask takes longer, several milliseconds even with {fmtNum(about.chunks)} chunks, because it also counts words, merges the lists and reranks. At 100,000 chunks an exact comparison is still fine for one person. With many people searching at once the times add up, so that is about where an index starts to pay.</P></div>
       </div>
       <div>
         <Sub>Smaller numbers</Sub>

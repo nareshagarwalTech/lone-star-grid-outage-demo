@@ -1,0 +1,27 @@
+{
+ "about": "Extra test questions for the Reranking and rewriting layer. Each one needs the facts of a labelled question (rag_quality_set.json, rag_quality_holdout.json), so the answer key is reused and nothing new is labelled. Written by Claude on 2026-12-26, before any of them was searched. Synthetic demo data, fictional utility.",
+ "follow_ups": [
+  {"id": "F01", "before": "How is the outage risk model served on Databricks?", "q": "And how are its versions promoted?", "needs": "D18"},
+  {"id": "F02", "before": "What does the medallion job do on Databricks, step by step?", "q": "What stops a bad load from getting through it?", "needs": "D20"},
+  {"id": "F03", "before": "How does Storm Mode work?", "q": "How does it avoid leakage?", "needs": "D06"},
+  {"id": "F04", "before": "How does a patrol crew log its findings?", "q": "What if they find nothing?", "needs": "D08"},
+  {"id": "F05", "before": "What defects can the outage feed contain?", "q": "What happens to those?", "needs": "D15"},
+  {"id": "F06", "before": "Which Databricks resources does the app use?", "q": "Which of them bill while idle, and how do I remove them?", "needs": "D23"},
+  {"id": "F07", "before": "Does the app run on AWS?", "q": "What would change on Azure?", "needs": "D24"},
+  {"id": "F08", "before": "What does the storm briefing agent write?", "q": "Can it dispatch crews too?", "needs": "D10"},
+  {"id": "F09", "before": "What is the Storm Planner?", "q": "What stops it from costing too much?", "needs": "H01"},
+  {"id": "F10", "before": "How does the app answer questions about numbers?", "q": "How do you keep that SQL safe?", "needs": "H03"},
+  {"id": "F11", "before": "How is the outage model tested?", "q": "What is the storm one called and how does it work?", "needs": "H07"},
+  {"id": "F12", "before": "What does the data steward agent do?", "q": "And after someone approves?", "needs": "H05"}
+ ],
+ "two_part": [
+  {"id": "T01", "q": "What are the risk bands, and how many segments can the patrol plan hold?", "needs": ["D05", "D07"]},
+  {"id": "T02", "q": "Which Claude models does the app use, and how does the web app avoid CORS problems?", "needs": ["D03", "D04"]},
+  {"id": "T03", "q": "Why is SHAP run on the LightGBM booster, and why are probabilities calibrated?", "needs": ["D02", "H06"]},
+  {"id": "T04", "q": "What does the Kill Weather Feed toggle do, and what does the What-If page let someone change?", "needs": ["D27", "H10"]},
+  {"id": "T05", "q": "How is the DQ gate built, and what are the naming rules in Unity Catalog?", "needs": ["D20", "D17"]},
+  {"id": "T06", "q": "What does the guardrail block, and who is allowed to dispatch crews or switch reclosers?", "needs": ["D09", "D10"]},
+  {"id": "T07", "q": "How does the approval pause work in LangGraph, and which evals score a briefing first?", "needs": ["D11", "D12"]},
+  {"id": "T08", "q": "How big is the synthetic grid, and what happens to a segment with no feeder in GIS?", "needs": ["H08", "H14"]}
+ ]
+}

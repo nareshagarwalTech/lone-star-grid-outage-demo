@@ -91,7 +91,7 @@ export function Door({ d }: { d: Guards }) {
         ["A passcode for changes", "When a passcode is set on the server, it is needed for anything that changes what others see, such as a reset, an agent run or an approval. A new route is locked unless someone puts it on the open list."],
         ["Wrong passcodes", `${v.wrong_passcodes} wrong tries in ${v.minutes} minutes, then that visitor has to wait.`],
         ["Questions", `${v.questions} questions in ${v.minutes} minutes for each visitor.`],
-        ["Money", "One daily limit covers all calls to Claude. It is checked before a run starts, so the last run of a day may go slightly over."],
+        ["Money", "$5 a day covers all calls to Claude. The Storm Planner may use at most $2 of it. The limit is checked before a run starts, so the last run of a day may go slightly over."],
       ] as const).map(([name, what]) => <li key={name} className="grid gap-x-6 gap-y-1 border-t border-slate-200 py-3 text-sm @mid:grid-cols-[13rem_1fr]"><b className="text-slate-900">{name}</b><span className="text-slate-700">{what}</span></li>)}</ul>
       <P>A shared passcode is not a login. It does not say who someone is, and there are no roles. A real utility would put single sign-on in front, with a role for each action.</P>
     </Stack>

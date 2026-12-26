@@ -58,6 +58,7 @@ export function Agents({ o }: { o: Overview }) {
           { id: "b", cells: ["Is its plan better than the app’s ranked list?", c ? `Limits kept: ${c.planner_checks_passed} of ${c.checks_total}, against ${c.checks_passed}. Customers: ${c.customers_difference >= 0 ? "+" : "−"}${fmtNum(Math.abs(c.customers_difference))}` : "No plan to compare", c ? <Yes key="y" ok={c.winner === "planner"} /> : "–"] }]} /></div>
         <p className="mt-3 text-sm text-slate-700">Steps it chose: {r.path.length ? r.path.map((x, i) => <span key={i}>{i > 0 && " → "}<Mono>{x}</Mono></span>) : "none"}</p>
       </div>
+      {c && c.planner_checks_passed > c.checks_passed && c.customers_difference < 0 && <P>The simple list covers more customers here because it broke {c.checks_total - c.checks_passed === 1 ? "one of the limits" : `${c.checks_total - c.checks_passed} of the limits`} in the goal. The planner kept {c.planner_checks_passed === c.checks_total ? "all of them" : "more of them"} and gave up some customers for that. A plan that breaks a limit cannot be used, so it counts as worse.</P>}
       <P>The steps are not scored. Different paths can reach a good plan, so the end is tested and the path is only recorded. Each goal ran once, and an agent can do something else the next time. {s.ended_as_expected} of {s.goals} is a spot check, not a success rate.</P>
       <P>The other agents are tested stage by stage, with fixed rules and no Claude call, on <A href="/agent-evals">Agent Design &amp; Evals</A>.</P>
     </Stack>

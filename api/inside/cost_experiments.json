@@ -1,0 +1,266 @@
+{
+ "recorded": "2026-12-26",
+ "claude_s": {
+  "router": 0.95,
+  "first_word": 1.2,
+  "answer": 4.0,
+  "judge": 2.5
+ },
+ "pieces": {
+  "app": {
+   "cpu_s": 2.989,
+   "mb": 257
+  },
+  "claude_library": {
+   "cpu_s": 0.796,
+   "mb": 50
+  },
+  "client_first": {
+   "cpu_s": 0.023,
+   "mb": 5
+  },
+  "client": {
+   "cpu_s": 0.007,
+   "mb": 0
+  },
+  "search_first": {
+   "cpu_s": 0.04,
+   "mb": 28
+  },
+  "search": {
+   "cpu_s": 0.004,
+   "mb": 0
+  },
+  "storm_first": {
+   "cpu_s": 2.545,
+   "mb": 73
+  },
+  "storm": {
+   "cpu_s": 2.194,
+   "mb": 6
+  }
+ },
+ "first_question": {
+  "as_it_is": {
+   "start_s": 27.0,
+   "memory_before_mb": 340,
+   "first": {
+    "route_s": 12.6,
+    "first_word_s": 14.5,
+    "done_s": 17.3,
+    "cpu_s": 1.33
+   },
+   "second": {
+    "route_s": 1.0,
+    "first_word_s": 2.3,
+    "done_s": 5.2,
+    "cpu_s": 0.1
+   },
+   "memory_after_mb": 404
+  },
+  "not_compiled": {
+   "start_s": 83.3,
+   "memory_before_mb": 342,
+   "first": {
+    "route_s": 23.8,
+    "first_word_s": 25.8,
+    "done_s": 28.8,
+    "cpu_s": 2.48
+   },
+   "second": {
+    "route_s": 1.0,
+    "first_word_s": 2.4,
+    "done_s": 5.3,
+    "cpu_s": 0.13
+   },
+   "memory_after_mb": 405
+  },
+  "loaded_early": {
+   "start_s": 37.8,
+   "memory_before_mb": 390,
+   "first": {
+    "route_s": 1.4,
+    "first_word_s": 3.4,
+    "done_s": 6.2,
+    "cpu_s": 0.21
+   },
+   "second": {
+    "route_s": 1.0,
+    "first_word_s": 2.4,
+    "done_s": 5.3,
+    "cpu_s": 0.11
+   },
+   "memory_after_mb": 403
+  }
+ },
+ "crowds": [
+  {
+   "size": "free",
+   "share": 0.1,
+   "runs": [
+    {
+     "people": 1,
+     "answered": 1,
+     "first_word_s": 2.4,
+     "done_s": 5.3,
+     "slowest_s": 5.3,
+     "other_page_s": 0.1,
+     "cpu_s_each": 0.13,
+     "memory_mb": 404
+    },
+    {
+     "people": 5,
+     "answered": 5,
+     "first_word_s": 4.2,
+     "done_s": 7.1,
+     "slowest_s": 7.4,
+     "other_page_s": 0.6,
+     "cpu_s_each": 0.094,
+     "memory_mb": 415
+    },
+    {
+     "people": 10,
+     "answered": 10,
+     "first_word_s": 10.1,
+     "done_s": 13.0,
+     "slowest_s": 13.8,
+     "other_page_s": 3.9,
+     "cpu_s_each": 0.129,
+     "memory_mb": 424
+    },
+    {
+     "people": 20,
+     "answered": 20,
+     "first_word_s": 11.5,
+     "done_s": 16.8,
+     "slowest_s": 18.6,
+     "other_page_s": 2.6,
+     "cpu_s_each": 0.095,
+     "memory_mb": 445
+    }
+   ]
+  },
+  {
+   "size": "half",
+   "share": 0.5,
+   "runs": [
+    {
+     "people": 1,
+     "answered": 1,
+     "first_word_s": 2.2,
+     "done_s": 5.0,
+     "slowest_s": 5.0,
+     "other_page_s": 0.0,
+     "cpu_s_each": 0.12,
+     "memory_mb": 403
+    },
+    {
+     "people": 10,
+     "answered": 10,
+     "first_word_s": 2.8,
+     "done_s": 5.7,
+     "slowest_s": 5.8,
+     "other_page_s": 0.1,
+     "cpu_s_each": 0.089,
+     "memory_mb": 421
+    },
+    {
+     "people": 20,
+     "answered": 20,
+     "first_word_s": 3.6,
+     "done_s": 6.4,
+     "slowest_s": 6.9,
+     "other_page_s": 0.6,
+     "cpu_s_each": 0.099,
+     "memory_mb": 440
+    },
+    {
+     "people": 40,
+     "answered": 40,
+     "first_word_s": 4.8,
+     "done_s": 7.6,
+     "slowest_s": 8.4,
+     "other_page_s": 0.5,
+     "cpu_s_each": 0.078,
+     "memory_mb": 473
+    },
+    {
+     "people": 60,
+     "answered": 60,
+     "first_word_s": 6.2,
+     "done_s": 9.4,
+     "slowest_s": 10.5,
+     "other_page_s": 2.1,
+     "cpu_s_each": 0.079,
+     "memory_mb": 492
+    }
+   ]
+  },
+  {
+   "size": "one",
+   "share": 1.0,
+   "runs": [
+    {
+     "people": 1,
+     "answered": 1,
+     "first_word_s": 2.2,
+     "done_s": 5.0,
+     "slowest_s": 5.0,
+     "other_page_s": 0.0,
+     "cpu_s_each": 0.13,
+     "memory_mb": 404
+    },
+    {
+     "people": 10,
+     "answered": 10,
+     "first_word_s": 2.5,
+     "done_s": 5.3,
+     "slowest_s": 5.4,
+     "other_page_s": 0.0,
+     "cpu_s_each": 0.084,
+     "memory_mb": 419
+    },
+    {
+     "people": 20,
+     "answered": 20,
+     "first_word_s": 3.1,
+     "done_s": 5.9,
+     "slowest_s": 6.0,
+     "other_page_s": 0.3,
+     "cpu_s_each": 0.097,
+     "memory_mb": 442
+    },
+    {
+     "people": 40,
+     "answered": 40,
+     "first_word_s": 3.2,
+     "done_s": 6.0,
+     "slowest_s": 6.5,
+     "other_page_s": 0.5,
+     "cpu_s_each": 0.075,
+     "memory_mb": 473
+    },
+    {
+     "people": 60,
+     "answered": 60,
+     "first_word_s": 3.8,
+     "done_s": 6.9,
+     "slowest_s": 7.8,
+     "other_page_s": 0.7,
+     "cpu_s_each": 0.078,
+     "memory_mb": 496
+    },
+    {
+     "people": 100,
+     "answered": 100,
+     "first_word_s": 6.5,
+     "done_s": 9.6,
+     "slowest_s": 10.8,
+     "other_page_s": 1.8,
+     "cpu_s_each": 0.073,
+     "memory_mb": 553
+    }
+   ]
+  }
+ ]
+}

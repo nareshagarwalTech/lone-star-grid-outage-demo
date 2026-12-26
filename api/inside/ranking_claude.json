@@ -1,0 +1,3027 @@
+{
+ "corpus": "8a87e89657e0370c",
+ "tasks": {
+  "follow": {
+   "model": "claude-haiku-5-5",
+   "made": "2026-12-26",
+   "usd": 0.00183,
+   "rows": [
+    {
+     "id": "F01",
+     "texts": [
+      "How are versions of the outage risk model promoted on Databricks?"
+     ],
+     "ms": 15862,
+     "input_tokens": 901,
+     "output_tokens": 78,
+     "usd": 0.000129,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "F02",
+     "texts": [
+      "What stops a bad load from getting through the medallion job on Databricks?"
+     ],
+     "ms": 15769,
+     "input_tokens": 907,
+     "output_tokens": 86,
+     "usd": 0.000134,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "F03",
+     "texts": [
+      "How does Storm Mode avoid leakage?"
+     ],
+     "ms": 15760,
+     "input_tokens": 896,
+     "output_tokens": 84,
+     "usd": 0.000132,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "F04",
+     "texts": [
+      "How does a patrol crew log its findings when they find nothing?"
+     ],
+     "ms": 15906,
+     "input_tokens": 897,
+     "output_tokens": 78,
+     "usd": 0.000129,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "F05",
+     "texts": [
+      "What happens to defects that the outage feed can contain?"
+     ],
+     "ms": 1497,
+     "input_tokens": 894,
+     "output_tokens": 203,
+     "usd": 0.000191,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "F06",
+     "texts": [
+      "Which Databricks resources used by the app bill while idle, and how do I remove them?"
+     ],
+     "ms": 1167,
+     "input_tokens": 907,
+     "output_tokens": 84,
+     "usd": 0.000133,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "F07",
+     "texts": [
+      "What would change on Azure if the app ran on AWS?"
+     ],
+     "ms": 1695,
+     "input_tokens": 894,
+     "output_tokens": 217,
+     "usd": 0.000198,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "F08",
+     "texts": [
+      "Can the storm briefing agent dispatch crews too?"
+     ],
+     "ms": 979,
+     "input_tokens": 899,
+     "output_tokens": 82,
+     "usd": 0.000131,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "F09",
+     "texts": [
+      "What stops the Storm Planner from costing too much?"
+     ],
+     "ms": 946,
+     "input_tokens": 896,
+     "output_tokens": 74,
+     "usd": 0.000127,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "F10",
+     "texts": [
+      "How does the app keep the SQL it generates for numeric questions safe?"
+     ],
+     "ms": 1229,
+     "input_tokens": 901,
+     "output_tokens": 86,
+     "usd": 0.000133,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "F11",
+     "texts": [
+      "What is the storm model called and how does it work?"
+     ],
+     "ms": 2254,
+     "input_tokens": 898,
+     "output_tokens": 354,
+     "usd": 0.000267,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "F12",
+     "texts": [
+      "What does the data steward agent do after someone approves?"
+     ],
+     "ms": 869,
+     "input_tokens": 893,
+     "output_tokens": 74,
+     "usd": 0.000126,
+     "model": "claude-haiku-5-5"
+    }
+   ]
+  },
+  "split": {
+   "model": "claude-haiku-5-5",
+   "made": "2026-12-26",
+   "usd": 0.00071,
+   "rows": [
+    {
+     "id": "T01",
+     "texts": [
+      "What are the risk bands?",
+      "How many segments can the patrol plan hold?"
+     ],
+     "ms": 1393,
+     "input_tokens": 367,
+     "output_tokens": 77,
+     "usd": 7.5e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "T02",
+     "texts": [
+      "Which Claude models does the app use?",
+      "How does the web app avoid CORS problems?"
+     ],
+     "ms": 1207,
+     "input_tokens": 370,
+     "output_tokens": 37,
+     "usd": 5.6e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "T03",
+     "texts": [
+      "Why is SHAP run on the LightGBM booster?",
+      "Why are probabilities calibrated?"
+     ],
+     "ms": 1406,
+     "input_tokens": 374,
+     "output_tokens": 87,
+     "usd": 8.1e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "T04",
+     "texts": [
+      "What does the Kill Weather Feed toggle do?",
+      "What does the What-If page let someone change?"
+     ],
+     "ms": 1551,
+     "input_tokens": 374,
+     "output_tokens": 99,
+     "usd": 8.7e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "T05",
+     "texts": [
+      "How is the DQ gate built?",
+      "What are the naming rules in Unity Catalog?"
+     ],
+     "ms": 888,
+     "input_tokens": 371,
+     "output_tokens": 89,
+     "usd": 8.2e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "T06",
+     "texts": [
+      "What does the guardrail block?",
+      "Who is allowed to dispatch crews or switch reclosers?"
+     ],
+     "ms": 1325,
+     "input_tokens": 374,
+     "output_tokens": 205,
+     "usd": 0.00014,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "T07",
+     "texts": [
+      "How does the approval pause work in LangGraph?",
+      "Which evals score a briefing first?"
+     ],
+     "ms": 861,
+     "input_tokens": 370,
+     "output_tokens": 92,
+     "usd": 8.3e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "T08",
+     "texts": [
+      "How big is the synthetic grid?",
+      "What happens to a segment with no feeder in GIS?"
+     ],
+     "ms": 863,
+     "input_tokens": 373,
+     "output_tokens": 139,
+     "usd": 0.000107,
+     "model": "claude-haiku-5-5"
+    }
+   ]
+  },
+  "phrasings": {
+   "model": "claude-haiku-5-5",
+   "made": "2026-12-26",
+   "usd": 0.00364,
+   "rows": [
+    {
+     "id": "D01",
+     "texts": [
+      "What are the mandatory design constraints and invariants that this application must always follow?",
+      "Which core architectural principles are required and cannot be violated in this codebase?",
+      "What fixed structural guidelines and hard requirements govern how this system is organized?"
+     ],
+     "ms": 877,
+     "input_tokens": 356,
+     "output_tokens": 87,
+     "usd": 7.9e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D02",
+     "texts": [
+      "What is the reason SHAP is applied to the raw LightGBM booster rather than to the wrapped CalibratedClassifierCV estimator?",
+      "Why does the explainability step use the underlying LightGBM model object and not the calibrated classifier wrapper?",
+      "On which estimator does the SHAP explainer operate, the LightGBM booster or the CalibratedClassifierCV, and what justifies that choice?"
+     ],
+     "ms": 1061,
+     "input_tokens": 372,
+     "output_tokens": 146,
+     "usd": 0.00011,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D03",
+     "texts": [
+      "What Anthropic model versions are configured in the application, and what task is each one assigned to?",
+      "Which LLM variants does the codebase invoke, and what purpose does each serve in the pipeline?",
+      "List the Claude model identifiers referenced by the app and the functions or features that call each of them."
+     ],
+     "ms": 963,
+     "input_tokens": 355,
+     "output_tokens": 100,
+     "usd": 8.6e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D04",
+     "texts": [
+      "How does the frontend reach the backend endpoints without cross-origin request errors?",
+      "What configuration lets the browser client make requests to the server API across origins without being blocked?",
+      "How is cross-origin resource sharing handled so the web application can communicate with its API?"
+     ],
+     "ms": 900,
+     "input_tokens": 353,
+     "output_tokens": 93,
+     "usd": 8.2e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D05",
+     "texts": [
+      "What are the risk levels and their probability cutoffs?",
+      "Which risk categories are defined, and what likelihood ranges map to each?",
+      "What score ranges or percentage thresholds determine each risk tier?"
+     ],
+     "ms": 836,
+     "input_tokens": 354,
+     "output_tokens": 77,
+     "usd": 7.4e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D06",
+     "texts": [
+      "What safeguards does Storm Mode use to prevent sensitive information from being exposed?",
+      "How is information kept from leaking when Storm Mode is active?",
+      "What mechanisms in Storm Mode protect against unintended disclosure of data?"
+     ],
+     "ms": 962,
+     "input_tokens": 354,
+     "output_tokens": 86,
+     "usd": 7.8e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D07",
+     "texts": [
+      "What is the maximum number of route legs a patrol schedule can contain, and what ordering method is applied to them?",
+      "What is the capacity limit for waypoints in a guard tour itinerary, and how are those waypoints prioritized?",
+      "How many stops fit in a security round plan, and by what criteria are the stops sorted?"
+     ],
+     "ms": 1066,
+     "input_tokens": 359,
+     "output_tokens": 114,
+     "usd": 9.3e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D08",
+     "texts": [
+      "What is the outcome when a patrol team records NO_ISSUE_FOUND?",
+      "What does the system do when a patrol crew submits a NO_ISSUE_FOUND entry?",
+      "How is a NO_ISSUE_FOUND status handled when a patrol unit files it in the log?"
+     ],
+     "ms": 905,
+     "input_tokens": 364,
+     "output_tokens": 106,
+     "usd": 8.9e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D09",
+     "texts": [
+      "Which inputs does the guardrail reject or filter out?",
+      "What kinds of user prompts are prevented by the guardrail's input check?",
+      "What content is disallowed and refused by the input safeguard?"
+     ],
+     "ms": 721,
+     "input_tokens": 349,
+     "output_tokens": 72,
+     "usd": 7.1e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D10",
+     "texts": [
+      "Does the storm briefing agent have the ability to send repair crews out or control reclosers?",
+      "Is the storm briefing agent authorized to deploy field crews or switch recloser devices?",
+      "Can the weather event briefing assistant assign line crews or actuate automatic circuit reclosers?"
+     ],
+     "ms": 1052,
+     "input_tokens": 362,
+     "output_tokens": 102,
+     "usd": 8.7e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D11",
+     "texts": [
+      "How are human approvals or interrupts handled in LangGraph agent workflows?",
+      "What mechanism pauses a LangGraph agent for human review and resumes after confirmation?",
+      "Where in the LangGraph code is the human oversight checkpoint or interrupt step implemented?"
+     ],
+     "ms": 912,
+     "input_tokens": 362,
+     "output_tokens": 101,
+     "usd": 8.7e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D12",
+     "texts": [
+      "Which automated evaluators grade a weather storm summary before a reviewer reads it?",
+      "What pre-review checks assess a severe weather alert draft prior to human inspection?",
+      "Which scoring metrics validate a tempest report ahead of operator approval?"
+     ],
+     "ms": 999,
+     "input_tokens": 356,
+     "output_tokens": 90,
+     "usd": 8.1e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D13",
+     "texts": [
+      "How is the hybrid retrieval-augmented generation pipeline over the SOP documents implemented in the API?",
+      "What is the architecture of the combined vector and keyword RAG for standard operating procedures exposed by the API?",
+      "Which components and endpoints make up the Hybrid RAG search over SOP content in the service code?"
+     ],
+     "ms": 956,
+     "input_tokens": 360,
+     "output_tokens": 115,
+     "usd": 9.3e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D14",
+     "texts": [
+      "What do the bronze, silver, and gold layers mean in the DuckDB hub?",
+      "Explain the medallion architecture tiers (bronze, silver, gold) used in the DuckDB hub.",
+      "Which data tiers are named bronze, silver, and gold inside the DuckDB hub, and what is each for?"
+     ],
+     "ms": 964,
+     "input_tokens": 365,
+     "output_tokens": 113,
+     "usd": 9.3e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D15",
+     "texts": [
+      "Which faults does the generator inject into the outage data stream, and how are they handled afterward?",
+      "What failures are seeded into the downtime feed by the generator, and what is done with them?",
+      "Which injected errors does the generator insert into the incident feed, and what processing follows for each?"
+     ],
+     "ms": 939,
+     "input_tokens": 360,
+     "output_tokens": 98,
+     "usd": 8.5e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D16",
+     "texts": [
+      "What does point-in-time correct mean for feature values?",
+      "How are feature values retrieved as of a historical timestamp without leaking future data?",
+      "What guarantees does a feature store give that joins use only the values available at the event time?"
+     ],
+     "ms": 849,
+     "input_tokens": 354,
+     "output_tokens": 81,
+     "usd": 7.6e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D17",
+     "texts": [
+      "What naming conventions apply to Unity Catalog tables and schemas?",
+      "Which character and length restrictions govern identifiers for Unity Catalog schema and table objects?",
+      "How must table and schema names be formatted within the Databricks Unity Catalog metastore?"
+     ],
+     "ms": 830,
+     "input_tokens": 360,
+     "output_tokens": 94,
+     "usd": 8.3e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D18",
+     "texts": [
+      "How are ML models and AI agents registered with version numbers and moved through aliases or stages in Unity Catalog?",
+      "What mechanism does Unity Catalog use to track model and agent versions and advance them between environments such as dev, staging, and production?",
+      "Describe the lifecycle for registered model versions and agent deployments in Unity Catalog, including how a version is assigned an alias and deployed."
+     ],
+     "ms": 982,
+     "input_tokens": 360,
+     "output_tokens": 137,
+     "usd": 0.000105,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D19",
+     "texts": [
+      "What steps does the medallion architecture pipeline run on Databricks, in order?",
+      "How does a Databricks medallion workflow move data through bronze, silver, and gold layers, one stage at a time?",
+      "Walk through the sequence of tasks in the medallion job on the Databricks platform."
+     ],
+     "ms": 850,
+     "input_tokens": 356,
+     "output_tokens": 103,
+     "usd": 8.7e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D20",
+     "texts": [
+      "How does the data quality check block invalid records from being promoted to the Gold layer?",
+      "What mechanism prevents faulty ingested data from advancing into the Gold tier?",
+      "How do data quality validations halt a corrupt batch before it is published to the Gold zone?"
+     ],
+     "ms": 908,
+     "input_tokens": 360,
+     "output_tokens": 96,
+     "usd": 8.4e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D21",
+     "texts": [
+      "How is the outage risk model deployed and hosted on Databricks?",
+      "What serving method or endpoint exposes the outage risk model in Databricks?",
+      "Through which Databricks mechanism is the outage risk model made available for inference?"
+     ],
+     "ms": 814,
+     "input_tokens": 353,
+     "output_tokens": 85,
+     "usd": 7.8e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D22",
+     "texts": [
+      "What evaluation methods or metrics are used to assess the crew troubleshooting assistant?",
+      "How is the performance of the crew troubleshooting assistant measured or tested?",
+      "What benchmarks, tests, or criteria are applied to validate the crew troubleshooting assistant?"
+     ],
+     "ms": 752,
+     "input_tokens": 357,
+     "output_tokens": 102,
+     "usd": 8.7e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D23",
+     "texts": [
+      "Which Databricks compute resources keep incurring charges when they are not in use, and what steps remove them?",
+      "How can I identify and terminate Databricks clusters, SQL warehouses, or other resources that accrue costs while idle?",
+      "What Databricks resources continue to generate billing during inactivity, and how should they be deleted or shut down?"
+     ],
+     "ms": 1033,
+     "input_tokens": 360,
+     "output_tokens": 117,
+     "usd": 9.5e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D24",
+     "texts": [
+      "How do I deploy and execute this workload on Azure Databricks rather than on AWS Databricks?",
+      "What changes are needed to port this pipeline to the Databricks service hosted on Microsoft Azure instead of Amazon Web Services?",
+      "Can this job be configured to run in an Azure Databricks workspace in place of an AWS-based Databricks environment?"
+     ],
+     "ms": 1046,
+     "input_tokens": 357,
+     "output_tokens": 129,
+     "usd": 0.0001,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D25",
+     "texts": [
+      "What validation steps are performed on SQL Server to Delta migrations prior to cutover?",
+      "How do you verify data parity between SQL Server and Delta tables before switching over?",
+      "What pre-cutover checks confirm a SQL Server to Delta Lake migration is correct?"
+     ],
+     "ms": 927,
+     "input_tokens": 359,
+     "output_tokens": 97,
+     "usd": 8.4e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D26",
+     "texts": [
+      "What information is displayed on the Model Lab page?",
+      "What content or features does the Model Lab screen present?",
+      "What is shown in the Model Lab view of the application?"
+     ],
+     "ms": 685,
+     "input_tokens": 349,
+     "output_tokens": 62,
+     "usd": 6.6e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D27",
+     "texts": [
+      "What is the function of the Kill Weather Feed switch?",
+      "What happens when the Kill Weather Feed option is enabled or disabled?",
+      "How does the Kill Weather Feed setting behave in the app?"
+     ],
+     "ms": 768,
+     "input_tokens": 355,
+     "output_tokens": 75,
+     "usd": 7.3e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H01",
+     "texts": [
+      "What limits the budget or runtime of a single Storm Planner execution?",
+      "Which settings or safeguards cap the cost and duration of one Storm Planner job?",
+      "How does Storm Planner prevent a single run from exceeding its spending or time limits?"
+     ],
+     "ms": 914,
+     "input_tokens": 359,
+     "output_tokens": 92,
+     "usd": 8.2e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H02",
+     "texts": [
+      "Under what conditions is a cached Ask response reused for a subsequent query?",
+      "What criteria determine whether a saved Ask result can be served again for a new request?",
+      "In which situations does the system return a previously persisted Ask answer instead of generating a new one?"
+     ],
+     "ms": 801,
+     "input_tokens": 356,
+     "output_tokens": 92,
+     "usd": 8.2e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H03",
+     "texts": [
+      "What safeguards prevent the app's generated SQL from modifying or accessing data it is not permitted to touch?",
+      "How does the application restrict generated queries so they cannot write to or read protected tables?",
+      "What mechanisms enforce read-only and access-scope limits on SQL the app produces?"
+     ],
+     "ms": 928,
+     "input_tokens": 360,
+     "output_tokens": 104,
+     "usd": 8.8e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H04",
+     "texts": [
+      "How are live Ask responses evaluated for accuracy once they have been delivered?",
+      "What post-delivery review or monitoring process verifies the quality of real-time Ask replies?",
+      "How is the output of the live Ask feature audited or scored after it is returned to users?"
+     ],
+     "ms": 924,
+     "input_tokens": 358,
+     "output_tokens": 95,
+     "usd": 8.3e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H05",
+     "texts": [
+      "Which changes does the data steward agent recommend, and what follows once they are approved?",
+      "What remediation or update does the data steward agent suggest, and what process runs after an approver signs off?",
+      "What is the data steward agent's suggested action, and what occurs following its acceptance by a reviewer?"
+     ],
+     "ms": 957,
+     "input_tokens": 357,
+     "output_tokens": 103,
+     "usd": 8.7e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H06",
+     "texts": [
+      "How is calibration of predicted probabilities performed, and why is it necessary?",
+      "What methods are used to calibrate model output probabilities, and what purpose does calibration serve?",
+      "How do you adjust predicted likelihood scores so they match observed frequencies, and why does that matter?"
+     ],
+     "ms": 937,
+     "input_tokens": 355,
+     "output_tokens": 98,
+     "usd": 8.4e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H07",
+     "texts": [
+      "How does leave-one-storm-out cross-validation work?",
+      "Describe the leave-one-event-out holdout method used for evaluating storm models.",
+      "Explain the procedure of excluding each individual storm from training and testing on it."
+     ],
+     "ms": 908,
+     "input_tokens": 357,
+     "output_tokens": 83,
+     "usd": 7.7e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H08",
+     "texts": [
+      "What is the count of segments, feeders, and zones in the simulated power network?",
+      "How many line sections, distribution feeders, and areas does the generated test grid contain?",
+      "What are the totals for branches, feeder lines, and regions in the artificial electrical system model?"
+     ],
+     "ms": 844,
+     "input_tokens": 359,
+     "output_tokens": 94,
+     "usd": 8.3e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H09",
+     "texts": [
+      "Which validators or review gates can reject an agent's output and trigger a retry, and what is the maximum number of retries allowed?",
+      "What quality checks cause an agent's generated draft to be re-executed or revised, and how many revision attempts are permitted?",
+      "Which verification steps or guardrails loop an agent's response back for regeneration, and what is the configured retry limit?"
+     ],
+     "ms": 996,
+     "input_tokens": 363,
+     "output_tokens": 126,
+     "usd": 9.9e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H10",
+     "texts": [
+      "Which inputs or assumptions can a user modify on the What-If page?",
+      "What parameters or variables are editable within the What-If screen?",
+      "What settings can be adjusted on the What-If view to run alternative scenarios?"
+     ],
+     "ms": 796,
+     "input_tokens": 350,
+     "output_tokens": 81,
+     "usd": 7.6e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H11",
+     "texts": [
+      "How does the app prevent duplicate Claude briefing requests from being sent?",
+      "What caching or deduplication mechanism stops Claude briefing API calls from repeating?",
+      "How is redundant invocation of the Claude briefing service avoided in the codebase?"
+     ],
+     "ms": 854,
+     "input_tokens": 355,
+     "output_tokens": 94,
+     "usd": 8.2e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H12",
+     "texts": [
+      "How does the app calculate the price of a Claude response?",
+      "What method does the application use to compute token-based cost for a Claude reply?",
+      "How is the expense of a Claude generated answer determined in the software?"
+     ],
+     "ms": 736,
+     "input_tokens": 355,
+     "output_tokens": 71,
+     "usd": 7.1e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H13",
+     "texts": [
+      "Which approver roles exist in this tool and what permissions does each one have?",
+      "What authorization levels or sign-off privileges are defined in this application, and what actions does each level allow?",
+      "What reviewer or approval-capable user types does this utility support, and what responsibilities is each type assigned?"
+     ],
+     "ms": 981,
+     "input_tokens": 356,
+     "output_tokens": 100,
+     "usd": 8.6e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H14",
+     "texts": [
+      "How is the score calculated for a line segment that no longer has an upstream feeder link in the GIS model?",
+      "What is the effect on risk or priority scoring when a network segment is disconnected from its source feeder in the geographic information system?",
+      "How does the scoring logic treat an asset segment whose feeder association is missing or broken in the GIS data?"
+     ],
+     "ms": 1013,
+     "input_tokens": 363,
+     "output_tokens": 120,
+     "usd": 9.6e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H15",
+     "texts": [
+      "What information does an AI trace capture at each step?",
+      "What data is logged per step in an AI trace?",
+      "Which details are stored for every stage of an AI trace?"
+     ],
+     "ms": 702,
+     "input_tokens": 350,
+     "output_tokens": 61,
+     "usd": 6.6e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H16",
+     "texts": [
+      "How does the Storm Planner verify that a plan actually complies with the officer's constraints?",
+      "What validation process does the Storm Planner use to confirm a plan satisfies the officer's thresholds?",
+      "How is a plan checked against the officer's bounds or restrictions in the Storm Planner?"
+     ],
+     "ms": 1059,
+     "input_tokens": 362,
+     "output_tokens": 106,
+     "usd": 8.9e-05,
+     "model": "claude-haiku-5-5"
+    }
+   ]
+  },
+  "passage": {
+   "model": "claude-haiku-5-5",
+   "made": "2026-12-26",
+   "usd": 0.00445,
+   "rows": [
+    {
+     "id": "D01",
+     "texts": [
+      "The app's non-negotiable architecture rules require that all business logic live in the service layer, never in controllers or UI components, and that components communicate only through defined interfaces rather than direct imports of each other. Database access must go through the repository layer, and any external API call must be wrapped in an adapter so it can be mocked and replaced. Changes to these rules require a documented architecture decision record and review by the platform team."
+     ],
+     "ms": 1657,
+     "input_tokens": 365,
+     "output_tokens": 216,
+     "usd": 0.000144,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D02",
+     "texts": [
+      "SHAP is run on the underlying LightGBM booster rather than on a CalibratedClassifierCV wrapper because TreeExplainer only supports tree-based models directly, and the calibration layer is not a tree ensemble. Calibration wrappers such as CalibratedClassifierCV fit an additional sigmoid or isotonic mapping on top of raw scores, which SHAP cannot attribute through natively. Explaining the booster gives exact, fast tree SHAP values in log-odds space, while the calibrated probabilities are reported separately."
+     ],
+     "ms": 1473,
+     "input_tokens": 381,
+     "output_tokens": 191,
+     "usd": 0.000134,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D03",
+     "texts": [
+      "The app uses Anthropic's Claude models for different tasks: Claude Opus handles complex reasoning and long-form analysis, Claude Sonnet powers everyday chat and drafting, and Claude Haiku is used for fast, lightweight jobs such as summarizing short texts and classifying inputs. The model for each feature is chosen automatically based on the task, and administrators can review the current assignments in the settings panel."
+     ],
+     "ms": 1368,
+     "input_tokens": 364,
+     "output_tokens": 147,
+     "usd": 0.00011,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D04",
+     "texts": [
+      "The web app avoids CORS errors by proxying API requests through its own development server, so the browser sends same-origin requests to paths like /api, and the proxy forwards them to the backend. In production, the API is served behind the same domain or the backend sends Access-Control-Allow-Origin headers for the web app's origin."
+     ],
+     "ms": 1132,
+     "input_tokens": 362,
+     "output_tokens": 109,
+     "usd": 9.1e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D05",
+     "texts": [
+      "The risk assessment module classifies each record into one of four risk bands based on its computed probability score. Records with a probability below 0.10 fall into the Low band, scores from 0.10 up to 0.35 are Moderate, scores from 0.35 up to 0.70 are High, and scores of 0.70 or above are Critical. Thresholds can be adjusted in the configuration file under the risk_bands section."
+     ],
+     "ms": 1203,
+     "input_tokens": 363,
+     "output_tokens": 141,
+     "usd": 0.000107,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D06",
+     "texts": [
+      "Storm Mode avoids data leakage by processing all requests locally on the device and never transmitting user content to external servers. Temporary session data is encrypted in memory and automatically wiped when Storm Mode is deactivated. No logs or analytics about stormed items are stored, so nothing sensitive can be exposed to third parties."
+     ],
+     "ms": 1190,
+     "input_tokens": 363,
+     "output_tokens": 116,
+     "usd": 9.4e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D07",
+     "texts": [
+      "The patrol plan can hold up to 12 segments, and they are ranked by priority from highest to lowest, with the top-ranked segment being visited first during each patrol run. Operators can reorder segments by dragging them in the plan list, and the ranking updates the patrol sequence automatically."
+     ],
+     "ms": 897,
+     "input_tokens": 368,
+     "output_tokens": 102,
+     "usd": 8.8e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D08",
+     "texts": [
+      "When a patrol crew logs NO_ISSUE_FOUND on an inspection record, the work order is automatically closed with no repair ticket generated and the asset status remains unchanged. The entry is stored in the patrol history so supervisors can review completed inspections, and the asset is scheduled for its next routine check according to the standard interval."
+     ],
+     "ms": 1111,
+     "input_tokens": 373,
+     "output_tokens": 118,
+     "usd": 9.6e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D09",
+     "texts": [
+      "The guardrail blocks input that violates its configured safety policies before it reaches the model. Requests containing disallowed content, such as prompts attempting to bypass safety rules, personally identifiable information, or harmful instructions, are rejected with an error message. Blocked inputs are logged so administrators can review them and adjust the policy rules as needed."
+     ],
+     "ms": 1148,
+     "input_tokens": 358,
+     "output_tokens": 121,
+     "usd": 9.6e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D10",
+     "texts": [
+      "The storm briefing agent is a read-only assistant that summarizes outage forecasts, damage reports, and crew availability for dispatchers. It does not dispatch crews or operate reclosers or other field switching devices; those actions must be taken by authorized operators through the distribution management system."
+     ],
+     "ms": 1101,
+     "input_tokens": 371,
+     "output_tokens": 100,
+     "usd": 8.7e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D11",
+     "texts": [
+      "In LangGraph, human-in-the-loop approval is implemented by calling interrupt() at a chosen node, which pauses graph execution and surfaces a payload to the caller for review. The human then resumes the run by supplying a decision, such as approve, edit, or reject, using Command with resume, and the graph continues from the interrupted point. This requires a checkpointer so the paused state is persisted across the wait."
+     ],
+     "ms": 1383,
+     "input_tokens": 371,
+     "output_tokens": 142,
+     "usd": 0.000108,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D12",
+     "texts": [
+      "Before a storm briefing reaches a human reviewer, it is run through the automated evaluation suite, which includes the forecast-accuracy and hazard-clarity evals. These evals score the briefing for factual consistency with the source radar and alert data, and for how clearly it communicates severity and recommended actions. Only briefings that pass these automated scores are queued for human review."
+     ],
+     "ms": 1251,
+     "input_tokens": 365,
+     "output_tokens": 129,
+     "usd": 0.000101,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D13",
+     "texts": [
+      "The Hybrid RAG over the SOPs is built in the API by combining keyword-based (BM25) retrieval with vector similarity search over embedded SOP chunks. Retrieved results from both methods are merged and reranked before being passed to the language model as context for generating answers."
+     ],
+     "ms": 878,
+     "input_tokens": 369,
+     "output_tokens": 98,
+     "usd": 8.6e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D14",
+     "texts": [
+      "The Bronze, Silver and Gold tables in the DuckDB hub follow a medallion architecture for organizing data. Bronze tables hold raw, ingested data as it arrives from source systems. Silver tables contain cleaned, validated and deduplicated data, while Gold tables provide curated, aggregated datasets ready for reporting and analytics."
+     ],
+     "ms": 971,
+     "input_tokens": 374,
+     "output_tokens": 126,
+     "usd": 0.0001,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D15",
+     "texts": [
+      "The outage feed generator plants synthetic defects such as malformed records, duplicated events, missing timestamps, and out-of-order updates into the generated outage data to test the system's robustness. Each planted defect is tagged in the feed metadata so it can be tracked. The validation stage is expected to detect and quarantine these defects, and they are excluded from the published outage feed while being logged for review."
+     ],
+     "ms": 2264,
+     "input_tokens": 369,
+     "output_tokens": 309,
+     "usd": 0.000191,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D16",
+     "texts": [
+      "Point-in-time correctness means that when a feature value is joined to a training example, only the feature values that were available at the timestamp of that example are used. This prevents data leakage from future events into training data, so the offline features match what the model would have seen when making a prediction at that moment."
+     ],
+     "ms": 984,
+     "input_tokens": 363,
+     "output_tokens": 94,
+     "usd": 8.3e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D17",
+     "texts": [
+      "Unity Catalog object names for tables, schemas, and catalogs can contain only alphanumeric characters and underscores, and names are case-insensitive and stored in lowercase. Names must not exceed 255 characters, and names containing special characters or spaces must be enclosed in backticks when referenced in SQL. Schema and table names within a catalog must be unique, so avoid reserved keywords and leading or trailing whitespace."
+     ],
+     "ms": 1124,
+     "input_tokens": 369,
+     "output_tokens": 148,
+     "usd": 0.000111,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D18",
+     "texts": [
+      "In Unity Catalog, registered models and agents are versioned automatically: each time a new model version is logged or registered, it is assigned an incrementing version number. Versions are promoted between environments by assigning aliases such as @champion or @staging to a specific version, so downstream consumers can load the model by alias rather than by a fixed version number."
+     ],
+     "ms": 1177,
+     "input_tokens": 369,
+     "output_tokens": 116,
+     "usd": 9.5e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D19",
+     "texts": [
+      "A medallion architecture on Databricks organizes data into Bronze, Silver, and Gold layers. Raw data is first ingested into the Bronze layer as-is, then cleaned, deduplicated, and conformed into the Silver layer, and finally aggregated into business-ready tables in the Gold layer. Each step is typically orchestrated as a Databricks job that runs these transformations in sequence."
+     ],
+     "ms": 1213,
+     "input_tokens": 365,
+     "output_tokens": 140,
+     "usd": 0.000107,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D20",
+     "texts": [
+      "The DQ gate sits between the Silver and Gold layers and evaluates each incoming batch against the configured data quality rules, such as null checks, range checks, and referential integrity. If a batch fails any blocking rule, the gate halts the promotion, quarantines the failing records, and leaves the Gold tables unchanged until the issue is resolved and the batch is reprocessed."
+     ],
+     "ms": 1164,
+     "input_tokens": 369,
+     "output_tokens": 132,
+     "usd": 0.000103,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D21",
+     "texts": [
+      "The outage risk model is served on Databricks through Mosaic AI Model Serving, which deploys the registered model from the Unity Catalog model registry as a real-time REST endpoint. Requests are sent to the endpoint's invocation URL with a JSON payload of feature values, and the endpoint scales compute automatically based on traffic."
+     ],
+     "ms": 1141,
+     "input_tokens": 362,
+     "output_tokens": 118,
+     "usd": 9.5e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D22",
+     "texts": [
+      "The crew troubleshooting assistant is evaluated using a combination of accuracy and response-time metrics. Each diagnostic suggestion is scored by experienced maintenance technicians against a benchmark set of historical fault cases, and the assistant's resolution rate and average time to recommended fix are tracked over a rolling thirty-day period."
+     ],
+     "ms": 1224,
+     "input_tokens": 366,
+     "output_tokens": 121,
+     "usd": 9.7e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D23",
+     "texts": [
+      "Databricks resources that keep incurring charges while idle include SQL warehouses, all-purpose clusters, and Model Serving endpoints, which keep running until stopped or until their auto-termination timeout elapses. To tear them down, open the Compute or SQL Warehouses page in the workspace, select the resource, and choose Stop or Delete, or enable auto-termination in its settings so it shuts down after a period of inactivity. Deleting a Model Serving endpoint or an unused cluster removes the ongoing compute charges entirely."
+     ],
+     "ms": 1465,
+     "input_tokens": 369,
+     "output_tokens": 185,
+     "usd": 0.000129,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D24",
+     "texts": [
+      "Azure Databricks runs the same notebooks, jobs, and Delta Lake workloads as the AWS deployment, but the workspace is provisioned through an Azure subscription and resource group rather than an AWS account. Data is read from Azure Data Lake Storage Gen2 or Azure Blob Storage using Microsoft Entra ID credentials and abfss:// paths instead of S3 buckets and IAM roles. Cluster configuration and networking (VNet injection) follow Azure settings, so the pipeline code itself usually needs only storage path and authentication changes."
+     ],
+     "ms": 1467,
+     "input_tokens": 366,
+     "output_tokens": 199,
+     "usd": 0.000136,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D25",
+     "texts": [
+      "Before cutover, the SQL Server to Delta migration is validated by comparing row counts and checksums between each source table and its Delta counterpart, and by running reconciliation queries on key business metrics. Any mismatched partitions are re-synced and rechecked until the results match. Sign-off requires all validation checks to pass in a dry-run window."
+     ],
+     "ms": 1362,
+     "input_tokens": 368,
+     "output_tokens": 121,
+     "usd": 9.7e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D26",
+     "texts": [
+      "The Model Lab page displays an overview of the machine learning models available in the application, including each model's current status, version, and training metrics. Users can compare model performance side by side and view details such as accuracy, loss curves, and the datasets used for training. From this page you can also launch new experiments or select a model for deployment."
+     ],
+     "ms": 1167,
+     "input_tokens": 358,
+     "output_tokens": 106,
+     "usd": 8.9e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D27",
+     "texts": [
+      "The Kill Weather Feed toggle turns off the live weather updates that the app normally displays in the forecast panel. When it is switched on, the app stops fetching weather data from the provider and hides the weather widget, which can reduce background data use. Switching the toggle back off restores the regular weather feed."
+     ],
+     "ms": 1227,
+     "input_tokens": 364,
+     "output_tokens": 105,
+     "usd": 8.9e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H01",
+     "texts": [
+      "Each Storm Planner run is bounded by a token budget and a maximum wall-clock timeout set in the run configuration. When either limit is reached, the planner stops generating new steps, saves its partial results, and reports the run as truncated so that cost and runtime stay under control."
+     ],
+     "ms": 1071,
+     "input_tokens": 368,
+     "output_tokens": 98,
+     "usd": 8.6e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H02",
+     "texts": [
+      "A stored Ask answer can be reused for a new question when the new question matches the original one closely enough in meaning and scope, and the underlying data has not changed since the answer was generated. In that case the app returns the cached response instead of running the Ask again, which saves time and cost. If the data sources have been updated or the question differs in an important way, the answer is regenerated."
+     ],
+     "ms": 1014,
+     "input_tokens": 365,
+     "output_tokens": 122,
+     "usd": 9.7e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H03",
+     "texts": [
+      "The app keeps generated SQL read-only by running every query through a validation layer that allows only SELECT statements and blocks INSERT, UPDATE, DELETE, DROP, and other write or schema-changing commands. Queries are executed with a database role that has read-only permissions and access limited to approved schemas and tables. Any statement that fails validation is rejected before it reaches the database, and the rejection is logged."
+     ],
+     "ms": 1189,
+     "input_tokens": 369,
+     "output_tokens": 141,
+     "usd": 0.000107,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H04",
+     "texts": [
+      "Live Ask answers are reviewed after they are sent to confirm their quality. Each response is scored by automated checks for accuracy and relevance, and flagged items are routed to a human reviewer. Reviewers can then correct or retrain the answer so future replies improve."
+     ],
+     "ms": 1066,
+     "input_tokens": 367,
+     "output_tokens": 96,
+     "usd": 8.5e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H05",
+     "texts": [
+      "The data steward agent analyzes datasets for quality issues and proposes concrete fixes, such as correcting formats, filling missing values, or merging duplicate records, each presented as a reviewable change. Once a human reviewer approves a proposal, the agent applies the change to the dataset and logs the action in the audit history so it can be traced or rolled back."
+     ],
+     "ms": 1125,
+     "input_tokens": 366,
+     "output_tokens": 123,
+     "usd": 9.8e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H06",
+     "texts": [
+      "Probability calibration adjusts a model's predicted scores so that they match observed frequencies, meaning that an output of 0.8 should correspond to the event occurring about 80% of the time. Common methods include Platt scaling, which fits a logistic function to the scores, and isotonic regression, which fits a non-decreasing step function. Calibration is needed because many classifiers produce scores that are poorly scaled as probabilities, which can mislead downstream decisions that depend on accurate risk estimates."
+     ],
+     "ms": 1292,
+     "input_tokens": 364,
+     "output_tokens": 171,
+     "usd": 0.000122,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H07",
+     "texts": [
+      "Leave-One-Storm-Out backtesting is a validation method in which each tropical storm in the historical record is held out in turn while the model is trained on all the remaining storms. The model's predictions for the held-out storm are then compared against observed outcomes, and this is repeated for every storm so that performance is measured on events the model never saw during fitting. Averaging these results gives an estimate of how well the model generalizes to new storms."
+     ],
+     "ms": 1559,
+     "input_tokens": 366,
+     "output_tokens": 145,
+     "usd": 0.000109,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H08",
+     "texts": [
+      "The synthetic grid used for testing contains 12 segments, 4 feeders, and 3 zones. Each feeder supplies a subset of the segments, and the zones group segments for reporting and load balancing. These counts are fixed in the default grid configuration and can be changed in the model settings."
+     ],
+     "ms": 1450,
+     "input_tokens": 368,
+     "output_tokens": 209,
+     "usd": 0.000141,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H09",
+     "texts": [
+      "Agent drafts pass through a set of review checks before they are published. Any check that fails, such as the tone check or the fact-grounding check, returns the draft to the agent for a rewrite. Each draft may be sent back for rewrite at most three times, after which it is escalated to a human reviewer."
+     ],
+     "ms": 1301,
+     "input_tokens": 372,
+     "output_tokens": 103,
+     "usd": 8.9e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H10",
+     "texts": [
+      "The What-If page lets users change one or more input assumptions and immediately see how the results update. Adjustable settings typically include numeric values such as prices, rates, quantities, and timeframes, as well as selectable scenario options. Changes are applied only within the page's preview and do not alter the saved underlying data."
+     ],
+     "ms": 1099,
+     "input_tokens": 359,
+     "output_tokens": 106,
+     "usd": 8.9e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H11",
+     "texts": [
+      "Repeated Claude briefing calls are avoided by caching the generated briefing for each unchanged input. When a briefing is requested, the app checks whether the underlying data has changed since the last request, and if it has not, it returns the stored result instead of calling the Claude API again. The cache is invalidated only when the source content is updated, which keeps latency and API costs low."
+     ],
+     "ms": 1070,
+     "input_tokens": 364,
+     "output_tokens": 126,
+     "usd": 9.9e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H12",
+     "texts": [
+      "The app estimates the cost of each Claude answer by counting the input tokens in your prompt and the output tokens in the response, then multiplying each count by the per-million-token rate for the selected model. The result is shown as an approximate dollar figure beside the reply, and the running total for the session is updated accordingly. Because token counts are calculated before billing is finalized, the displayed cost may differ slightly from the amount on your provider invoice."
+     ],
+     "ms": 1347,
+     "input_tokens": 364,
+     "output_tokens": 148,
+     "usd": 0.00011,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H13",
+     "texts": [
+      "In this utility, approval rights are held by two roles. Administrators can approve any request across all projects and manage the approver list. Reviewers can approve requests only within the projects they are assigned to, and their approvals are recorded in the audit log."
+     ],
+     "ms": 900,
+     "input_tokens": 365,
+     "output_tokens": 85,
+     "usd": 7.9e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H14",
+     "texts": [
+      "When a segment has lost its feeder connection in GIS, the scoring engine treats the segment as isolated and excludes it from feeder-level risk calculations. Its condition score is still computed from asset attributes, but the feeder impact weighting is set to zero until the connectivity is restored or the segment is reassigned to a valid feeder."
+     ],
+     "ms": 1130,
+     "input_tokens": 372,
+     "output_tokens": 117,
+     "usd": 9.6e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H15",
+     "texts": [
+      "An AI trace records, for each step of an AI workflow, the inputs it received, the outputs it produced, and the timing and status of that step. Each step entry also captures the model or tool invoked, token usage, and any errors or metadata needed to debug and audit the run."
+     ],
+     "ms": 1010,
+     "input_tokens": 359,
+     "output_tokens": 94,
+     "usd": 8.3e-05,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H16",
+     "texts": [
+      "The Storm Planner validates each plan against the officer's limits before it can be saved. When a plan is checked, the app compares the planned crew hours, equipment counts, and route distances with the limits set in the officer profile and flags any value that exceeds them. A plan that fails any limit is marked as non-compliant until it is adjusted."
+     ],
+     "ms": 1170,
+     "input_tokens": 371,
+     "output_tokens": 115,
+     "usd": 9.5e-05,
+     "model": "claude-haiku-5-5"
+    }
+   ]
+  },
+  "rank_fast": {
+   "model": "claude-haiku-5-5",
+   "made": "2026-12-26",
+   "usd": 0.04895,
+   "rows": [
+    {
+     "id": "D01",
+     "order": [
+      "CLAUDE.md#001",
+      "BUILD_SPEC.md#000",
+      "CLAUDE.md#002",
+      "CLAUDE.md#000",
+      "README.md#002",
+      "web/lib/underHood.ts#012",
+      "web/lib/aiArchitecture.ts#031",
+      "web/lib/aiArchitecture.ts#023",
+      "api/domain/assistant.py#002",
+      "web/lib/aiArchitecture.ts#061"
+     ],
+     "ms": 1954,
+     "input_tokens": 14296,
+     "output_tokens": 37,
+     "usd": 0.001448,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D02",
+     "order": [
+      "BUILD_SPEC.md#001",
+      "CLAUDE.md#001",
+      "api/domain/model.py#000",
+      "BUILD_SPEC.md#011",
+      "api/domain/model.py#017",
+      "api/domain/model.py#023",
+      "databricks/notebooks/04_train_model.py#000",
+      "databricks/notebooks/04_train_model.py#002",
+      "databricks/notebooks/04_train_model.py#003",
+      "web/lib/underHood.ts#004"
+     ],
+     "ms": 1308,
+     "input_tokens": 12166,
+     "output_tokens": 37,
+     "usd": 0.001235,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D03",
+     "order": [
+      "api/domain/llm.py#000",
+      "CLAUDE.md#001",
+      "BUILD_SPEC.md#002",
+      "web/lib/aiArchitecture.ts#169",
+      "web/lib/aiArchitecture.ts#170",
+      "web/lib/aiArchitecture.ts#044",
+      "web/lib/howItWorks.ts#063",
+      "api/domain/assistant.py#000",
+      "web/lib/aiArchitecture.ts#025",
+      "web/lib/aiArchitecture.ts#173"
+     ],
+     "ms": 2665,
+     "input_tokens": 8133,
+     "output_tokens": 395,
+     "usd": 0.001011,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D04",
+     "order": [
+      "web/lib/aiArchitecture.ts#158",
+      "web/lib/aiArchitecture.ts#156",
+      "web/lib/aiArchitecture.ts#173",
+      "README.md#008",
+      "web/lib/aiArchitecture.ts#157",
+      "web/lib/aiArchitecture.ts#023",
+      "web/lib/aiArchitecture.ts#009",
+      "web/lib/aiArchitecture.ts#010",
+      "web/lib/aiArchitecture.ts#024",
+      "web/lib/aiArchitecture.ts#025"
+     ],
+     "ms": 2361,
+     "input_tokens": 8140,
+     "output_tokens": 305,
+     "usd": 0.000967,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D05",
+     "order": [
+      "web/lib/howItWorks.ts#003",
+      "web/lib/glossary.ts#026",
+      "BUILD_SPEC.md#012",
+      "web/lib/glossary.ts#034",
+      "web/lib/glossary.ts#036",
+      "web/lib/glossary.ts#024",
+      "web/lib/glossary.ts#038",
+      "api/domain/model.py#001",
+      "web/lib/glossary.ts#040",
+      "web/lib/glossary.ts#133"
+     ],
+     "ms": 762,
+     "input_tokens": 8905,
+     "output_tokens": 28,
+     "usd": 0.000905,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D06",
+     "order": [
+      "BUILD_SPEC.md#012",
+      "web/lib/aiArchitecture.ts#118",
+      "README.md#000",
+      "databricks/agent/app_assistant_agent.py#000",
+      "BUILD_SPEC.md#020",
+      "api/domain/scoring.py#013",
+      "api/domain/scoring.py#012",
+      "api/domain/scoring.py#007",
+      "api/domain/agents.py#029",
+      "databricks/apps/storm_desk/app.py#003"
+     ],
+     "ms": 2459,
+     "input_tokens": 12158,
+     "output_tokens": 467,
+     "usd": 0.001449,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D07",
+     "order": [
+      "web/lib/glossary.ts#149",
+      "web/lib/glossary.ts#151",
+      "web/lib/aiArchitecture.ts#122",
+      "web/lib/glossary.ts#054",
+      "web/lib/glossary.ts#150",
+      "web/lib/glossary.ts#056",
+      "web/lib/glossary.ts#187",
+      "web/lib/glossary.ts#013",
+      "web/lib/glossary.ts#003",
+      "web/lib/glossary.ts#060"
+     ],
+     "ms": 806,
+     "input_tokens": 8425,
+     "output_tokens": 28,
+     "usd": 0.000856,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D08",
+     "order": [
+      "BUILD_SPEC.md#013",
+      "BUILD_SPEC.md#012",
+      "api/domain/patrol.py#001",
+      "api/domain/feed_details.py#005",
+      "README.md#005",
+      "README.md#000",
+      "web/lib/aiArchitecture.ts#123",
+      "web/lib/underHood.ts#008",
+      "web/lib/howItWorks.ts#020",
+      "web/lib/glossary.ts#067"
+     ],
+     "ms": 998,
+     "input_tokens": 6531,
+     "output_tokens": 68,
+     "usd": 0.000687,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D09",
+     "order": [
+      "BUILD_SPEC.md#017",
+      "api/domain/guardrails.py#003",
+      "web/lib/howItWorks.ts#087",
+      "api/domain/assistant.py#047",
+      "api/domain/guardrails.py#000",
+      "api/domain/agents.py#015",
+      "api/domain/agent_evals.py#010",
+      "api/domain/guardrails.py#004",
+      "README.md#006",
+      "web/lib/glossary.ts#101"
+     ],
+     "ms": 2406,
+     "input_tokens": 12235,
+     "output_tokens": 267,
+     "usd": 0.001357,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D10",
+     "order": [
+      "databricks/agent/storm_agent.py#002",
+      "databricks/README.md#004",
+      "databricks/agent/storm_agent.py#000",
+      "databricks/agent/storm_agent.py#001",
+      "databricks/notebooks/08_storm_agent.py#000",
+      "BUILD_SPEC.md#017",
+      "databricks/agent/app_assistant_agent.py#006",
+      "databricks/agent/storm_agent.py#003",
+      "api/domain/rag.py#002",
+      "databricks/notebooks/26_app_assistant_agent.py#009"
+     ],
+     "ms": 631,
+     "input_tokens": 14171,
+     "output_tokens": 28,
+     "usd": 0.001431,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D11",
+     "order": [
+      "api/domain/agents.py#019",
+      "api/domain/agents.py#000",
+      "BUILD_SPEC.md#016",
+      "web/lib/underHood.ts#015",
+      "web/lib/aiArchitecture.ts#006",
+      "web/lib/aiArchitecture.ts#018",
+      "web/lib/underHood.ts#014",
+      "web/lib/glossary.ts#193",
+      "web/lib/howItWorks.ts#033",
+      "web/lib/glossary.ts#114"
+     ],
+     "ms": 2747,
+     "input_tokens": 9893,
+     "output_tokens": 37,
+     "usd": 0.001008,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D12",
+     "order": [
+      "BUILD_SPEC.md#017",
+      "BUILD_SPEC.md#016",
+      "api/domain/agent_evals.py#014",
+      "api/domain/agent_evals.py#023",
+      "BUILD_SPEC.md#015",
+      "api/domain/agents.py#044",
+      "web/lib/aiArchitecture.ts#069",
+      "api/domain/rag.py#003",
+      "web/lib/aiArchitecture.ts#024",
+      "databricks/notebooks/08_storm_agent.py#004"
+     ],
+     "ms": 794,
+     "input_tokens": 10423,
+     "output_tokens": 28,
+     "usd": 0.001056,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D13",
+     "order": [
+      "BUILD_SPEC.md#014",
+      "api/domain/rag.py#000",
+      "BUILD_SPEC.md#016",
+      "api/domain/assistant.py#000",
+      "web/lib/underHood.ts#001",
+      "web/lib/underHood.ts#002",
+      "web/lib/aiArchitecture.ts#017",
+      "web/lib/aiArchitecture.ts#038",
+      "web/lib/aiArchitecture.ts#064",
+      "api/domain/assistant.py#012"
+     ],
+     "ms": 651,
+     "input_tokens": 10097,
+     "output_tokens": 28,
+     "usd": 0.001024,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D14",
+     "order": [
+      "BUILD_SPEC.md#009",
+      "api/domain/hub.py#001",
+      "api/domain/hub.py#008",
+      "api/domain/hub.py#019",
+      "api/domain/hub.py#000",
+      "api/domain/db.py#002",
+      "api/domain/db.py#006",
+      "api/domain/db.py#020",
+      "api/routers/insights.py#005",
+      "web/lib/aiArchitecture.ts#164"
+     ],
+     "ms": 827,
+     "input_tokens": 12209,
+     "output_tokens": 28,
+     "usd": 0.001235,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D15",
+     "order": [
+      "databricks/README.md#001",
+      "databricks/notebooks/02_silver_pipeline.py#000",
+      "databricks/notebooks/02_silver_pipeline.py#003",
+      "databricks/notebooks/00_land_raw.py#006",
+      "databricks/notebooks/00_land_raw.py#007",
+      "databricks/notebooks/00_land_raw.py#000",
+      "databricks/README.md#006",
+      "BUILD_SPEC.md#018",
+      "web/lib/howItWorks.ts#043",
+      "README.md#001"
+     ],
+     "ms": 586,
+     "input_tokens": 10066,
+     "output_tokens": 28,
+     "usd": 0.001021,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D16",
+     "order": [
+      "databricks/notebooks/03_gold.py#000",
+      "databricks/notebooks/03_gold.py#001",
+      "web/lib/glossary.ts#021",
+      "web/lib/aiArchitecture.ts#110",
+      "web/lib/glossary.ts#210",
+      "api/domain/features.py#000",
+      "web/lib/howItWorks.ts#008",
+      "web/lib/databricksConcepts.ts#057",
+      "databricks/notebooks/14_ml_quality.py#003",
+      "web/lib/howItWorks.ts#001"
+     ],
+     "ms": 788,
+     "input_tokens": 10713,
+     "output_tokens": 28,
+     "usd": 0.001085,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D17",
+     "order": [
+      "databricks/docs/uc_standards.md#003",
+      "databricks/docs/uc_standards.md#001",
+      "databricks/docs/uc_standards.md#000",
+      "databricks/docs/uc_standards.md#002",
+      "databricks/docs/uc_standards.md#004",
+      "web/lib/databricksConcepts.ts#069",
+      "web/lib/databricksConcepts.ts#058",
+      "databricks/docs/uc_standards.md#005",
+      "databricks/docs/uc_standards.md#006",
+      "databricks/docs/azure_translation.md#000"
+     ],
+     "ms": 562,
+     "input_tokens": 12221,
+     "output_tokens": 28,
+     "usd": 0.001236,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D18",
+     "order": [
+      "databricks/docs/uc_standards.md#006",
+      "databricks/docs/uc_standards.md#000",
+      "web/lib/databricksConcepts.ts#072",
+      "databricks/notebooks/08_storm_agent.py#007",
+      "databricks/notebooks/24_field_tech_agent.py#007",
+      "databricks/notebooks/26_app_assistant_agent.py#011",
+      "web/lib/databricksConcepts.ts#088",
+      "databricks/notebooks/14_ml_quality.py#000",
+      "databricks/docs/uc_standards.md#002",
+      "web/lib/databricksConcepts.ts#069"
+     ],
+     "ms": 517,
+     "input_tokens": 10960,
+     "output_tokens": 28,
+     "usd": 0.00111,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D19",
+     "order": [
+      "databricks/README.md#000",
+      "databricks/README.md#003",
+      "databricks.yml#009",
+      "databricks/README.md#006",
+      "databricks/README.md#009",
+      "web/lib/databricksConcepts.ts#048",
+      "databricks.yml#000",
+      "databricks/notebooks/27_spark_engine.py#010",
+      "web/lib/howItWorks.ts#031",
+      "web/lib/howItWorks.ts#053"
+     ],
+     "ms": 597,
+     "input_tokens": 9721,
+     "output_tokens": 28,
+     "usd": 0.000986,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D20",
+     "order": [
+      "databricks/notebooks/03a_dq_check.py#000",
+      "databricks.yml#008",
+      "databricks/notebooks/03b_dq_hold.py#000",
+      "web/lib/databricksConcepts.ts#049",
+      "databricks.yml#010",
+      "databricks.yml#013",
+      "databricks/notebooks/18b_eam_dq_hold.py#000",
+      "databricks/README.md#013",
+      "databricks/README.md#000",
+      "databricks/notebooks/18_eam_silver.py#008"
+     ],
+     "ms": 3190,
+     "input_tokens": 12861,
+     "output_tokens": 433,
+     "usd": 0.001503,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D21",
+     "order": [
+      "databricks/notebooks/07_serve_risk_model.py#000",
+      "databricks/README.md#004",
+      "databricks/notebooks/07_serve_risk_model.py#002",
+      "databricks/notebooks/07_serve_risk_model.py#001",
+      "databricks/notebooks/04_train_model.py#000",
+      "databricks/notebooks/04_train_model.py#005",
+      "databricks/notebooks/14_ml_quality.py#000",
+      "README.md#001",
+      "databricks.yml#024",
+      "databricks/notebooks/08_storm_agent.py#004"
+     ],
+     "ms": 1142,
+     "input_tokens": 12202,
+     "output_tokens": 28,
+     "usd": 0.001234,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D22",
+     "order": [
+      "databricks/notebooks/24_field_tech_agent.py#000",
+      "databricks/README.md#008",
+      "databricks/agent/field_tech_agent.py#000",
+      "web/lib/databricksConcepts.ts#085",
+      "databricks/agent/field_tech_agent.py#001",
+      "databricks.yml#020",
+      "databricks/rag/chunking.py#000",
+      "web/lib/aiArchitecture.ts#033",
+      "web/lib/aiArchitecture.ts#128",
+      "web/lib/howItWorks.ts#018"
+     ],
+     "ms": 648,
+     "input_tokens": 6917,
+     "output_tokens": 28,
+     "usd": 0.000706,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D23",
+     "order": [
+      "databricks/scripts/teardown_ai.sh#000",
+      "databricks/README.md#004",
+      "databricks.yml#019",
+      "databricks/README.md#008",
+      "databricks.yml#020",
+      "databricks.yml#021",
+      "databricks.yml#022",
+      "databricks.yml#023",
+      "databricks/notebooks/16_apps_lakebase.py#003",
+      "databricks.yml#016"
+     ],
+     "ms": 1134,
+     "input_tokens": 14356,
+     "output_tokens": 37,
+     "usd": 0.001454,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D24",
+     "order": [
+      "databricks/docs/azure_translation.md#000",
+      "databricks/docs/azure_translation.md#001",
+      "databricks/docs/azure_translation.md#002",
+      "databricks/docs/azure_translation.md#003",
+      "databricks/docs/azure_translation.md#004",
+      "web/lib/databricksConcepts.ts#110",
+      "databricks.yml#000",
+      "databricks/README.md#003",
+      "web/lib/databricksConcepts.ts#111",
+      "databricks/README.md#012"
+     ],
+     "ms": 1959,
+     "input_tokens": 13657,
+     "output_tokens": 28,
+     "usd": 0.00138,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D25",
+     "order": [
+      "databricks/README.md#007",
+      "databricks/notebooks/21_migrate_table.py#005",
+      "databricks/notebooks/21_migrate_table.py#000",
+      "databricks/notebooks/21_migrate_table.py#001",
+      "databricks/notebooks/22_cutover.py#000",
+      "databricks/notebooks/22_cutover.py#001",
+      "web/lib/databricksConcepts.ts#040",
+      "databricks/migration/migration_lib.py#000",
+      "databricks/migration/migration_lib.py#001",
+      "databricks/notebooks/20_legacy_source.py#000"
+     ],
+     "ms": 628,
+     "input_tokens": 15721,
+     "output_tokens": 28,
+     "usd": 0.001586,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D26",
+     "order": [
+      "BUILD_SPEC.md#023",
+      "web/lib/howItWorks.ts#009",
+      "BUILD_SPEC.md#011",
+      "web/lib/howItWorks.ts#013",
+      "web/lib/glossary.ts#178",
+      "BUILD_SPEC.md#022",
+      "web/lib/underHood.ts#007",
+      "web/lib/howItWorks.ts#073",
+      "web/lib/howItWorks.ts#010",
+      "web/lib/glossary.ts#020"
+     ],
+     "ms": 2193,
+     "input_tokens": 7746,
+     "output_tokens": 406,
+     "usd": 0.000978,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "D27",
+     "order": [
+      "web/lib/glossary.ts#176",
+      "BUILD_SPEC.md#018",
+      "api/routers/drift.py#001",
+      "api/domain/drift.py#008",
+      "api/routers/system.py#003",
+      "api/domain/safeguards.py#001",
+      "web/lib/aiArchitecture.ts#129",
+      "web/lib/howItWorks.ts#043",
+      "web/lib/aiArchitecture.ts#116",
+      "web/lib/glossary.ts#020"
+     ],
+     "ms": 1041,
+     "input_tokens": 8512,
+     "output_tokens": 28,
+     "usd": 0.000865,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H01",
+     "order": [
+      "web/lib/aiArchitecture.ts#097",
+      "README.md#000",
+      "web/lib/underHood.ts#016",
+      "web/lib/aiArchitecture.ts#103",
+      "api/domain/planner.py#030",
+      "api/domain/planner.py#026",
+      "web/lib/underHood.ts#003",
+      "api/domain/planner.py#003",
+      "api/domain/planner.py#027",
+      "api/domain/planner.py#024"
+     ],
+     "ms": 2047,
+     "input_tokens": 7673,
+     "output_tokens": 401,
+     "usd": 0.000968,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H02",
+     "order": [
+      "api/domain/answer_cache.py#000",
+      "api/domain/answer_cache.py#008",
+      "api/domain/question_match.py#000",
+      "web/lib/aiArchitecture.ts#032",
+      "api/domain/answer_cache.py#007",
+      "api/domain/assistant.py#044",
+      "web/lib/aiArchitecture.ts#051",
+      "web/lib/aiArchitecture.ts#052",
+      "web/lib/howItWorks.ts#088",
+      "web/lib/glossary.ts#220"
+     ],
+     "ms": 577,
+     "input_tokens": 10241,
+     "output_tokens": 28,
+     "usd": 0.001038,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H03",
+     "order": [
+      "web/lib/underHood.ts#010",
+      "api/domain/text_to_sql.py#000",
+      "web/lib/aiArchitecture.ts#042",
+      "api/domain/assistant.py#044",
+      "api/domain/text_to_sql_eval.py#000",
+      "databricks/agent/app_assistant_agent.py#001",
+      "databricks/apps/storm_desk/app.py#003",
+      "databricks/agent/app_assistant_agent.py#003",
+      "api/domain/mcp_tools.py#005",
+      "databricks/notebooks/16_apps_lakebase.py#001"
+     ],
+     "ms": 577,
+     "input_tokens": 11672,
+     "output_tokens": 28,
+     "usd": 0.001181,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H04",
+     "order": [
+      "api/domain/live_quality.py#000",
+      "api/domain/live_quality.py#008",
+      "api/domain/live_quality.py#006",
+      "api/domain/live_quality.py#001",
+      "web/lib/aiArchitecture.ts#027",
+      "web/lib/aiArchitecture.ts#139",
+      "web/lib/howItWorks.ts#038",
+      "api/routers/rag_quality.py#003",
+      "api/domain/traces.py#019",
+      "README.md#002"
+     ],
+     "ms": 546,
+     "input_tokens": 8210,
+     "output_tokens": 28,
+     "usd": 0.000835,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H05",
+     "order": [
+      "api/domain/agents.py#042",
+      "api/domain/rag.py#003",
+      "web/lib/aiArchitecture.ts#075",
+      "web/lib/aiArchitecture.ts#026",
+      "web/lib/aiArchitecture.ts#087",
+      "BUILD_SPEC.md#016",
+      "web/lib/agentNarration.ts#000",
+      "web/lib/aiArchitecture.ts#014",
+      "web/lib/aiArchitecture.ts#024",
+      "web/lib/agentNarration.ts#002"
+     ],
+     "ms": 777,
+     "input_tokens": 9947,
+     "output_tokens": 28,
+     "usd": 0.001009,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H06",
+     "order": [
+      "web/lib/glossary.ts#016",
+      "web/lib/glossary.ts#042",
+      "databricks/notebooks/04_train_model.py#000",
+      "web/lib/howItWorks.ts#072",
+      "web/lib/underHood.ts#007",
+      "api/domain/model.py#010",
+      "web/lib/howItWorks.ts#017",
+      "web/lib/glossary.ts#022",
+      "web/lib/aiArchitecture.ts#127",
+      "web/lib/glossary.ts#039"
+     ],
+     "ms": 631,
+     "input_tokens": 11195,
+     "output_tokens": 37,
+     "usd": 0.001138,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H07",
+     "order": [
+      "web/lib/glossary.ts#017",
+      "web/lib/howItWorks.ts#012",
+      "BUILD_SPEC.md#011",
+      "web/lib/aiArchitecture.ts#113",
+      "web/lib/underHood.ts#007",
+      "web/lib/glossary.ts#169",
+      "api/domain/model.py#011",
+      "api/domain/model.py#015",
+      "BUILD_SPEC.md#007",
+      "web/lib/aiArchitecture.ts#126"
+     ],
+     "ms": 1610,
+     "input_tokens": 10734,
+     "output_tokens": 28,
+     "usd": 0.001087,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H08",
+     "order": [
+      "api/domain/topology.py#000",
+      "api/domain/topology.py#001",
+      "BUILD_SPEC.md#007",
+      "api/domain/catalog.py#003",
+      "api/domain/rag.py#001",
+      "databricks/agent/storm_agent.py#000",
+      "databricks/agent/storm_agent.py#001",
+      "web/lib/glossary.ts#031",
+      "web/lib/glossary.ts#127",
+      "web/lib/glossary.ts#149"
+     ],
+     "ms": 691,
+     "input_tokens": 12597,
+     "output_tokens": 28,
+     "usd": 0.001274,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H09",
+     "order": [
+      "web/lib/howItWorks.ts#027",
+      "web/lib/aiArchitecture.ts#068",
+      "web/lib/underHood.ts#014",
+      "web/lib/glossary.ts#091",
+      "web/lib/aiArchitecture.ts#073",
+      "api/domain/agents.py#034",
+      "api/domain/guardrails.py#005",
+      "web/lib/agentNarration.ts#000",
+      "web/lib/aiArchitecture.ts#072",
+      "web/lib/howItWorks.ts#032"
+     ],
+     "ms": 2314,
+     "input_tokens": 11829,
+     "output_tokens": 434,
+     "usd": 0.0014,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H10",
+     "order": [
+      "web/lib/howItWorks.ts#038",
+      "web/lib/howItWorks.ts#013",
+      "web/lib/howItWorks.ts#048",
+      "web/lib/howItWorks.ts#083",
+      "web/lib/howItWorks.ts#033",
+      "web/lib/aiArchitecture.ts#128",
+      "web/lib/underHood.ts#008",
+      "web/lib/glossary.ts#159",
+      "web/lib/aiArchitecture.ts#123",
+      "web/lib/glossary.ts#066"
+     ],
+     "ms": 3019,
+     "input_tokens": 8713,
+     "output_tokens": 501,
+     "usd": 0.001122,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H11",
+     "order": [
+      "BUILD_SPEC.md#015",
+      "api/domain/agents.py#033",
+      "web/lib/aiArchitecture.ts#056",
+      "web/lib/aiArchitecture.ts#066",
+      "web/lib/aiArchitecture.ts#024",
+      "api/domain/access.py#000",
+      "web/lib/underHood.ts#014",
+      "README.md#007",
+      "api/domain/agents.py#012",
+      "web/lib/aiArchitecture.ts#059"
+     ],
+     "ms": 2251,
+     "input_tokens": 8784,
+     "output_tokens": 431,
+     "usd": 0.001094,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H12",
+     "order": [
+      "api/domain/assistant.py#038",
+      "api/domain/assistant.py#035",
+      "api/domain/assistant.py#026",
+      "web/lib/underHood.ts#018",
+      "web/lib/underHood.ts#020",
+      "web/lib/aiArchitecture.ts#094",
+      "web/lib/underHood.ts#011",
+      "web/lib/aiArchitecture.ts#050",
+      "web/lib/aiArchitecture.ts#152",
+      "api/domain/assistant.py#002"
+     ],
+     "ms": 2628,
+     "input_tokens": 11676,
+     "output_tokens": 453,
+     "usd": 0.001394,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H13",
+     "order": [
+      "api/domain/assistant.py#002",
+      "api/domain/access.py#000",
+      "api/domain/planner.py#000",
+      "web/lib/aiArchitecture.ts#025",
+      "README.md#000",
+      "web/lib/underHood.ts#020",
+      "api/domain/planner.py#004",
+      "api/domain/planner_tools.py#000",
+      "api/domain/planner.py#003",
+      "api/domain/planner.py#020"
+     ],
+     "ms": 4026,
+     "input_tokens": 12927,
+     "output_tokens": 566,
+     "usd": 0.001576,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H14",
+     "order": [
+      "api/domain/rag.py#004",
+      "web/lib/glossary.ts#031",
+      "api/domain/feed_details.py#003",
+      "api/domain/drift.py#010",
+      "web/lib/glossary.ts#177",
+      "api/domain/catalog.py#003",
+      "api/domain/scoring.py#000",
+      "web/lib/glossary.ts#127",
+      "web/lib/glossary.ts#126",
+      "api/domain/topology.py#000"
+     ],
+     "ms": 1972,
+     "input_tokens": 8029,
+     "output_tokens": 370,
+     "usd": 0.000988,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H15",
+     "order": [
+      "web/lib/howItWorks.ts#055",
+      "api/domain/traces.py#000",
+      "web/lib/aiArchitecture.ts#153",
+      "web/lib/aiArchitecture.ts#142",
+      "web/lib/aiArchitecture.ts#049",
+      "api/domain/traces.py#008",
+      "api/domain/capture.py#000",
+      "api/domain/traces.py#009",
+      "web/lib/underHood.ts#019",
+      "api/domain/traces.py#010"
+     ],
+     "ms": 2005,
+     "input_tokens": 8745,
+     "output_tokens": 374,
+     "usd": 0.001061,
+     "model": "claude-haiku-5-5"
+    },
+    {
+     "id": "H16",
+     "order": [
+      "api/domain/planner_tools.py#000",
+      "api/domain/planner.py#000",
+      "api/domain/planner_tools.py#034",
+      "api/domain/planner.py#004",
+      "api/domain/planner.py#003",
+      "web/lib/howItWorks.ts#032",
+      "web/lib/howItWorks.ts#030",
+      "web/lib/aiArchitecture.ts#101",
+      "web/lib/underHood.ts#016",
+      "web/lib/aiArchitecture.ts#100"
+     ],
+     "ms": 2587,
+     "input_tokens": 9530,
+     "output_tokens": 28,
+     "usd": 0.000967,
+     "model": "claude-haiku-5-5"
+    }
+   ]
+  },
+  "rank_main": {
+   "model": "claude-sonnet-5-5",
+   "made": "2026-12-26",
+   "usd": 0.92715,
+   "rows": [
+    {
+     "id": "D01",
+     "order": [
+      "CLAUDE.md#001",
+      "CLAUDE.md#002",
+      "BUILD_SPEC.md#000",
+      "CLAUDE.md#000",
+      "databricks/agent/app_assistant_agent.py#003",
+      "api/domain/assistant.py#002",
+      "databricks/agent/app_assistant_agent.py#000",
+      "databricks/notebooks/26_app_assistant_agent.py#005",
+      "databricks/README.md#010",
+      "databricks/README.md#011"
+     ],
+     "ms": 1988,
+     "input_tokens": 14296,
+     "output_tokens": 28,
+     "usd": 0.028872,
+     "model": "claude-sonnet-5-5"
+    },
+    {
+     "id": "D02",
+     "order": [
+      "api/domain/model.py#000",
+      "BUILD_SPEC.md#001",
+      "CLAUDE.md#001",
+      "BUILD_SPEC.md#011",
+      "README.md#000",
+      "web/lib/howItWorks.ts#004",
+      "api/domain/model.py#023",
+      "web/lib/underHood.ts#004",
+      "databricks/notebooks/04_train_model.py#005",
+      "databricks/notebooks/04_train_model.py#000"
+     ],
+     "ms": 1734,
+     "input_tokens": 12166,
+     "output_tokens": 28,
+     "usd": 0.024612,
+     "model": "claude-sonnet-5-5"
+    },
+    {
+     "id": "D03",
+     "order": [
+      "api/domain/llm.py#000",
+      "CLAUDE.md#001",
+      "BUILD_SPEC.md#002",
+      "web/lib/aiArchitecture.ts#170",
+      "web/lib/aiArchitecture.ts#169",
+      "web/lib/aiArchitecture.ts#044",
+      "web/lib/howItWorks.ts#063",
+      "web/lib/aiArchitecture.ts#025",
+      "api/domain/assistant.py#002",
+      "api/domain/assistant.py#000"
+     ],
+     "ms": 825,
+     "input_tokens": 8133,
+     "output_tokens": 28,
+     "usd": 0.016546,
+     "model": "claude-sonnet-5-5"
+    },
+    {
+     "id": "D04",
+     "order": [
+      "web/lib/aiArchitecture.ts#158",
+      "web/lib/aiArchitecture.ts#156",
+      "web/lib/aiArchitecture.ts#173",
+      "README.md#008",
+      "web/lib/aiArchitecture.ts#009",
+      "web/lib/aiArchitecture.ts#010",
+      "web/lib/aiArchitecture.ts#023",
+      "web/lib/aiArchitecture.ts#157",
+      "web/lib/aiArchitecture.ts#020",
+      "web/lib/glossary.ts#205"
+     ],
+     "ms": 1105,
+     "input_tokens": 8140,
+     "output_tokens": 28,
+     "usd": 0.01656,
+     "model": "claude-sonnet-5-5"
+    },
+    {
+     "id": "D05",
+     "order": [
+      "BUILD_SPEC.md#012",
+      "web/lib/howItWorks.ts#003",
+      "web/lib/glossary.ts#026",
+      "api/domain/model.py#001",
+      "web/lib/glossary.ts#034",
+      "web/lib/glossary.ts#036",
+      "web/lib/glossary.ts#038",
+      "api/domain/text_to_sql.py#000",
+      "api/domain/assistant.py#003",
+      "web/lib/underHood.ts#004"
+     ],
+     "ms": 1180,
+     "input_tokens": 8905,
+     "output_tokens": 38,
+     "usd": 0.01819,
+     "model": "claude-sonnet-5-5"
+    },
+    {
+     "id": "D06",
+     "order": [
+      "BUILD_SPEC.md#012",
+      "web/lib/aiArchitecture.ts#118",
+      "README.md#000",
+      "databricks/agent/app_assistant_agent.py#000",
+      "BUILD_SPEC.md#020",
+      "api/domain/agents.py#029",
+      "api/domain/scoring.py#007",
+      "api/domain/drift.py#000",
+      "web/lib/glossary.ts#017",
+      "api/domain/scoring.py#013"
+     ],
+     "ms": 1085,
+     "input_tokens": 12158,
+     "output_tokens": 28,
+     "usd": 0.024596,
+     "model": "claude-sonnet-5-5"
+    },
+    {
+     "id": "D07",
+     "order": [
+      "web/lib/aiArchitecture.ts#122",
+      "web/lib/glossary.ts#151",
+      "web/lib/glossary.ts#056",
+      "web/lib/glossary.ts#149",
+      "web/lib/glossary.ts#054",
+      "web/lib/glossary.ts#003",
+      "api/domain/criticality.py#000",
+      "web/lib/aiArchitecture.ts#050",
+      "web/lib/aiArchitecture.ts#023",
+      "api/domain/assistant.py#003"
+     ],
+     "ms": 1179,
+     "input_tokens": 8425,
+     "output_tokens": 38,
+     "usd": 0.01723,
+     "model": "claude-sonnet-5-5"
+    },
+    {
+     "id": "D08",
+     "order": [
+      "BUILD_SPEC.md#013",
+      "api/domain/patrol.py#001",
+      "web/lib/glossary.ts#159",
+      "BUILD_SPEC.md#012",
+      "README.md#000",
+      "README.md#005",
+      "web/lib/underHood.ts#008",
+      "api/domain/feed_details.py#005",
+      "web/lib/glossary.ts#066",
+      "web/lib/glossary.ts#067"
+     ],
+     "ms": 822,
+     "input_tokens": 6531,
+     "output_tokens": 28,
+     "usd": 0.013342,
+     "model": "claude-sonnet-5-5"
+    },
+    {
+     "id": "D09",
+     "order": [
+      "BUILD_SPEC.md#017",
+      "web/lib/howItWorks.ts#087",
+      "api/domain/guardrails.py#003",
+      "api/domain/guardrails.py#000",
+      "api/domain/assistant.py#047",
+      "web/lib/glossary.ts#101",
+      "web/lib/glossary.ts#093",
+      "api/domain/agent_evals.py#010",
+      "api/domain/agent_evals.py#022",
+      "api/domain/agents.py#015"
+     ],
+     "ms": 1079,
+     "input_tokens": 12235,
+     "output_tokens": 28,
+     "usd": 0.02475,
+     "model": "claude-sonnet-5-5"
+    },
+    {
+     "id": "D10",
+     "order": [
+      "databricks/README.md#004",
+      "databricks/agent/storm_agent.py#000",
+      "databricks/agent/storm_agent.py#001",
+      "BUILD_SPEC.md#017",
+      "api/domain/agents.py#030",
+      "databricks/agent/storm_agent.py#003",
+      "api/domain/rag.py#002",
+      "web/lib/howItWorks.ts#028",
+      "web/lib/agentNarration.ts#004",
+      "api/domain/guardrails.py#001"
+     ],
+     "ms": 1315,
+     "input_tokens": 14171,
+     "output_tokens": 28,
+     "usd": 0.028622,
+     "model": "claude-sonnet-5-5"
+    },
+    {
+     "id": "D11",
+     "order": [
+      "api/domain/agents.py#019",
+      "api/domain/agents.py#000",
+      "BUILD_SPEC.md#016",
+      "BUILD_SPEC.md#002",
+      "web/lib/aiArchitecture.ts#006",
+      "web/lib/underHood.ts#015",
+      "api/domain/agent_evals.py#023",
+      "web/lib/glossary.ts#193",
+      "web/lib/howItWorks.ts#033",
+      "web/lib/aiArchitecture.ts#084"
+     ],
+     "ms": 1069,
+     "input_tokens": 9893,
+     "output_tokens": 28,
+     "usd": 0.020066,
+     "model": "claude-sonnet-5-5"
+    },
+    {
+     "id": "D12",
+     "order": [
+      "BUILD_SPEC.md#017",
+      "web/lib/aiArchitecture.ts#069",
+      "api/domain/agent_evals.py#023",
+      "web/lib/aiArchitecture.ts#024",
+      "web/lib/aiArchitecture.ts#072",
+      "BUILD_SPEC.md#016",
+      "web/lib/agentNarration.ts#000",
+      "README.md#006",
+      "api/domain/agent_evals.py#014",
+      "web/lib/glossary.ts#114"
+     ],
+     "ms": 1194,
+     "input_tokens": 10423,
+     "output_tokens": 28,
+     "usd": 0.021126,
+     "model": "claude-sonnet-5-5"
+    },
+    {
+     "id": "D13",
+     "order": [
+      "BUILD_SPEC.md#014",
+      "api/domain/rag.py#000",
+      "web/lib/aiArchitecture.ts#038",
+      "CLAUDE.md#001",
+      "web/lib/aiArchitecture.ts#064",
+      "web/lib/underHood.ts#002",
+      "web/lib/underHood.ts#001",
+      "web/lib/aiArchitecture.ts#065",
+      "BUILD_SPEC.md#016",
+      "api/domain/assistant.py#012"
+     ],
+     "ms": 1013,
+     "input_tokens": 10097,
+     "output_tokens": 28,
+     "usd": 0.020474,
+     "model": "claude-sonnet-5-5"
+    },
+    {
+     "id": "D14",
+     "order": [
+      "BUILD_SPEC.md#009",
+      "api/domain/hub.py#001",
+      "api/domain/hub.py#000",
+      "web/lib/howItWorks.ts#008",
+      "web/lib/aiArchitecture.ts#164",
+      "web/lib/aiArchitecture.ts#109",
+      "web/lib/underHood.ts#004",
+      "api/domain/hub.py#019",
+      "web/lib/databricksConcepts.ts#015",
+      "api/routers/hub.py#001"
+     ],
+     "ms": 1082,
+     "input_tokens": 12209,
+     "output_tokens": 28,
+     "usd": 0.024698,
+     "model": "claude-sonnet-5-5"
+    },
+    {
+     "id": "D15",
+     "order": [
+      "databricks/notebooks/00_land_raw.py#000",
+      "databricks/README.md#001",
+      "databricks/notebooks/00_land_raw.py#007",
+      "databricks/README.md#006",
+      "databricks/notebooks/17_eam_land_bronze.py#000",
+      "api/domain/feed_details.py#002",
+      "databricks/notebooks/02_silver_pipeline.py#000",
+      "README.md#001",
+      "databricks/notebooks/00_land_raw.py#003",
+      "databricks/notebooks/02_silver_pipeline.py#003"
+     ],
+     "ms": 923,
+     "input_tokens": 10066,
+     "output_tokens": 28,
+     "usd": 0.020412,
+     "model": "claude-sonnet-5-5"
+    },
+    {
+     "id": "D16",
+     "order": [
+      "databricks/notebooks/03_gold.py#000",
+      "web/lib/glossary.ts#021",
+      "web/lib/aiArchitecture.ts#110",
+      "web/lib/howItWorks.ts#008",
+      "web/lib/glossary.ts#210",
+      "web/lib/databricksConcepts.ts#057",
+      "databricks/notebooks/14_ml_quality.py#003",
+      "web/lib/databricksConcepts.ts#073",
+      "databricks/notebooks/14_ml_quality.py#000",
+      "api/domain/features.py#000"
+     ],
+     "ms": 1591,
+     "input_tokens": 10713,
+     "output_tokens": 28,
+     "usd": 0.021706,
+     "model": "claude-sonnet-5-5"
+    },
+    {
+     "id": "D17",
+     "order": [
+      "databricks/docs/uc_standards.md#001",
+      "databricks/docs/uc_standards.md#003",
+      "databricks/docs/uc_standards.md#000",
+      "web/lib/databricksConcepts.ts#069",
+      "databricks/docs/uc_standards.md#002",
+      "web/lib/databricksConcepts.ts#058",
+      "databricks/docs/uc_standards.md#004",
+      "databricks/docs/uc_standards.md#005",
+      "databricks/notebooks/17_eam_land_bronze.py#001",
+      "databricks/docs/uc_standards.md#006"
+     ],
+     "ms": 1139,
+     "input_tokens": 12221,
+     "output_tokens": 28,
+     "usd": 0.024722,
+     "model": "claude-sonnet-5-5"
+    },
+    {
+     "id": "D18",
+     "order": [
+      "databricks/docs/uc_standards.md#006",
+      "web/lib/databricksConcepts.ts#072",
+      "databricks/notebooks/08_storm_agent.py#007",
+      "databricks/notebooks/24_field_tech_agent.py#007",
+      "databricks/notebooks/26_app_assistant_agent.py#012",
+      "databricks/notebooks/14_ml_quality.py#000",
+      "web/lib/databricksConcepts.ts#069",
+      "web/lib/databricksConcepts.ts#088",
+      "databricks/docs/uc_standards.md#001",
+      "databricks/docs/uc_standards.md#002"
+     ],
+     "ms": 1073,
+     "input_tokens": 10960,
+     "output_tokens": 28,
+     "usd": 0.0222,
+     "model": "claude-sonnet-5-5"
+    },
+    {
+     "id": "D19",
+     "order": [
+      "databricks/README.md#000",
+      "databricks/README.md#003",
+      "web/lib/databricksConcepts.ts#048",
+      "databricks.yml#009",
+      "databricks.yml#000",
+      "databricks/README.md#006",
+      "databricks/README.md#009",
+      "README.md#002",
+      "databricks/notebooks/27_spark_engine.py#010",
+      "web/lib/howItWorks.ts#061"
+     ],
+     "ms": 644,
+     "input_tokens": 9721,
+     "output_tokens": 28,
+     "usd": 0.019722,
+     "model": "claude-sonnet-5-5"
+    },
+    {
+     "id": "D20",
+     "order": [
+      "databricks/notebooks/03a_dq_check.py#000",
+      "databricks.yml#008",
+      "databricks/notebooks/03b_dq_hold.py#000",
+      "web/lib/databricksConcepts.ts#049",
+      "databricks.yml#013",
+      "databricks/notebooks/18_eam_silver.py#000",
+      "databricks/notebooks/18b_eam_dq_hold.py#000",
+      "databricks.yml#010",
+      "databricks/notebooks/18_eam_silver.py#008",
+      "databricks/notebooks/18_eam_silver.py#009"
+     ],
+     "ms": 1614,
+     "input_tokens": 12861,
+     "output_tokens": 28,
+     "usd": 0.026002,
+     "model": "claude-sonnet-5-5"
+    },
+    {
+     "id": "D21",
+     "order": [
+      "databricks/notebooks/07_serve_risk_model.py#001",
+      "databricks/notebooks/07_serve_risk_model.py#000",
+      "databricks/README.md#004",
+      "databricks/notebooks/07_serve_risk_model.py#002",
+      "databricks/notebooks/04_train_model.py#000",
+      "databricks.yml#024",
+      "databricks/notebooks/04_train_model.py#005",
+      "databricks/notebooks/14_ml_quality.py#000",
+      "databricks/agent/storm_agent.py#000",
+      "databricks/agent/storm_agent.py#001"
+     ],
+     "ms": 831,
+     "input_tokens": 12202,
+     "output_tokens": 38,
+     "usd": 0.024784,
+     "model": "claude-sonnet-5-5"
+    },
+    {
+     "id": "D22",
+     "order": [
+      "databricks/notebooks/24_field_tech_agent.py#000",
+      "databricks/README.md#008",
+      "web/lib/databricksConcepts.ts#085",
+      "databricks/rag/chunking.py#000",
+      "databricks/agent/field_tech_agent.py#000",
+      "databricks.yml#020",
+      "databricks/agent/field_tech_agent.py#001",
+      "web/lib/aiArchitecture.ts#033",
+      "web/lib/aiArchitecture.ts#123",
+      "web/lib/aiArchitecture.ts#128"
+     ],
+     "ms": 995,
+     "input_tokens": 6917,
+     "output_tokens": 28,
+     "usd": 0.014114,
+     "model": "claude-sonnet-5-5"
+    },
+    {
+     "id": "D23",
+     "order": [
+      "databricks/scripts/teardown_ai.sh#000",
+      "databricks/README.md#004",
+      "databricks.yml#019",
+      "databricks.yml#020",
+      "databricks.yml#021",
+      "databricks/README.md#008",
+      "databricks.yml#016",
+      "databricks.yml#023",
+      "databricks/notebooks/16_apps_lakebase.py#003",
+      "databricks.yml#022"
+     ],
+     "ms": 1398,
+     "input_tokens": 14356,
+     "output_tokens": 30,
+     "usd": 0.029012,
+     "model": "claude-sonnet-5-5"
+    },
+    {
+     "id": "D24",
+     "order": [
+      "databricks/docs/azure_translation.md#000",
+      "databricks/docs/azure_translation.md#001",
+      "databricks/docs/azure_translation.md#002",
+      "databricks/docs/azure_translation.md#003",
+      "databricks/docs/azure_translation.md#004",
+      "web/lib/databricksConcepts.ts#110",
+      "databricks.yml#022",
+      "databricks.yml#003",
+      "databricks/notebooks/27_spark_engine.py#010",
+      "web/lib/databricksConcepts.ts#111"
+     ],
+     "ms": 956,
+     "input_tokens": 13657,
+     "output_tokens": 28,
+     "usd": 0.027594,
+     "model": "claude-sonnet-5-5"
+    },
+    {
+     "id": "D25",
+     "order": [
+      "databricks/notebooks/21_migrate_table.py#000",
+      "web/lib/databricksConcepts.ts#040",
+      "databricks/README.md#007",
+      "databricks/migration/migration_lib.py#000",
+      "databricks/notebooks/22_cutover.py#001",
+      "databricks/notebooks/22_cutover.py#000",
+      "databricks/notebooks/21_migrate_table.py#005",
+      "databricks/docs/azure_translation.md#003",
+      "databricks.yml#014",
+      "databricks/notebooks/20_legacy_source.py#000"
+     ],
+     "ms": 1316,
+     "input_tokens": 15721,
+     "output_tokens": 36,
+     "usd": 0.031802,
+     "model": "claude-sonnet-5-5"
+    },
+    {
+     "id": "D26",
+     "order": [
+      "web/lib/howItWorks.ts#009",
+      "BUILD_SPEC.md#023",
+      "web/lib/howItWorks.ts#013",
+      "BUILD_SPEC.md#011",
+      "web/lib/howItWorks.ts#010",
+      "web/lib/underHood.ts#007",
+      "web/lib/howItWorks.ts#073",
+      "web/lib/glossary.ts#178",
+      "web/lib/underHood.ts#006",
+      "web/lib/glossary.ts#020"
+     ],
+     "ms": 790,
+     "input_tokens": 7746,
+     "output_tokens": 28,
+     "usd": 0.015772,
+     "model": "claude-sonnet-5-5"
+    },
+    {
+     "id": "D27",
+     "order": [
+      "BUILD_SPEC.md#018",
+      "web/lib/glossary.ts#176",
+      "api/domain/drift.py#008",
+      "api/routers/drift.py#001",
+      "web/lib/howItWorks.ts#043",
+      "web/lib/aiArchitecture.ts#129",
+      "web/lib/glossary.ts#084",
+      "README.md#006",
+      "BUILD_SPEC.md#011",
+      "web/lib/glossary.ts#020"
+     ],
+     "ms": 782,
+     "input_tokens": 8512,
+     "output_tokens": 28,
+     "usd": 0.017304,
+     "model": "claude-sonnet-5-5"
+    },
+    {
+     "id": "H01",
+     "order": [
+      "web/lib/aiArchitecture.ts#097",
+      "web/lib/underHood.ts#016",
+      "api/domain/planner.py#000",
+      "web/lib/aiArchitecture.ts#103",
+      "README.md#000",
+      "api/domain/planner.py#030",
+      "api/domain/planner.py#026",
+      "web/lib/underHood.ts#003",
+      "api/domain/planner.py#027",
+      "api/domain/planner.py#003"
+     ],
+     "ms": 894,
+     "input_tokens": 7673,
+     "output_tokens": 28,
+     "usd": 0.015626,
+     "model": "claude-sonnet-5-5"
+    },
+    {
+     "id": "H02",
+     "order": [
+      "api/domain/answer_cache.py#000",
+      "api/domain/question_match.py#000",
+      "api/domain/answer_cache.py#008",
+      "web/lib/aiArchitecture.ts#032",
+      "api/domain/answer_cache.py#007",
+      "web/lib/howItWorks.ts#088",
+      "api/domain/assistant.py#044",
+      "web/lib/aiArchitecture.ts#051",
+      "web/lib/underHood.ts#011",
+      "web/lib/aiArchitecture.ts#050"
+     ],
+     "ms": 1030,
+     "input_tokens": 10241,
+     "output_tokens": 28,
+     "usd": 0.020762,
+     "model": "claude-sonnet-5-5"
+    },
+    {
+     "id": "H03",
+     "order": [
+      "web/lib/underHood.ts#010",
+      "api/domain/text_to_sql.py#000",
+      "web/lib/aiArchitecture.ts#042",
+      "web/lib/aiArchitecture.ts#051",
+      "databricks/agent/app_assistant_agent.py#001",
+      "databricks/notebooks/26_app_assistant_agent.py#000",
+      "databricks/notebooks/16_apps_lakebase.py#001",
+      "databricks/agent/app_assistant_agent.py#000",
+      "databricks/agent/app_assistant_agent.py#003",
+      "databricks/apps/storm_desk/app.py#000"
+     ],
+     "ms": 1151,
+     "input_tokens": 11672,
+     "output_tokens": 28,
+     "usd": 0.023624,
+     "model": "claude-sonnet-5-5"
+    },
+    {
+     "id": "H04",
+     "order": [
+      "api/domain/live_quality.py#000",
+      "web/lib/aiArchitecture.ts#027",
+      "web/lib/aiArchitecture.ts#139",
+      "README.md#002",
+      "web/lib/howItWorks.ts#038",
+      "web/lib/underHood.ts#009",
+      "web/lib/howItWorks.ts#090",
+      "api/domain/live_quality.py#001",
+      "api/domain/live_quality.py#006",
+      "api/domain/live_quality.py#008"
+     ],
+     "ms": 1306,
+     "input_tokens": 8210,
+     "output_tokens": 28,
+     "usd": 0.0167,
+     "model": "claude-sonnet-5-5"
+    },
+    {
+     "id": "H05",
+     "order": [
+      "BUILD_SPEC.md#016",
+      "web/lib/aiArchitecture.ts#087",
+      "web/lib/aiArchitecture.ts#026",
+      "web/lib/aiArchitecture.ts#075",
+      "api/domain/rag.py#003",
+      "web/lib/aiArchitecture.ts#014",
+      "web/lib/underHood.ts#014",
+      "web/lib/agentNarration.ts#002",
+      "web/lib/agentNarration.ts#000",
+      "api/domain/agents.py#042"
+     ],
+     "ms": 702,
+     "input_tokens": 9947,
+     "output_tokens": 28,
+     "usd": 0.020174,
+     "model": "claude-sonnet-5-5"
+    },
+    {
+     "id": "H06",
+     "order": [
+      "web/lib/underHood.ts#007",
+      "web/lib/glossary.ts#016",
+      "web/lib/glossary.ts#042",
+      "databricks/notebooks/04_train_model.py#000",
+      "web/lib/howItWorks.ts#072",
+      "api/domain/model.py#010",
+      "web/lib/aiArchitecture.ts#028",
+      "databricks/agent/storm_agent.py#000",
+      "databricks/agent/storm_agent.py#001",
+      "web/lib/aiArchitecture.ts#063"
+     ],
+     "ms": 1379,
+     "input_tokens": 11195,
+     "output_tokens": 38,
+     "usd": 0.02277,
+     "model": "claude-sonnet-5-5"
+    },
+    {
+     "id": "H07",
+     "order": [
+      "web/lib/glossary.ts#017",
+      "web/lib/aiArchitecture.ts#113",
+      "web/lib/howItWorks.ts#012",
+      "api/domain/model.py#015",
+      "BUILD_SPEC.md#011",
+      "api/domain/feed_details.py#008",
+      "web/lib/underHood.ts#007",
+      "api/domain/catalog.py#008",
+      "api/domain/model.py#000",
+      "README.md#000"
+     ],
+     "ms": 761,
+     "input_tokens": 10734,
+     "output_tokens": 28,
+     "usd": 0.021748,
+     "model": "claude-sonnet-5-5"
+    },
+    {
+     "id": "H08",
+     "order": [
+      "api/domain/topology.py#000",
+      "api/domain/topology.py#001",
+      "BUILD_SPEC.md#007",
+      "api/domain/catalog.py#003",
+      "web/lib/glossary.ts#127",
+      "databricks/notebooks/00_land_raw.py#000",
+      "databricks/agent/storm_agent.py#001",
+      "databricks/agent/storm_agent.py#002",
+      "README.md#003",
+      "web/lib/glossary.ts#177"
+     ],
+     "ms": 673,
+     "input_tokens": 12597,
+     "output_tokens": 38,
+     "usd": 0.025574,
+     "model": "claude-sonnet-5-5"
+    },
+    {
+     "id": "H09",
+     "order": [
+      "web/lib/howItWorks.ts#027",
+      "web/lib/underHood.ts#014",
+      "web/lib/aiArchitecture.ts#068",
+      "web/lib/aiArchitecture.ts#073",
+      "api/domain/agents.py#034",
+      "web/lib/glossary.ts#091",
+      "web/lib/aiArchitecture.ts#024",
+      "web/lib/aiArchitecture.ts#072",
+      "web/lib/agentNarration.ts#000",
+      "api/domain/guardrails.py#005"
+     ],
+     "ms": 1308,
+     "input_tokens": 11829,
+     "output_tokens": 28,
+     "usd": 0.023938,
+     "model": "claude-sonnet-5-5"
+    },
+    {
+     "id": "H10",
+     "order": [
+      "web/lib/howItWorks.ts#013",
+      "web/lib/howItWorks.ts#038",
+      "web/lib/underHood.ts#008",
+      "web/lib/aiArchitecture.ts#123",
+      "web/lib/aiArchitecture.ts#128",
+      "web/lib/glossary.ts#159",
+      "web/lib/howItWorks.ts#033",
+      "web/lib/howItWorks.ts#048",
+      "web/lib/glossary.ts#152",
+      "web/lib/glossary.ts#066"
+     ],
+     "ms": 2375,
+     "input_tokens": 8713,
+     "output_tokens": 292,
+     "usd": 0.020346,
+     "model": "claude-sonnet-5-5"
+    },
+    {
+     "id": "H11",
+     "order": [
+      "BUILD_SPEC.md#015",
+      "api/domain/agents.py#033",
+      "web/lib/aiArchitecture.ts#056",
+      "web/lib/aiArchitecture.ts#094",
+      "CLAUDE.md#001",
+      "web/lib/aiArchitecture.ts#066",
+      "web/lib/aiArchitecture.ts#024",
+      "api/domain/llm.py#000",
+      "web/lib/underHood.ts#014",
+      "README.md#007"
+     ],
+     "ms": 1072,
+     "input_tokens": 8784,
+     "output_tokens": 28,
+     "usd": 0.017848,
+     "model": "claude-sonnet-5-5"
+    },
+    {
+     "id": "H12",
+     "order": [
+      "api/domain/assistant.py#035",
+      "api/domain/assistant.py#038",
+      "api/domain/assistant.py#026",
+      "web/lib/underHood.ts#018",
+      "web/lib/aiArchitecture.ts#094",
+      "web/lib/aiArchitecture.ts#044",
+      "api/domain/live_quality.py#000",
+      "web/lib/underHood.ts#020",
+      "web/lib/aiArchitecture.ts#023",
+      "web/lib/aiArchitecture.ts#050"
+     ],
+     "ms": 1200,
+     "input_tokens": 11676,
+     "output_tokens": 28,
+     "usd": 0.023632,
+     "model": "claude-sonnet-5-5"
+    },
+    {
+     "id": "H13",
+     "order": [
+      "api/domain/access.py#000",
+      "web/lib/underHood.ts#020",
+      "api/domain/assistant.py#002",
+      "web/lib/aiArchitecture.ts#025",
+      "api/domain/planner.py#000",
+      "README.md#000",
+      "api/domain/planner.py#004",
+      "web/lib/underHood.ts#019",
+      "api/domain/planner_tools.py#000",
+      "api/domain/planner.py#003"
+     ],
+     "ms": 2499,
+     "input_tokens": 12927,
+     "output_tokens": 28,
+     "usd": 0.026134,
+     "model": "claude-sonnet-5-5"
+    },
+    {
+     "id": "H14",
+     "order": [
+      "api/domain/drift.py#010",
+      "api/domain/rag.py#004",
+      "api/domain/feed_details.py#003",
+      "web/lib/glossary.ts#031",
+      "web/lib/glossary.ts#177",
+      "api/domain/catalog.py#003",
+      "api/domain/scoring.py#000",
+      "api/domain/text_to_sql.py#002",
+      "api/domain/drift.py#000",
+      "api/domain/topology.py#000"
+     ],
+     "ms": 881,
+     "input_tokens": 8029,
+     "output_tokens": 28,
+     "usd": 0.016338,
+     "model": "claude-sonnet-5-5"
+    },
+    {
+     "id": "H15",
+     "order": [
+      "web/lib/howItWorks.ts#055",
+      "web/lib/aiArchitecture.ts#153",
+      "api/domain/traces.py#000",
+      "web/lib/aiArchitecture.ts#142",
+      "web/lib/aiArchitecture.ts#049",
+      "web/lib/howItWorks.ts#053",
+      "web/lib/underHood.ts#019",
+      "api/domain/traces.py#008",
+      "web/lib/howItWorks.ts#057",
+      "api/domain/capture.py#000"
+     ],
+     "ms": 682,
+     "input_tokens": 8745,
+     "output_tokens": 28,
+     "usd": 0.01777,
+     "model": "claude-sonnet-5-5"
+    },
+    {
+     "id": "H16",
+     "order": [
+      "web/lib/howItWorks.ts#032",
+      "api/domain/planner_tools.py#000",
+      "web/lib/underHood.ts#016",
+      "api/domain/planner.py#000",
+      "web/lib/aiArchitecture.ts#025",
+      "README.md#000",
+      "web/lib/aiArchitecture.ts#094",
+      "web/lib/aiArchitecture.ts#100",
+      "web/lib/aiArchitecture.ts#101",
+      "README.md#006"
+     ],
+     "ms": 1543,
+     "input_tokens": 9530,
+     "output_tokens": 28,
+     "usd": 0.01934,
+     "model": "claude-sonnet-5-5"
+    }
+   ]
+  }
+ }
+}

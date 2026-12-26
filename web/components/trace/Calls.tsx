@@ -93,7 +93,7 @@ function Working({ c, x }: { c: RunSearchCall; x: RunCandidate }) {
               ["Total", "", "", "", x.bm25.toFixed(4)]]} /></div>)}
       </div>
       <div>
-        <b>2. Meaning score (cosine) = {x.cosine.toFixed(4)}, place {x.semantic_rank}.</b> The question and the chunk are each turned into {c.dimensions} numbers (TF-IDF, then SVD).
+        <b>2. Vector score (cosine) = {x.cosine.toFixed(4)}, place {x.semantic_rank}.</b> The question and the chunk are each turned into {c.dimensions} numbers (TF-IDF, then SVD).
         The score says how closely the two lists point the same way: 1 is the same direction, 0 is unrelated.
         {c.query_terms.length > 0 && <> The heaviest terms in the question are {c.query_terms.slice(0, 5).map((t) => `“${t.term}” (${t.weight})`).join(", ")}.</>}
       </div>
@@ -102,7 +102,7 @@ function Working({ c, x }: { c: RunSearchCall; x: RunCandidate }) {
       </div>
       {x.signals && x.rerank_score !== undefined && (
         <div>
-          <b>4. Second look (re-rank) = {x.rerank_score.toFixed(3)}, from place {x.fused_rank} to {x.rank}.</b> The best {c.reranked} results are scored again with the whole question in view.
+          <b>4. Reranking = {x.rerank_score.toFixed(3)}, from place {x.fused_rank} to {x.rank}.</b> The best {c.reranked} results are scored again with the whole question in view.
           It covers {fmtPct(x.signals.coverage, 0)} of the question, counting rare words more, and {fmtPct(x.signals.heading, 0)} in its title. It is {x.signals.guide ? "a written guide, which adds a little" : "code, so it gets no guide bonus"}{x.signals.short ? ", and it is very short, which counts against it" : ""}.
         </div>
       )}
@@ -120,7 +120,7 @@ function Search({ c }: { c: RunSearchCall }) {
       <p>Select a row to see how its scores were worked out. The grey rows just missed the cut.</p>
       <div className="overflow-x-auto rounded-md ring-1 ring-slate-200">
         <table className="w-full text-[11px] tabular-nums">
-          <thead className="bg-slate-100 text-left text-slate-600"><tr>{["Place", "Chunk", "Word score", "Word place", "Meaning score", "Meaning place", "Combined", ...(c.reranked ? ["Before re-rank"] : [])].map((h) => <th key={h} className="whitespace-nowrap px-2 py-1 font-semibold">{h}</th>)}</tr></thead>
+          <thead className="bg-slate-100 text-left text-slate-600"><tr>{["Place", "Chunk", "Word score", "Word place", "Vector score", "Vector place", "Combined", ...(c.reranked ? ["Before reranking"] : [])].map((h) => <th key={h} className="whitespace-nowrap px-2 py-1 font-semibold">{h}</th>)}</tr></thead>
           <tbody>{c.candidates.map((y) => (
             <tr key={y.id} className={`border-t border-slate-100 ${y.rank === x?.rank ? "bg-violet-50" : ""} ${y.chosen ? "" : "text-slate-500"}`}>
               <td className="px-2 py-1">{y.rank}</td>
