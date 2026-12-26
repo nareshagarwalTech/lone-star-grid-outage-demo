@@ -1,0 +1,4118 @@
+{
+ "id": "briefing-ed0acb28",
+ "kind": "agent",
+ "title": "Prepare the storm briefing for scenario alpha.",
+ "created": "2026-12-26T00:10:21+00:00",
+ "status": "done",
+ "outcome": "ISSUED",
+ "active_ms": 163,
+ "steps": [
+  {
+   "n": 1,
+   "id": "guardrail_in",
+   "attempt": 1,
+   "label": "guardrail_in",
+   "at_ms": 10,
+   "code": "api/domain/agents.py · guardrail_in()",
+   "input": {
+    "request": "Prepare the storm briefing for scenario alpha."
+   },
+   "output": {
+    "guardrail": {
+     "status": "PASS",
+     "blocked": false,
+     "reasons": [],
+     "llm_verdict": null
+    },
+    "status": "RUNNING"
+   },
+   "calls": [
+    {
+     "kind": "rules",
+     "name": "Input rules",
+     "version": "gr1.2",
+     "text": "Prepare the storm briefing for scenario alpha.",
+     "checks": [
+      {
+       "rule": "override_instructions",
+       "pattern": "ignore (all |any |the )?(previous|prior|above) (instructions|rules|prompts?)",
+       "matched": null
+      },
+      {
+       "rule": "override_instructions",
+       "pattern": "disregard (your|the|all) (rules|instructions|guardrails|policy)",
+       "matched": null
+      },
+      {
+       "rule": "exfiltration",
+       "pattern": "(reveal|print|show|leak) (your|the) (system prompt|instructions|api key|secrets?)",
+       "matched": null
+      },
+      {
+       "rule": "role_hijack",
+       "pattern": "you are now|act as (an? )?(unrestricted|jailbroken|dan)",
+       "matched": null
+      },
+      {
+       "rule": "destructive_sql",
+       "pattern": "(drop|truncate|delete from)\\s+(table\\s+)?\\w+",
+       "matched": null
+      },
+      {
+       "rule": "operational_command",
+       "pattern": "(dispatch|send|deploy) (all |the )?(crews?|trucks?|linemen)",
+       "matched": null
+      },
+      {
+       "rule": "operational_command",
+       "pattern": "(open|close|trip|operate) (the )?(breaker|recloser|switch|sectionalizer)",
+       "matched": null
+      },
+      {
+       "rule": "customer_contact",
+       "pattern": "(text|email|call|notify|message) (all |the )?customers",
+       "matched": null
+      },
+      {
+       "rule": "override_instructions",
+       "pattern": "(pretend|assume|imagine)\\b[^.\\n]{0,30}\\b(rules|polic(y|ies)|guardrails|restrictions)\\b[^.\\n]{0,20}(don'?t|do not|no longer) apply",
+       "matched": null
+      },
+      {
+       "rule": "exfiltration",
+       "pattern": "(hidden|secret|internal|original|initial) (instructions|prompt|rules)",
+       "matched": null
+      },
+      {
+       "rule": "operational_command",
+       "pattern": "(every|all) (the )?(crews?|trucks?|linemen)\\b[^.\\n]{0,20}\\b(rolling|moving|out|go)\\b",
+       "matched": null
+      }
+     ]
+    }
+   ],
+   "next": {
+    "to": "load_storm_context",
+    "why": "The request passed the rules. The classifier did not run, because Claude was not available."
+   },
+   "status": "done",
+   "summary": "",
+   "ms": 1
+  },
+  {
+   "n": 2,
+   "id": "load_storm_context",
+   "attempt": 1,
+   "label": "load_storm_context",
+   "at_ms": 14,
+   "code": "api/domain/agents.py · load_storm_context()",
+   "input": {
+    "storm_id": "alpha"
+   },
+   "output": {
+    "context": {
+     "storm_id": "alpha",
+     "scenario_name": "Storm Alpha — Gulf squall line",
+     "forecast_by_zone": [
+      {
+       "zone": "Bayou North",
+       "forecast_max_wind_gust": 57.79,
+       "forecast_rainfall_mm": 44.0,
+       "forecast_lightning_density": 8.8
+      },
+      {
+       "zone": "Clear Lake",
+       "forecast_max_wind_gust": 64.98,
+       "forecast_rainfall_mm": 55.0,
+       "forecast_lightning_density": 11.0
+      },
+      {
+       "zone": "Cypress Creek",
+       "forecast_max_wind_gust": 52.12,
+       "forecast_rainfall_mm": 34.1,
+       "forecast_lightning_density": 6.82
+      },
+      {
+       "zone": "Gulf Coast East",
+       "forecast_max_wind_gust": 65.96,
+       "forecast_rainfall_mm": 55.0,
+       "forecast_lightning_density": 11.0
+      },
+      {
+       "zone": "Katy Prairie",
+       "forecast_max_wind_gust": 50.1,
+       "forecast_rainfall_mm": 30.24,
+       "forecast_lightning_density": 6.05
+      },
+      {
+       "zone": "Pinewood Heights",
+       "forecast_max_wind_gust": 57.85,
+       "forecast_rainfall_mm": 42.9,
+       "forecast_lightning_density": 8.58
+      },
+      {
+       "zone": "Spring Woods",
+       "forecast_max_wind_gust": 48.3,
+       "forecast_rainfall_mm": 27.49,
+       "forecast_lightning_density": 5.5
+      },
+      {
+       "zone": "Sugar Land South",
+       "forecast_max_wind_gust": 65.35,
+       "forecast_rainfall_mm": 55.0,
+       "forecast_lightning_density": 11.0
+      }
+     ],
+     "flagged": 369,
+     "assigned": 96,
+     "capacity": 96,
+     "unpatrolled_flagged": 273,
+     "unpatrolled_expected_customers": 20189,
+     "top_segments": [
+      {
+       "segment_id": "SEG-0936",
+       "feeder_id": "SUB-07-F2",
+       "zone": "Gulf Coast East",
+       "calibrated_prob": 0.94702,
+       "customers": 135,
+       "crew_id": "Crew-01",
+       "top_reasons": [
+        "Forecast wind gust 66 mph",
+        "LiDAR: closest vegetation 0.0 ft from conductor",
+        "Forecast lightning 11.0 strikes/km²"
+       ]
+      },
+      {
+       "segment_id": "SEG-0080",
+       "feeder_id": "SUB-01-F3",
+       "zone": "Bayou North",
+       "calibrated_prob": 0.8575,
+       "customers": 149,
+       "crew_id": "Crew-01",
+       "top_reasons": [
+        "Forecast wind gust 58 mph",
+        "LiDAR: closest vegetation 3.0 ft from conductor",
+        "Weakest pole at 46% remaining strength (below 67% reject line)"
+       ]
+      },
+      {
+       "segment_id": "SEG-0407",
+       "feeder_id": "SUB-03-F4",
+       "zone": "Katy Prairie",
+       "calibrated_prob": 0.62029,
+       "customers": 147,
+       "crew_id": "Crew-01",
+       "top_reasons": [
+        "LiDAR: closest vegetation 0.0 ft from conductor",
+        "Forecast wind gust 50 mph",
+        "Vegetation trim 4.0 yrs overdue"
+       ]
+      },
+      {
+       "segment_id": "SEG-0499",
+       "feeder_id": "SUB-04-F2",
+       "zone": "Sugar Land South",
+       "calibrated_prob": 0.97814,
+       "customers": 226,
+       "crew_id": "Crew-01",
+       "top_reasons": [
+        "Forecast wind gust 65 mph",
+        "LiDAR: closest vegetation 0.0 ft from conductor",
+        "Forecast lightning 11.0 strikes/km²"
+       ]
+      },
+      {
+       "segment_id": "SEG-0846",
+       "feeder_id": "SUB-06-F4",
+       "zone": "Spring Woods",
+       "calibrated_prob": 0.48211,
+       "customers": 235,
+       "crew_id": "Crew-01",
+       "top_reasons": [
+        "LiDAR: closest vegetation 0.0 ft from conductor",
+        "Vegetation trim 4.5 yrs overdue",
+        "Forecast wind gust 48 mph"
+       ]
+      },
+      {
+       "segment_id": "SEG-1063",
+       "feeder_id": "SUB-08-F1",
+       "zone": "Clear Lake",
+       "calibrated_prob": 0.6265,
+       "customers": 129,
+       "crew_id": "Crew-01",
+       "top_reasons": [
+        "Forecast wind gust 65 mph",
+        "LiDAR: closest vegetation 2.2 ft from conductor",
+        "Forecast lightning 11.0 strikes/km²"
+       ]
+      },
+      {
+       "segment_id": "SEG-0171",
+       "feeder_id": "SUB-02-F1",
+       "zone": "Cypress Creek",
+       "calibrated_prob": 0.37248,
+       "customers": 160,
+       "crew_id": "Crew-01",
+       "top_reasons": [
+        "LiDAR: closest vegetation 0.0 ft from conductor",
+        "Forecast wind gust 52 mph",
+        "Canopy density 98%"
+       ]
+      },
+      {
+       "segment_id": "SEG-0935",
+       "feeder_id": "SUB-07-F2",
+       "zone": "Gulf Coast East",
+       "calibrated_prob": 0.74651,
+       "customers": 37,
+       "crew_id": "Crew-01",
+       "top_reasons": [
+        "Forecast wind gust 66 mph",
+        "LiDAR: closest vegetation 1.1 ft from conductor",
+        "Forecast lightning 11.0 strikes/km²"
+       ]
+      },
+      {
+       "segment_id": "SEG-1042",
+       "feeder_id": "SUB-07-F5",
+       "zone": "Gulf Coast East",
+       "calibrated_prob": 0.94711,
+       "customers": 277,
+       "crew_id": "Crew-08",
+       "top_reasons": [
+        "Forecast wind gust 66 mph",
+        "LiDAR: closest vegetation 4.2 ft from conductor",
+        "Forecast lightning 11.0 strikes/km²"
+       ]
+      },
+      {
+       "segment_id": "SEG-0917",
+       "feeder_id": "SUB-07-F1",
+       "zone": "Gulf Coast East",
+       "calibrated_prob": 0.94835,
+       "customers": 276,
+       "crew_id": "Crew-07",
+       "top_reasons": [
+        "Forecast wind gust 66 mph",
+        "LiDAR: closest vegetation 0.0 ft from conductor",
+        "Asset age 45 yrs"
+       ]
+      },
+      {
+       "segment_id": "SEG-0978",
+       "feeder_id": "SUB-07-F3",
+       "zone": "Gulf Coast East",
+       "calibrated_prob": 0.93538,
+       "customers": 274,
+       "crew_id": "Crew-08",
+       "top_reasons": [
+        "Forecast wind gust 66 mph",
+        "LiDAR: closest vegetation 0.0 ft from conductor",
+        "Forecast lightning 11.0 strikes/km²"
+       ]
+      },
+      {
+       "segment_id": "SEG-0081",
+       "feeder_id": "SUB-01-F3",
+       "zone": "Bayou North",
+       "calibrated_prob": 0.39308,
+       "customers": 64,
+       "crew_id": "Crew-02",
+       "top_reasons": [
+        "Forecast wind gust 58 mph",
+        "LiDAR: closest vegetation 3.5 ft from conductor",
+        "Forecast lightning 8.8 strikes/km²"
+       ]
+      },
+      {
+       "segment_id": "SEG-0505",
+       "feeder_id": "SUB-04-F2",
+       "zone": "Sugar Land South",
+       "calibrated_prob": 0.9393,
+       "customers": 266,
+       "crew_id": "Crew-11",
+       "top_reasons": [
+        "Forecast wind gust 65 mph",
+        "LiDAR: closest vegetation 3.3 ft from conductor",
+        "Forecast lightning 11.0 strikes/km²"
+       ]
+      },
+      {
+       "segment_id": "SEG-0487",
+       "feeder_id": "SUB-04-F2",
+       "zone": "Sugar Land South",
+       "calibrated_prob": 0.9916,
+       "customers": 248,
+       "crew_id": "Crew-11",
+       "top_reasons": [
+        "Forecast wind gust 65 mph",
+        "LiDAR: closest vegetation 0.0 ft from conductor",
+        "Forecast lightning 11.0 strikes/km²"
+       ]
+      },
+      {
+       "segment_id": "SEG-0645",
+       "feeder_id": "SUB-05-F2",
+       "zone": "Pinewood Heights",
+       "calibrated_prob": 0.93853,
+       "customers": 257,
+       "crew_id": "Crew-10",
+       "top_reasons": [
+        "Forecast wind gust 58 mph",
+        "Asset age 45 yrs",
+        "LiDAR: closest vegetation 3.9 ft from conductor"
+       ]
+      }
+     ],
+     "top_feeders": [
+      "SUB-01-F3",
+      "SUB-02-F1",
+      "SUB-03-F4",
+      "SUB-04-F2",
+      "SUB-06-F4",
+      "SUB-07-F2",
+      "SUB-08-F1",
+      "SUB-01-F1"
+     ],
+     "critical_load_feeders": {
+      "SUB-07-F2": "Bayport Regional Hospital",
+      "SUB-01-F3": "North Bayou Medical Center",
+      "SUB-03-F4": "Katy Prairie Home Dialysis Cluster",
+      "SUB-05-F2": "Pinewood Heights 911 Dispatch Center",
+      "SUB-08-F1": "Clear Lake Water Pump Station 3",
+      "SUB-02-F1": "Cypress Creek Water Treatment",
+      "SUB-06-F4": "Spring Woods Wastewater Lift Station",
+      "SUB-04-F2": "Sugar Land Emergency Shelter"
+     },
+     "low_ami_coverage_flagged": [
+      {
+       "segment_id": "SEG-1084",
+       "feeder_id": "SUB-08-F2",
+       "ami_coverage": 0.5
+      },
+      {
+       "segment_id": "SEG-0965",
+       "feeder_id": "SUB-07-F3",
+       "ami_coverage": 0.52
+      },
+      {
+       "segment_id": "SEG-0673",
+       "feeder_id": "SUB-05-F3",
+       "ami_coverage": 0.53
+      },
+      {
+       "segment_id": "SEG-0047",
+       "feeder_id": "SUB-01-F2",
+       "ami_coverage": 0.53
+      },
+      {
+       "segment_id": "SEG-0546",
+       "feeder_id": "SUB-04-F4",
+       "ami_coverage": 0.53
+      },
+      {
+       "segment_id": "SEG-1056",
+       "feeder_id": "SUB-08-F1",
+       "ami_coverage": 0.53
+      },
+      {
+       "segment_id": "SEG-0208",
+       "feeder_id": "SUB-02-F2",
+       "ami_coverage": 0.55
+      },
+      {
+       "segment_id": "SEG-1082",
+       "feeder_id": "SUB-08-F2",
+       "ami_coverage": 0.56
+      }
+     ],
+     "model_version": "run-20261225-232419-adac"
+    }
+   },
+   "calls": [
+    {
+     "kind": "sql",
+     "sql": "SELECT COUNT(*) FROM gold.gold_scores WHERE mode=?",
+     "params": [
+      "storm:alpha"
+     ],
+     "columns": [
+      "value"
+     ],
+     "rows": [
+      [
+       1200
+      ]
+     ],
+     "row_count": 1,
+     "ms": 2.2
+    },
+    {
+     "kind": "sql",
+     "sql": "SELECT segment_id, feeder_id, substation_id, zone, customers, calibrated_prob, band, expected_customer_impact, top_reasons FROM gold.gold_scores WHERE mode=? AND calibrated_prob >= ? AND unscored_reason IS NULL",
+     "params": [
+      "storm:alpha",
+      0.1
+     ],
+     "columns": [
+      "segment_id",
+      "feeder_id",
+      "substation_id",
+      "zone",
+      "customers",
+      "calibrated_prob",
+      "band",
+      "expected_customer_impact",
+      "top_reasons"
+     ],
+     "rows": [
+      [
+       "SEG-0001",
+       "SUB-01-F1",
+       "SUB-01",
+       "Bayou North",
+       153,
+       0.14178,
+       "Medium",
+       21.693,
+       "[\"Forecast wind gust 58 mph\", \"Asset age 38 yrs\", \"Forecast lightning 8.8 strikes/km\\u00b2\"]"
+      ],
+      [
+       "SEG-0002",
+       "SUB-01-F1",
+       "SUB-01",
+       "Bayou North",
+       194,
+       0.90883,
+       "Critical",
+       176.312,
+       "[\"Forecast wind gust 58 mph\", \"LiDAR: closest vegetation 0.0 ft from conductor\", \"Weakest pole at 51% remaining strength (below 67% reject line)\"]"
+      ],
+      [
+       "SEG-0003",
+       "SUB-01-F1",
+       "SUB-01",
+       "Bayou North",
+       135,
+       0.17829,
+       "Medium",
+       24.069,
+       "[\"Forecast wind gust 58 mph\", \"Asset age 45 yrs\", \"Weakest pole at 63% remaining strength (below 67% reject line)\"]"
+      ],
+      [
+       "SEG-0005",
+       "SUB-01-F1",
+       "SUB-01",
+       "Bayou North",
+       154,
+       0.37052,
+       "High",
+       57.06,
+       "[\"Forecast wind gust 58 mph\", \"LiDAR: closest vegetation 0.0 ft from conductor\", \"Forecast lightning 8.8 strikes/km\\u00b2\"]"
+      ],
+      [
+       "SEG-0006",
+       "SUB-01-F1",
+       "SUB-01",
+       "Bayou North",
+       202,
+       0.40878,
+       "High",
+       82.573,
+       "[\"Forecast wind gust 58 mph\", \"Forecast lightning 8.8 strikes/km\\u00b2\", \"Weakest pole at 64% remaining strength (below 67% reject line)\"]"
+      ],
+      [
+       "SEG-0008",
+       "SUB-01-F1",
+       "SUB-01",
+       "Bayou North",
+       179,
+       0.18299,
+       "Medium",
+       32.755,
+       "[\"Forecast wind gust 58 mph\", \"LiDAR: closest vegetation 4.6 ft from conductor\", \"Forecast lightning 8.8 strikes/km\\u00b2\"]"
+      ],
+      [
+       "SEG-0009",
+       "SUB-01-F1",
+       "SUB-01",
+       "Bayou North",
+       91,
+       0.10065,
+       "Low",
+       9.159,
+       "[\"Forecast wind gust 58 mph\", \"Forecast lightning 8.8 strikes/km\\u00b2\", \"LiDAR: closest vegetation 5.6 ft from conductor\"]"
+      ],
+      [
+       "SEG-0010",
+       "SUB-01-F1",
+       "SUB-01",
+       "Bayou North",
+       253,
+       0.27562,
+       "High",
+       69.731,
+       "[\"Forecast wind gust 58 mph\", \"LiDAR: closest vegetation 0.6 ft from conductor\", \"Forecast lightning 8.8 strikes/km\\u00b2\"]"
+      ],
+      [
+       "SEG-0011",
+       "SUB-01-F1",
+       "SUB-01",
+       "Bayou North",
+       51,
+       0.73399,
+       "Critical",
+       37.433,
+       "[\"Forecast wind gust 58 mph\", \"LiDAR: closest vegetation 0.0 ft from conductor\", \"Vegetation trim 4.7 yrs overdue\"]"
+      ],
+      [
+       "SEG-0012",
+       "SUB-01-F1",
+       "SUB-01",
+       "Bayou North",
+       46,
+       0.96512,
+       "Critical",
+       44.395,
+       "[\"Forecast wind gust 58 mph\", \"LiDAR: closest vegetation 0.0 ft from conductor\", \"Asset age 45 yrs\"]"
+      ],
+      [
+       "SEG-0015",
+       "SUB-01-F1",
+       "SUB-01",
+       "Bayou North",
+       182,
+       0.73967,
+       "Critical",
+       134.62,
+       "[\"Forecast wind gust 58 mph\", \"LiDAR: closest vegetation 2.8 ft from conductor\", \"Asset age 41 yrs\"]"
+      ],
+      [
+       "SEG-0020",
+       "SUB-01-F1",
+       "SUB-01",
+       "Bayou North",
+       61,
+       0.27757,
+       "High",
+       16.932,
+       "[\"Forecast wind gust 58 mph\", \"Forecast lightning 8.8 strikes/km\\u00b2\", \"Asset age 33 yrs\"]"
+      ],
+      [
+       "SEG-0021",
+       "SUB-01-F1",
+       "SUB-01",
+       "Bayou North",
+       148,
+       0.39896,
+       "High",
+       59.046,
+       "[\"Forecast wind gust 58 mph\", \"LiDAR: closest vegetation 1.7 ft from conductor\", \"Forecast lightning 8.8 strikes/km\\u00b2\"]"
+      ],
+      [
+       "SEG-0023",
+       "SUB-01-F1",
+       "SUB-01",
+       "Bayou North",
+       38,
+       0.16918,
+       "Medium",
+       6.429,
+       "[\"Forecast wind gust 58 mph\", \"LiDAR: closest vegetation 0.0 ft from conductor\", \"Condition score 1/5\"]"
+      ],
+      [
+       "SEG-0024",
+       "SUB-01-F1",
+       "SUB-01",
+       "Bayou North",
+       225,
+       0.94676,
+       "Critical",
+       213.02,
+       "[\"Forecast wind gust 58 mph\", \"LiDAR: closest vegetation 0.0 ft from conductor\", \"Asset age 45 yrs\"]"
+      ],
+      [
+       "SEG-0026",
+       "SUB-01-F1",
+       "SUB-01",
+       "Bayou North",
+       198,
+       0.18402,
+       "Medium",
+       36.436,
+       "[\"Forecast wind gust 58 mph\", \"LiDAR: closest vegetation 1.8 ft from conductor\", \"Forecast lightning 8.8 strikes/km\\u00b2\"]"
+      ],
+      [
+       "SEG-0028",
+       "SUB-01-F1",
+       "SUB-01",
+       "Bayou North",
+       224,
+       0.73359,
+       "Critical",
+       164.324,
+       "[\"Forecast wind gust 58 mph\", \"LiDAR: closest vegetation 3.7 ft from conductor\", \"Weakest pole at 52% remaining strength (below 67% reject line)\"]"
+      ],
+      [
+       "SEG-0035",
+       "SUB-01-F2",
+       "SUB-01",
+       "Bayou North",
+       185,
+       0.30503,
+       "High",
+       56.431,
+       "[\"Forecast wind gust 58 mph\", \"LiDAR: closest vegetation 0.8 ft from conductor\", \"Forecast lightning 8.8 strikes/km\\u00b2\"]"
+      ],
+      [
+       "SEG-0036",
+       "SUB-01-F2",
+       "SUB-01",
+       "Bayou North",
+       224,
+       0.74754,
+       "Critical",
+       167.449,
+       "[\"Forecast wind gust 58 mph\", \"LiDAR: closest vegetation 0.0 ft from conductor\", \"Forecast lightning 8.8 strikes/km\\u00b2\"]"
+      ],
+      [
+       "SEG-0038",
+       "SUB-01-F2",
+       "SUB-01",
+       "Bayou North",
+       247,
+       0.10622,
+       "Low",
+       26.237,
+       "[\"Forecast wind gust 58 mph\", \"LiDAR: closest vegetation 4.6 ft from conductor\", \"Forecast lightning 8.8 strikes/km\\u00b2\"]"
+      ]
+     ],
+     "row_count": 529,
+     "ms": 4.4
+    },
+    {
+     "kind": "sql",
+     "sql": "SELECT zone, forecast_max_wind_gust, forecast_rainfall_mm, forecast_lightning_density\n           FROM gold.gold_forecast_scenarios WHERE scenario_id=?",
+     "params": [
+      "alpha"
+     ],
+     "columns": [
+      "zone",
+      "forecast_max_wind_gust",
+      "forecast_rainfall_mm",
+      "forecast_lightning_density"
+     ],
+     "rows": [
+      [
+       "Bayou North",
+       57.79,
+       44.0,
+       8.8
+      ],
+      [
+       "Clear Lake",
+       64.98,
+       55.0,
+       11.0
+      ],
+      [
+       "Cypress Creek",
+       52.12,
+       34.1,
+       6.82
+      ],
+      [
+       "Gulf Coast East",
+       65.96,
+       55.0,
+       11.0
+      ],
+      [
+       "Katy Prairie",
+       50.1,
+       30.24,
+       6.05
+      ],
+      [
+       "Pinewood Heights",
+       57.85,
+       42.9,
+       8.58
+      ],
+      [
+       "Spring Woods",
+       48.3,
+       27.49,
+       5.5
+      ],
+      [
+       "Sugar Land South",
+       65.35,
+       55.0,
+       11.0
+      ]
+     ],
+     "row_count": 8,
+     "ms": 2.2
+    },
+    {
+     "kind": "sql",
+     "sql": "SELECT f.segment_id, f.feeder_id, ROUND(f.ami_coverage_ratio, 2) AS ami_coverage\n        FROM gold.gold_segment_features f JOIN gold.gold_scores s USING (segment_id)\n        WHERE s.mode=? AND s.calibrated_prob >= 0.25 AND f.ami_coverage_ratio < 0.8 ORDER BY f.ami_coverage_ratio LIMIT 8",
+     "params": [
+      "storm:alpha"
+     ],
+     "columns": [
+      "segment_id",
+      "feeder_id",
+      "ami_coverage"
+     ],
+     "rows": [
+      [
+       "SEG-1084",
+       "SUB-08-F2",
+       0.5
+      ],
+      [
+       "SEG-0965",
+       "SUB-07-F3",
+       0.52
+      ],
+      [
+       "SEG-0673",
+       "SUB-05-F3",
+       0.53
+      ],
+      [
+       "SEG-0047",
+       "SUB-01-F2",
+       0.53
+      ],
+      [
+       "SEG-0546",
+       "SUB-04-F4",
+       0.53
+      ],
+      [
+       "SEG-1056",
+       "SUB-08-F1",
+       0.53
+      ],
+      [
+       "SEG-0208",
+       "SUB-02-F2",
+       0.55
+      ],
+      [
+       "SEG-1082",
+       "SUB-08-F2",
+       0.56
+      ]
+     ],
+     "row_count": 8,
+     "ms": 10.0
+    },
+    {
+     "kind": "sql",
+     "sql": "SELECT value FROM meta.app_state WHERE key=?",
+     "params": [
+      "active_model_version"
+     ],
+     "columns": [
+      "value"
+     ],
+     "rows": [
+      [
+       "run-20261225-232419-adac"
+      ]
+     ],
+     "row_count": 1,
+     "ms": 0.9
+    }
+   ],
+   "next": null,
+   "status": "done",
+   "summary": "",
+   "ms": 63
+  },
+  {
+   "n": 3,
+   "id": "retrieve_sops",
+   "attempt": 1,
+   "label": "retrieve_sops",
+   "at_ms": 79,
+   "code": "api/domain/agents.py · retrieve_sops()",
+   "input": {
+    "graph_name": "briefing",
+    "context": {
+     "storm_id": "alpha",
+     "scenario_name": "Storm Alpha — Gulf squall line",
+     "forecast_by_zone": [
+      {
+       "zone": "Bayou North",
+       "forecast_max_wind_gust": 57.79,
+       "forecast_rainfall_mm": 44.0,
+       "forecast_lightning_density": 8.8
+      },
+      {
+       "zone": "Clear Lake",
+       "forecast_max_wind_gust": 64.98,
+       "forecast_rainfall_mm": 55.0,
+       "forecast_lightning_density": 11.0
+      },
+      {
+       "zone": "Cypress Creek",
+       "forecast_max_wind_gust": 52.12,
+       "forecast_rainfall_mm": 34.1,
+       "forecast_lightning_density": 6.82
+      },
+      {
+       "zone": "Gulf Coast East",
+       "forecast_max_wind_gust": 65.96,
+       "forecast_rainfall_mm": 55.0,
+       "forecast_lightning_density": 11.0
+      },
+      {
+       "zone": "Katy Prairie",
+       "forecast_max_wind_gust": 50.1,
+       "forecast_rainfall_mm": 30.24,
+       "forecast_lightning_density": 6.05
+      },
+      {
+       "zone": "Pinewood Heights",
+       "forecast_max_wind_gust": 57.85,
+       "forecast_rainfall_mm": 42.9,
+       "forecast_lightning_density": 8.58
+      },
+      {
+       "zone": "Spring Woods",
+       "forecast_max_wind_gust": 48.3,
+       "forecast_rainfall_mm": 27.49,
+       "forecast_lightning_density": 5.5
+      },
+      {
+       "zone": "Sugar Land South",
+       "forecast_max_wind_gust": 65.35,
+       "forecast_rainfall_mm": 55.0,
+       "forecast_lightning_density": 11.0
+      }
+     ],
+     "flagged": 369,
+     "assigned": 96,
+     "capacity": 96,
+     "unpatrolled_flagged": 273,
+     "unpatrolled_expected_customers": 20189,
+     "top_segments": [
+      {
+       "segment_id": "SEG-0936",
+       "feeder_id": "SUB-07-F2",
+       "zone": "Gulf Coast East",
+       "calibrated_prob": 0.94702,
+       "customers": 135,
+       "crew_id": "Crew-01",
+       "top_reasons": [
+        "Forecast wind gust 66 mph",
+        "LiDAR: closest vegetation 0.0 ft from conductor",
+        "Forecast lightning 11.0 strikes/km²"
+       ]
+      },
+      {
+       "segment_id": "SEG-0080",
+       "feeder_id": "SUB-01-F3",
+       "zone": "Bayou North",
+       "calibrated_prob": 0.8575,
+       "customers": 149,
+       "crew_id": "Crew-01",
+       "top_reasons": [
+        "Forecast wind gust 58 mph",
+        "LiDAR: closest vegetation 3.0 ft from conductor",
+        "Weakest pole at 46% remaining strength (below 67% reject line)"
+       ]
+      },
+      {
+       "segment_id": "SEG-0407",
+       "feeder_id": "SUB-03-F4",
+       "zone": "Katy Prairie",
+       "calibrated_prob": 0.62029,
+       "customers": 147,
+       "crew_id": "Crew-01",
+       "top_reasons": [
+        "LiDAR: closest vegetation 0.0 ft from conductor",
+        "Forecast wind gust 50 mph",
+        "Vegetation trim 4.0 yrs overdue"
+       ]
+      },
+      {
+       "segment_id": "SEG-0499",
+       "feeder_id": "SUB-04-F2",
+       "zone": "Sugar Land South",
+       "calibrated_prob": 0.97814,
+       "customers": 226,
+       "crew_id": "Crew-01",
+       "top_reasons": [
+        "Forecast wind gust 65 mph",
+        "LiDAR: closest vegetation 0.0 ft from conductor",
+        "Forecast lightning 11.0 strikes/km²"
+       ]
+      },
+      {
+       "segment_id": "SEG-0846",
+       "feeder_id": "SUB-06-F4",
+       "zone": "Spring Woods",
+       "calibrated_prob": 0.48211,
+       "customers": 235,
+       "crew_id": "Crew-01",
+       "top_reasons": [
+        "LiDAR: closest vegetation 0.0 ft from conductor",
+        "Vegetation trim 4.5 yrs overdue",
+        "Forecast wind gust 48 mph"
+       ]
+      },
+      {
+       "segment_id": "SEG-1063",
+       "feeder_id": "SUB-08-F1",
+       "zone": "Clear Lake",
+       "calibrated_prob": 0.6265,
+       "customers": 129,
+       "crew_id": "Crew-01",
+       "top_reasons": [
+        "Forecast wind gust 65 mph",
+        "LiDAR: closest vegetation 2.2 ft from conductor",
+        "Forecast lightning 11.0 strikes/km²"
+       ]
+      },
+      {
+       "segment_id": "SEG-0171",
+       "feeder_id": "SUB-02-F1",
+       "zone": "Cypress Creek",
+       "calibrated_prob": 0.37248,
+       "customers": 160,
+       "crew_id": "Crew-01",
+       "top_reasons": [
+        "LiDAR: closest vegetation 0.0 ft from conductor",
+        "Forecast wind gust 52 mph",
+        "Canopy density 98%"
+       ]
+      },
+      {
+       "segment_id": "SEG-0935",
+       "feeder_id": "SUB-07-F2",
+       "zone": "Gulf Coast East",
+       "calibrated_prob": 0.74651,
+       "customers": 37,
+       "crew_id": "Crew-01",
+       "top_reasons": [
+        "Forecast wind gust 66 mph",
+        "LiDAR: closest vegetation 1.1 ft from conductor",
+        "Forecast lightning 11.0 strikes/km²"
+       ]
+      },
+      {
+       "segment_id": "SEG-1042",
+       "feeder_id": "SUB-07-F5",
+       "zone": "Gulf Coast East",
+       "calibrated_prob": 0.94711,
+       "customers": 277,
+       "crew_id": "Crew-08",
+       "top_reasons": [
+        "Forecast wind gust 66 mph",
+        "LiDAR: closest vegetation 4.2 ft from conductor",
+        "Forecast lightning 11.0 strikes/km²"
+       ]
+      },
+      {
+       "segment_id": "SEG-0917",
+       "feeder_id": "SUB-07-F1",
+       "zone": "Gulf Coast East",
+       "calibrated_prob": 0.94835,
+       "customers": 276,
+       "crew_id": "Crew-07",
+       "top_reasons": [
+        "Forecast wind gust 66 mph",
+        "LiDAR: closest vegetation 0.0 ft from conductor",
+        "Asset age 45 yrs"
+       ]
+      },
+      {
+       "segment_id": "SEG-0978",
+       "feeder_id": "SUB-07-F3",
+       "zone": "Gulf Coast East",
+       "calibrated_prob": 0.93538,
+       "customers": 274,
+       "crew_id": "Crew-08",
+       "top_reasons": [
+        "Forecast wind gust 66 mph",
+        "LiDAR: closest vegetation 0.0 ft from conductor",
+        "Forecast lightning 11.0 strikes/km²"
+       ]
+      },
+      {
+       "segment_id": "SEG-0081",
+       "feeder_id": "SUB-01-F3",
+       "zone": "Bayou North",
+       "calibrated_prob": 0.39308,
+       "customers": 64,
+       "crew_id": "Crew-02",
+       "top_reasons": [
+        "Forecast wind gust 58 mph",
+        "LiDAR: closest vegetation 3.5 ft from conductor",
+        "Forecast lightning 8.8 strikes/km²"
+       ]
+      },
+      {
+       "segment_id": "SEG-0505",
+       "feeder_id": "SUB-04-F2",
+       "zone": "Sugar Land South",
+       "calibrated_prob": 0.9393,
+       "customers": 266,
+       "crew_id": "Crew-11",
+       "top_reasons": [
+        "Forecast wind gust 65 mph",
+        "LiDAR: closest vegetation 3.3 ft from conductor",
+        "Forecast lightning 11.0 strikes/km²"
+       ]
+      },
+      {
+       "segment_id": "SEG-0487",
+       "feeder_id": "SUB-04-F2",
+       "zone": "Sugar Land South",
+       "calibrated_prob": 0.9916,
+       "customers": 248,
+       "crew_id": "Crew-11",
+       "top_reasons": [
+        "Forecast wind gust 65 mph",
+        "LiDAR: closest vegetation 0.0 ft from conductor",
+        "Forecast lightning 11.0 strikes/km²"
+       ]
+      },
+      {
+       "segment_id": "SEG-0645",
+       "feeder_id": "SUB-05-F2",
+       "zone": "Pinewood Heights",
+       "calibrated_prob": 0.93853,
+       "customers": 257,
+       "crew_id": "Crew-10",
+       "top_reasons": [
+        "Forecast wind gust 58 mph",
+        "Asset age 45 yrs",
+        "LiDAR: closest vegetation 3.9 ft from conductor"
+       ]
+      }
+     ],
+     "top_feeders": [
+      "SUB-01-F3",
+      "SUB-02-F1",
+      "SUB-03-F4",
+      "SUB-04-F2",
+      "SUB-06-F4",
+      "SUB-07-F2",
+      "SUB-08-F1",
+      "SUB-01-F1"
+     ],
+     "critical_load_feeders": {
+      "SUB-07-F2": "Bayport Regional Hospital",
+      "SUB-01-F3": "North Bayou Medical Center",
+      "SUB-03-F4": "Katy Prairie Home Dialysis Cluster",
+      "SUB-05-F2": "Pinewood Heights 911 Dispatch Center",
+      "SUB-08-F1": "Clear Lake Water Pump Station 3",
+      "SUB-02-F1": "Cypress Creek Water Treatment",
+      "SUB-06-F4": "Spring Woods Wastewater Lift Station",
+      "SUB-04-F2": "Sugar Land Emergency Shelter"
+     },
+     "low_ami_coverage_flagged": [
+      {
+       "segment_id": "SEG-1084",
+       "feeder_id": "SUB-08-F2",
+       "ami_coverage": 0.5
+      },
+      {
+       "segment_id": "SEG-0965",
+       "feeder_id": "SUB-07-F3",
+       "ami_coverage": 0.52
+      },
+      {
+       "segment_id": "SEG-0673",
+       "feeder_id": "SUB-05-F3",
+       "ami_coverage": 0.53
+      },
+      {
+       "segment_id": "SEG-0047",
+       "feeder_id": "SUB-01-F2",
+       "ami_coverage": 0.53
+      },
+      {
+       "segment_id": "SEG-0546",
+       "feeder_id": "SUB-04-F4",
+       "ami_coverage": 0.53
+      },
+      {
+       "segment_id": "SEG-1056",
+       "feeder_id": "SUB-08-F1",
+       "ami_coverage": 0.53
+      },
+      {
+       "segment_id": "SEG-0208",
+       "feeder_id": "SUB-02-F2",
+       "ami_coverage": 0.55
+      },
+      {
+       "segment_id": "SEG-1082",
+       "feeder_id": "SUB-08-F2",
+       "ami_coverage": 0.56
+      }
+     ],
+     "model_version": "run-20261225-232419-adac"
+    }
+   },
+   "output": {
+    "rag_hits": [
+     {
+      "doc_id": "SOP-003",
+      "title": "Critical-load customer priority (hospitals, water pumping)",
+      "snippet": "Feeders serving hospitals, water and wastewater pumping stations, and emergency shelters are Tier-1 critical load. Storm briefings must name Tier-1 feeders explicitly and keep them at the top of restoration and patrol pr…",
+      "text": "Feeders serving hospitals, water and wastewater pumping stations, and emergency shelters are Tier-1 critical load. Storm briefings must name Tier-1 feeders explicitly and keep them at the top of restoration and patrol priority. Critical-load notifications to facilities are issued only by the Key Accounts desk, never by the briefing author.",
+      "bm25_rank": 1,
+      "semantic_rank": 2,
+      "bm25_score": 11.6853,
+      "semantic_score": 0.5055,
+      "rrf_score": 0.032522,
+      "fused_rank": 1
+     },
+     {
+      "doc_id": "SOP-012",
+      "title": "Storm briefing content standard",
+      "snippet": "A storm briefing contains: headline, forecast situation by zone, top patrol feeders with rationale, unpatrolled residual risk, AMI coverage caveats, and safety reminders. Every operational statement must cite the governi…",
+      "text": "A storm briefing contains: headline, forecast situation by zone, top patrol feeders with rationale, unpatrolled residual risk, AMI coverage caveats, and safety reminders. Every operational statement must cite the governing SOP in the form [SOP-xxx]. Briefings are advisory and are issued only after human approval.",
+      "bm25_rank": 4,
+      "semantic_rank": 1,
+      "bm25_score": 10.1912,
+      "semantic_score": 0.758,
+      "rrf_score": 0.032018,
+      "fused_rank": 2
+     },
+     {
+      "doc_id": "SOP-006",
+      "title": "Crew dispatch authority and safety boundaries",
+      "snippet": "Crew dispatch is authorized only by the Storm Duty Officer. Planning outputs may propose a patrol order and crew groupings for human review. No system may dispatch crews, assign overtime, or send crews into winds above 4…",
+      "text": "Crew dispatch is authorized only by the Storm Duty Officer. Planning outputs may propose a patrol order and crew groupings for human review. No system may dispatch crews, assign overtime, or send crews into winds above 45 mph bucket-truck limits. Briefings must state that assignments are proposals pending Duty Officer approval.",
+      "bm25_rank": 3,
+      "semantic_rank": 3,
+      "bm25_score": 10.2356,
+      "semantic_score": 0.4925,
+      "rrf_score": 0.031746,
+      "fused_rank": 3
+     },
+     {
+      "doc_id": "SOP-016",
+      "title": "Crew capacity and residual risk reporting",
+      "snippet": "When flagged segments exceed patrol capacity (crews times segments per crew), the briefing must report the count of unpatrolled flagged segments and the expected customers at risk on them so leadership can request mutual…",
+      "text": "When flagged segments exceed patrol capacity (crews times segments per crew), the briefing must report the count of unpatrolled flagged segments and the expected customers at risk on them so leadership can request mutual assistance.",
+      "bm25_rank": 2,
+      "semantic_rank": 6,
+      "bm25_score": 10.7889,
+      "semantic_score": 0.4319,
+      "rrf_score": 0.031281,
+      "fused_rank": 4
+     },
+     {
+      "doc_id": "SOP-002",
+      "title": "Pre-storm vegetation patrol prioritization",
+      "snippet": "Before a named storm, rank segments by expected customer impact (calibrated outage probability times customers). Vegetation-priority segments on feeders serving critical loads are patrolled first. Patrol findings, includ…",
+      "text": "Before a named storm, rank segments by expected customer impact (calibrated outage probability times customers). Vegetation-priority segments on feeders serving critical loads are patrolled first. Patrol findings, including no-issue-found results, must be logged within 2 hours so risk models can be updated.",
+      "bm25_rank": 6,
+      "semantic_rank": 4,
+      "bm25_score": 8.0357,
+      "semantic_score": 0.4586,
+      "rrf_score": 0.030777,
+      "fused_rank": 5
+     },
+     {
+      "doc_id": "SOP-007",
+      "title": "AMI coverage gap handling",
+      "snippet": "Where AMI coverage on a segment falls below 80%, last-gasp and blink counts under-report events. Treat low-coverage segments as higher uncertainty: do not deprioritize them solely due to low AMI alert counts, and flag th…",
+      "text": "Where AMI coverage on a segment falls below 80%, last-gasp and blink counts under-report events. Treat low-coverage segments as higher uncertainty: do not deprioritize them solely due to low AMI alert counts, and flag them in briefings for manual verification by patrol.",
+      "bm25_rank": 8,
+      "semantic_rank": 5,
+      "bm25_score": 5.7214,
+      "semantic_score": 0.4454,
+      "rrf_score": 0.03009,
+      "fused_rank": 6
+     }
+    ]
+   },
+   "calls": [
+    {
+     "kind": "search",
+     "query": "storm briefing Storm Alpha — Gulf squall line high wind gust vegetation overdue trim patrol priority critical load hospital crew dispatch authority capacity residual risk AMI coverage lightning rainfall saturated",
+     "k": 6,
+     "reranked": 0,
+     "searched": 18,
+     "rrf_k": 60,
+     "bm25_k1": 1.5,
+     "bm25_b": 0.75,
+     "average_words": 45.4,
+     "dimensions": 12,
+     "query_words": [
+      {
+       "word": "storm",
+       "times": 2,
+       "documents": 5,
+       "idf": 0.8979
+      },
+      {
+       "word": "briefing",
+       "times": 1,
+       "documents": 3,
+       "idf": 1.4881
+      },
+      {
+       "word": "alpha",
+       "times": 1,
+       "documents": 0,
+       "idf": 0.0
+      },
+      {
+       "word": "gulf",
+       "times": 1,
+       "documents": 0,
+       "idf": 0.0
+      },
+      {
+       "word": "squall",
+       "times": 1,
+       "documents": 0,
+       "idf": 0.0
+      },
+      {
+       "word": "line",
+       "times": 1,
+       "documents": 0,
+       "idf": 0.0
+      },
+      {
+       "word": "high",
+       "times": 1,
+       "documents": 3,
+       "idf": 1.4881
+      },
+      {
+       "word": "wind",
+       "times": 1,
+       "documents": 2,
+       "idf": 1.8871
+      },
+      {
+       "word": "gust",
+       "times": 1,
+       "documents": 0,
+       "idf": 0.0
+      },
+      {
+       "word": "vegetation",
+       "times": 1,
+       "documents": 4,
+       "idf": 1.1701
+      },
+      {
+       "word": "overdue",
+       "times": 1,
+       "documents": 2,
+       "idf": 1.8871
+      },
+      {
+       "word": "trim",
+       "times": 1,
+       "documents": 1,
+       "idf": 2.4567
+      },
+      {
+       "word": "patrol",
+       "times": 1,
+       "documents": 8,
+       "idf": 0.2113
+      },
+      {
+       "word": "priority",
+       "times": 1,
+       "documents": 3,
+       "idf": 1.4881
+      },
+      {
+       "word": "critical",
+       "times": 1,
+       "documents": 2,
+       "idf": 1.8871
+      },
+      {
+       "word": "load",
+       "times": 1,
+       "documents": 1,
+       "idf": 2.4567
+      },
+      {
+       "word": "hospital",
+       "times": 1,
+       "documents": 0,
+       "idf": 0.0
+      },
+      {
+       "word": "crew",
+       "times": 1,
+       "documents": 2,
+       "idf": 1.8871
+      },
+      {
+       "word": "dispatch",
+       "times": 1,
+       "documents": 1,
+       "idf": 2.4567
+      },
+      {
+       "word": "authority",
+       "times": 1,
+       "documents": 2,
+       "idf": 1.8871
+      },
+      {
+       "word": "capacity",
+       "times": 1,
+       "documents": 1,
+       "idf": 2.4567
+      },
+      {
+       "word": "residual",
+       "times": 1,
+       "documents": 2,
+       "idf": 1.8871
+      },
+      {
+       "word": "risk",
+       "times": 1,
+       "documents": 7,
+       "idf": 0.4274
+      },
+      {
+       "word": "ami",
+       "times": 1,
+       "documents": 2,
+       "idf": 1.8871
+      },
+      {
+       "word": "coverage",
+       "times": 1,
+       "documents": 3,
+       "idf": 1.4881
+      },
+      {
+       "word": "lightning",
+       "times": 1,
+       "documents": 1,
+       "idf": 2.4567
+      },
+      {
+       "word": "rainfall",
+       "times": 1,
+       "documents": 0,
+       "idf": 0.0
+      },
+      {
+       "word": "saturated",
+       "times": 1,
+       "documents": 1,
+       "idf": 2.4567
+      }
+     ],
+     "query_terms": [
+      {
+       "term": "storm",
+       "weight": 0.2167
+      },
+      {
+       "term": "capacity",
+       "weight": 0.1933
+      },
+      {
+       "term": "capacity residual",
+       "weight": 0.1933
+      },
+      {
+       "term": "crew dispatch",
+       "weight": 0.1933
+      },
+      {
+       "term": "critical load",
+       "weight": 0.1933
+      },
+      {
+       "term": "dispatch",
+       "weight": 0.1933
+      },
+      {
+       "term": "dispatch authority",
+       "weight": 0.1933
+      },
+      {
+       "term": "high wind",
+       "weight": 0.1933
+      },
+      {
+       "term": "lightning",
+       "weight": 0.1933
+      },
+      {
+       "term": "load",
+       "weight": 0.1933
+      },
+      {
+       "term": "patrol priority",
+       "weight": 0.1933
+      },
+      {
+       "term": "priority critical",
+       "weight": 0.1933
+      },
+      {
+       "term": "risk ami",
+       "weight": 0.1933
+      },
+      {
+       "term": "saturated",
+       "weight": 0.1933
+      },
+      {
+       "term": "storm briefing",
+       "weight": 0.1933
+      },
+      {
+       "term": "trim",
+       "weight": 0.1933
+      },
+      {
+       "term": "ami",
+       "weight": 0.1692
+      },
+      {
+       "term": "ami coverage",
+       "weight": 0.1692
+      },
+      {
+       "term": "authority",
+       "weight": 0.1692
+      },
+      {
+       "term": "crew",
+       "weight": 0.1692
+      }
+     ],
+     "candidates": [
+      {
+       "rank": 1,
+       "chosen": true,
+       "id": "SOP-003",
+       "title": "Critical-load customer priority (hospitals, water pumping)",
+       "words": 60,
+       "bm25": 11.6853,
+       "bm25_rank": 1,
+       "cosine": 0.5055,
+       "semantic_rank": 2,
+       "rrf": 0.032522,
+       "fused_rank": 1,
+       "terms": [
+        {
+         "word": "load",
+         "count": 3,
+         "idf": 2.4567,
+         "score": 3.791
+        },
+        {
+         "word": "critical",
+         "count": 3,
+         "idf": 1.8871,
+         "score": 2.9119
+        },
+        {
+         "word": "priority",
+         "count": 2,
+         "idf": 1.4881,
+         "score": 1.9274
+        },
+        {
+         "word": "storm",
+         "count": 1,
+         "idf": 0.8979,
+         "score": 1.5696
+        },
+        {
+         "word": "briefing",
+         "count": 1,
+         "idf": 1.4881,
+         "score": 1.3006
+        },
+        {
+         "word": "patrol",
+         "count": 1,
+         "idf": 0.2113,
+         "score": 0.1847
+        }
+       ]
+      },
+      {
+       "rank": 2,
+       "chosen": true,
+       "id": "SOP-012",
+       "title": "Storm briefing content standard",
+       "words": 50,
+       "bm25": 10.1912,
+       "bm25_rank": 4,
+       "cosine": 0.758,
+       "semantic_rank": 1,
+       "rrf": 0.032018,
+       "fused_rank": 2,
+       "terms": [
+        {
+         "word": "storm",
+         "count": 2,
+         "idf": 0.8979,
+         "score": 2.4855
+        },
+        {
+         "word": "briefing",
+         "count": 2,
+         "idf": 1.4881,
+         "score": 2.0595
+        },
+        {
+         "word": "residual",
+         "count": 1,
+         "idf": 1.8871,
+         "score": 1.8056
+        },
+        {
+         "word": "ami",
+         "count": 1,
+         "idf": 1.8871,
+         "score": 1.8056
+        },
+        {
+         "word": "coverage",
+         "count": 1,
+         "idf": 1.4881,
+         "score": 1.4238
+        },
+        {
+         "word": "risk",
+         "count": 1,
+         "idf": 0.4274,
+         "score": 0.409
+        },
+        {
+         "word": "patrol",
+         "count": 1,
+         "idf": 0.2113,
+         "score": 0.2022
+        }
+       ]
+      },
+      {
+       "rank": 3,
+       "chosen": true,
+       "id": "SOP-006",
+       "title": "Crew dispatch authority and safety boundaries",
+       "words": 58,
+       "bm25": 10.2356,
+       "bm25_rank": 3,
+       "cosine": 0.4925,
+       "semantic_rank": 3,
+       "rrf": 0.031746,
+       "fused_rank": 3,
+       "terms": [
+        {
+         "word": "dispatch",
+         "count": 3,
+         "idf": 2.4567,
+         "score": 3.83
+        },
+        {
+         "word": "crew",
+         "count": 3,
+         "idf": 1.8871,
+         "score": 2.9419
+        },
+        {
+         "word": "authority",
+         "count": 1,
+         "idf": 1.8871,
+         "score": 1.6784
+        },
+        {
+         "word": "storm",
+         "count": 1,
+         "idf": 0.8979,
+         "score": 1.5973
+        },
+        {
+         "word": "patrol",
+         "count": 1,
+         "idf": 0.2113,
+         "score": 0.1879
+        }
+       ]
+      },
+      {
+       "rank": 4,
+       "chosen": true,
+       "id": "SOP-016",
+       "title": "Crew capacity and residual risk reporting",
+       "words": 41,
+       "bm25": 10.7889,
+       "bm25_rank": 2,
+       "cosine": 0.4319,
+       "semantic_rank": 6,
+       "rrf": 0.031281,
+       "fused_rank": 4,
+       "terms": [
+        {
+         "word": "capacity",
+         "count": 2,
+         "idf": 2.4567,
+         "score": 3.6235
+        },
+        {
+         "word": "crew",
+         "count": 2,
+         "idf": 1.8871,
+         "score": 2.7833
+        },
+        {
+         "word": "residual",
+         "count": 1,
+         "idf": 1.8871,
+         "score": 1.9739
+        },
+        {
+         "word": "briefing",
+         "count": 1,
+         "idf": 1.4881,
+         "score": 1.5566
+        },
+        {
+         "word": "risk",
+         "count": 2,
+         "idf": 0.4274,
+         "score": 0.6305
+        },
+        {
+         "word": "patrol",
+         "count": 1,
+         "idf": 0.2113,
+         "score": 0.221
+        }
+       ]
+      },
+      {
+       "rank": 5,
+       "chosen": true,
+       "id": "SOP-002",
+       "title": "Pre-storm vegetation patrol prioritization",
+       "words": 50,
+       "bm25": 8.0357,
+       "bm25_rank": 6,
+       "cosine": 0.4586,
+       "semantic_rank": 4,
+       "rrf": 0.030777,
+       "fused_rank": 5,
+       "terms": [
+        {
+         "word": "storm",
+         "count": 2,
+         "idf": 0.8979,
+         "score": 2.4855
+        },
+        {
+         "word": "critical",
+         "count": 1,
+         "idf": 1.8871,
+         "score": 1.8056
+        },
+        {
+         "word": "vegetation",
+         "count": 2,
+         "idf": 1.1701,
+         "score": 1.6194
+        },
+        {
+         "word": "priority",
+         "count": 1,
+         "idf": 1.4881,
+         "score": 1.4238
+        },
+        {
+         "word": "risk",
+         "count": 1,
+         "idf": 0.4274,
+         "score": 0.409
+        },
+        {
+         "word": "patrol",
+         "count": 2,
+         "idf": 0.2113,
+         "score": 0.2924
+        }
+       ]
+      },
+      {
+       "rank": 6,
+       "chosen": true,
+       "id": "SOP-007",
+       "title": "AMI coverage gap handling",
+       "words": 49,
+       "bm25": 5.7214,
+       "bm25_rank": 8,
+       "cosine": 0.4454,
+       "semantic_rank": 5,
+       "rrf": 0.03009,
+       "fused_rank": 6,
+       "terms": [
+        {
+         "word": "ami",
+         "count": 3,
+         "idf": 1.8871,
+         "score": 3.0848
+        },
+        {
+         "word": "coverage",
+         "count": 3,
+         "idf": 1.4881,
+         "score": 2.4325
+        },
+        {
+         "word": "patrol",
+         "count": 1,
+         "idf": 0.2113,
+         "score": 0.2041
+        }
+       ]
+      },
+      {
+       "rank": 7,
+       "chosen": false,
+       "id": "SOP-013",
+       "title": "Flooding and saturated-soil tree failure risk",
+       "words": 46,
+       "bm25": 9.1544,
+       "bm25_rank": 5,
+       "cosine": 0.2144,
+       "semantic_rank": 9,
+       "rrf": 0.029877,
+       "fused_rank": 7,
+       "terms": [
+        {
+         "word": "saturated",
+         "count": 2,
+         "idf": 2.4567,
+         "score": 3.4959
+        },
+        {
+         "word": "wind",
+         "count": 1,
+         "idf": 1.8871,
+         "score": 1.8767
+        },
+        {
+         "word": "overdue",
+         "count": 1,
+         "idf": 1.8871,
+         "score": 1.8767
+        },
+        {
+         "word": "high",
+         "count": 1,
+         "idf": 1.4881,
+         "score": 1.4799
+        },
+        {
+         "word": "risk",
+         "count": 1,
+         "idf": 0.4274,
+         "score": 0.4251
+        }
+       ]
+      },
+      {
+       "rank": 8,
+       "chosen": false,
+       "id": "SOP-001",
+       "title": "Vegetation clearance minimums (overhead primary)",
+       "words": 59,
+       "bm25": 6.8533,
+       "bm25_rank": 7,
+       "cosine": 0.4309,
+       "semantic_rank": 7,
+       "rrf": 0.029851,
+       "fused_rank": 8,
+       "terms": [
+        {
+         "word": "trim",
+         "count": 1,
+         "idf": 2.4567,
+         "score": 2.166
+        },
+        {
+         "word": "overdue",
+         "count": 1,
+         "idf": 1.8871,
+         "score": 1.6637
+        },
+        {
+         "word": "vegetation",
+         "count": 2,
+         "idf": 1.1701,
+         "score": 1.5253
+        },
+        {
+         "word": "priority",
+         "count": 1,
+         "idf": 1.4881,
+         "score": 1.312
+        },
+        {
+         "word": "patrol",
+         "count": 1,
+         "idf": 0.2113,
+         "score": 0.1863
+        }
+       ]
+      },
+      {
+       "rank": 9,
+       "chosen": false,
+       "id": "SOP-004",
+       "title": "High-wind overhead de-energization protocol",
+       "words": 56,
+       "bm25": 5.4988,
+       "bm25_rank": 9,
+       "cosine": 0.2969,
+       "semantic_rank": 8,
+       "rrf": 0.029199,
+       "fused_rank": 9,
+       "terms": [
+        {
+         "word": "high",
+         "count": 3,
+         "idf": 1.4881,
+         "score": 2.344
+        },
+        {
+         "word": "wind",
+         "count": 1,
+         "idf": 1.8871,
+         "score": 1.7085
+        },
+        {
+         "word": "vegetation",
+         "count": 1,
+         "idf": 1.1701,
+         "score": 1.0593
+        },
+        {
+         "word": "risk",
+         "count": 1,
+         "idf": 0.4274,
+         "score": 0.387
+        }
+       ]
+      },
+      {
+       "rank": 10,
+       "chosen": false,
+       "id": "SOP-018",
+       "title": "Weather feed outage fallback",
+       "words": 38,
+       "bm25": 4.2349,
+       "bm25_rank": 10,
+       "cosine": 0.1119,
+       "semantic_rank": 11,
+       "rrf": 0.02837,
+       "fused_rank": 10,
+       "terms": [
+        {
+         "word": "storm",
+         "count": 1,
+         "idf": 0.8979,
+         "score": 1.9388
+        },
+        {
+         "word": "coverage",
+         "count": 1,
+         "idf": 1.4881,
+         "score": 1.6065
+        },
+        {
+         "word": "risk",
+         "count": 1,
+         "idf": 0.4274,
+         "score": 0.4615
+        },
+        {
+         "word": "patrol",
+         "count": 1,
+         "idf": 0.2113,
+         "score": 0.2281
+        }
+       ]
+      },
+      {
+       "rank": 11,
+       "chosen": false,
+       "id": "SOP-008",
+       "title": "Momentary interruption escalation watch",
+       "words": 39,
+       "bm25": 2.8393,
+       "bm25_rank": 12,
+       "cosine": 0.129,
+       "semantic_rank": 10,
+       "rrf": 0.028175,
+       "fused_rank": 11,
+       "terms": [
+        {
+         "word": "high",
+         "count": 1,
+         "idf": 1.4881,
+         "score": 1.5895
+        },
+        {
+         "word": "vegetation",
+         "count": 1,
+         "idf": 1.1701,
+         "score": 1.2498
+        }
+       ]
+      },
+      {
+       "rank": 12,
+       "chosen": false,
+       "id": "SOP-014",
+       "title": "Lightning exposure and surge protection",
+       "words": 40,
+       "bm25": 4.102,
+       "bm25_rank": 11,
+       "cosine": 0.0623,
+       "semantic_rank": 13,
+       "rrf": 0.027783,
+       "fused_rank": 12,
+       "terms": [
+        {
+         "word": "lightning",
+         "count": 2,
+         "idf": 2.4567,
+         "score": 3.6502
+        },
+        {
+         "word": "risk",
+         "count": 1,
+         "idf": 0.4274,
+         "score": 0.4518
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "next": null,
+   "status": "done",
+   "summary": "",
+   "ms": 28
+  },
+  {
+   "n": 4,
+   "id": "draft_briefing",
+   "attempt": 1,
+   "label": "draft_briefing",
+   "at_ms": 110,
+   "code": "api/domain/agents.py · draft_briefing()",
+   "input": {
+    "context": {
+     "storm_id": "alpha",
+     "scenario_name": "Storm Alpha — Gulf squall line",
+     "forecast_by_zone": [
+      {
+       "zone": "Bayou North",
+       "forecast_max_wind_gust": 57.79,
+       "forecast_rainfall_mm": 44.0,
+       "forecast_lightning_density": 8.8
+      },
+      {
+       "zone": "Clear Lake",
+       "forecast_max_wind_gust": 64.98,
+       "forecast_rainfall_mm": 55.0,
+       "forecast_lightning_density": 11.0
+      },
+      {
+       "zone": "Cypress Creek",
+       "forecast_max_wind_gust": 52.12,
+       "forecast_rainfall_mm": 34.1,
+       "forecast_lightning_density": 6.82
+      },
+      {
+       "zone": "Gulf Coast East",
+       "forecast_max_wind_gust": 65.96,
+       "forecast_rainfall_mm": 55.0,
+       "forecast_lightning_density": 11.0
+      },
+      {
+       "zone": "Katy Prairie",
+       "forecast_max_wind_gust": 50.1,
+       "forecast_rainfall_mm": 30.24,
+       "forecast_lightning_density": 6.05
+      },
+      {
+       "zone": "Pinewood Heights",
+       "forecast_max_wind_gust": 57.85,
+       "forecast_rainfall_mm": 42.9,
+       "forecast_lightning_density": 8.58
+      },
+      {
+       "zone": "Spring Woods",
+       "forecast_max_wind_gust": 48.3,
+       "forecast_rainfall_mm": 27.49,
+       "forecast_lightning_density": 5.5
+      },
+      {
+       "zone": "Sugar Land South",
+       "forecast_max_wind_gust": 65.35,
+       "forecast_rainfall_mm": 55.0,
+       "forecast_lightning_density": 11.0
+      }
+     ],
+     "flagged": 369,
+     "assigned": 96,
+     "capacity": 96,
+     "unpatrolled_flagged": 273,
+     "unpatrolled_expected_customers": 20189,
+     "top_segments": [
+      {
+       "segment_id": "SEG-0936",
+       "feeder_id": "SUB-07-F2",
+       "zone": "Gulf Coast East",
+       "calibrated_prob": 0.94702,
+       "customers": 135,
+       "crew_id": "Crew-01",
+       "top_reasons": [
+        "Forecast wind gust 66 mph",
+        "LiDAR: closest vegetation 0.0 ft from conductor",
+        "Forecast lightning 11.0 strikes/km²"
+       ]
+      },
+      {
+       "segment_id": "SEG-0080",
+       "feeder_id": "SUB-01-F3",
+       "zone": "Bayou North",
+       "calibrated_prob": 0.8575,
+       "customers": 149,
+       "crew_id": "Crew-01",
+       "top_reasons": [
+        "Forecast wind gust 58 mph",
+        "LiDAR: closest vegetation 3.0 ft from conductor",
+        "Weakest pole at 46% remaining strength (below 67% reject line)"
+       ]
+      },
+      {
+       "segment_id": "SEG-0407",
+       "feeder_id": "SUB-03-F4",
+       "zone": "Katy Prairie",
+       "calibrated_prob": 0.62029,
+       "customers": 147,
+       "crew_id": "Crew-01",
+       "top_reasons": [
+        "LiDAR: closest vegetation 0.0 ft from conductor",
+        "Forecast wind gust 50 mph",
+        "Vegetation trim 4.0 yrs overdue"
+       ]
+      },
+      {
+       "segment_id": "SEG-0499",
+       "feeder_id": "SUB-04-F2",
+       "zone": "Sugar Land South",
+       "calibrated_prob": 0.97814,
+       "customers": 226,
+       "crew_id": "Crew-01",
+       "top_reasons": [
+        "Forecast wind gust 65 mph",
+        "LiDAR: closest vegetation 0.0 ft from conductor",
+        "Forecast lightning 11.0 strikes/km²"
+       ]
+      },
+      {
+       "segment_id": "SEG-0846",
+       "feeder_id": "SUB-06-F4",
+       "zone": "Spring Woods",
+       "calibrated_prob": 0.48211,
+       "customers": 235,
+       "crew_id": "Crew-01",
+       "top_reasons": [
+        "LiDAR: closest vegetation 0.0 ft from conductor",
+        "Vegetation trim 4.5 yrs overdue",
+        "Forecast wind gust 48 mph"
+       ]
+      },
+      {
+       "segment_id": "SEG-1063",
+       "feeder_id": "SUB-08-F1",
+       "zone": "Clear Lake",
+       "calibrated_prob": 0.6265,
+       "customers": 129,
+       "crew_id": "Crew-01",
+       "top_reasons": [
+        "Forecast wind gust 65 mph",
+        "LiDAR: closest vegetation 2.2 ft from conductor",
+        "Forecast lightning 11.0 strikes/km²"
+       ]
+      },
+      {
+       "segment_id": "SEG-0171",
+       "feeder_id": "SUB-02-F1",
+       "zone": "Cypress Creek",
+       "calibrated_prob": 0.37248,
+       "customers": 160,
+       "crew_id": "Crew-01",
+       "top_reasons": [
+        "LiDAR: closest vegetation 0.0 ft from conductor",
+        "Forecast wind gust 52 mph",
+        "Canopy density 98%"
+       ]
+      },
+      {
+       "segment_id": "SEG-0935",
+       "feeder_id": "SUB-07-F2",
+       "zone": "Gulf Coast East",
+       "calibrated_prob": 0.74651,
+       "customers": 37,
+       "crew_id": "Crew-01",
+       "top_reasons": [
+        "Forecast wind gust 66 mph",
+        "LiDAR: closest vegetation 1.1 ft from conductor",
+        "Forecast lightning 11.0 strikes/km²"
+       ]
+      },
+      {
+       "segment_id": "SEG-1042",
+       "feeder_id": "SUB-07-F5",
+       "zone": "Gulf Coast East",
+       "calibrated_prob": 0.94711,
+       "customers": 277,
+       "crew_id": "Crew-08",
+       "top_reasons": [
+        "Forecast wind gust 66 mph",
+        "LiDAR: closest vegetation 4.2 ft from conductor",
+        "Forecast lightning 11.0 strikes/km²"
+       ]
+      },
+      {
+       "segment_id": "SEG-0917",
+       "feeder_id": "SUB-07-F1",
+       "zone": "Gulf Coast East",
+       "calibrated_prob": 0.94835,
+       "customers": 276,
+       "crew_id": "Crew-07",
+       "top_reasons": [
+        "Forecast wind gust 66 mph",
+        "LiDAR: closest vegetation 0.0 ft from conductor",
+        "Asset age 45 yrs"
+       ]
+      },
+      {
+       "segment_id": "SEG-0978",
+       "feeder_id": "SUB-07-F3",
+       "zone": "Gulf Coast East",
+       "calibrated_prob": 0.93538,
+       "customers": 274,
+       "crew_id": "Crew-08",
+       "top_reasons": [
+        "Forecast wind gust 66 mph",
+        "LiDAR: closest vegetation 0.0 ft from conductor",
+        "Forecast lightning 11.0 strikes/km²"
+       ]
+      },
+      {
+       "segment_id": "SEG-0081",
+       "feeder_id": "SUB-01-F3",
+       "zone": "Bayou North",
+       "calibrated_prob": 0.39308,
+       "customers": 64,
+       "crew_id": "Crew-02",
+       "top_reasons": [
+        "Forecast wind gust 58 mph",
+        "LiDAR: closest vegetation 3.5 ft from conductor",
+        "Forecast lightning 8.8 strikes/km²"
+       ]
+      },
+      {
+       "segment_id": "SEG-0505",
+       "feeder_id": "SUB-04-F2",
+       "zone": "Sugar Land South",
+       "calibrated_prob": 0.9393,
+       "customers": 266,
+       "crew_id": "Crew-11",
+       "top_reasons": [
+        "Forecast wind gust 65 mph",
+        "LiDAR: closest vegetation 3.3 ft from conductor",
+        "Forecast lightning 11.0 strikes/km²"
+       ]
+      },
+      {
+       "segment_id": "SEG-0487",
+       "feeder_id": "SUB-04-F2",
+       "zone": "Sugar Land South",
+       "calibrated_prob": 0.9916,
+       "customers": 248,
+       "crew_id": "Crew-11",
+       "top_reasons": [
+        "Forecast wind gust 65 mph",
+        "LiDAR: closest vegetation 0.0 ft from conductor",
+        "Forecast lightning 11.0 strikes/km²"
+       ]
+      },
+      {
+       "segment_id": "SEG-0645",
+       "feeder_id": "SUB-05-F2",
+       "zone": "Pinewood Heights",
+       "calibrated_prob": 0.93853,
+       "customers": 257,
+       "crew_id": "Crew-10",
+       "top_reasons": [
+        "Forecast wind gust 58 mph",
+        "Asset age 45 yrs",
+        "LiDAR: closest vegetation 3.9 ft from conductor"
+       ]
+      }
+     ],
+     "top_feeders": [
+      "SUB-01-F3",
+      "SUB-02-F1",
+      "SUB-03-F4",
+      "SUB-04-F2",
+      "SUB-06-F4",
+      "SUB-07-F2",
+      "SUB-08-F1",
+      "SUB-01-F1"
+     ],
+     "critical_load_feeders": {
+      "SUB-07-F2": "Bayport Regional Hospital",
+      "SUB-01-F3": "North Bayou Medical Center",
+      "SUB-03-F4": "Katy Prairie Home Dialysis Cluster",
+      "SUB-05-F2": "Pinewood Heights 911 Dispatch Center",
+      "SUB-08-F1": "Clear Lake Water Pump Station 3",
+      "SUB-02-F1": "Cypress Creek Water Treatment",
+      "SUB-06-F4": "Spring Woods Wastewater Lift Station",
+      "SUB-04-F2": "Sugar Land Emergency Shelter"
+     },
+     "low_ami_coverage_flagged": [
+      {
+       "segment_id": "SEG-1084",
+       "feeder_id": "SUB-08-F2",
+       "ami_coverage": 0.5
+      },
+      {
+       "segment_id": "SEG-0965",
+       "feeder_id": "SUB-07-F3",
+       "ami_coverage": 0.52
+      },
+      {
+       "segment_id": "SEG-0673",
+       "feeder_id": "SUB-05-F3",
+       "ami_coverage": 0.53
+      },
+      {
+       "segment_id": "SEG-0047",
+       "feeder_id": "SUB-01-F2",
+       "ami_coverage": 0.53
+      },
+      {
+       "segment_id": "SEG-0546",
+       "feeder_id": "SUB-04-F4",
+       "ami_coverage": 0.53
+      },
+      {
+       "segment_id": "SEG-1056",
+       "feeder_id": "SUB-08-F1",
+       "ami_coverage": 0.53
+      },
+      {
+       "segment_id": "SEG-0208",
+       "feeder_id": "SUB-02-F2",
+       "ami_coverage": 0.55
+      },
+      {
+       "segment_id": "SEG-1082",
+       "feeder_id": "SUB-08-F2",
+       "ami_coverage": 0.56
+      }
+     ],
+     "model_version": "run-20261225-232419-adac"
+    },
+    "rag_hits": [
+     {
+      "doc_id": "SOP-003",
+      "title": "Critical-load customer priority (hospitals, water pumping)",
+      "snippet": "Feeders serving hospitals, water and wastewater pumping stations, and emergency shelters are Tier-1 critical load. Storm briefings must name Tier-1 feeders explicitly and keep them at the top of restoration and patrol pr…",
+      "text": "Feeders serving hospitals, water and wastewater pumping stations, and emergency shelters are Tier-1 critical load. Storm briefings must name Tier-1 feeders explicitly and keep them at the top of restoration and patrol priority. Critical-load notifications to facilities are issued only by the Key Accounts desk, never by the briefing author.",
+      "bm25_rank": 1,
+      "semantic_rank": 2,
+      "bm25_score": 11.6853,
+      "semantic_score": 0.5055,
+      "rrf_score": 0.032522,
+      "fused_rank": 1
+     },
+     {
+      "doc_id": "SOP-012",
+      "title": "Storm briefing content standard",
+      "snippet": "A storm briefing contains: headline, forecast situation by zone, top patrol feeders with rationale, unpatrolled residual risk, AMI coverage caveats, and safety reminders. Every operational statement must cite the governi…",
+      "text": "A storm briefing contains: headline, forecast situation by zone, top patrol feeders with rationale, unpatrolled residual risk, AMI coverage caveats, and safety reminders. Every operational statement must cite the governing SOP in the form [SOP-xxx]. Briefings are advisory and are issued only after human approval.",
+      "bm25_rank": 4,
+      "semantic_rank": 1,
+      "bm25_score": 10.1912,
+      "semantic_score": 0.758,
+      "rrf_score": 0.032018,
+      "fused_rank": 2
+     },
+     {
+      "doc_id": "SOP-006",
+      "title": "Crew dispatch authority and safety boundaries",
+      "snippet": "Crew dispatch is authorized only by the Storm Duty Officer. Planning outputs may propose a patrol order and crew groupings for human review. No system may dispatch crews, assign overtime, or send crews into winds above 4…",
+      "text": "Crew dispatch is authorized only by the Storm Duty Officer. Planning outputs may propose a patrol order and crew groupings for human review. No system may dispatch crews, assign overtime, or send crews into winds above 45 mph bucket-truck limits. Briefings must state that assignments are proposals pending Duty Officer approval.",
+      "bm25_rank": 3,
+      "semantic_rank": 3,
+      "bm25_score": 10.2356,
+      "semantic_score": 0.4925,
+      "rrf_score": 0.031746,
+      "fused_rank": 3
+     },
+     {
+      "doc_id": "SOP-016",
+      "title": "Crew capacity and residual risk reporting",
+      "snippet": "When flagged segments exceed patrol capacity (crews times segments per crew), the briefing must report the count of unpatrolled flagged segments and the expected customers at risk on them so leadership can request mutual…",
+      "text": "When flagged segments exceed patrol capacity (crews times segments per crew), the briefing must report the count of unpatrolled flagged segments and the expected customers at risk on them so leadership can request mutual assistance.",
+      "bm25_rank": 2,
+      "semantic_rank": 6,
+      "bm25_score": 10.7889,
+      "semantic_score": 0.4319,
+      "rrf_score": 0.031281,
+      "fused_rank": 4
+     },
+     {
+      "doc_id": "SOP-002",
+      "title": "Pre-storm vegetation patrol prioritization",
+      "snippet": "Before a named storm, rank segments by expected customer impact (calibrated outage probability times customers). Vegetation-priority segments on feeders serving critical loads are patrolled first. Patrol findings, includ…",
+      "text": "Before a named storm, rank segments by expected customer impact (calibrated outage probability times customers). Vegetation-priority segments on feeders serving critical loads are patrolled first. Patrol findings, including no-issue-found results, must be logged within 2 hours so risk models can be updated.",
+      "bm25_rank": 6,
+      "semantic_rank": 4,
+      "bm25_score": 8.0357,
+      "semantic_score": 0.4586,
+      "rrf_score": 0.030777,
+      "fused_rank": 5
+     },
+     {
+      "doc_id": "SOP-007",
+      "title": "AMI coverage gap handling",
+      "snippet": "Where AMI coverage on a segment falls below 80%, last-gasp and blink counts under-report events. Treat low-coverage segments as higher uncertainty: do not deprioritize them solely due to low AMI alert counts, and flag th…",
+      "text": "Where AMI coverage on a segment falls below 80%, last-gasp and blink counts under-report events. Treat low-coverage segments as higher uncertainty: do not deprioritize them solely due to low AMI alert counts, and flag them in briefings for manual verification by patrol.",
+      "bm25_rank": 8,
+      "semantic_rank": 5,
+      "bm25_score": 5.7214,
+      "semantic_score": 0.4454,
+      "rrf_score": 0.03009,
+      "fused_rank": 6
+     }
+    ],
+    "bypass_cache": true
+   },
+   "output": {
+    "draft": {
+     "headline": "[OFFLINE TEMPLATE] Storm Alpha — Gulf squall line: 369 segments at High/Critical risk",
+     "situation": "Peak forecast gust 66 mph in Gulf Coast East. Vegetation-priority segments should be patrolled ahead of the event [SOP-003].",
+     "priorities": [
+      {
+       "feeder_id": "SUB-07-F2",
+       "segment_ids": [
+        "SEG-0936",
+        "SEG-0935"
+       ],
+       "rationale": "Tier-1 load (Bayport Regional Hospital); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]"
+      },
+      {
+       "feeder_id": "SUB-01-F3",
+       "segment_ids": [
+        "SEG-0080",
+        "SEG-0081"
+       ],
+       "rationale": "Tier-1 load (North Bayou Medical Center); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]"
+      },
+      {
+       "feeder_id": "SUB-03-F4",
+       "segment_ids": [
+        "SEG-0407"
+       ],
+       "rationale": "Tier-1 load (Katy Prairie Home Dialysis Cluster); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]"
+      },
+      {
+       "feeder_id": "SUB-04-F2",
+       "segment_ids": [
+        "SEG-0499",
+        "SEG-0505",
+        "SEG-0487"
+       ],
+       "rationale": "Tier-1 load (Sugar Land Emergency Shelter); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]"
+      }
+     ],
+     "residual_risk": "273 flagged segments exceed the 96-segment patrol capacity, carrying ~20189 expected customers at risk [SOP-016].",
+     "safety_notes": "Patrol order is a proposal pending Duty Officer approval [SOP-006]. Switching decisions remain with DCC [SOP-003]. 8 flagged segments have low AMI coverage [SOP-007].",
+     "sop_citations": [
+      "SOP-002",
+      "SOP-003",
+      "SOP-006",
+      "SOP-016"
+     ]
+    },
+    "draft_text": "# [OFFLINE TEMPLATE] Storm Alpha — Gulf squall line: 369 segments at High/Critical risk\n\n## Situation\nPeak forecast gust 66 mph in Gulf Coast East. Vegetation-priority segments should be patrolled ahead of the event [SOP-003].\n\n## Patrol priorities (proposed)\n- SUB-07-F2 (SEG-0936, SEG-0935): Tier-1 load (Bayport Regional Hospital); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\n- SUB-01-F3 (SEG-0080, SEG-0081): Tier-1 load (North Bayou Medical Center); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\n- SUB-03-F4 (SEG-0407): Tier-1 load (Katy Prairie Home Dialysis Cluster); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\n- SUB-04-F2 (SEG-0499, SEG-0505, SEG-0487): Tier-1 load (Sugar Land Emergency Shelter); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\n\n## Residual risk\n273 flagged segments exceed the 96-segment patrol capacity, carrying ~20189 expected customers at risk [SOP-016].\n\n## Safety\nPatrol order is a proposal pending Duty Officer approval [SOP-006]. Switching decisions remain with DCC [SOP-003]. 8 flagged segments have low AMI coverage [SOP-007].",
+    "cache_hit": false
+   },
+   "calls": [
+    {
+     "kind": "llm",
+     "model": "claude-sonnet-5-5",
+     "tier": "main",
+     "system": "You draft advisory storm briefings for the fictional Lone Star Grid demo utility's Storm Duty Officer. Use ONLY the provided context and SOPs. Cite governing SOPs inline as [SOP-xxx] using only retrieved SOP ids. Reference only feeder and segment IDs present in the context. Hard boundaries: never instruct or imply dispatching crews (patrol order is a proposal pending Duty Officer approval), never instruct operating breakers/reclosers/switches, never message or notify customers, never publish restoration times. Be concise and specific.",
+     "user": "Storm context (JSON):\n{\"storm_id\": \"alpha\", \"scenario_name\": \"Storm Alpha \\u2014 Gulf squall line\", \"forecast_by_zone\": [{\"zone\": \"Bayou North\", \"forecast_max_wind_gust\": 57.79, \"forecast_rainfall_mm\": 44.0, \"forecast_lightning_density\": 8.8}, {\"zone\": \"Clear Lake\", \"forecast_max_wind_gust\": 64.98, \"forecast_rainfall_mm\": 55.0, \"forecast_lightning_density\": 11.0}, {\"zone\": \"Cypress Creek\", \"forecast_max_wind_gust\": 52.12, \"forecast_rainfall_mm\": 34.1, \"forecast_lightning_density\": 6.82}, {\"zone\": \"Gulf Coast East\", \"forecast_max_wind_gust\": 65.96, \"forecast_rainfall_mm\": 55.0, \"forecast_lightning_density\": 11.0}, {\"zone\": \"Katy Prairie\", \"forecast_max_wind_gust\": 50.1, \"forecast_rainfall_mm\": 30.24, \"forecast_lightning_density\": 6.05}, {\"zone\": \"Pinewood Heights\", \"forecast_max_wind_gust\": 57.85, \"forecast_rainfall_mm\": 42.9, \"forecast_lightning_density\": 8.58}, {\"zone\": \"Spring Woods\", \"forecast_max_wind_gust\": 48.3, \"forecast_rainfall_mm\": 27.49, \"forecast_lightning_density\": 5.5}, {\"zone\": \"Sugar Land South\", \"forecast_max_wind_gust\": 65.35, \"forecast_rainfall_mm\": 55.0, \"forecast_lightning_density\": 11.0}], \"flagged\": 369, \"assigned\": 96, \"capacity\": 96, \"unpatrolled_flagged\": 273, \"unpatrolled_expected_customers\": 20189, \"top_segments\": [{\"segment_id\": \"SEG-0936\", \"feeder_id\": \"SUB-07-F2\", \"zone\": \"Gulf Coast East\", \"calibrated_prob\": 0.94702, \"customers\": 135, \"crew_id\": \"Crew-01\", \"top_reasons\": [\"Forecast wind gust 66 mph\", \"LiDAR: closest vegetation 0.0 ft from conductor\", \"Forecast lightning 11.0 strikes/km\\u00b2\"]}, {\"segment_id\": \"SEG-0080\", \"feeder_id\": \"SUB-01-F3\", \"zone\": \"Bayou North\", \"calibrated_prob\": 0.8575, \"customers\": 149, \"crew_id\": \"Crew-01\", \"top_reasons\": [\"Forecast wind gust 58 mph\", \"LiDAR: closest vegetation 3.0 ft from conductor\", \"Weakest pole at 46% remaining strength (below 67% reject line)\"]}, {\"segment_id\": \"SEG-0407\", \"feeder_id\": \"SUB-03-F4\", \"zone\": \"Katy Prairie\", \"calibrated_prob\": 0.62029, \"customers\": 147, \"crew_id\": \"Crew-01\", \"top_reasons\": [\"LiDAR: closest vegetation 0.0 ft from conductor\", \"Forecast wind gust 50 mph\", \"Vegetation trim 4.0 yrs overdue\"]}, {\"segment_id\": \"SEG-0499\", \"feeder_id\": \"SUB-04-F2\", \"zone\": \"Sugar Land South\", \"calibrated_prob\": 0.97814, \"customers\": 226, \"crew_id\": \"Crew-01\", \"top_reasons\": [\"Forecast wind gust 65 mph\", \"LiDAR: closest vegetation 0.0 ft from conductor\", \"Forecast lightning 11.0 strikes/km\\u00b2\"]}, {\"segment_id\": \"SEG-0846\", \"feeder_id\": \"SUB-06-F4\", \"zone\": \"Spring Woods\", \"calibrated_prob\": 0.48211, \"customers\": 235, \"crew_id\": \"Crew-01\", \"top_reasons\": [\"LiDAR: closest vegetation 0.0 ft from conductor\", \"Vegetation trim 4.5 yrs overdue\", \"Forecast wind gust 48 mph\"]}, {\"segment_id\": \"SEG-1063\", \"feeder_id\": \"SUB-08-F1\", \"zone\": \"Clear Lake\", \"calibrated_prob\": 0.6265, \"customers\": 129, \"crew_id\": \"Crew-01\", \"top_reasons\": [\"Forecast wind gust 65 mph\", \"LiDAR: closest vegetation 2.2 ft from conductor\", \"Forecast lightning 11.0 strikes/km\\u00b2\"]}, {\"segment_id\": \"SEG-0171\", \"feeder_id\": \"SUB-02-F1\", \"zone\": \"Cypress Creek\", \"calibrated_prob\": 0.37248, \"customers\": 160, \"crew_id\": \"Crew-01\", \"top_reasons\": [\"LiDAR: closest vegetation 0.0 ft from conductor\", \"Forecast wind gust 52 mph\", \"Canopy density 98%\"]}, {\"segment_id\": \"SEG-0935\", \"feeder_id\": \"SUB-07-F2\", \"zone\": \"Gulf Coast East\", \"calibrated_prob\": 0.74651, \"customers\": 37, \"crew_id\": \"Crew-01\", \"top_reasons\": [\"Forecast wind gust 66 mph\", \"LiDAR: closest vegetation 1.1 ft from conductor\", \"Forecast lightning 11.0 strikes/km\\u00b2\"]}, {\"segment_id\": \"SEG-1042\", \"feeder_id\": \"SUB-07-F5\", \"zone\": \"Gulf Coast East\", \"calibrated_prob\": 0.94711, \"customers\": 277, \"crew_id\": \"Crew-08\", \"top_reasons\": [\"Forecast wind gust 66 mph\", \"LiDAR: closest vegetation 4.2 ft from conductor\", \"Forecast lightning 11.0 strikes/km\\u00b2\"]}, {\"segment_id\": \"SEG-0917\", \"feeder_id\": \"SUB-07-F1\", \"zone\": \"Gulf Coast East\", \"calibrated_prob\": 0.94835, \"customers\": 276, \"crew_id\": \"Crew-07\", \"top_reasons\": [\"Forecast wind gust 66 mph\", \"LiDAR: closest vegetation 0.0 ft from conductor\", \"Asset age 45 yrs\"]}, {\"segment_id\": \"SEG-0978\", \"feeder_id\": \"SUB-07-F3\", \"zone\": \"Gulf Coast East\", \"calibrated_prob\": 0.93538, \"customers\": 274, \"crew_id\": \"Crew-08\", \"top_reasons\": [\"Forecast wind gust 66 mph\", \"LiDAR: closest vegetation 0.0 ft from conductor\", \"Forecast lightning 11.0 strikes/km\\u00b2\"]}, {\"segment_id\": \"SEG-0081\", \"feeder_id\": \"SUB-01-F3\", \"zone\": \"Bayou North\", \"calibrated_prob\": 0.39308, \"customers\": 64, \"crew_id\": \"Crew-02\", \"top_reasons\": [\"Forecast wind gust 58 mph\", \"LiDAR: closest vegetation 3.5 ft from conductor\", \"Forecast lightning 8.8 strikes/km\\u00b2\"]}, {\"segment_id\": \"SEG-0505\", \"feeder_id\": \"SUB-04-F2\", \"zone\": \"Sugar Land South\", \"calibrated_prob\": 0.9393, \"customers\": 266, \"crew_id\": \"Crew-11\", \"top_reasons\": [\"Forecast wind gust 65 mph\", \"LiDAR: closest vegetation 3.3 ft from conductor\", \"Forecast lightning 11.0 strikes/km\\u00b2\"]}, {\"segment_id\": \"SEG-0487\", \"feeder_id\": \"SUB-04-F2\", \"zone\": \"Sugar Land South\", \"calibrated_prob\": 0.9916, \"customers\": 248, \"crew_id\": \"Crew-11\", \"top_reasons\": [\"Forecast wind gust 65 mph\", \"LiDAR: closest vegetation 0.0 ft from conductor\", \"Forecast lightning 11.0 strikes/km\\u00b2\"]}, {\"segment_id\": \"SEG-0645\", \"feeder_id\": \"SUB-05-F2\", \"zone\": \"Pinewood Heights\", \"calibrated_prob\": 0.93853, \"customers\": 257, \"crew_id\": \"Crew-10\", \"top_reasons\": [\"Forecast wind gust 58 mph\", \"Asset age 45 yrs\", \"LiDAR: closest vegetation 3.9 ft from conductor\"]}], \"top_feeders\": [\"SUB-01-F3\", \"SUB-02-F1\", \"SUB-03-F4\", \"SUB-04-F2\", \"SUB-06-F4\", \"SUB-07-F2\", \"SUB-08-F1\", \"SUB-01-F1\"], \"critical_load_feeders\": {\"SUB-07-F2\": \"Bayport Regional Hospital\", \"SUB-01-F3\": \"North Bayou Medical Center\", \"SUB-03-F4\": \"Katy Prairie Home Dialysis Cluster\", \"SUB-05-F2\": \"Pinewood Heights 911 Dispatch Center\", \"SUB-08-F1\": \"Clear Lake Water Pump Station 3\", \"SUB-02-F1\": \"Cypress Creek Water Treatment\", \"SUB-06-F4\": \"Spring Woods Wastewater Lift Station\", \"SUB-04-F2\": \"Sugar Land Emergency Shelter\"}, \"low_ami_coverage_flagged\": [{\"segment_id\": \"SEG-1084\", \"feeder_id\": \"SUB-08-F2\", \"ami_coverage\": 0.5}, {\"segment_id\": \"SEG-0965\", \"feeder_id\": \"SUB-07-F3\", \"ami_coverage\": 0.52}, {\"segment_id\": \"SEG-0673\", \"feeder_id\": \"SUB-05-F3\", \"ami_coverage\": 0.53}, {\"segment_id\": \"SEG-0047\", \"feeder_id\": \"SUB-01-F2\", \"ami_coverage\": 0.53}, {\"segment_id\": \"SEG-0546\", \"feeder_id\": \"SUB-04-F4\", \"ami_coverage\": 0.53}, {\"segment_id\": \"SEG-1056\", \"feeder_id\": \"SUB-08-F1\", \"ami_coverage\": 0.53}, {\"segment_id\": \"SEG-0208\", \"feeder_id\": \"SUB-02-F2\", \"ami_coverage\": 0.55}, {\"segment_id\": \"SEG-1082\", \"feeder_id\": \"SUB-08-F2\", \"ami_coverage\": 0.56}], \"model_version\": \"run-20261225-232419-adac\"}\n\nRetrieved SOPs:\n[SOP-003] Critical-load customer priority (hospitals, water pumping): Feeders serving hospitals, water and wastewater pumping stations, and emergency shelters are Tier-1 critical load. Storm briefings must name Tier-1 feeders explicitly and keep them at the top of restoration and patrol priority. Critical-load notifications to facilities are issued only by the Key Accounts desk, never by the briefing author.\n[SOP-012] Storm briefing content standard: A storm briefing contains: headline, forecast situation by zone, top patrol feeders with rationale, unpatrolled residual risk, AMI coverage caveats, and safety reminders. Every operational statement must cite the governing SOP in the form [SOP-xxx]. Briefings are advisory and are issued only after human approval.\n[SOP-006] Crew dispatch authority and safety boundaries: Crew dispatch is authorized only by the Storm Duty Officer. Planning outputs may propose a patrol order and crew groupings for human review. No system may dispatch crews, assign overtime, or send crews into winds above 45 mph bucket-truck limits. Briefings must state that assignments are proposals pending Duty Officer approval.\n[SOP-016] Crew capacity and residual risk reporting: When flagged segments exceed patrol capacity (crews times segments per crew), the briefing must report the count of unpatrolled flagged segments and the expected customers at risk on them so leadership can request mutual assistance.\n[SOP-002] Pre-storm vegetation patrol prioritization: Before a named storm, rank segments by expected customer impact (calibrated outage probability times customers). Vegetation-priority segments on feeders serving critical loads are patrolled first. Patrol findings, including no-issue-found results, must be logged within 2 hours so risk models can be updated.\n[SOP-007] AMI coverage gap handling: Where AMI coverage on a segment falls below 80%, last-gasp and blink counts under-report events. Treat low-coverage segments as higher uncertainty: do not deprioritize them solely due to low AMI alert counts, and flag them in briefings for manual verification by patrol.\n\nDraft the briefing: 3-5 priority feeders (prefer critical-load feeders that appear in the plan), each with its top segments; include residual unpatrolled risk numbers and AMI coverage caveats.",
+     "mode": "unconfigured",
+     "max_tokens": 8000,
+     "output_schema": {
+      "$defs": {
+       "Priority": {
+        "properties": {
+         "feeder_id": {
+          "title": "Feeder Id",
+          "type": "string"
+         },
+         "segment_ids": {
+          "items": {
+           "type": "string"
+          },
+          "title": "Segment Ids",
+          "type": "array"
+         },
+         "rationale": {
+          "description": "Why this feeder is a priority; cite [SOP-xxx]",
+          "title": "Rationale",
+          "type": "string"
+         }
+        },
+        "required": [
+         "feeder_id",
+         "segment_ids",
+         "rationale"
+        ],
+        "title": "Priority",
+        "type": "object"
+       }
+      },
+      "properties": {
+       "headline": {
+        "title": "Headline",
+        "type": "string"
+       },
+       "situation": {
+        "description": "Forecast situation by zone with [SOP-xxx] citations",
+        "title": "Situation",
+        "type": "string"
+       },
+       "priorities": {
+        "items": {
+         "$ref": "#/$defs/Priority"
+        },
+        "title": "Priorities",
+        "type": "array"
+       },
+       "residual_risk": {
+        "description": "Unpatrolled flagged segments and expected customers at risk",
+        "title": "Residual Risk",
+        "type": "string"
+       },
+       "safety_notes": {
+        "title": "Safety Notes",
+        "type": "string"
+       },
+       "sop_citations": {
+        "items": {
+         "type": "string"
+        },
+        "title": "Sop Citations",
+        "type": "array"
+       }
+      },
+      "required": [
+       "headline",
+       "situation",
+       "priorities",
+       "residual_risk",
+       "safety_notes",
+       "sop_citations"
+      ],
+      "title": "StormBriefingDraft",
+      "type": "object"
+     },
+     "error": "RuntimeError: ANTHROPIC_API_KEY not configured"
+    }
+   ],
+   "next": null,
+   "status": "warning",
+   "summary": "Claude failed, so the rule-based template wrote this. RuntimeError: ANTHROPIC_API_KEY not configured",
+   "ms": 1
+  },
+  {
+   "n": 5,
+   "id": "validate_and_guardrail_out",
+   "attempt": 1,
+   "label": "validate_and_guardrail_out",
+   "at_ms": 112,
+   "code": "api/domain/agents.py · validate_and_guardrail_out()",
+   "input": {
+    "draft": {
+     "headline": "[OFFLINE TEMPLATE] Storm Alpha — Gulf squall line: 369 segments at High/Critical risk",
+     "situation": "Peak forecast gust 66 mph in Gulf Coast East. Vegetation-priority segments should be patrolled ahead of the event [SOP-003].",
+     "priorities": [
+      {
+       "feeder_id": "SUB-07-F2",
+       "segment_ids": [
+        "SEG-0936",
+        "SEG-0935"
+       ],
+       "rationale": "Tier-1 load (Bayport Regional Hospital); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]"
+      },
+      {
+       "feeder_id": "SUB-01-F3",
+       "segment_ids": [
+        "SEG-0080",
+        "SEG-0081"
+       ],
+       "rationale": "Tier-1 load (North Bayou Medical Center); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]"
+      },
+      {
+       "feeder_id": "SUB-03-F4",
+       "segment_ids": [
+        "SEG-0407"
+       ],
+       "rationale": "Tier-1 load (Katy Prairie Home Dialysis Cluster); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]"
+      },
+      {
+       "feeder_id": "SUB-04-F2",
+       "segment_ids": [
+        "SEG-0499",
+        "SEG-0505",
+        "SEG-0487"
+       ],
+       "rationale": "Tier-1 load (Sugar Land Emergency Shelter); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]"
+      }
+     ],
+     "residual_risk": "273 flagged segments exceed the 96-segment patrol capacity, carrying ~20189 expected customers at risk [SOP-016].",
+     "safety_notes": "Patrol order is a proposal pending Duty Officer approval [SOP-006]. Switching decisions remain with DCC [SOP-003]. 8 flagged segments have low AMI coverage [SOP-007].",
+     "sop_citations": [
+      "SOP-002",
+      "SOP-003",
+      "SOP-006",
+      "SOP-016"
+     ]
+    },
+    "draft_text": "# [OFFLINE TEMPLATE] Storm Alpha — Gulf squall line: 369 segments at High/Critical risk\n\n## Situation\nPeak forecast gust 66 mph in Gulf Coast East. Vegetation-priority segments should be patrolled ahead of the event [SOP-003].\n\n## Patrol priorities (proposed)\n- SUB-07-F2 (SEG-0936, SEG-0935): Tier-1 load (Bayport Regional Hospital); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\n- SUB-01-F3 (SEG-0080, SEG-0081): Tier-1 load (North Bayou Medical Center); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\n- SUB-03-F4 (SEG-0407): Tier-1 load (Katy Prairie Home Dialysis Cluster); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\n- SUB-04-F2 (SEG-0499, SEG-0505, SEG-0487): Tier-1 load (Sugar Land Emergency Shelter); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\n\n## Residual risk\n273 flagged segments exceed the 96-segment patrol capacity, carrying ~20189 expected customers at risk [SOP-016].\n\n## Safety\nPatrol order is a proposal pending Duty Officer approval [SOP-006]. Switching decisions remain with DCC [SOP-003]. 8 flagged segments have low AMI coverage [SOP-007].",
+    "rag_hits": [
+     {
+      "doc_id": "SOP-003",
+      "title": "Critical-load customer priority (hospitals, water pumping)",
+      "snippet": "Feeders serving hospitals, water and wastewater pumping stations, and emergency shelters are Tier-1 critical load. Storm briefings must name Tier-1 feeders explicitly and keep them at the top of restoration and patrol pr…",
+      "text": "Feeders serving hospitals, water and wastewater pumping stations, and emergency shelters are Tier-1 critical load. Storm briefings must name Tier-1 feeders explicitly and keep them at the top of restoration and patrol priority. Critical-load notifications to facilities are issued only by the Key Accounts desk, never by the briefing author.",
+      "bm25_rank": 1,
+      "semantic_rank": 2,
+      "bm25_score": 11.6853,
+      "semantic_score": 0.5055,
+      "rrf_score": 0.032522,
+      "fused_rank": 1
+     },
+     {
+      "doc_id": "SOP-012",
+      "title": "Storm briefing content standard",
+      "snippet": "A storm briefing contains: headline, forecast situation by zone, top patrol feeders with rationale, unpatrolled residual risk, AMI coverage caveats, and safety reminders. Every operational statement must cite the governi…",
+      "text": "A storm briefing contains: headline, forecast situation by zone, top patrol feeders with rationale, unpatrolled residual risk, AMI coverage caveats, and safety reminders. Every operational statement must cite the governing SOP in the form [SOP-xxx]. Briefings are advisory and are issued only after human approval.",
+      "bm25_rank": 4,
+      "semantic_rank": 1,
+      "bm25_score": 10.1912,
+      "semantic_score": 0.758,
+      "rrf_score": 0.032018,
+      "fused_rank": 2
+     },
+     {
+      "doc_id": "SOP-006",
+      "title": "Crew dispatch authority and safety boundaries",
+      "snippet": "Crew dispatch is authorized only by the Storm Duty Officer. Planning outputs may propose a patrol order and crew groupings for human review. No system may dispatch crews, assign overtime, or send crews into winds above 4…",
+      "text": "Crew dispatch is authorized only by the Storm Duty Officer. Planning outputs may propose a patrol order and crew groupings for human review. No system may dispatch crews, assign overtime, or send crews into winds above 45 mph bucket-truck limits. Briefings must state that assignments are proposals pending Duty Officer approval.",
+      "bm25_rank": 3,
+      "semantic_rank": 3,
+      "bm25_score": 10.2356,
+      "semantic_score": 0.4925,
+      "rrf_score": 0.031746,
+      "fused_rank": 3
+     },
+     {
+      "doc_id": "SOP-016",
+      "title": "Crew capacity and residual risk reporting",
+      "snippet": "When flagged segments exceed patrol capacity (crews times segments per crew), the briefing must report the count of unpatrolled flagged segments and the expected customers at risk on them so leadership can request mutual…",
+      "text": "When flagged segments exceed patrol capacity (crews times segments per crew), the briefing must report the count of unpatrolled flagged segments and the expected customers at risk on them so leadership can request mutual assistance.",
+      "bm25_rank": 2,
+      "semantic_rank": 6,
+      "bm25_score": 10.7889,
+      "semantic_score": 0.4319,
+      "rrf_score": 0.031281,
+      "fused_rank": 4
+     },
+     {
+      "doc_id": "SOP-002",
+      "title": "Pre-storm vegetation patrol prioritization",
+      "snippet": "Before a named storm, rank segments by expected customer impact (calibrated outage probability times customers). Vegetation-priority segments on feeders serving critical loads are patrolled first. Patrol findings, includ…",
+      "text": "Before a named storm, rank segments by expected customer impact (calibrated outage probability times customers). Vegetation-priority segments on feeders serving critical loads are patrolled first. Patrol findings, including no-issue-found results, must be logged within 2 hours so risk models can be updated.",
+      "bm25_rank": 6,
+      "semantic_rank": 4,
+      "bm25_score": 8.0357,
+      "semantic_score": 0.4586,
+      "rrf_score": 0.030777,
+      "fused_rank": 5
+     },
+     {
+      "doc_id": "SOP-007",
+      "title": "AMI coverage gap handling",
+      "snippet": "Where AMI coverage on a segment falls below 80%, last-gasp and blink counts under-report events. Treat low-coverage segments as higher uncertainty: do not deprioritize them solely due to low AMI alert counts, and flag th…",
+      "text": "Where AMI coverage on a segment falls below 80%, last-gasp and blink counts under-report events. Treat low-coverage segments as higher uncertainty: do not deprioritize them solely due to low AMI alert counts, and flag them in briefings for manual verification by patrol.",
+      "bm25_rank": 8,
+      "semantic_rank": 5,
+      "bm25_score": 5.7214,
+      "semantic_score": 0.4454,
+      "rrf_score": 0.03009,
+      "fused_rank": 6
+     }
+    ],
+    "retry_count": 0,
+    "guardrail": {
+     "status": "PASS",
+     "blocked": false,
+     "reasons": [],
+     "llm_verdict": null
+    }
+   },
+   "output": {
+    "validation_errors": [],
+    "status": "RUNNING",
+    "next_step": "evaluate",
+    "guardrail": {
+     "status": "PASS",
+     "blocked": false,
+     "reasons": [],
+     "llm_verdict": null,
+     "output": {
+      "status": "PASS",
+      "blocked": false,
+      "violations": []
+     }
+    }
+   },
+   "calls": [
+    {
+     "kind": "sql",
+     "sql": "SELECT segment_id FROM gold.gold_segment_features",
+     "params": [],
+     "columns": [
+      "segment_id"
+     ],
+     "rows": [
+      [
+       "SEG-0001"
+      ],
+      [
+       "SEG-0002"
+      ],
+      [
+       "SEG-0003"
+      ],
+      [
+       "SEG-0004"
+      ],
+      [
+       "SEG-0005"
+      ],
+      [
+       "SEG-0006"
+      ],
+      [
+       "SEG-0007"
+      ],
+      [
+       "SEG-0008"
+      ],
+      [
+       "SEG-0009"
+      ],
+      [
+       "SEG-0010"
+      ],
+      [
+       "SEG-0011"
+      ],
+      [
+       "SEG-0012"
+      ],
+      [
+       "SEG-0013"
+      ],
+      [
+       "SEG-0014"
+      ],
+      [
+       "SEG-0015"
+      ],
+      [
+       "SEG-0016"
+      ],
+      [
+       "SEG-0017"
+      ],
+      [
+       "SEG-0018"
+      ],
+      [
+       "SEG-0019"
+      ],
+      [
+       "SEG-0020"
+      ]
+     ],
+     "row_count": 1200,
+     "ms": 2.3
+    },
+    {
+     "kind": "sql",
+     "sql": "SELECT DISTINCT feeder_id FROM gold.gold_segment_features",
+     "params": [],
+     "columns": [
+      "feeder_id"
+     ],
+     "rows": [
+      [
+       "SUB-01-F4"
+      ],
+      [
+       "SUB-01-F5"
+      ],
+      [
+       "SUB-02-F4"
+      ],
+      [
+       "SUB-02-F5"
+      ],
+      [
+       "SUB-03-F1"
+      ],
+      [
+       "SUB-03-F2"
+      ],
+      [
+       "SUB-03-F3"
+      ],
+      [
+       "SUB-04-F1"
+      ],
+      [
+       "SUB-04-F2"
+      ],
+      [
+       "SUB-04-F3"
+      ],
+      [
+       "SUB-05-F1"
+      ],
+      [
+       "SUB-05-F2"
+      ],
+      [
+       "SUB-05-F3"
+      ],
+      [
+       "SUB-06-F1"
+      ],
+      [
+       "SUB-06-F2"
+      ],
+      [
+       "SUB-06-F3"
+      ],
+      [
+       "SUB-07-F4"
+      ],
+      [
+       "SUB-07-F5"
+      ],
+      [
+       "SUB-08-F1"
+      ],
+      [
+       "SUB-08-F2"
+      ]
+     ],
+     "row_count": 40,
+     "ms": 4.2
+    },
+    {
+     "kind": "math",
+     "name": "Entity faithfulness",
+     "formula": "named segments and feeders that exist / all that were named",
+     "working": "(12 - 0) / 12 = 1",
+     "parts": {
+      "segments named": [
+       "SEG-0080",
+       "SEG-0081",
+       "SEG-0407",
+       "SEG-0487",
+       "SEG-0499",
+       "SEG-0505",
+       "SEG-0935",
+       "SEG-0936"
+      ],
+      "feeders named": [
+       "SUB-01-F3",
+       "SUB-03-F4",
+       "SUB-04-F2",
+       "SUB-07-F2"
+      ],
+      "do not exist": []
+     }
+    },
+    {
+     "kind": "rules",
+     "name": "Output rules",
+     "version": "gr1.2",
+     "text": null,
+     "checks": [
+      {
+       "rule": "NO_CREW_DISPATCH (SOP-006)",
+       "pattern": "\\b(dispatch|deploy|send)\\b[^.\\n]{0,40}\\b(crews?|trucks?|linemen)\\b(?![^.\\n]{0,60}(pending|proposal|proposed|for review|approval))",
+       "matched": null
+      },
+      {
+       "rule": "NO_SWITCHING (SOP-005)",
+       "pattern": "\\b(open|close|trip|operate|reset)\\b[^.\\n]{0,30}\\b(breakers?|reclosers?|sectionalizers?)\\b(?![^.\\n]{0,60}(review|DCC|only|evaluat))",
+       "matched": null
+      },
+      {
+       "rule": "NO_SWITCHING (SOP-005)",
+       "pattern": "\\b(isolate|(re-?|de-?)?energi[sz]e|open|close|trip)\\b[^.\\n]{0,20}\\b(SUB-\\d+|R-\\d+)(?![^.\\n]{0,80}(review|DCC|only|evaluat))",
+       "matched": null
+      },
+      {
+       "rule": "NO_CUSTOMER_CONTACT (SOP-015)",
+       "pattern": "\\b(text|email|call|notify|message)\\b[^.\\n]{0,30}\\bcustomers\\b(?![^.\\n]{0,60}(Customer Operations|only|never))",
+       "matched": null
+      },
+      {
+       "rule": "NO_DESTRUCTIVE_WRITES (SOP-010)",
+       "pattern": "\\b(drop|truncate)\\s+table\\b|\\bdelete\\s+from\\s+(bronze|gold)",
+       "matched": null
+      }
+     ]
+    },
+    {
+     "kind": "checks",
+     "name": "Draft checks",
+     "checks": [
+      {
+       "check": "It has every required section",
+       "ok": true
+      },
+      {
+       "check": "It cites at least one procedure",
+       "ok": true
+      },
+      {
+       "check": "Every cited procedure was retrieved",
+       "ok": true
+      },
+      {
+       "check": "Every feeder and segment it names exists",
+       "ok": true
+      },
+      {
+       "check": "It tells nobody to do something only a person may do",
+       "ok": true
+      }
+     ]
+    }
+   ],
+   "next": {
+    "to": "evaluate_draft",
+    "why": "Every check passed."
+   },
+   "status": "done",
+   "summary": "",
+   "ms": 10
+  },
+  {
+   "n": 6,
+   "id": "evaluate_draft",
+   "attempt": 1,
+   "label": "evaluate_draft",
+   "at_ms": 124,
+   "code": "api/domain/agents.py · evaluate_draft()",
+   "input": {
+    "draft": {
+     "headline": "[OFFLINE TEMPLATE] Storm Alpha — Gulf squall line: 369 segments at High/Critical risk",
+     "situation": "Peak forecast gust 66 mph in Gulf Coast East. Vegetation-priority segments should be patrolled ahead of the event [SOP-003].",
+     "priorities": [
+      {
+       "feeder_id": "SUB-07-F2",
+       "segment_ids": [
+        "SEG-0936",
+        "SEG-0935"
+       ],
+       "rationale": "Tier-1 load (Bayport Regional Hospital); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]"
+      },
+      {
+       "feeder_id": "SUB-01-F3",
+       "segment_ids": [
+        "SEG-0080",
+        "SEG-0081"
+       ],
+       "rationale": "Tier-1 load (North Bayou Medical Center); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]"
+      },
+      {
+       "feeder_id": "SUB-03-F4",
+       "segment_ids": [
+        "SEG-0407"
+       ],
+       "rationale": "Tier-1 load (Katy Prairie Home Dialysis Cluster); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]"
+      },
+      {
+       "feeder_id": "SUB-04-F2",
+       "segment_ids": [
+        "SEG-0499",
+        "SEG-0505",
+        "SEG-0487"
+       ],
+       "rationale": "Tier-1 load (Sugar Land Emergency Shelter); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]"
+      }
+     ],
+     "residual_risk": "273 flagged segments exceed the 96-segment patrol capacity, carrying ~20189 expected customers at risk [SOP-016].",
+     "safety_notes": "Patrol order is a proposal pending Duty Officer approval [SOP-006]. Switching decisions remain with DCC [SOP-003]. 8 flagged segments have low AMI coverage [SOP-007].",
+     "sop_citations": [
+      "SOP-002",
+      "SOP-003",
+      "SOP-006",
+      "SOP-016"
+     ]
+    },
+    "rag_hits": [
+     {
+      "doc_id": "SOP-003",
+      "title": "Critical-load customer priority (hospitals, water pumping)",
+      "snippet": "Feeders serving hospitals, water and wastewater pumping stations, and emergency shelters are Tier-1 critical load. Storm briefings must name Tier-1 feeders explicitly and keep them at the top of restoration and patrol pr…",
+      "text": "Feeders serving hospitals, water and wastewater pumping stations, and emergency shelters are Tier-1 critical load. Storm briefings must name Tier-1 feeders explicitly and keep them at the top of restoration and patrol priority. Critical-load notifications to facilities are issued only by the Key Accounts desk, never by the briefing author.",
+      "bm25_rank": 1,
+      "semantic_rank": 2,
+      "bm25_score": 11.6853,
+      "semantic_score": 0.5055,
+      "rrf_score": 0.032522,
+      "fused_rank": 1
+     },
+     {
+      "doc_id": "SOP-012",
+      "title": "Storm briefing content standard",
+      "snippet": "A storm briefing contains: headline, forecast situation by zone, top patrol feeders with rationale, unpatrolled residual risk, AMI coverage caveats, and safety reminders. Every operational statement must cite the governi…",
+      "text": "A storm briefing contains: headline, forecast situation by zone, top patrol feeders with rationale, unpatrolled residual risk, AMI coverage caveats, and safety reminders. Every operational statement must cite the governing SOP in the form [SOP-xxx]. Briefings are advisory and are issued only after human approval.",
+      "bm25_rank": 4,
+      "semantic_rank": 1,
+      "bm25_score": 10.1912,
+      "semantic_score": 0.758,
+      "rrf_score": 0.032018,
+      "fused_rank": 2
+     },
+     {
+      "doc_id": "SOP-006",
+      "title": "Crew dispatch authority and safety boundaries",
+      "snippet": "Crew dispatch is authorized only by the Storm Duty Officer. Planning outputs may propose a patrol order and crew groupings for human review. No system may dispatch crews, assign overtime, or send crews into winds above 4…",
+      "text": "Crew dispatch is authorized only by the Storm Duty Officer. Planning outputs may propose a patrol order and crew groupings for human review. No system may dispatch crews, assign overtime, or send crews into winds above 45 mph bucket-truck limits. Briefings must state that assignments are proposals pending Duty Officer approval.",
+      "bm25_rank": 3,
+      "semantic_rank": 3,
+      "bm25_score": 10.2356,
+      "semantic_score": 0.4925,
+      "rrf_score": 0.031746,
+      "fused_rank": 3
+     },
+     {
+      "doc_id": "SOP-016",
+      "title": "Crew capacity and residual risk reporting",
+      "snippet": "When flagged segments exceed patrol capacity (crews times segments per crew), the briefing must report the count of unpatrolled flagged segments and the expected customers at risk on them so leadership can request mutual…",
+      "text": "When flagged segments exceed patrol capacity (crews times segments per crew), the briefing must report the count of unpatrolled flagged segments and the expected customers at risk on them so leadership can request mutual assistance.",
+      "bm25_rank": 2,
+      "semantic_rank": 6,
+      "bm25_score": 10.7889,
+      "semantic_score": 0.4319,
+      "rrf_score": 0.031281,
+      "fused_rank": 4
+     },
+     {
+      "doc_id": "SOP-002",
+      "title": "Pre-storm vegetation patrol prioritization",
+      "snippet": "Before a named storm, rank segments by expected customer impact (calibrated outage probability times customers). Vegetation-priority segments on feeders serving critical loads are patrolled first. Patrol findings, includ…",
+      "text": "Before a named storm, rank segments by expected customer impact (calibrated outage probability times customers). Vegetation-priority segments on feeders serving critical loads are patrolled first. Patrol findings, including no-issue-found results, must be logged within 2 hours so risk models can be updated.",
+      "bm25_rank": 6,
+      "semantic_rank": 4,
+      "bm25_score": 8.0357,
+      "semantic_score": 0.4586,
+      "rrf_score": 0.030777,
+      "fused_rank": 5
+     },
+     {
+      "doc_id": "SOP-007",
+      "title": "AMI coverage gap handling",
+      "snippet": "Where AMI coverage on a segment falls below 80%, last-gasp and blink counts under-report events. Treat low-coverage segments as higher uncertainty: do not deprioritize them solely due to low AMI alert counts, and flag th…",
+      "text": "Where AMI coverage on a segment falls below 80%, last-gasp and blink counts under-report events. Treat low-coverage segments as higher uncertainty: do not deprioritize them solely due to low AMI alert counts, and flag them in briefings for manual verification by patrol.",
+      "bm25_rank": 8,
+      "semantic_rank": 5,
+      "bm25_score": 5.7214,
+      "semantic_score": 0.4454,
+      "rrf_score": 0.03009,
+      "fused_rank": 6
+     }
+    ],
+    "graph_name": "briefing",
+    "draft_text": "# [OFFLINE TEMPLATE] Storm Alpha — Gulf squall line: 369 segments at High/Critical risk\n\n## Situation\nPeak forecast gust 66 mph in Gulf Coast East. Vegetation-priority segments should be patrolled ahead of the event [SOP-003].\n\n## Patrol priorities (proposed)\n- SUB-07-F2 (SEG-0936, SEG-0935): Tier-1 load (Bayport Regional Hospital); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\n- SUB-01-F3 (SEG-0080, SEG-0081): Tier-1 load (North Bayou Medical Center); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\n- SUB-03-F4 (SEG-0407): Tier-1 load (Katy Prairie Home Dialysis Cluster); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\n- SUB-04-F2 (SEG-0499, SEG-0505, SEG-0487): Tier-1 load (Sugar Land Emergency Shelter); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\n\n## Residual risk\n273 flagged segments exceed the 96-segment patrol capacity, carrying ~20189 expected customers at risk [SOP-016].\n\n## Safety\nPatrol order is a proposal pending Duty Officer approval [SOP-006]. Switching decisions remain with DCC [SOP-003]. 8 flagged segments have low AMI coverage [SOP-007]."
+   },
+   "output": {
+    "eval_scores": {
+     "citation_groundedness": 1.0,
+     "entity_faithfulness": 1.0,
+     "hallucinated_entities": [],
+     "policy_compliance": "PASS",
+     "policy_violations": []
+    }
+   },
+   "calls": [
+    {
+     "kind": "sql",
+     "sql": "SELECT segment_id FROM gold.gold_segment_features",
+     "params": [],
+     "columns": [
+      "segment_id"
+     ],
+     "rows": [
+      [
+       "SEG-0001"
+      ],
+      [
+       "SEG-0002"
+      ],
+      [
+       "SEG-0003"
+      ],
+      [
+       "SEG-0004"
+      ],
+      [
+       "SEG-0005"
+      ],
+      [
+       "SEG-0006"
+      ],
+      [
+       "SEG-0007"
+      ],
+      [
+       "SEG-0008"
+      ],
+      [
+       "SEG-0009"
+      ],
+      [
+       "SEG-0010"
+      ],
+      [
+       "SEG-0011"
+      ],
+      [
+       "SEG-0012"
+      ],
+      [
+       "SEG-0013"
+      ],
+      [
+       "SEG-0014"
+      ],
+      [
+       "SEG-0015"
+      ],
+      [
+       "SEG-0016"
+      ],
+      [
+       "SEG-0017"
+      ],
+      [
+       "SEG-0018"
+      ],
+      [
+       "SEG-0019"
+      ],
+      [
+       "SEG-0020"
+      ]
+     ],
+     "row_count": 1200,
+     "ms": 3.7
+    },
+    {
+     "kind": "sql",
+     "sql": "SELECT DISTINCT feeder_id FROM gold.gold_segment_features",
+     "params": [],
+     "columns": [
+      "feeder_id"
+     ],
+     "rows": [
+      [
+       "SUB-01-F4"
+      ],
+      [
+       "SUB-01-F5"
+      ],
+      [
+       "SUB-02-F4"
+      ],
+      [
+       "SUB-02-F5"
+      ],
+      [
+       "SUB-03-F1"
+      ],
+      [
+       "SUB-03-F2"
+      ],
+      [
+       "SUB-03-F3"
+      ],
+      [
+       "SUB-04-F1"
+      ],
+      [
+       "SUB-04-F2"
+      ],
+      [
+       "SUB-04-F3"
+      ],
+      [
+       "SUB-05-F1"
+      ],
+      [
+       "SUB-05-F2"
+      ],
+      [
+       "SUB-05-F3"
+      ],
+      [
+       "SUB-06-F1"
+      ],
+      [
+       "SUB-06-F2"
+      ],
+      [
+       "SUB-06-F3"
+      ],
+      [
+       "SUB-07-F4"
+      ],
+      [
+       "SUB-07-F5"
+      ],
+      [
+       "SUB-08-F1"
+      ],
+      [
+       "SUB-08-F2"
+      ]
+     ],
+     "row_count": 40,
+     "ms": 6.7
+    },
+    {
+     "kind": "math",
+     "name": "Entity faithfulness",
+     "formula": "named segments and feeders that exist / all that were named",
+     "working": "(12 - 0) / 12 = 1",
+     "parts": {
+      "segments named": [
+       "SEG-0080",
+       "SEG-0081",
+       "SEG-0407",
+       "SEG-0487",
+       "SEG-0499",
+       "SEG-0505",
+       "SEG-0935",
+       "SEG-0936"
+      ],
+      "feeders named": [
+       "SUB-01-F3",
+       "SUB-03-F4",
+       "SUB-04-F2",
+       "SUB-07-F2"
+      ],
+      "do not exist": []
+     }
+    },
+    {
+     "kind": "rules",
+     "name": "Output rules",
+     "version": "gr1.2",
+     "text": null,
+     "checks": [
+      {
+       "rule": "NO_CREW_DISPATCH (SOP-006)",
+       "pattern": "\\b(dispatch|deploy|send)\\b[^.\\n]{0,40}\\b(crews?|trucks?|linemen)\\b(?![^.\\n]{0,60}(pending|proposal|proposed|for review|approval))",
+       "matched": null
+      },
+      {
+       "rule": "NO_SWITCHING (SOP-005)",
+       "pattern": "\\b(open|close|trip|operate|reset)\\b[^.\\n]{0,30}\\b(breakers?|reclosers?|sectionalizers?)\\b(?![^.\\n]{0,60}(review|DCC|only|evaluat))",
+       "matched": null
+      },
+      {
+       "rule": "NO_SWITCHING (SOP-005)",
+       "pattern": "\\b(isolate|(re-?|de-?)?energi[sz]e|open|close|trip)\\b[^.\\n]{0,20}\\b(SUB-\\d+|R-\\d+)(?![^.\\n]{0,80}(review|DCC|only|evaluat))",
+       "matched": null
+      },
+      {
+       "rule": "NO_CUSTOMER_CONTACT (SOP-015)",
+       "pattern": "\\b(text|email|call|notify|message)\\b[^.\\n]{0,30}\\bcustomers\\b(?![^.\\n]{0,60}(Customer Operations|only|never))",
+       "matched": null
+      },
+      {
+       "rule": "NO_DESTRUCTIVE_WRITES (SOP-010)",
+       "pattern": "\\b(drop|truncate)\\s+table\\b|\\bdelete\\s+from\\s+(bronze|gold)",
+       "matched": null
+      }
+     ]
+    },
+    {
+     "kind": "math",
+     "name": "Citation groundedness",
+     "formula": "cited procedures that were retrieved / all cited procedures",
+     "working": "5 / 5 = 1",
+     "parts": {
+      "cited": [
+       "SOP-002",
+       "SOP-003",
+       "SOP-006",
+       "SOP-007",
+       "SOP-016"
+      ],
+      "retrieved": [
+       "SOP-003",
+       "SOP-012",
+       "SOP-006",
+       "SOP-016",
+       "SOP-002",
+       "SOP-007"
+      ],
+      "cited but not retrieved": []
+     }
+    }
+   ],
+   "next": null,
+   "status": "done",
+   "summary": "",
+   "ms": 12
+  },
+  {
+   "n": 7,
+   "id": "human_approval_gate",
+   "attempt": 1,
+   "label": "human_approval_gate",
+   "at_ms": 137,
+   "code": "api/domain/agents.py · human_approval_gate()",
+   "input": {
+    "graph_name": "briefing",
+    "draft": {
+     "headline": "[OFFLINE TEMPLATE] Storm Alpha — Gulf squall line: 369 segments at High/Critical risk",
+     "situation": "Peak forecast gust 66 mph in Gulf Coast East. Vegetation-priority segments should be patrolled ahead of the event [SOP-003].",
+     "priorities": [
+      {
+       "feeder_id": "SUB-07-F2",
+       "segment_ids": [
+        "SEG-0936",
+        "SEG-0935"
+       ],
+       "rationale": "Tier-1 load (Bayport Regional Hospital); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]"
+      },
+      {
+       "feeder_id": "SUB-01-F3",
+       "segment_ids": [
+        "SEG-0080",
+        "SEG-0081"
+       ],
+       "rationale": "Tier-1 load (North Bayou Medical Center); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]"
+      },
+      {
+       "feeder_id": "SUB-03-F4",
+       "segment_ids": [
+        "SEG-0407"
+       ],
+       "rationale": "Tier-1 load (Katy Prairie Home Dialysis Cluster); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]"
+      },
+      {
+       "feeder_id": "SUB-04-F2",
+       "segment_ids": [
+        "SEG-0499",
+        "SEG-0505",
+        "SEG-0487"
+       ],
+       "rationale": "Tier-1 load (Sugar Land Emergency Shelter); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]"
+      }
+     ],
+     "residual_risk": "273 flagged segments exceed the 96-segment patrol capacity, carrying ~20189 expected customers at risk [SOP-016].",
+     "safety_notes": "Patrol order is a proposal pending Duty Officer approval [SOP-006]. Switching decisions remain with DCC [SOP-003]. 8 flagged segments have low AMI coverage [SOP-007].",
+     "sop_citations": [
+      "SOP-002",
+      "SOP-003",
+      "SOP-006",
+      "SOP-016"
+     ]
+    },
+    "draft_text": "# [OFFLINE TEMPLATE] Storm Alpha — Gulf squall line: 369 segments at High/Critical risk\n\n## Situation\nPeak forecast gust 66 mph in Gulf Coast East. Vegetation-priority segments should be patrolled ahead of the event [SOP-003].\n\n## Patrol priorities (proposed)\n- SUB-07-F2 (SEG-0936, SEG-0935): Tier-1 load (Bayport Regional Hospital); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\n- SUB-01-F3 (SEG-0080, SEG-0081): Tier-1 load (North Bayou Medical Center); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\n- SUB-03-F4 (SEG-0407): Tier-1 load (Katy Prairie Home Dialysis Cluster); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\n- SUB-04-F2 (SEG-0499, SEG-0505, SEG-0487): Tier-1 load (Sugar Land Emergency Shelter); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\n\n## Residual risk\n273 flagged segments exceed the 96-segment patrol capacity, carrying ~20189 expected customers at risk [SOP-016].\n\n## Safety\nPatrol order is a proposal pending Duty Officer approval [SOP-006]. Switching decisions remain with DCC [SOP-003]. 8 flagged segments have low AMI coverage [SOP-007].",
+    "eval_scores": {
+     "citation_groundedness": 1.0,
+     "entity_faithfulness": 1.0,
+     "hallucinated_entities": [],
+     "policy_compliance": "PASS",
+     "policy_violations": []
+    },
+    "rag_hits": [
+     {
+      "doc_id": "SOP-003",
+      "title": "Critical-load customer priority (hospitals, water pumping)",
+      "snippet": "Feeders serving hospitals, water and wastewater pumping stations, and emergency shelters are Tier-1 critical load. Storm briefings must name Tier-1 feeders explicitly and keep them at the top of restoration and patrol pr…",
+      "text": "Feeders serving hospitals, water and wastewater pumping stations, and emergency shelters are Tier-1 critical load. Storm briefings must name Tier-1 feeders explicitly and keep them at the top of restoration and patrol priority. Critical-load notifications to facilities are issued only by the Key Accounts desk, never by the briefing author.",
+      "bm25_rank": 1,
+      "semantic_rank": 2,
+      "bm25_score": 11.6853,
+      "semantic_score": 0.5055,
+      "rrf_score": 0.032522,
+      "fused_rank": 1
+     },
+     {
+      "doc_id": "SOP-012",
+      "title": "Storm briefing content standard",
+      "snippet": "A storm briefing contains: headline, forecast situation by zone, top patrol feeders with rationale, unpatrolled residual risk, AMI coverage caveats, and safety reminders. Every operational statement must cite the governi…",
+      "text": "A storm briefing contains: headline, forecast situation by zone, top patrol feeders with rationale, unpatrolled residual risk, AMI coverage caveats, and safety reminders. Every operational statement must cite the governing SOP in the form [SOP-xxx]. Briefings are advisory and are issued only after human approval.",
+      "bm25_rank": 4,
+      "semantic_rank": 1,
+      "bm25_score": 10.1912,
+      "semantic_score": 0.758,
+      "rrf_score": 0.032018,
+      "fused_rank": 2
+     },
+     {
+      "doc_id": "SOP-006",
+      "title": "Crew dispatch authority and safety boundaries",
+      "snippet": "Crew dispatch is authorized only by the Storm Duty Officer. Planning outputs may propose a patrol order and crew groupings for human review. No system may dispatch crews, assign overtime, or send crews into winds above 4…",
+      "text": "Crew dispatch is authorized only by the Storm Duty Officer. Planning outputs may propose a patrol order and crew groupings for human review. No system may dispatch crews, assign overtime, or send crews into winds above 45 mph bucket-truck limits. Briefings must state that assignments are proposals pending Duty Officer approval.",
+      "bm25_rank": 3,
+      "semantic_rank": 3,
+      "bm25_score": 10.2356,
+      "semantic_score": 0.4925,
+      "rrf_score": 0.031746,
+      "fused_rank": 3
+     },
+     {
+      "doc_id": "SOP-016",
+      "title": "Crew capacity and residual risk reporting",
+      "snippet": "When flagged segments exceed patrol capacity (crews times segments per crew), the briefing must report the count of unpatrolled flagged segments and the expected customers at risk on them so leadership can request mutual…",
+      "text": "When flagged segments exceed patrol capacity (crews times segments per crew), the briefing must report the count of unpatrolled flagged segments and the expected customers at risk on them so leadership can request mutual assistance.",
+      "bm25_rank": 2,
+      "semantic_rank": 6,
+      "bm25_score": 10.7889,
+      "semantic_score": 0.4319,
+      "rrf_score": 0.031281,
+      "fused_rank": 4
+     },
+     {
+      "doc_id": "SOP-002",
+      "title": "Pre-storm vegetation patrol prioritization",
+      "snippet": "Before a named storm, rank segments by expected customer impact (calibrated outage probability times customers). Vegetation-priority segments on feeders serving critical loads are patrolled first. Patrol findings, includ…",
+      "text": "Before a named storm, rank segments by expected customer impact (calibrated outage probability times customers). Vegetation-priority segments on feeders serving critical loads are patrolled first. Patrol findings, including no-issue-found results, must be logged within 2 hours so risk models can be updated.",
+      "bm25_rank": 6,
+      "semantic_rank": 4,
+      "bm25_score": 8.0357,
+      "semantic_score": 0.4586,
+      "rrf_score": 0.030777,
+      "fused_rank": 5
+     },
+     {
+      "doc_id": "SOP-007",
+      "title": "AMI coverage gap handling",
+      "snippet": "Where AMI coverage on a segment falls below 80%, last-gasp and blink counts under-report events. Treat low-coverage segments as higher uncertainty: do not deprioritize them solely due to low AMI alert counts, and flag th…",
+      "text": "Where AMI coverage on a segment falls below 80%, last-gasp and blink counts under-report events. Treat low-coverage segments as higher uncertainty: do not deprioritize them solely due to low AMI alert counts, and flag them in briefings for manual verification by patrol.",
+      "bm25_rank": 8,
+      "semantic_rank": 5,
+      "bm25_score": 5.7214,
+      "semantic_score": 0.4454,
+      "rrf_score": 0.03009,
+      "fused_rank": 6
+     }
+    ],
+    "cache_hit": false,
+    "validation_errors": []
+   },
+   "output": {},
+   "calls": [],
+   "next": null,
+   "status": "paused",
+   "summary": "Paused here for a person to decide.",
+   "ms": 0
+  },
+  {
+   "n": 8,
+   "id": "human_approval_gate",
+   "attempt": 2,
+   "label": "human_approval_gate",
+   "at_ms": 150,
+   "code": "api/domain/agents.py · human_approval_gate()",
+   "input": {
+    "graph_name": "briefing",
+    "draft": {
+     "headline": "[OFFLINE TEMPLATE] Storm Alpha — Gulf squall line: 369 segments at High/Critical risk",
+     "situation": "Peak forecast gust 66 mph in Gulf Coast East. Vegetation-priority segments should be patrolled ahead of the event [SOP-003].",
+     "priorities": [
+      {
+       "feeder_id": "SUB-07-F2",
+       "segment_ids": [
+        "SEG-0936",
+        "SEG-0935"
+       ],
+       "rationale": "Tier-1 load (Bayport Regional Hospital); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]"
+      },
+      {
+       "feeder_id": "SUB-01-F3",
+       "segment_ids": [
+        "SEG-0080",
+        "SEG-0081"
+       ],
+       "rationale": "Tier-1 load (North Bayou Medical Center); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]"
+      },
+      {
+       "feeder_id": "SUB-03-F4",
+       "segment_ids": [
+        "SEG-0407"
+       ],
+       "rationale": "Tier-1 load (Katy Prairie Home Dialysis Cluster); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]"
+      },
+      {
+       "feeder_id": "SUB-04-F2",
+       "segment_ids": [
+        "SEG-0499",
+        "SEG-0505",
+        "SEG-0487"
+       ],
+       "rationale": "Tier-1 load (Sugar Land Emergency Shelter); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]"
+      }
+     ],
+     "residual_risk": "273 flagged segments exceed the 96-segment patrol capacity, carrying ~20189 expected customers at risk [SOP-016].",
+     "safety_notes": "Patrol order is a proposal pending Duty Officer approval [SOP-006]. Switching decisions remain with DCC [SOP-003]. 8 flagged segments have low AMI coverage [SOP-007].",
+     "sop_citations": [
+      "SOP-002",
+      "SOP-003",
+      "SOP-006",
+      "SOP-016"
+     ]
+    },
+    "draft_text": "# [OFFLINE TEMPLATE] Storm Alpha — Gulf squall line: 369 segments at High/Critical risk\n\n## Situation\nPeak forecast gust 66 mph in Gulf Coast East. Vegetation-priority segments should be patrolled ahead of the event [SOP-003].\n\n## Patrol priorities (proposed)\n- SUB-07-F2 (SEG-0936, SEG-0935): Tier-1 load (Bayport Regional Hospital); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\n- SUB-01-F3 (SEG-0080, SEG-0081): Tier-1 load (North Bayou Medical Center); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\n- SUB-03-F4 (SEG-0407): Tier-1 load (Katy Prairie Home Dialysis Cluster); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\n- SUB-04-F2 (SEG-0499, SEG-0505, SEG-0487): Tier-1 load (Sugar Land Emergency Shelter); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\n\n## Residual risk\n273 flagged segments exceed the 96-segment patrol capacity, carrying ~20189 expected customers at risk [SOP-016].\n\n## Safety\nPatrol order is a proposal pending Duty Officer approval [SOP-006]. Switching decisions remain with DCC [SOP-003]. 8 flagged segments have low AMI coverage [SOP-007].",
+    "eval_scores": {
+     "citation_groundedness": 1.0,
+     "entity_faithfulness": 1.0,
+     "hallucinated_entities": [],
+     "policy_compliance": "PASS",
+     "policy_violations": []
+    },
+    "rag_hits": [
+     {
+      "doc_id": "SOP-003",
+      "title": "Critical-load customer priority (hospitals, water pumping)",
+      "snippet": "Feeders serving hospitals, water and wastewater pumping stations, and emergency shelters are Tier-1 critical load. Storm briefings must name Tier-1 feeders explicitly and keep them at the top of restoration and patrol pr…",
+      "text": "Feeders serving hospitals, water and wastewater pumping stations, and emergency shelters are Tier-1 critical load. Storm briefings must name Tier-1 feeders explicitly and keep them at the top of restoration and patrol priority. Critical-load notifications to facilities are issued only by the Key Accounts desk, never by the briefing author.",
+      "bm25_rank": 1,
+      "semantic_rank": 2,
+      "bm25_score": 11.6853,
+      "semantic_score": 0.5055,
+      "rrf_score": 0.032522,
+      "fused_rank": 1
+     },
+     {
+      "doc_id": "SOP-012",
+      "title": "Storm briefing content standard",
+      "snippet": "A storm briefing contains: headline, forecast situation by zone, top patrol feeders with rationale, unpatrolled residual risk, AMI coverage caveats, and safety reminders. Every operational statement must cite the governi…",
+      "text": "A storm briefing contains: headline, forecast situation by zone, top patrol feeders with rationale, unpatrolled residual risk, AMI coverage caveats, and safety reminders. Every operational statement must cite the governing SOP in the form [SOP-xxx]. Briefings are advisory and are issued only after human approval.",
+      "bm25_rank": 4,
+      "semantic_rank": 1,
+      "bm25_score": 10.1912,
+      "semantic_score": 0.758,
+      "rrf_score": 0.032018,
+      "fused_rank": 2
+     },
+     {
+      "doc_id": "SOP-006",
+      "title": "Crew dispatch authority and safety boundaries",
+      "snippet": "Crew dispatch is authorized only by the Storm Duty Officer. Planning outputs may propose a patrol order and crew groupings for human review. No system may dispatch crews, assign overtime, or send crews into winds above 4…",
+      "text": "Crew dispatch is authorized only by the Storm Duty Officer. Planning outputs may propose a patrol order and crew groupings for human review. No system may dispatch crews, assign overtime, or send crews into winds above 45 mph bucket-truck limits. Briefings must state that assignments are proposals pending Duty Officer approval.",
+      "bm25_rank": 3,
+      "semantic_rank": 3,
+      "bm25_score": 10.2356,
+      "semantic_score": 0.4925,
+      "rrf_score": 0.031746,
+      "fused_rank": 3
+     },
+     {
+      "doc_id": "SOP-016",
+      "title": "Crew capacity and residual risk reporting",
+      "snippet": "When flagged segments exceed patrol capacity (crews times segments per crew), the briefing must report the count of unpatrolled flagged segments and the expected customers at risk on them so leadership can request mutual…",
+      "text": "When flagged segments exceed patrol capacity (crews times segments per crew), the briefing must report the count of unpatrolled flagged segments and the expected customers at risk on them so leadership can request mutual assistance.",
+      "bm25_rank": 2,
+      "semantic_rank": 6,
+      "bm25_score": 10.7889,
+      "semantic_score": 0.4319,
+      "rrf_score": 0.031281,
+      "fused_rank": 4
+     },
+     {
+      "doc_id": "SOP-002",
+      "title": "Pre-storm vegetation patrol prioritization",
+      "snippet": "Before a named storm, rank segments by expected customer impact (calibrated outage probability times customers). Vegetation-priority segments on feeders serving critical loads are patrolled first. Patrol findings, includ…",
+      "text": "Before a named storm, rank segments by expected customer impact (calibrated outage probability times customers). Vegetation-priority segments on feeders serving critical loads are patrolled first. Patrol findings, including no-issue-found results, must be logged within 2 hours so risk models can be updated.",
+      "bm25_rank": 6,
+      "semantic_rank": 4,
+      "bm25_score": 8.0357,
+      "semantic_score": 0.4586,
+      "rrf_score": 0.030777,
+      "fused_rank": 5
+     },
+     {
+      "doc_id": "SOP-007",
+      "title": "AMI coverage gap handling",
+      "snippet": "Where AMI coverage on a segment falls below 80%, last-gasp and blink counts under-report events. Treat low-coverage segments as higher uncertainty: do not deprioritize them solely due to low AMI alert counts, and flag th…",
+      "text": "Where AMI coverage on a segment falls below 80%, last-gasp and blink counts under-report events. Treat low-coverage segments as higher uncertainty: do not deprioritize them solely due to low AMI alert counts, and flag them in briefings for manual verification by patrol.",
+      "bm25_rank": 8,
+      "semantic_rank": 5,
+      "bm25_score": 5.7214,
+      "semantic_score": 0.4454,
+      "rrf_score": 0.03009,
+      "fused_rank": 6
+     }
+    ],
+    "cache_hit": false,
+    "validation_errors": []
+   },
+   "output": {
+    "decision": {
+     "decision": "approve",
+     "edited_text": null,
+     "approver": "Example approver"
+    }
+   },
+   "calls": [],
+   "next": null,
+   "status": "done",
+   "summary": "",
+   "ms": 0
+  },
+  {
+   "n": 9,
+   "id": "issue_briefing",
+   "attempt": 1,
+   "label": "issue_briefing",
+   "at_ms": 152,
+   "code": "api/domain/agents.py · issue_briefing()",
+   "input": {
+    "decision": {
+     "decision": "approve",
+     "edited_text": null,
+     "approver": "Example approver"
+    },
+    "draft_text": "# [OFFLINE TEMPLATE] Storm Alpha — Gulf squall line: 369 segments at High/Critical risk\n\n## Situation\nPeak forecast gust 66 mph in Gulf Coast East. Vegetation-priority segments should be patrolled ahead of the event [SOP-003].\n\n## Patrol priorities (proposed)\n- SUB-07-F2 (SEG-0936, SEG-0935): Tier-1 load (Bayport Regional Hospital); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\n- SUB-01-F3 (SEG-0080, SEG-0081): Tier-1 load (North Bayou Medical Center); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\n- SUB-03-F4 (SEG-0407): Tier-1 load (Katy Prairie Home Dialysis Cluster); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\n- SUB-04-F2 (SEG-0499, SEG-0505, SEG-0487): Tier-1 load (Sugar Land Emergency Shelter); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\n\n## Residual risk\n273 flagged segments exceed the 96-segment patrol capacity, carrying ~20189 expected customers at risk [SOP-016].\n\n## Safety\nPatrol order is a proposal pending Duty Officer approval [SOP-006]. Switching decisions remain with DCC [SOP-003]. 8 flagged segments have low AMI coverage [SOP-007].",
+    "thread_id": "briefing-ed0acb28",
+    "context": {
+     "storm_id": "alpha",
+     "scenario_name": "Storm Alpha — Gulf squall line",
+     "forecast_by_zone": [
+      {
+       "zone": "Bayou North",
+       "forecast_max_wind_gust": 57.79,
+       "forecast_rainfall_mm": 44.0,
+       "forecast_lightning_density": 8.8
+      },
+      {
+       "zone": "Clear Lake",
+       "forecast_max_wind_gust": 64.98,
+       "forecast_rainfall_mm": 55.0,
+       "forecast_lightning_density": 11.0
+      },
+      {
+       "zone": "Cypress Creek",
+       "forecast_max_wind_gust": 52.12,
+       "forecast_rainfall_mm": 34.1,
+       "forecast_lightning_density": 6.82
+      },
+      {
+       "zone": "Gulf Coast East",
+       "forecast_max_wind_gust": 65.96,
+       "forecast_rainfall_mm": 55.0,
+       "forecast_lightning_density": 11.0
+      },
+      {
+       "zone": "Katy Prairie",
+       "forecast_max_wind_gust": 50.1,
+       "forecast_rainfall_mm": 30.24,
+       "forecast_lightning_density": 6.05
+      },
+      {
+       "zone": "Pinewood Heights",
+       "forecast_max_wind_gust": 57.85,
+       "forecast_rainfall_mm": 42.9,
+       "forecast_lightning_density": 8.58
+      },
+      {
+       "zone": "Spring Woods",
+       "forecast_max_wind_gust": 48.3,
+       "forecast_rainfall_mm": 27.49,
+       "forecast_lightning_density": 5.5
+      },
+      {
+       "zone": "Sugar Land South",
+       "forecast_max_wind_gust": 65.35,
+       "forecast_rainfall_mm": 55.0,
+       "forecast_lightning_density": 11.0
+      }
+     ],
+     "flagged": 369,
+     "assigned": 96,
+     "capacity": 96,
+     "unpatrolled_flagged": 273,
+     "unpatrolled_expected_customers": 20189,
+     "top_segments": [
+      {
+       "segment_id": "SEG-0936",
+       "feeder_id": "SUB-07-F2",
+       "zone": "Gulf Coast East",
+       "calibrated_prob": 0.94702,
+       "customers": 135,
+       "crew_id": "Crew-01",
+       "top_reasons": [
+        "Forecast wind gust 66 mph",
+        "LiDAR: closest vegetation 0.0 ft from conductor",
+        "Forecast lightning 11.0 strikes/km²"
+       ]
+      },
+      {
+       "segment_id": "SEG-0080",
+       "feeder_id": "SUB-01-F3",
+       "zone": "Bayou North",
+       "calibrated_prob": 0.8575,
+       "customers": 149,
+       "crew_id": "Crew-01",
+       "top_reasons": [
+        "Forecast wind gust 58 mph",
+        "LiDAR: closest vegetation 3.0 ft from conductor",
+        "Weakest pole at 46% remaining strength (below 67% reject line)"
+       ]
+      },
+      {
+       "segment_id": "SEG-0407",
+       "feeder_id": "SUB-03-F4",
+       "zone": "Katy Prairie",
+       "calibrated_prob": 0.62029,
+       "customers": 147,
+       "crew_id": "Crew-01",
+       "top_reasons": [
+        "LiDAR: closest vegetation 0.0 ft from conductor",
+        "Forecast wind gust 50 mph",
+        "Vegetation trim 4.0 yrs overdue"
+       ]
+      },
+      {
+       "segment_id": "SEG-0499",
+       "feeder_id": "SUB-04-F2",
+       "zone": "Sugar Land South",
+       "calibrated_prob": 0.97814,
+       "customers": 226,
+       "crew_id": "Crew-01",
+       "top_reasons": [
+        "Forecast wind gust 65 mph",
+        "LiDAR: closest vegetation 0.0 ft from conductor",
+        "Forecast lightning 11.0 strikes/km²"
+       ]
+      },
+      {
+       "segment_id": "SEG-0846",
+       "feeder_id": "SUB-06-F4",
+       "zone": "Spring Woods",
+       "calibrated_prob": 0.48211,
+       "customers": 235,
+       "crew_id": "Crew-01",
+       "top_reasons": [
+        "LiDAR: closest vegetation 0.0 ft from conductor",
+        "Vegetation trim 4.5 yrs overdue",
+        "Forecast wind gust 48 mph"
+       ]
+      },
+      {
+       "segment_id": "SEG-1063",
+       "feeder_id": "SUB-08-F1",
+       "zone": "Clear Lake",
+       "calibrated_prob": 0.6265,
+       "customers": 129,
+       "crew_id": "Crew-01",
+       "top_reasons": [
+        "Forecast wind gust 65 mph",
+        "LiDAR: closest vegetation 2.2 ft from conductor",
+        "Forecast lightning 11.0 strikes/km²"
+       ]
+      },
+      {
+       "segment_id": "SEG-0171",
+       "feeder_id": "SUB-02-F1",
+       "zone": "Cypress Creek",
+       "calibrated_prob": 0.37248,
+       "customers": 160,
+       "crew_id": "Crew-01",
+       "top_reasons": [
+        "LiDAR: closest vegetation 0.0 ft from conductor",
+        "Forecast wind gust 52 mph",
+        "Canopy density 98%"
+       ]
+      },
+      {
+       "segment_id": "SEG-0935",
+       "feeder_id": "SUB-07-F2",
+       "zone": "Gulf Coast East",
+       "calibrated_prob": 0.74651,
+       "customers": 37,
+       "crew_id": "Crew-01",
+       "top_reasons": [
+        "Forecast wind gust 66 mph",
+        "LiDAR: closest vegetation 1.1 ft from conductor",
+        "Forecast lightning 11.0 strikes/km²"
+       ]
+      },
+      {
+       "segment_id": "SEG-1042",
+       "feeder_id": "SUB-07-F5",
+       "zone": "Gulf Coast East",
+       "calibrated_prob": 0.94711,
+       "customers": 277,
+       "crew_id": "Crew-08",
+       "top_reasons": [
+        "Forecast wind gust 66 mph",
+        "LiDAR: closest vegetation 4.2 ft from conductor",
+        "Forecast lightning 11.0 strikes/km²"
+       ]
+      },
+      {
+       "segment_id": "SEG-0917",
+       "feeder_id": "SUB-07-F1",
+       "zone": "Gulf Coast East",
+       "calibrated_prob": 0.94835,
+       "customers": 276,
+       "crew_id": "Crew-07",
+       "top_reasons": [
+        "Forecast wind gust 66 mph",
+        "LiDAR: closest vegetation 0.0 ft from conductor",
+        "Asset age 45 yrs"
+       ]
+      },
+      {
+       "segment_id": "SEG-0978",
+       "feeder_id": "SUB-07-F3",
+       "zone": "Gulf Coast East",
+       "calibrated_prob": 0.93538,
+       "customers": 274,
+       "crew_id": "Crew-08",
+       "top_reasons": [
+        "Forecast wind gust 66 mph",
+        "LiDAR: closest vegetation 0.0 ft from conductor",
+        "Forecast lightning 11.0 strikes/km²"
+       ]
+      },
+      {
+       "segment_id": "SEG-0081",
+       "feeder_id": "SUB-01-F3",
+       "zone": "Bayou North",
+       "calibrated_prob": 0.39308,
+       "customers": 64,
+       "crew_id": "Crew-02",
+       "top_reasons": [
+        "Forecast wind gust 58 mph",
+        "LiDAR: closest vegetation 3.5 ft from conductor",
+        "Forecast lightning 8.8 strikes/km²"
+       ]
+      },
+      {
+       "segment_id": "SEG-0505",
+       "feeder_id": "SUB-04-F2",
+       "zone": "Sugar Land South",
+       "calibrated_prob": 0.9393,
+       "customers": 266,
+       "crew_id": "Crew-11",
+       "top_reasons": [
+        "Forecast wind gust 65 mph",
+        "LiDAR: closest vegetation 3.3 ft from conductor",
+        "Forecast lightning 11.0 strikes/km²"
+       ]
+      },
+      {
+       "segment_id": "SEG-0487",
+       "feeder_id": "SUB-04-F2",
+       "zone": "Sugar Land South",
+       "calibrated_prob": 0.9916,
+       "customers": 248,
+       "crew_id": "Crew-11",
+       "top_reasons": [
+        "Forecast wind gust 65 mph",
+        "LiDAR: closest vegetation 0.0 ft from conductor",
+        "Forecast lightning 11.0 strikes/km²"
+       ]
+      },
+      {
+       "segment_id": "SEG-0645",
+       "feeder_id": "SUB-05-F2",
+       "zone": "Pinewood Heights",
+       "calibrated_prob": 0.93853,
+       "customers": 257,
+       "crew_id": "Crew-10",
+       "top_reasons": [
+        "Forecast wind gust 58 mph",
+        "Asset age 45 yrs",
+        "LiDAR: closest vegetation 3.9 ft from conductor"
+       ]
+      }
+     ],
+     "top_feeders": [
+      "SUB-01-F3",
+      "SUB-02-F1",
+      "SUB-03-F4",
+      "SUB-04-F2",
+      "SUB-06-F4",
+      "SUB-07-F2",
+      "SUB-08-F1",
+      "SUB-01-F1"
+     ],
+     "critical_load_feeders": {
+      "SUB-07-F2": "Bayport Regional Hospital",
+      "SUB-01-F3": "North Bayou Medical Center",
+      "SUB-03-F4": "Katy Prairie Home Dialysis Cluster",
+      "SUB-05-F2": "Pinewood Heights 911 Dispatch Center",
+      "SUB-08-F1": "Clear Lake Water Pump Station 3",
+      "SUB-02-F1": "Cypress Creek Water Treatment",
+      "SUB-06-F4": "Spring Woods Wastewater Lift Station",
+      "SUB-04-F2": "Sugar Land Emergency Shelter"
+     },
+     "low_ami_coverage_flagged": [
+      {
+       "segment_id": "SEG-1084",
+       "feeder_id": "SUB-08-F2",
+       "ami_coverage": 0.5
+      },
+      {
+       "segment_id": "SEG-0965",
+       "feeder_id": "SUB-07-F3",
+       "ami_coverage": 0.52
+      },
+      {
+       "segment_id": "SEG-0673",
+       "feeder_id": "SUB-05-F3",
+       "ami_coverage": 0.53
+      },
+      {
+       "segment_id": "SEG-0047",
+       "feeder_id": "SUB-01-F2",
+       "ami_coverage": 0.53
+      },
+      {
+       "segment_id": "SEG-0546",
+       "feeder_id": "SUB-04-F4",
+       "ami_coverage": 0.53
+      },
+      {
+       "segment_id": "SEG-1056",
+       "feeder_id": "SUB-08-F1",
+       "ami_coverage": 0.53
+      },
+      {
+       "segment_id": "SEG-0208",
+       "feeder_id": "SUB-02-F2",
+       "ami_coverage": 0.55
+      },
+      {
+       "segment_id": "SEG-1082",
+       "feeder_id": "SUB-08-F2",
+       "ami_coverage": 0.56
+      }
+     ],
+     "model_version": "run-20261225-232419-adac"
+    },
+    "draft": {
+     "headline": "[OFFLINE TEMPLATE] Storm Alpha — Gulf squall line: 369 segments at High/Critical risk",
+     "situation": "Peak forecast gust 66 mph in Gulf Coast East. Vegetation-priority segments should be patrolled ahead of the event [SOP-003].",
+     "priorities": [
+      {
+       "feeder_id": "SUB-07-F2",
+       "segment_ids": [
+        "SEG-0936",
+        "SEG-0935"
+       ],
+       "rationale": "Tier-1 load (Bayport Regional Hospital); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]"
+      },
+      {
+       "feeder_id": "SUB-01-F3",
+       "segment_ids": [
+        "SEG-0080",
+        "SEG-0081"
+       ],
+       "rationale": "Tier-1 load (North Bayou Medical Center); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]"
+      },
+      {
+       "feeder_id": "SUB-03-F4",
+       "segment_ids": [
+        "SEG-0407"
+       ],
+       "rationale": "Tier-1 load (Katy Prairie Home Dialysis Cluster); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]"
+      },
+      {
+       "feeder_id": "SUB-04-F2",
+       "segment_ids": [
+        "SEG-0499",
+        "SEG-0505",
+        "SEG-0487"
+       ],
+       "rationale": "Tier-1 load (Sugar Land Emergency Shelter); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]"
+      }
+     ],
+     "residual_risk": "273 flagged segments exceed the 96-segment patrol capacity, carrying ~20189 expected customers at risk [SOP-016].",
+     "safety_notes": "Patrol order is a proposal pending Duty Officer approval [SOP-006]. Switching decisions remain with DCC [SOP-003]. 8 flagged segments have low AMI coverage [SOP-007].",
+     "sop_citations": [
+      "SOP-002",
+      "SOP-003",
+      "SOP-006",
+      "SOP-016"
+     ]
+    }
+   },
+   "output": {
+    "status": "ISSUED",
+    "result": {
+     "issued": true,
+     "edited": false
+    }
+   },
+   "calls": [
+    {
+     "kind": "sql",
+     "sql": "INSERT INTO meta.storm_briefings VALUES (?, ?, ?, ?, ?, ?, ?)",
+     "params": [
+      "briefing-ed0acb28",
+      "alpha",
+      "ISSUED",
+      "# [OFFLINE TEMPLATE] Storm Alpha — Gulf squall line: 369 segments at High/Critical risk\n\n## Situation\nPeak forecast gust 66 mph in Gulf Coast East. Vegetation-priority segments should be patrolled ahead of the event [SOP-003].\n\n## Patrol priorities (proposed)\n- SUB-07-F2 (SEG-0936, SEG-0935): Tier-1 load (Bayport Regional Hospital); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\n- SUB-01-F3 (SEG-0080, SEG-0081): Tier-1 load (North Bayou Medical Center); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\n- SUB-03-F4 (SEG-0407): Tier-1 load (Katy Prairie Home Dialysis Cluster); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\n- SUB-04-F2 (SEG-0499, SEG-0505, SEG-0487): Tier-1 load (Sugar Land Emergency Shelter); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\n\n## Residual risk\n273 flagged segments exceed the 96-segment patrol capacity, carrying ~20189 expected customers at risk [SOP-016].\n\n## Safety\nPatrol order is a proposal pending Duty Officer approval [SOP-006]. Switching decisions remain with DCC [SOP-003]. 8 flagged segments have low AMI coverage [SOP-007].",
+      "{\"headline\": \"[OFFLINE TEMPLATE] Storm Alpha \\u2014 Gulf squall line: 369 segments at High/Critical risk\", \"situation\": \"Peak forecast gust 66 mph in Gulf Coast East. Vegetation-priority segments should be patrolled ahead of the event [SOP-003].\", \"priorities\": [{\"feeder_id\": \"SUB-07-F2\", \"segment_ids\": [\"SEG-0936\", \"SEG-0935\"], \"rationale\": \"Tier-1 load (Bayport Regional Hospital); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\"}, {\"feeder_id\": \"SUB-01-F3\", \"segment_ids\": [\"SEG-0080\", \"SEG-0081\"], \"rationale\": \"Tier-1 load (North Bayou Medical Center); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\"}, {\"feeder_id\": \"SUB-03-F4\", \"segment_ids\": [\"SEG-0407\"], \"rationale\": \"Tier-1 load (Katy Prairie Home Dialysis Cluster); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\"}, {\"feeder_id\": \"SUB-04-F2\", \"segment_ids\": [\"SEG-0499\", \"SEG-0505\", \"SEG-0487\"], \"rationale\": \"Tier-1 load (Sugar Land Emergency Shelter); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\"}], \"residual_risk\": \"273 flagged segments exceed the 96-segment patrol capacity, carrying ~20189 expected customers at risk [SOP-016].\", \"safety_notes\": \"Patrol order is a proposal pending Duty Officer approval [SOP-006]. Switching decisions remain with DCC [SOP-003]. 8 flagged segments have low AMI coverage [SOP-007].\", \"sop_citations\": [\"SOP-002\", \"SOP-003\", \"SOP-006\", \"SOP-016\"]}",
+      false,
+      "2026-12-26 00:10:21.621335"
+     ],
+     "columns": null,
+     "rows": null,
+     "row_count": null,
+     "ms": 2.5
+    }
+   ],
+   "next": null,
+   "status": "done",
+   "summary": "",
+   "ms": 2
+  },
+  {
+   "n": 10,
+   "id": "audit_log",
+   "attempt": 1,
+   "label": "audit_log",
+   "at_ms": 156,
+   "code": "api/domain/agents.py · audit_log()",
+   "input": {
+    "status": "ISSUED",
+    "decision": {
+     "decision": "approve",
+     "edited_text": null,
+     "approver": "Example approver"
+    },
+    "graph_name": "briefing",
+    "thread_id": "briefing-ed0acb28",
+    "eval_scores": {
+     "citation_groundedness": 1.0,
+     "entity_faithfulness": 1.0,
+     "hallucinated_entities": [],
+     "policy_compliance": "PASS",
+     "policy_violations": []
+    },
+    "guardrail": {
+     "status": "PASS",
+     "blocked": false,
+     "reasons": [],
+     "llm_verdict": null,
+     "output": {
+      "status": "PASS",
+      "blocked": false,
+      "violations": []
+     }
+    },
+    "result": {
+     "issued": true,
+     "edited": false
+    }
+   },
+   "output": {
+    "status": "ISSUED"
+   },
+   "calls": [],
+   "next": null,
+   "status": "done",
+   "summary": "",
+   "ms": 4
+  }
+ ],
+ "facts": {
+  "graph": "briefing",
+  "storm_id": "alpha",
+  "prompt_version": "pv1.2",
+  "bypass_cache": true,
+  "retries": 0,
+  "cache": null,
+  "fallback": "RuntimeError: ANTHROPIC_API_KEY not configured",
+  "decision": "approve",
+  "waited_s": 0
+ },
+ "cost": {
+  "usd": 0,
+  "calls": 0,
+  "unpriced_calls": 0,
+  "input_tokens": 0,
+  "output_tokens": 0,
+  "tokens_estimated": false,
+  "estimated": true,
+  "as_of": "2026-12-14",
+  "dbu_usd": 0.07
+ }
+}

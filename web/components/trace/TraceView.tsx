@@ -79,7 +79,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   return <section className="min-w-0"><h4 className="mb-1.5 text-xs font-semibold text-violet-800">{title}</h4>{children}</section>;
 }
 
-function Step({ s, t, open, toggle }: { s: RunStep; t: RunTrace; open: boolean; toggle: () => void }) {
+function Step({ s, t, open, toggle, saved }: { s: RunStep; t: RunTrace; open: boolean; toggle: () => void; saved: boolean }) {
   const doc = stepDoc(t.kind, s.id);
   const st = STEP_STATUS[s.status] ?? STEP_STATUS.done;
   const usd = s.calls.reduce((n, c) => n + (c.kind === "llm" ? c.cost?.usd ?? c.usd ?? 0 : 0), 0);
@@ -109,7 +109,7 @@ function Step({ s, t, open, toggle }: { s: RunStep; t: RunTrace; open: boolean; 
               <Section title="What happened inside">{s.calls.length ? <div className="space-y-2">{s.calls.map((c, i) => <Call key={i} c={c} />)}</div>
                 : <p className="text-xs text-slate-500">Plain code only: no model, database or search call was recorded.</p>}</Section>
               <Section title="What came out">{s.status === "paused" ? <p className="text-xs text-slate-700">Nothing yet. The run is saved and waits for a decision.</p> : <Fields data={s.output} empty="Nothing was returned." />}
-                {s.id === "quality" && s.calls.length > 0 && <Link href={`/rag-quality?check=${t.facts.check_id}#live`} className="mt-2 inline-block text-xs font-semibold text-sky-800 hover:underline">See the math behind these scores →</Link>}</Section>
+                {s.id === "quality" && s.calls.length > 0 && !saved && <Link href={`/rag-quality?check=${t.facts.check_id}#live`} className="mt-2 inline-block text-xs font-semibold text-sky-800 hover:underline">See the math behind these scores →</Link>}</Section>
             </>)}
           {s.next && <p className="text-[13px] text-slate-700"><b className="text-slate-900">Then:</b> {next}. {s.next.why}</p>}
           {s.code && <p className="text-xs text-slate-500">Code: <span className="font-mono">{s.code}</span></p>}
@@ -118,8 +118,9 @@ function Step({ s, t, open, toggle }: { s: RunStep; t: RunTrace; open: boolean; 
   );
 }
 
-export function TraceView({ id, step }: { id: string; step?: string | null }) {
-  const [t, setT] = useState<RunTrace | null>(null);
+/** `body` shows a saved example instead of a trace that the server still keeps. */
+export function TraceView({ id, step, body }: { id: string; step?: string | null; body?: RunTrace }) {
+  const [t, setT] = useState<RunTrace | null>(body ?? null);
   const [err, setErr] = useState<string | null>(null);
   const [open, setOpen] = useState<Set<number>>(new Set());
   const jumped = useRef(false);
@@ -127,10 +128,10 @@ export function TraceView({ id, step }: { id: string; step?: string | null }) {
   const load = useCallback(() => api.runTrace(id).then((x) => { setT(x); setErr(null); }).catch((e) => setErr(
     e instanceof ApiError && e.status === 404 ? "This trace is no longer stored. The server keeps the newest 150 and loses them when it restarts or sleeps. Run it again to get a new one."
       : e instanceof Error ? e.message : String(e))), [id]);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { if (!body) load(); }, [load, body]);
 
   // The judge finishes a few seconds after the answer, so keep looking for about a minute.
-  const judging = t?.steps.some((s) => s.id === "quality" && s.status === "running") ?? false;
+  const judging = !body && (t?.steps.some((s) => s.id === "quality" && s.status === "running") ?? false);
   useEffect(() => {
     if (!judging || polls.current > 20) return;
     const timer = setTimeout(() => { polls.current += 1; load(); }, 3000);
@@ -179,7 +180,7 @@ export function TraceView({ id, step }: { id: string; step?: string | null }) {
         {f.decision && f.waited_s !== undefined && <p className="text-xs text-slate-600">A person decided “{f.decision}” after {wait(f.waited_s)}. That wait is not counted in the time.</p>}
         {t.outcome && t.status !== "done" && t.status !== "waiting" && <p className="text-xs text-slate-700">{t.outcome}</p>}
       </div>
-      <ol>{t.steps.map((s) => <Step key={s.n} s={s} t={t} open={open.has(s.n)} toggle={() => setOpen((o) => { const n = new Set(o); if (!n.delete(s.n)) n.add(s.n); return n; })} />)}</ol>
+      <ol>{t.steps.map((s) => <Step key={s.n} s={s} t={t} saved={!!body} open={open.has(s.n)} toggle={() => setOpen((o) => { const n = new Set(o); if (!n.delete(s.n)) n.add(s.n); return n; })} />)}</ol>
       {f.answer && <div className="border-t border-slate-200 p-4"><Fold title="The final answer" open><div className="max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-slate-50 p-3 text-sm leading-relaxed text-slate-800">{f.answer}</div></Fold></div>}
     </div>
   );

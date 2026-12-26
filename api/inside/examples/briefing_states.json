@@ -1,0 +1,940 @@
+{
+ "recorded": "2026-12-26",
+ "llm": "unconfigured",
+ "graph": "briefing",
+ "storm": "alpha",
+ "paused_at": 7,
+ "saved": [
+  {
+   "after": null,
+   "next": [
+    "__start__"
+   ],
+   "changed": [
+    "model_calls",
+    "timings"
+   ],
+   "state": {
+    "model_calls": {
+     "bytes": 2,
+     "text": "[]",
+     "cut": false
+    },
+    "timings": {
+     "bytes": 2,
+     "text": "{}",
+     "cut": false
+    }
+   },
+   "bytes": 4
+  },
+  {
+   "after": [
+    "__start__"
+   ],
+   "next": [
+    "guardrail_in"
+   ],
+   "changed": [
+    "thread_id",
+    "graph_name",
+    "request",
+    "storm_id",
+    "bypass_cache",
+    "retry_count"
+   ],
+   "state": {
+    "thread_id": {
+     "bytes": 19,
+     "text": "\"briefing-ed0acb28\"",
+     "cut": false
+    },
+    "graph_name": {
+     "bytes": 10,
+     "text": "\"briefing\"",
+     "cut": false
+    },
+    "request": {
+     "bytes": 48,
+     "text": "\"Prepare the storm briefing for scenario alpha.\"",
+     "cut": false
+    },
+    "storm_id": {
+     "bytes": 7,
+     "text": "\"alpha\"",
+     "cut": false
+    },
+    "bypass_cache": {
+     "bytes": 4,
+     "text": "true",
+     "cut": false
+    },
+    "retry_count": {
+     "bytes": 1,
+     "text": "0",
+     "cut": false
+    },
+    "model_calls": {
+     "bytes": 2,
+     "text": "[]",
+     "cut": false
+    },
+    "timings": {
+     "bytes": 2,
+     "text": "{}",
+     "cut": false
+    }
+   },
+   "bytes": 93
+  },
+  {
+   "after": [
+    "guardrail_in"
+   ],
+   "next": [
+    "load_storm_context"
+   ],
+   "changed": [
+    "guardrail",
+    "status",
+    "timings"
+   ],
+   "state": {
+    "thread_id": {
+     "bytes": 19,
+     "text": "\"briefing-ed0acb28\"",
+     "cut": false
+    },
+    "graph_name": {
+     "bytes": 10,
+     "text": "\"briefing\"",
+     "cut": false
+    },
+    "request": {
+     "bytes": 48,
+     "text": "\"Prepare the storm briefing for scenario alpha.\"",
+     "cut": false
+    },
+    "storm_id": {
+     "bytes": 7,
+     "text": "\"alpha\"",
+     "cut": false
+    },
+    "bypass_cache": {
+     "bytes": 4,
+     "text": "true",
+     "cut": false
+    },
+    "guardrail": {
+     "bytes": 72,
+     "text": "{\"status\": \"PASS\", \"blocked\": false, \"reasons\": [], \"llm_verdict\": null}",
+     "cut": false
+    },
+    "retry_count": {
+     "bytes": 1,
+     "text": "0",
+     "cut": false
+    },
+    "status": {
+     "bytes": 9,
+     "text": "\"RUNNING\"",
+     "cut": false
+    },
+    "model_calls": {
+     "bytes": 2,
+     "text": "[]",
+     "cut": false
+    },
+    "timings": {
+     "bytes": 19,
+     "text": "{\"guardrail_in\": 1}",
+     "cut": false
+    }
+   },
+   "bytes": 191
+  },
+  {
+   "after": [
+    "load_storm_context"
+   ],
+   "next": [
+    "retrieve_sops"
+   ],
+   "changed": [
+    "context",
+    "timings"
+   ],
+   "state": {
+    "thread_id": {
+     "bytes": 19,
+     "text": "\"briefing-ed0acb28\"",
+     "cut": false
+    },
+    "graph_name": {
+     "bytes": 10,
+     "text": "\"briefing\"",
+     "cut": false
+    },
+    "request": {
+     "bytes": 48,
+     "text": "\"Prepare the storm briefing for scenario alpha.\"",
+     "cut": false
+    },
+    "storm_id": {
+     "bytes": 7,
+     "text": "\"alpha\"",
+     "cut": false
+    },
+    "bypass_cache": {
+     "bytes": 4,
+     "text": "true",
+     "cut": false
+    },
+    "guardrail": {
+     "bytes": 72,
+     "text": "{\"status\": \"PASS\", \"blocked\": false, \"reasons\": [], \"llm_verdict\": null}",
+     "cut": false
+    },
+    "context": {
+     "bytes": 6673,
+     "text": "{\"storm_id\": \"alpha\", \"scenario_name\": \"Storm Alpha — Gulf squall line\", \"forecast_by_zone\": [{\"zone\": \"Bayou North\", \"forecast_max_wind_gust\": 57.79, \"forecast_rainfall_mm\": 44.0, \"forecast_lightning_density\": 8.8}, {\"zone\": \"Clear Lake\", \"forecast_max_wind_gust\": 64.98, \"forecast_rainfall_mm\": 55.0, \"forecast_lightning_density\": 11.0}, {\"zone\": \"Cypress Creek\", \"forecast_max_wind_gust\": 52.12, \"forecast_rainfall_mm\": 34.1, \"forecast_lightning_density\": 6.82}, {\"zone\": \"Gulf Coast East\", \"forecast_max_wind_gust\": 65.96, \"forecast_rainfall_mm\": 55.0, \"forecast_lightning_density\": 11.0}, {\"zone\": \"Katy Prairie\", \"forecast_max_wind_gust\": 50.1, \"forecast_rainfall_mm\": 30.24, \"forecast_lightnin",
+     "cut": true
+    },
+    "retry_count": {
+     "bytes": 1,
+     "text": "0",
+     "cut": false
+    },
+    "status": {
+     "bytes": 9,
+     "text": "\"RUNNING\"",
+     "cut": false
+    },
+    "model_calls": {
+     "bytes": 2,
+     "text": "[]",
+     "cut": false
+    },
+    "timings": {
+     "bytes": 45,
+     "text": "{\"guardrail_in\": 1, \"load_storm_context\": 64}",
+     "cut": false
+    }
+   },
+   "bytes": 6890
+  },
+  {
+   "after": [
+    "retrieve_sops"
+   ],
+   "next": [
+    "draft_briefing"
+   ],
+   "changed": [
+    "rag_hits",
+    "timings"
+   ],
+   "state": {
+    "thread_id": {
+     "bytes": 19,
+     "text": "\"briefing-ed0acb28\"",
+     "cut": false
+    },
+    "graph_name": {
+     "bytes": 10,
+     "text": "\"briefing\"",
+     "cut": false
+    },
+    "request": {
+     "bytes": 48,
+     "text": "\"Prepare the storm briefing for scenario alpha.\"",
+     "cut": false
+    },
+    "storm_id": {
+     "bytes": 7,
+     "text": "\"alpha\"",
+     "cut": false
+    },
+    "bypass_cache": {
+     "bytes": 4,
+     "text": "true",
+     "cut": false
+    },
+    "guardrail": {
+     "bytes": 72,
+     "text": "{\"status\": \"PASS\", \"blocked\": false, \"reasons\": [], \"llm_verdict\": null}",
+     "cut": false
+    },
+    "context": {
+     "bytes": 6673,
+     "text": "{\"storm_id\": \"alpha\", \"scenario_name\": \"Storm Alpha — Gulf squall line\", \"forecast_by_zone\": [{\"zone\": \"Bayou North\", \"forecast_max_wind_gust\": 57.79, \"forecast_rainfall_mm\": 44.0, \"forecast_lightning_density\": 8.8}, {\"zone\": \"Clear Lake\", \"forecast_max_wind_gust\": 64.98, \"forecast_rainfall_mm\": 55.0, \"forecast_lightning_density\": 11.0}, {\"zone\": \"Cypress Creek\", \"forecast_max_wind_gust\": 52.12, \"forecast_rainfall_mm\": 34.1, \"forecast_lightning_density\": 6.82}, {\"zone\": \"Gulf Coast East\", \"forecast_max_wind_gust\": 65.96, \"forecast_rainfall_mm\": 55.0, \"forecast_lightning_density\": 11.0}, {\"zone\": \"Katy Prairie\", \"forecast_max_wind_gust\": 50.1, \"forecast_rainfall_mm\": 30.24, \"forecast_lightnin",
+     "cut": true
+    },
+    "rag_hits": {
+     "bytes": 4498,
+     "text": "[{\"doc_id\": \"SOP-003\", \"title\": \"Critical-load customer priority (hospitals, water pumping)\", \"snippet\": \"Feeders serving hospitals, water and wastewater pumping stations, and emergency shelters are Tier-1 critical load. Storm briefings must name Tier-1 feeders explicitly and keep them at the top of restoration and patrol pr…\", \"text\": \"Feeders serving hospitals, water and wastewater pumping stations, and emergency shelters are Tier-1 critical load. Storm briefings must name Tier-1 feeders explicitly and keep them at the top of restoration and patrol priority. Critical-load notifications to facilities are issued only by the Key Accounts desk, never by the briefing author.\", \"bm25_rank\": 1, \"",
+     "cut": true
+    },
+    "retry_count": {
+     "bytes": 1,
+     "text": "0",
+     "cut": false
+    },
+    "status": {
+     "bytes": 9,
+     "text": "\"RUNNING\"",
+     "cut": false
+    },
+    "model_calls": {
+     "bytes": 2,
+     "text": "[]",
+     "cut": false
+    },
+    "timings": {
+     "bytes": 66,
+     "text": "{\"guardrail_in\": 1, \"load_storm_context\": 64, \"retrieve_sops\": 28}",
+     "cut": false
+    }
+   },
+   "bytes": 11409
+  },
+  {
+   "after": [
+    "draft_briefing"
+   ],
+   "next": [
+    "validate_and_guardrail_out"
+   ],
+   "changed": [
+    "draft",
+    "draft_text",
+    "cache_hit",
+    "model_calls",
+    "timings"
+   ],
+   "state": {
+    "thread_id": {
+     "bytes": 19,
+     "text": "\"briefing-ed0acb28\"",
+     "cut": false
+    },
+    "graph_name": {
+     "bytes": 10,
+     "text": "\"briefing\"",
+     "cut": false
+    },
+    "request": {
+     "bytes": 48,
+     "text": "\"Prepare the storm briefing for scenario alpha.\"",
+     "cut": false
+    },
+    "storm_id": {
+     "bytes": 7,
+     "text": "\"alpha\"",
+     "cut": false
+    },
+    "bypass_cache": {
+     "bytes": 4,
+     "text": "true",
+     "cut": false
+    },
+    "guardrail": {
+     "bytes": 72,
+     "text": "{\"status\": \"PASS\", \"blocked\": false, \"reasons\": [], \"llm_verdict\": null}",
+     "cut": false
+    },
+    "context": {
+     "bytes": 6673,
+     "text": "{\"storm_id\": \"alpha\", \"scenario_name\": \"Storm Alpha — Gulf squall line\", \"forecast_by_zone\": [{\"zone\": \"Bayou North\", \"forecast_max_wind_gust\": 57.79, \"forecast_rainfall_mm\": 44.0, \"forecast_lightning_density\": 8.8}, {\"zone\": \"Clear Lake\", \"forecast_max_wind_gust\": 64.98, \"forecast_rainfall_mm\": 55.0, \"forecast_lightning_density\": 11.0}, {\"zone\": \"Cypress Creek\", \"forecast_max_wind_gust\": 52.12, \"forecast_rainfall_mm\": 34.1, \"forecast_lightning_density\": 6.82}, {\"zone\": \"Gulf Coast East\", \"forecast_max_wind_gust\": 65.96, \"forecast_rainfall_mm\": 55.0, \"forecast_lightning_density\": 11.0}, {\"zone\": \"Katy Prairie\", \"forecast_max_wind_gust\": 50.1, \"forecast_rainfall_mm\": 30.24, \"forecast_lightnin",
+     "cut": true
+    },
+    "rag_hits": {
+     "bytes": 4498,
+     "text": "[{\"doc_id\": \"SOP-003\", \"title\": \"Critical-load customer priority (hospitals, water pumping)\", \"snippet\": \"Feeders serving hospitals, water and wastewater pumping stations, and emergency shelters are Tier-1 critical load. Storm briefings must name Tier-1 feeders explicitly and keep them at the top of restoration and patrol pr…\", \"text\": \"Feeders serving hospitals, water and wastewater pumping stations, and emergency shelters are Tier-1 critical load. Storm briefings must name Tier-1 feeders explicitly and keep them at the top of restoration and patrol priority. Critical-load notifications to facilities are issued only by the Key Accounts desk, never by the briefing author.\", \"bm25_rank\": 1, \"",
+     "cut": true
+    },
+    "draft": {
+     "bytes": 1488,
+     "text": "{\"headline\": \"[OFFLINE TEMPLATE] Storm Alpha — Gulf squall line: 369 segments at High/Critical risk\", \"situation\": \"Peak forecast gust 66 mph in Gulf Coast East. Vegetation-priority segments should be patrolled ahead of the event [SOP-003].\", \"priorities\": [{\"feeder_id\": \"SUB-07-F2\", \"segment_ids\": [\"SEG-0936\", \"SEG-0935\"], \"rationale\": \"Tier-1 load (Bayport Regional Hospital); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\"}, {\"feeder_id\": \"SUB-01-F3\", \"segment_ids\": [\"SEG-0080\", \"SEG-0081\"], \"rationale\": \"Tier-1 load (North Bayou Medical Center); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\"}, {\"feeder_id\": \"SUB-03-F4\"",
+     "cut": true
+    },
+    "draft_text": {
+     "bytes": 1229,
+     "text": "\"# [OFFLINE TEMPLATE] Storm Alpha — Gulf squall line: 369 segments at High/Critical risk\\n\\n## Situation\\nPeak forecast gust 66 mph in Gulf Coast East. Vegetation-priority segments should be patrolled ahead of the event [SOP-003].\\n\\n## Patrol priorities (proposed)\\n- SUB-07-F2 (SEG-0936, SEG-0935): Tier-1 load (Bayport Regional Hospital); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\\n- SUB-01-F3 (SEG-0080, SEG-0081): Tier-1 load (North Bayou Medical Center); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\\n- SUB-03-F4 (SEG-0407): Tier-1 load (Katy Prairie Home Dialysis Cluster); highest expected customer impact in the pr",
+     "cut": true
+    },
+    "retry_count": {
+     "bytes": 1,
+     "text": "0",
+     "cut": false
+    },
+    "status": {
+     "bytes": 9,
+     "text": "\"RUNNING\"",
+     "cut": false
+    },
+    "cache_hit": {
+     "bytes": 5,
+     "text": "false",
+     "cut": false
+    },
+    "model_calls": {
+     "bytes": 221,
+     "text": "[{\"node\": \"draft_briefing\", \"tier\": \"main\", \"cache_hit\": false, \"model_id\": \"offline-template\", \"input_tokens\": 0, \"output_tokens\": 0, \"latency_ms\": 0, \"fallback_reason\": \"RuntimeError: ANTHROPIC_API_KEY not configured\"}]",
+     "cut": false
+    },
+    "timings": {
+     "bytes": 87,
+     "text": "{\"guardrail_in\": 1, \"load_storm_context\": 64, \"retrieve_sops\": 28, \"draft_briefing\": 1}",
+     "cut": false
+    }
+   },
+   "bytes": 14371
+  },
+  {
+   "after": [
+    "validate_and_guardrail_out"
+   ],
+   "next": [
+    "evaluate_draft"
+   ],
+   "changed": [
+    "guardrail",
+    "validation_errors",
+    "timings",
+    "next_step"
+   ],
+   "state": {
+    "thread_id": {
+     "bytes": 19,
+     "text": "\"briefing-ed0acb28\"",
+     "cut": false
+    },
+    "graph_name": {
+     "bytes": 10,
+     "text": "\"briefing\"",
+     "cut": false
+    },
+    "request": {
+     "bytes": 48,
+     "text": "\"Prepare the storm briefing for scenario alpha.\"",
+     "cut": false
+    },
+    "storm_id": {
+     "bytes": 7,
+     "text": "\"alpha\"",
+     "cut": false
+    },
+    "bypass_cache": {
+     "bytes": 4,
+     "text": "true",
+     "cut": false
+    },
+    "guardrail": {
+     "bytes": 138,
+     "text": "{\"status\": \"PASS\", \"blocked\": false, \"reasons\": [], \"llm_verdict\": null, \"output\": {\"status\": \"PASS\", \"blocked\": false, \"violations\": []}}",
+     "cut": false
+    },
+    "context": {
+     "bytes": 6673,
+     "text": "{\"storm_id\": \"alpha\", \"scenario_name\": \"Storm Alpha — Gulf squall line\", \"forecast_by_zone\": [{\"zone\": \"Bayou North\", \"forecast_max_wind_gust\": 57.79, \"forecast_rainfall_mm\": 44.0, \"forecast_lightning_density\": 8.8}, {\"zone\": \"Clear Lake\", \"forecast_max_wind_gust\": 64.98, \"forecast_rainfall_mm\": 55.0, \"forecast_lightning_density\": 11.0}, {\"zone\": \"Cypress Creek\", \"forecast_max_wind_gust\": 52.12, \"forecast_rainfall_mm\": 34.1, \"forecast_lightning_density\": 6.82}, {\"zone\": \"Gulf Coast East\", \"forecast_max_wind_gust\": 65.96, \"forecast_rainfall_mm\": 55.0, \"forecast_lightning_density\": 11.0}, {\"zone\": \"Katy Prairie\", \"forecast_max_wind_gust\": 50.1, \"forecast_rainfall_mm\": 30.24, \"forecast_lightnin",
+     "cut": true
+    },
+    "rag_hits": {
+     "bytes": 4498,
+     "text": "[{\"doc_id\": \"SOP-003\", \"title\": \"Critical-load customer priority (hospitals, water pumping)\", \"snippet\": \"Feeders serving hospitals, water and wastewater pumping stations, and emergency shelters are Tier-1 critical load. Storm briefings must name Tier-1 feeders explicitly and keep them at the top of restoration and patrol pr…\", \"text\": \"Feeders serving hospitals, water and wastewater pumping stations, and emergency shelters are Tier-1 critical load. Storm briefings must name Tier-1 feeders explicitly and keep them at the top of restoration and patrol priority. Critical-load notifications to facilities are issued only by the Key Accounts desk, never by the briefing author.\", \"bm25_rank\": 1, \"",
+     "cut": true
+    },
+    "draft": {
+     "bytes": 1488,
+     "text": "{\"headline\": \"[OFFLINE TEMPLATE] Storm Alpha — Gulf squall line: 369 segments at High/Critical risk\", \"situation\": \"Peak forecast gust 66 mph in Gulf Coast East. Vegetation-priority segments should be patrolled ahead of the event [SOP-003].\", \"priorities\": [{\"feeder_id\": \"SUB-07-F2\", \"segment_ids\": [\"SEG-0936\", \"SEG-0935\"], \"rationale\": \"Tier-1 load (Bayport Regional Hospital); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\"}, {\"feeder_id\": \"SUB-01-F3\", \"segment_ids\": [\"SEG-0080\", \"SEG-0081\"], \"rationale\": \"Tier-1 load (North Bayou Medical Center); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\"}, {\"feeder_id\": \"SUB-03-F4\"",
+     "cut": true
+    },
+    "draft_text": {
+     "bytes": 1229,
+     "text": "\"# [OFFLINE TEMPLATE] Storm Alpha — Gulf squall line: 369 segments at High/Critical risk\\n\\n## Situation\\nPeak forecast gust 66 mph in Gulf Coast East. Vegetation-priority segments should be patrolled ahead of the event [SOP-003].\\n\\n## Patrol priorities (proposed)\\n- SUB-07-F2 (SEG-0936, SEG-0935): Tier-1 load (Bayport Regional Hospital); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\\n- SUB-01-F3 (SEG-0080, SEG-0081): Tier-1 load (North Bayou Medical Center); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\\n- SUB-03-F4 (SEG-0407): Tier-1 load (Katy Prairie Home Dialysis Cluster); highest expected customer impact in the pr",
+     "cut": true
+    },
+    "validation_errors": {
+     "bytes": 2,
+     "text": "[]",
+     "cut": false
+    },
+    "retry_count": {
+     "bytes": 1,
+     "text": "0",
+     "cut": false
+    },
+    "status": {
+     "bytes": 9,
+     "text": "\"RUNNING\"",
+     "cut": false
+    },
+    "cache_hit": {
+     "bytes": 5,
+     "text": "false",
+     "cut": false
+    },
+    "model_calls": {
+     "bytes": 221,
+     "text": "[{\"node\": \"draft_briefing\", \"tier\": \"main\", \"cache_hit\": false, \"model_id\": \"offline-template\", \"input_tokens\": 0, \"output_tokens\": 0, \"latency_ms\": 0, \"fallback_reason\": \"RuntimeError: ANTHROPIC_API_KEY not configured\"}]",
+     "cut": false
+    },
+    "timings": {
+     "bytes": 121,
+     "text": "{\"guardrail_in\": 1, \"load_storm_context\": 64, \"retrieve_sops\": 28, \"draft_briefing\": 1, \"validate_and_guardrail_out\": 10}",
+     "cut": false
+    },
+    "next_step": {
+     "bytes": 10,
+     "text": "\"evaluate\"",
+     "cut": false
+    }
+   },
+   "bytes": 14483
+  },
+  {
+   "after": [
+    "evaluate_draft"
+   ],
+   "next": [
+    "human_approval_gate"
+   ],
+   "changed": [
+    "eval_scores",
+    "timings"
+   ],
+   "state": {
+    "thread_id": {
+     "bytes": 19,
+     "text": "\"briefing-ed0acb28\"",
+     "cut": false
+    },
+    "graph_name": {
+     "bytes": 10,
+     "text": "\"briefing\"",
+     "cut": false
+    },
+    "request": {
+     "bytes": 48,
+     "text": "\"Prepare the storm briefing for scenario alpha.\"",
+     "cut": false
+    },
+    "storm_id": {
+     "bytes": 7,
+     "text": "\"alpha\"",
+     "cut": false
+    },
+    "bypass_cache": {
+     "bytes": 4,
+     "text": "true",
+     "cut": false
+    },
+    "guardrail": {
+     "bytes": 138,
+     "text": "{\"status\": \"PASS\", \"blocked\": false, \"reasons\": [], \"llm_verdict\": null, \"output\": {\"status\": \"PASS\", \"blocked\": false, \"violations\": []}}",
+     "cut": false
+    },
+    "context": {
+     "bytes": 6673,
+     "text": "{\"storm_id\": \"alpha\", \"scenario_name\": \"Storm Alpha — Gulf squall line\", \"forecast_by_zone\": [{\"zone\": \"Bayou North\", \"forecast_max_wind_gust\": 57.79, \"forecast_rainfall_mm\": 44.0, \"forecast_lightning_density\": 8.8}, {\"zone\": \"Clear Lake\", \"forecast_max_wind_gust\": 64.98, \"forecast_rainfall_mm\": 55.0, \"forecast_lightning_density\": 11.0}, {\"zone\": \"Cypress Creek\", \"forecast_max_wind_gust\": 52.12, \"forecast_rainfall_mm\": 34.1, \"forecast_lightning_density\": 6.82}, {\"zone\": \"Gulf Coast East\", \"forecast_max_wind_gust\": 65.96, \"forecast_rainfall_mm\": 55.0, \"forecast_lightning_density\": 11.0}, {\"zone\": \"Katy Prairie\", \"forecast_max_wind_gust\": 50.1, \"forecast_rainfall_mm\": 30.24, \"forecast_lightnin",
+     "cut": true
+    },
+    "rag_hits": {
+     "bytes": 4498,
+     "text": "[{\"doc_id\": \"SOP-003\", \"title\": \"Critical-load customer priority (hospitals, water pumping)\", \"snippet\": \"Feeders serving hospitals, water and wastewater pumping stations, and emergency shelters are Tier-1 critical load. Storm briefings must name Tier-1 feeders explicitly and keep them at the top of restoration and patrol pr…\", \"text\": \"Feeders serving hospitals, water and wastewater pumping stations, and emergency shelters are Tier-1 critical load. Storm briefings must name Tier-1 feeders explicitly and keep them at the top of restoration and patrol priority. Critical-load notifications to facilities are issued only by the Key Accounts desk, never by the briefing author.\", \"bm25_rank\": 1, \"",
+     "cut": true
+    },
+    "draft": {
+     "bytes": 1488,
+     "text": "{\"headline\": \"[OFFLINE TEMPLATE] Storm Alpha — Gulf squall line: 369 segments at High/Critical risk\", \"situation\": \"Peak forecast gust 66 mph in Gulf Coast East. Vegetation-priority segments should be patrolled ahead of the event [SOP-003].\", \"priorities\": [{\"feeder_id\": \"SUB-07-F2\", \"segment_ids\": [\"SEG-0936\", \"SEG-0935\"], \"rationale\": \"Tier-1 load (Bayport Regional Hospital); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\"}, {\"feeder_id\": \"SUB-01-F3\", \"segment_ids\": [\"SEG-0080\", \"SEG-0081\"], \"rationale\": \"Tier-1 load (North Bayou Medical Center); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\"}, {\"feeder_id\": \"SUB-03-F4\"",
+     "cut": true
+    },
+    "draft_text": {
+     "bytes": 1229,
+     "text": "\"# [OFFLINE TEMPLATE] Storm Alpha — Gulf squall line: 369 segments at High/Critical risk\\n\\n## Situation\\nPeak forecast gust 66 mph in Gulf Coast East. Vegetation-priority segments should be patrolled ahead of the event [SOP-003].\\n\\n## Patrol priorities (proposed)\\n- SUB-07-F2 (SEG-0936, SEG-0935): Tier-1 load (Bayport Regional Hospital); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\\n- SUB-01-F3 (SEG-0080, SEG-0081): Tier-1 load (North Bayou Medical Center); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\\n- SUB-03-F4 (SEG-0407): Tier-1 load (Katy Prairie Home Dialysis Cluster); highest expected customer impact in the pr",
+     "cut": true
+    },
+    "validation_errors": {
+     "bytes": 2,
+     "text": "[]",
+     "cut": false
+    },
+    "retry_count": {
+     "bytes": 1,
+     "text": "0",
+     "cut": false
+    },
+    "eval_scores": {
+     "bytes": 141,
+     "text": "{\"citation_groundedness\": 1.0, \"entity_faithfulness\": 1.0, \"hallucinated_entities\": [], \"policy_compliance\": \"PASS\", \"policy_violations\": []}",
+     "cut": false
+    },
+    "status": {
+     "bytes": 9,
+     "text": "\"RUNNING\"",
+     "cut": false
+    },
+    "cache_hit": {
+     "bytes": 5,
+     "text": "false",
+     "cut": false
+    },
+    "model_calls": {
+     "bytes": 221,
+     "text": "[{\"node\": \"draft_briefing\", \"tier\": \"main\", \"cache_hit\": false, \"model_id\": \"offline-template\", \"input_tokens\": 0, \"output_tokens\": 0, \"latency_ms\": 0, \"fallback_reason\": \"RuntimeError: ANTHROPIC_API_KEY not configured\"}]",
+     "cut": false
+    },
+    "timings": {
+     "bytes": 143,
+     "text": "{\"guardrail_in\": 1, \"load_storm_context\": 64, \"retrieve_sops\": 28, \"draft_briefing\": 1, \"validate_and_guardrail_out\": 10, \"evaluate_draft\": 12}",
+     "cut": false
+    },
+    "next_step": {
+     "bytes": 10,
+     "text": "\"evaluate\"",
+     "cut": false
+    }
+   },
+   "bytes": 14646
+  },
+  {
+   "after": [
+    "human_approval_gate"
+   ],
+   "next": [
+    "issue_briefing"
+   ],
+   "changed": [
+    "decision",
+    "timings"
+   ],
+   "state": {
+    "thread_id": {
+     "bytes": 19,
+     "text": "\"briefing-ed0acb28\"",
+     "cut": false
+    },
+    "graph_name": {
+     "bytes": 10,
+     "text": "\"briefing\"",
+     "cut": false
+    },
+    "request": {
+     "bytes": 48,
+     "text": "\"Prepare the storm briefing for scenario alpha.\"",
+     "cut": false
+    },
+    "storm_id": {
+     "bytes": 7,
+     "text": "\"alpha\"",
+     "cut": false
+    },
+    "bypass_cache": {
+     "bytes": 4,
+     "text": "true",
+     "cut": false
+    },
+    "guardrail": {
+     "bytes": 138,
+     "text": "{\"status\": \"PASS\", \"blocked\": false, \"reasons\": [], \"llm_verdict\": null, \"output\": {\"status\": \"PASS\", \"blocked\": false, \"violations\": []}}",
+     "cut": false
+    },
+    "context": {
+     "bytes": 6673,
+     "text": "{\"storm_id\": \"alpha\", \"scenario_name\": \"Storm Alpha — Gulf squall line\", \"forecast_by_zone\": [{\"zone\": \"Bayou North\", \"forecast_max_wind_gust\": 57.79, \"forecast_rainfall_mm\": 44.0, \"forecast_lightning_density\": 8.8}, {\"zone\": \"Clear Lake\", \"forecast_max_wind_gust\": 64.98, \"forecast_rainfall_mm\": 55.0, \"forecast_lightning_density\": 11.0}, {\"zone\": \"Cypress Creek\", \"forecast_max_wind_gust\": 52.12, \"forecast_rainfall_mm\": 34.1, \"forecast_lightning_density\": 6.82}, {\"zone\": \"Gulf Coast East\", \"forecast_max_wind_gust\": 65.96, \"forecast_rainfall_mm\": 55.0, \"forecast_lightning_density\": 11.0}, {\"zone\": \"Katy Prairie\", \"forecast_max_wind_gust\": 50.1, \"forecast_rainfall_mm\": 30.24, \"forecast_lightnin",
+     "cut": true
+    },
+    "rag_hits": {
+     "bytes": 4498,
+     "text": "[{\"doc_id\": \"SOP-003\", \"title\": \"Critical-load customer priority (hospitals, water pumping)\", \"snippet\": \"Feeders serving hospitals, water and wastewater pumping stations, and emergency shelters are Tier-1 critical load. Storm briefings must name Tier-1 feeders explicitly and keep them at the top of restoration and patrol pr…\", \"text\": \"Feeders serving hospitals, water and wastewater pumping stations, and emergency shelters are Tier-1 critical load. Storm briefings must name Tier-1 feeders explicitly and keep them at the top of restoration and patrol priority. Critical-load notifications to facilities are issued only by the Key Accounts desk, never by the briefing author.\", \"bm25_rank\": 1, \"",
+     "cut": true
+    },
+    "draft": {
+     "bytes": 1488,
+     "text": "{\"headline\": \"[OFFLINE TEMPLATE] Storm Alpha — Gulf squall line: 369 segments at High/Critical risk\", \"situation\": \"Peak forecast gust 66 mph in Gulf Coast East. Vegetation-priority segments should be patrolled ahead of the event [SOP-003].\", \"priorities\": [{\"feeder_id\": \"SUB-07-F2\", \"segment_ids\": [\"SEG-0936\", \"SEG-0935\"], \"rationale\": \"Tier-1 load (Bayport Regional Hospital); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\"}, {\"feeder_id\": \"SUB-01-F3\", \"segment_ids\": [\"SEG-0080\", \"SEG-0081\"], \"rationale\": \"Tier-1 load (North Bayou Medical Center); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\"}, {\"feeder_id\": \"SUB-03-F4\"",
+     "cut": true
+    },
+    "draft_text": {
+     "bytes": 1229,
+     "text": "\"# [OFFLINE TEMPLATE] Storm Alpha — Gulf squall line: 369 segments at High/Critical risk\\n\\n## Situation\\nPeak forecast gust 66 mph in Gulf Coast East. Vegetation-priority segments should be patrolled ahead of the event [SOP-003].\\n\\n## Patrol priorities (proposed)\\n- SUB-07-F2 (SEG-0936, SEG-0935): Tier-1 load (Bayport Regional Hospital); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\\n- SUB-01-F3 (SEG-0080, SEG-0081): Tier-1 load (North Bayou Medical Center); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\\n- SUB-03-F4 (SEG-0407): Tier-1 load (Katy Prairie Home Dialysis Cluster); highest expected customer impact in the pr",
+     "cut": true
+    },
+    "validation_errors": {
+     "bytes": 2,
+     "text": "[]",
+     "cut": false
+    },
+    "retry_count": {
+     "bytes": 1,
+     "text": "0",
+     "cut": false
+    },
+    "eval_scores": {
+     "bytes": 141,
+     "text": "{\"citation_groundedness\": 1.0, \"entity_faithfulness\": 1.0, \"hallucinated_entities\": [], \"policy_compliance\": \"PASS\", \"policy_violations\": []}",
+     "cut": false
+    },
+    "decision": {
+     "bytes": 76,
+     "text": "{\"decision\": \"approve\", \"edited_text\": null, \"approver\": \"Example approver\"}",
+     "cut": false
+    },
+    "status": {
+     "bytes": 9,
+     "text": "\"RUNNING\"",
+     "cut": false
+    },
+    "cache_hit": {
+     "bytes": 5,
+     "text": "false",
+     "cut": false
+    },
+    "model_calls": {
+     "bytes": 221,
+     "text": "[{\"node\": \"draft_briefing\", \"tier\": \"main\", \"cache_hit\": false, \"model_id\": \"offline-template\", \"input_tokens\": 0, \"output_tokens\": 0, \"latency_ms\": 0, \"fallback_reason\": \"RuntimeError: ANTHROPIC_API_KEY not configured\"}]",
+     "cut": false
+    },
+    "timings": {
+     "bytes": 169,
+     "text": "{\"guardrail_in\": 1, \"load_storm_context\": 64, \"retrieve_sops\": 28, \"draft_briefing\": 1, \"validate_and_guardrail_out\": 10, \"evaluate_draft\": 12, \"human_approval_gate\": 0}",
+     "cut": false
+    },
+    "next_step": {
+     "bytes": 10,
+     "text": "\"evaluate\"",
+     "cut": false
+    }
+   },
+   "bytes": 14748
+  },
+  {
+   "after": [
+    "issue_briefing"
+   ],
+   "next": [
+    "audit_log"
+   ],
+   "changed": [
+    "status",
+    "timings",
+    "result"
+   ],
+   "state": {
+    "thread_id": {
+     "bytes": 19,
+     "text": "\"briefing-ed0acb28\"",
+     "cut": false
+    },
+    "graph_name": {
+     "bytes": 10,
+     "text": "\"briefing\"",
+     "cut": false
+    },
+    "request": {
+     "bytes": 48,
+     "text": "\"Prepare the storm briefing for scenario alpha.\"",
+     "cut": false
+    },
+    "storm_id": {
+     "bytes": 7,
+     "text": "\"alpha\"",
+     "cut": false
+    },
+    "bypass_cache": {
+     "bytes": 4,
+     "text": "true",
+     "cut": false
+    },
+    "guardrail": {
+     "bytes": 138,
+     "text": "{\"status\": \"PASS\", \"blocked\": false, \"reasons\": [], \"llm_verdict\": null, \"output\": {\"status\": \"PASS\", \"blocked\": false, \"violations\": []}}",
+     "cut": false
+    },
+    "context": {
+     "bytes": 6673,
+     "text": "{\"storm_id\": \"alpha\", \"scenario_name\": \"Storm Alpha — Gulf squall line\", \"forecast_by_zone\": [{\"zone\": \"Bayou North\", \"forecast_max_wind_gust\": 57.79, \"forecast_rainfall_mm\": 44.0, \"forecast_lightning_density\": 8.8}, {\"zone\": \"Clear Lake\", \"forecast_max_wind_gust\": 64.98, \"forecast_rainfall_mm\": 55.0, \"forecast_lightning_density\": 11.0}, {\"zone\": \"Cypress Creek\", \"forecast_max_wind_gust\": 52.12, \"forecast_rainfall_mm\": 34.1, \"forecast_lightning_density\": 6.82}, {\"zone\": \"Gulf Coast East\", \"forecast_max_wind_gust\": 65.96, \"forecast_rainfall_mm\": 55.0, \"forecast_lightning_density\": 11.0}, {\"zone\": \"Katy Prairie\", \"forecast_max_wind_gust\": 50.1, \"forecast_rainfall_mm\": 30.24, \"forecast_lightnin",
+     "cut": true
+    },
+    "rag_hits": {
+     "bytes": 4498,
+     "text": "[{\"doc_id\": \"SOP-003\", \"title\": \"Critical-load customer priority (hospitals, water pumping)\", \"snippet\": \"Feeders serving hospitals, water and wastewater pumping stations, and emergency shelters are Tier-1 critical load. Storm briefings must name Tier-1 feeders explicitly and keep them at the top of restoration and patrol pr…\", \"text\": \"Feeders serving hospitals, water and wastewater pumping stations, and emergency shelters are Tier-1 critical load. Storm briefings must name Tier-1 feeders explicitly and keep them at the top of restoration and patrol priority. Critical-load notifications to facilities are issued only by the Key Accounts desk, never by the briefing author.\", \"bm25_rank\": 1, \"",
+     "cut": true
+    },
+    "draft": {
+     "bytes": 1488,
+     "text": "{\"headline\": \"[OFFLINE TEMPLATE] Storm Alpha — Gulf squall line: 369 segments at High/Critical risk\", \"situation\": \"Peak forecast gust 66 mph in Gulf Coast East. Vegetation-priority segments should be patrolled ahead of the event [SOP-003].\", \"priorities\": [{\"feeder_id\": \"SUB-07-F2\", \"segment_ids\": [\"SEG-0936\", \"SEG-0935\"], \"rationale\": \"Tier-1 load (Bayport Regional Hospital); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\"}, {\"feeder_id\": \"SUB-01-F3\", \"segment_ids\": [\"SEG-0080\", \"SEG-0081\"], \"rationale\": \"Tier-1 load (North Bayou Medical Center); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\"}, {\"feeder_id\": \"SUB-03-F4\"",
+     "cut": true
+    },
+    "draft_text": {
+     "bytes": 1229,
+     "text": "\"# [OFFLINE TEMPLATE] Storm Alpha — Gulf squall line: 369 segments at High/Critical risk\\n\\n## Situation\\nPeak forecast gust 66 mph in Gulf Coast East. Vegetation-priority segments should be patrolled ahead of the event [SOP-003].\\n\\n## Patrol priorities (proposed)\\n- SUB-07-F2 (SEG-0936, SEG-0935): Tier-1 load (Bayport Regional Hospital); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\\n- SUB-01-F3 (SEG-0080, SEG-0081): Tier-1 load (North Bayou Medical Center); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\\n- SUB-03-F4 (SEG-0407): Tier-1 load (Katy Prairie Home Dialysis Cluster); highest expected customer impact in the pr",
+     "cut": true
+    },
+    "validation_errors": {
+     "bytes": 2,
+     "text": "[]",
+     "cut": false
+    },
+    "retry_count": {
+     "bytes": 1,
+     "text": "0",
+     "cut": false
+    },
+    "eval_scores": {
+     "bytes": 141,
+     "text": "{\"citation_groundedness\": 1.0, \"entity_faithfulness\": 1.0, \"hallucinated_entities\": [], \"policy_compliance\": \"PASS\", \"policy_violations\": []}",
+     "cut": false
+    },
+    "decision": {
+     "bytes": 76,
+     "text": "{\"decision\": \"approve\", \"edited_text\": null, \"approver\": \"Example approver\"}",
+     "cut": false
+    },
+    "status": {
+     "bytes": 8,
+     "text": "\"ISSUED\"",
+     "cut": false
+    },
+    "cache_hit": {
+     "bytes": 5,
+     "text": "false",
+     "cut": false
+    },
+    "model_calls": {
+     "bytes": 221,
+     "text": "[{\"node\": \"draft_briefing\", \"tier\": \"main\", \"cache_hit\": false, \"model_id\": \"offline-template\", \"input_tokens\": 0, \"output_tokens\": 0, \"latency_ms\": 0, \"fallback_reason\": \"RuntimeError: ANTHROPIC_API_KEY not configured\"}]",
+     "cut": false
+    },
+    "timings": {
+     "bytes": 190,
+     "text": "{\"guardrail_in\": 1, \"load_storm_context\": 64, \"retrieve_sops\": 28, \"draft_briefing\": 1, \"validate_and_guardrail_out\": 10, \"evaluate_draft\": 12, \"human_approval_gate\": 0, \"issue_briefing\": 2}",
+     "cut": false
+    },
+    "result": {
+     "bytes": 33,
+     "text": "{\"issued\": true, \"edited\": false}",
+     "cut": false
+    },
+    "next_step": {
+     "bytes": 10,
+     "text": "\"evaluate\"",
+     "cut": false
+    }
+   },
+   "bytes": 14801
+  },
+  {
+   "after": [
+    "audit_log"
+   ],
+   "next": [],
+   "changed": [
+    "timings"
+   ],
+   "state": {
+    "thread_id": {
+     "bytes": 19,
+     "text": "\"briefing-ed0acb28\"",
+     "cut": false
+    },
+    "graph_name": {
+     "bytes": 10,
+     "text": "\"briefing\"",
+     "cut": false
+    },
+    "request": {
+     "bytes": 48,
+     "text": "\"Prepare the storm briefing for scenario alpha.\"",
+     "cut": false
+    },
+    "storm_id": {
+     "bytes": 7,
+     "text": "\"alpha\"",
+     "cut": false
+    },
+    "bypass_cache": {
+     "bytes": 4,
+     "text": "true",
+     "cut": false
+    },
+    "guardrail": {
+     "bytes": 138,
+     "text": "{\"status\": \"PASS\", \"blocked\": false, \"reasons\": [], \"llm_verdict\": null, \"output\": {\"status\": \"PASS\", \"blocked\": false, \"violations\": []}}",
+     "cut": false
+    },
+    "context": {
+     "bytes": 6673,
+     "text": "{\"storm_id\": \"alpha\", \"scenario_name\": \"Storm Alpha — Gulf squall line\", \"forecast_by_zone\": [{\"zone\": \"Bayou North\", \"forecast_max_wind_gust\": 57.79, \"forecast_rainfall_mm\": 44.0, \"forecast_lightning_density\": 8.8}, {\"zone\": \"Clear Lake\", \"forecast_max_wind_gust\": 64.98, \"forecast_rainfall_mm\": 55.0, \"forecast_lightning_density\": 11.0}, {\"zone\": \"Cypress Creek\", \"forecast_max_wind_gust\": 52.12, \"forecast_rainfall_mm\": 34.1, \"forecast_lightning_density\": 6.82}, {\"zone\": \"Gulf Coast East\", \"forecast_max_wind_gust\": 65.96, \"forecast_rainfall_mm\": 55.0, \"forecast_lightning_density\": 11.0}, {\"zone\": \"Katy Prairie\", \"forecast_max_wind_gust\": 50.1, \"forecast_rainfall_mm\": 30.24, \"forecast_lightnin",
+     "cut": true
+    },
+    "rag_hits": {
+     "bytes": 4498,
+     "text": "[{\"doc_id\": \"SOP-003\", \"title\": \"Critical-load customer priority (hospitals, water pumping)\", \"snippet\": \"Feeders serving hospitals, water and wastewater pumping stations, and emergency shelters are Tier-1 critical load. Storm briefings must name Tier-1 feeders explicitly and keep them at the top of restoration and patrol pr…\", \"text\": \"Feeders serving hospitals, water and wastewater pumping stations, and emergency shelters are Tier-1 critical load. Storm briefings must name Tier-1 feeders explicitly and keep them at the top of restoration and patrol priority. Critical-load notifications to facilities are issued only by the Key Accounts desk, never by the briefing author.\", \"bm25_rank\": 1, \"",
+     "cut": true
+    },
+    "draft": {
+     "bytes": 1488,
+     "text": "{\"headline\": \"[OFFLINE TEMPLATE] Storm Alpha — Gulf squall line: 369 segments at High/Critical risk\", \"situation\": \"Peak forecast gust 66 mph in Gulf Coast East. Vegetation-priority segments should be patrolled ahead of the event [SOP-003].\", \"priorities\": [{\"feeder_id\": \"SUB-07-F2\", \"segment_ids\": [\"SEG-0936\", \"SEG-0935\"], \"rationale\": \"Tier-1 load (Bayport Regional Hospital); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\"}, {\"feeder_id\": \"SUB-01-F3\", \"segment_ids\": [\"SEG-0080\", \"SEG-0081\"], \"rationale\": \"Tier-1 load (North Bayou Medical Center); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\"}, {\"feeder_id\": \"SUB-03-F4\"",
+     "cut": true
+    },
+    "draft_text": {
+     "bytes": 1229,
+     "text": "\"# [OFFLINE TEMPLATE] Storm Alpha — Gulf squall line: 369 segments at High/Critical risk\\n\\n## Situation\\nPeak forecast gust 66 mph in Gulf Coast East. Vegetation-priority segments should be patrolled ahead of the event [SOP-003].\\n\\n## Patrol priorities (proposed)\\n- SUB-07-F2 (SEG-0936, SEG-0935): Tier-1 load (Bayport Regional Hospital); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\\n- SUB-01-F3 (SEG-0080, SEG-0081): Tier-1 load (North Bayou Medical Center); highest expected customer impact in the proposed patrol order [SOP-002] [SOP-003]\\n- SUB-03-F4 (SEG-0407): Tier-1 load (Katy Prairie Home Dialysis Cluster); highest expected customer impact in the pr",
+     "cut": true
+    },
+    "validation_errors": {
+     "bytes": 2,
+     "text": "[]",
+     "cut": false
+    },
+    "retry_count": {
+     "bytes": 1,
+     "text": "0",
+     "cut": false
+    },
+    "eval_scores": {
+     "bytes": 141,
+     "text": "{\"citation_groundedness\": 1.0, \"entity_faithfulness\": 1.0, \"hallucinated_entities\": [], \"policy_compliance\": \"PASS\", \"policy_violations\": []}",
+     "cut": false
+    },
+    "decision": {
+     "bytes": 76,
+     "text": "{\"decision\": \"approve\", \"edited_text\": null, \"approver\": \"Example approver\"}",
+     "cut": false
+    },
+    "status": {
+     "bytes": 8,
+     "text": "\"ISSUED\"",
+     "cut": false
+    },
+    "cache_hit": {
+     "bytes": 5,
+     "text": "false",
+     "cut": false
+    },
+    "model_calls": {
+     "bytes": 221,
+     "text": "[{\"node\": \"draft_briefing\", \"tier\": \"main\", \"cache_hit\": false, \"model_id\": \"offline-template\", \"input_tokens\": 0, \"output_tokens\": 0, \"latency_ms\": 0, \"fallback_reason\": \"RuntimeError: ANTHROPIC_API_KEY not configured\"}]",
+     "cut": false
+    },
+    "timings": {
+     "bytes": 206,
+     "text": "{\"guardrail_in\": 1, \"load_storm_context\": 64, \"retrieve_sops\": 28, \"draft_briefing\": 1, \"validate_and_guardrail_out\": 10, \"evaluate_draft\": 12, \"human_approval_gate\": 0, \"issue_briefing\": 2, \"audit_log\": 4}",
+     "cut": false
+    },
+    "result": {
+     "bytes": 33,
+     "text": "{\"issued\": true, \"edited\": false}",
+     "cut": false
+    },
+    "next_step": {
+     "bytes": 10,
+     "text": "\"evaluate\"",
+     "cut": false
+    }
+   },
+   "bytes": 14817
+  }
+ ]
+}
