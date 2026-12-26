@@ -1,0 +1,165 @@
+{
+ "measured": "2026-12-26",
+ "asked": 200,
+ "closest": 10,
+ "size": 384,
+ "source": "arXiv paper titles",
+ "rows": [
+  {
+   "n": 1751,
+   "exact_ms": 0.109,
+   "build_s": 0.1,
+   "index_mb": 2.9,
+   "vectors_mb": 2.7,
+   "widths": [
+    {
+     "width": 10,
+     "ms": 0.018,
+     "found": 0.899
+    },
+    {
+     "width": 20,
+     "ms": 0.026,
+     "found": 0.967
+    },
+    {
+     "width": 50,
+     "ms": 0.057,
+     "found": 0.997
+    },
+    {
+     "width": 100,
+     "ms": 0.095,
+     "found": 1.0
+    },
+    {
+     "width": 200,
+     "ms": 0.156,
+     "found": 1.0
+    },
+    {
+     "width": 400,
+     "ms": 0.253,
+     "found": 1.0
+    }
+   ]
+  },
+  {
+   "n": 10000,
+   "exact_ms": 0.674,
+   "build_s": 0.7,
+   "index_mb": 16.8,
+   "vectors_mb": 15.4,
+   "widths": [
+    {
+     "width": 10,
+     "ms": 0.026,
+     "found": 0.853
+    },
+    {
+     "width": 20,
+     "ms": 0.043,
+     "found": 0.939
+    },
+    {
+     "width": 50,
+     "ms": 0.086,
+     "found": 0.988
+    },
+    {
+     "width": 100,
+     "ms": 0.157,
+     "found": 0.998
+    },
+    {
+     "width": 200,
+     "ms": 0.277,
+     "found": 1.0
+    },
+    {
+     "width": 400,
+     "ms": 0.48,
+     "found": 1.0
+    }
+   ]
+  },
+  {
+   "n": 100000,
+   "exact_ms": 13.778,
+   "build_s": 12.5,
+   "index_mb": 168.4,
+   "vectors_mb": 153.6,
+   "widths": [
+    {
+     "width": 10,
+     "ms": 0.061,
+     "found": 0.79
+    },
+    {
+     "width": 20,
+     "ms": 0.1,
+     "found": 0.887
+    },
+    {
+     "width": 50,
+     "ms": 0.209,
+     "found": 0.97
+    },
+    {
+     "width": 100,
+     "ms": 0.36,
+     "found": 0.993
+    },
+    {
+     "width": 200,
+     "ms": 0.614,
+     "found": 0.998
+    },
+    {
+     "width": 400,
+     "ms": 1.136,
+     "found": 1.0
+    }
+   ]
+  },
+  {
+   "n": 1000000,
+   "exact_ms": 133.923,
+   "build_s": 251.9,
+   "index_mb": 1684.5,
+   "vectors_mb": 1536.0,
+   "widths": [
+    {
+     "width": 10,
+     "ms": 0.083,
+     "found": 0.794
+    },
+    {
+     "width": 20,
+     "ms": 0.117,
+     "found": 0.902
+    },
+    {
+     "width": 50,
+     "ms": 0.229,
+     "found": 0.961
+    },
+    {
+     "width": 100,
+     "ms": 0.415,
+     "found": 0.984
+    },
+    {
+     "width": 200,
+     "ms": 0.753,
+     "found": 0.993
+    },
+    {
+     "width": 400,
+     "ms": 1.379,
+     "found": 0.998
+    }
+   ]
+  }
+ ]
+}
