@@ -19,6 +19,7 @@ import { Monitoring } from "@/components/inside/Monitoring";
 import { OutageData } from "@/components/inside/OutageData";
 import { Platform } from "@/components/inside/Platform";
 import { Prompt } from "@/components/inside/Prompt";
+import { Ranking } from "@/components/inside/Ranking";
 import { Search } from "@/components/inside/Search";
 import { Training } from "@/components/inside/Training";
 import { Vectors } from "@/components/inside/Vectors";

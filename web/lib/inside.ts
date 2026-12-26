@@ -9,6 +9,7 @@ export const LAYERS: { id: LayerId; label: string; what: string }[] = [
   { id: "ingestion", label: "Document ingestion", what: "How a file is cut into chunks, how a chunk becomes numbers, and where both are kept." },
   { id: "search", label: "Search", what: "How a question is compared with every chunk, twice, and which six chunks win." },
   { id: "vectors", label: "Embeddings", what: "How a neural model turns text into numbers, how a vector database keeps them, and how it searches millions of them." },
+  { id: "ranking", label: "Reranking and rewriting", what: "Why the best passage isn’t always first, and what a better order or a better question changes." },
   { id: "prompt", label: "Prompt and answer", what: "Exactly what is sent to Claude, and how each source in the answer is checked." },
   { id: "llm", label: "Inside the language model", what: "How a language model turns text into the next word, why it can be wrong, and what that means for this app." },
   { id: "caches", label: "Caches", what: "What is kept so that work is not done twice, what each cache saves, and when it goes wrong." },
