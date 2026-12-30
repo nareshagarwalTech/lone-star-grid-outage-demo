@@ -57,13 +57,13 @@ export function notes(a: About): Record<string, Pick<WalkStep, "say" | "asked">>
       ],
     },
     proof: {
-      say: `“The usual advice is a cross-encoder. Here it didn’t win: MRR ${m("cross")} against ${m("second")}. The small Claude model did, with ${m("rank_fast")}. The large one is about the same as the small one and costs ${times} times as much. So if I change one thing, it is the small model, and I know what I pay for it.”`,
+      say: `“The usual advice is a cross-encoder. Here it didn’t win: MRR ${m("cross")} against ${m("second")}. The small Claude model scored ${m("rank_fast")} and the large one ${m("rank_main")}, for ${times} times the price. The lead of the small one is not certain on this few questions. So it is in Ask behind a switch, and off until someone turns it on.”`,
       asked: [
-        { q: "Is that gain real, or luck?", a: `Probably real for this kind of question. MRR rises by ${low("rank_fast")[0]}, and drawing the questions again gives mostly ${low("rank_fast")[1]} to ${low("rank_fast")[2]}. It also holds on the 16 questions kept aside. For the cross-encoder the same range is ${low("cross")[1]} to ${low("cross")[2]}, so I can’t claim anything.` },
+        { q: "Is that gain real, or luck?", a: `For the first useful passage I can’t say. MRR rises by ${low("rank_fast")[0]}, but drawing the questions again gives mostly ${low("rank_fast")[1]} to ${low("rank_fast")[2]}, and that includes zero. An earlier run on an older index gave 0.14, so the size moves from run to run. The order of all six passages, nDCG, does get better: its range stays above zero. For the cross-encoder both ranges include zero.` },
         { q: "Claude labelled the questions and Claude won. Isn’t that circular?", a: "It is a fair objection. The labels are text patterns that code checks, so Claude does not mark its own work at test time. But Claude chose those patterns. I would have a person label 50 real questions before I trust the size of the gain." },
         { q: `Only ${typeof facts("rank_fast") === "number" ? facts("rank_fast") - facts("second") : 0} more facts. Why bother?`, a: `Right, ${facts("rank_fast")} against ${facts("second")} of ${all}. Most of the gain is order, not coverage. With a better order you could send four passages and not six, which saves tokens on every answer. That is the next thing I would measure.` },
         { q: "What does a second more do to the user?", a: "The first words appear about a second later. An answer already takes several seconds, so it is noticeable but bearable. You could rerank only when the first scores are close together." },
-        { q: "Why is the large model not better?", a: "The task is easy enough for the small one, and its remaining misses are mostly passages that are not among the 30. No model can order what it doesn’t get." },
+        { q: "Is the large model worth it?", a: `Not here. It puts the first useful passage higher, ${m("rank_main")} against ${m("rank_fast")}, but it finds about the same number of facts and costs ${times} times as much. The misses that remain are mostly passages that are not among the 30, and no model can order what it doesn’t get.` },
       ],
     },
     limit: {
@@ -111,9 +111,9 @@ export function notes(a: About): Record<string, Pick<WalkStep, "say" | "asked">>
       ],
     },
     choice: {
-      say: "“I tested seven ideas and would add one. The small Claude model as reranker, behind a switch, first on a share of the questions. The rest is either already there, too expensive for what it gives, or useful only in special cases. I would rather show you what didn’t help than add all of it.”",
+      say: "“I tested seven ideas and added one. The small Claude model as reranker is in Ask now, behind a switch that is off. The rest is either already there, too expensive for what it gives, or useful only in special cases. I would rather show you what didn’t help than add all of it.”",
       asked: [
-        { q: "How would you roll it out?", a: "Behind a setting that is off. First run it on the fixed questions with every build of the index. Then on a share of real questions, and compare cost, time and the live quality score. If Claude is slow or fails, fall back to the five signals." },
+        { q: "How would you roll it out?", a: "The first step is done: it is behind a switch that is off, and if Claude is slow or fails, the five signals decide. Next I would turn it on for a share of real questions, and compare cost, time and the live quality score." },
         { q: "What would it cost at 10,000 questions a day?", a: small ? `At today’s price, ${`$${((small.usd / small.n) * 10000).toFixed(0)}`} a day for the small model${large ? ` and $${((large.usd / large.n) * 10000).toFixed(0)} for the large one` : ""}. At that volume a cross-encoder of our own, trained on our questions, starts to make sense.` : "Claude has not been measured on this version of the documents." },
         { q: "What would you do with a much larger set of documents?", a: "Measure again, because the balance moves. With a million passages the first search makes more mistakes, so the reranker matters more, and 30 candidates are probably too few." },
         { q: "What was the surprise?", a: "The usual advice, a cross-encoder, gave almost nothing here. A scorecard with five lines was already as good on these documents. That is why each idea was measured before anything was built into Ask." },

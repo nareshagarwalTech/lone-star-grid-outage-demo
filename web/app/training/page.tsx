@@ -107,7 +107,8 @@ const STEPS: Step[] = [
     body: (o) => (
       <>
         <p>Raw tree scores aren&apos;t probabilities. An <b>isotonic regression</b> fitted on the validation window (with the sampling weights)
-          maps them to real frequencies, which is what lets us multiply probability × customers and compare to crew capacity.</p>
+          maps them to real frequencies, which is what lets us multiply probability × customers and compare to crew capacity. There are two maps: one from all days, one from ordinary days only. The forecast wind decides which one counts, because with a single map
+          ordinary days came out about twice too risky.</p>
         <div className="mt-3 h-48">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={o.calibration.filter((b) => b.mean_pred !== null && b.n > 0)}>

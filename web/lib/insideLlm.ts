@@ -34,6 +34,8 @@ export const loadTokenizer = () => (ready ??= get("merges.txt").then((r) => r.te
 
 /** Every kind of request the app sends to Claude. api/tests/test_inside_llm.py compares this list with real requests. */
 export type ClaudeCall = { id: string; job: string; page: string; tier: "main" | "fast"; max_tokens: number; effort: string | null; reply: string };
+/** Claude, the middle of our own recorded calls. A test compares it with api/domain/pricing.py. */
+export const CHARS_PER_TOKEN = 2.35;
 export const CALLS = calls as ClaudeCall[];
 /** From Anthropic's documentation, read on 26 December 2026. */
 export const CLAUDE = {

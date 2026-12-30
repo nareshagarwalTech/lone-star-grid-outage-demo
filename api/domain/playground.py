@@ -113,7 +113,6 @@ def run(segment_id: str | None = None, overrides: dict[str, float] | None = None
     art = model.load()
     degraded = db.get_state("weather_degraded", "false") == "true"
     booster = art["no_weather"] if degraded else art["champion"]
-    iso = art["iso_no_weather"] if degraded else art["iso"]
     expl = art["explainer_no_weather"] if degraded else art["explainer"]
     cols = NO_WEATHER_FEATURES if degraded else FEATURE_NAMES
     Xb, Xn = X_base[cols], X_new[cols]
@@ -125,10 +124,17 @@ def run(segment_id: str | None = None, overrides: dict[str, float] | None = None
 
     # 5. calibration ------------------------------------------------------------------
     t0 = time.perf_counter()
-    cal_b, cal_n = float(iso.predict(np.array([raw_b]))[0]), float(iso.predict(np.array([raw_n]))[0])
+    gust_b, gust_n = float(X_base[model.WIND].iat[0]), float(X_new[model.WIND].iat[0])
+
+    def table(raw: np.ndarray, gust: float) -> np.ndarray:  # with weather, the wind decides which table counts
+        return art["iso_no_weather"].predict(raw) if degraded else art["iso"].predict(raw, np.full(len(raw), gust))
+
+    cal_b, cal_n = float(table(np.array([raw_b]), gust_b)[0]), float(table(np.array([raw_n]), gust_n)[0])
     grid = np.linspace(0, 1, 41)
-    curve = [{"raw": round(float(x), 3), "cal": round(float(y), 4)} for x, y in zip(grid, iso.predict(grid))]
-    stages.append({"key": "calibration", "ms": _ms(t0), "prob": {"base": cal_b, "value": cal_n}, "curve": curve})
+    curve = [{"raw": round(float(x), 3), "cal": round(float(y), 4), "cal_base": round(float(z), 4)}
+             for x, y, z in zip(grid, table(grid, gust_n), table(grid, gust_b))]
+    share = None if degraded else {"base": float(art["iso"].storm_share(gust_b)), "value": float(art["iso"].storm_share(gust_n))}
+    stages.append({"key": "calibration", "ms": _ms(t0), "prob": {"base": cal_b, "value": cal_n}, "curve": curve, "storm_share": share})
 
     # 6. band + customers --------------------------------------------------------------
     t0 = time.perf_counter()

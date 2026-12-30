@@ -5,7 +5,9 @@ import type { RagLiveAnswer } from "./types";
 
 /** One replayed morning. km_: the wind arrives in km/h. cable_: a bad batch of underground cable. Both only from the fault day on. */
 export type ReplayDay = {
-  day: string; storm: boolean; score: number; facts: number; calm_facts: number; ks: number; wind: number; expected: number; real: number; flagged: number; hits: number; expected_under: number; real_under: number;
+  day: string; storm: boolean; score: number; facts: number; calm_facts: number; ks: number; wind: number; expected: number;
+  /** What the same trees would have expected with one calibration table for all days, as the app had it before 30 December 2026. */
+  expected_one_table: number; real: number; flagged: number; hits: number; expected_under: number; real_under: number;
   km_wind?: number; km_score?: number; km_expected?: number; km_flagged?: number;
   cable_score?: number; cable_flagged?: number; cable_real?: number; cable_expected?: number; cable_expected_under?: number; cable_real_under?: number; cable_calm_facts?: number;
 };

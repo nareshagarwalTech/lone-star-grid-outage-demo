@@ -24,6 +24,8 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Where Ask looks: everything, written guides, or code. */
 export type AskSources = "all" | "guides" | "code";
+/** Who has the last word on the order of the passages: the five signals, or the small Claude model after them. */
+export type AskOrder = "signals" | "claude";
 
 /** fetch with the presenter passcode. When the server asks for one, ask the person and try once more. */
 async function send(path: string, init: RequestInit): Promise<Response> {
@@ -203,9 +205,10 @@ export const api = {
   clearAnswerCache: () => request<AnswerCacheStats>("/api/assistant/cache/clear", { method: "POST" }),
   /** Server-sent events: each behind-the-scenes step, the answer token by token, then `done`. */
   assistantStream: async (question: string, history: { role: "user" | "assistant"; content: string }[],
-    onEvent: (e: AssistantEvent) => void, cache: "use" | "refresh" = "use", signal?: AbortSignal, sources: AskSources = "all") => {
+    onEvent: (e: AssistantEvent) => void, cache: "use" | "refresh" = "use", signal?: AbortSignal, sources: AskSources = "all",
+    order: AskOrder = "signals") => {
     const res = await send("/api/assistant/ask/stream", {
-      method: "POST", body: JSON.stringify({ question, history, backend: "auto", cache, sources }), signal,
+      method: "POST", body: JSON.stringify({ question, history, backend: "auto", cache, sources, order }), signal,
     });
     if (!res.ok || !res.body) throw await failure(res);
     await readSSE(res.body, (e) => onEvent(e as AssistantEvent));

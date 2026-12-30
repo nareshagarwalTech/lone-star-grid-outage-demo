@@ -40,17 +40,25 @@ def test_recorded_times_fit_together():
 def test_the_measured_story_still_holds():
     """The words on the page say this: loading the library early removes the wait, and more processor shortens it for a crowd."""
     f = MEASURED["first_question"]
-    assert f["loaded_early"]["first"]["route_s"] < 2 < 10 < f["as_it_is"]["first"]["route_s"] < f["not_compiled"]["first"]["route_s"]
-    assert abs(f["loaded_early"]["memory_after_mb"] - f["as_it_is"]["memory_after_mb"]) < 10
+    assert f["loaded_early"]["first"]["route_s"] < 2 < 10 < f["as_it_was"]["first"]["route_s"] < f["not_compiled"]["first"]["route_s"]
+    assert abs(f["loaded_early"]["memory_after_mb"] - f["as_it_was"]["memory_after_mb"]) < 20 and abs(f["loaded_early"]["start_s"] - f["as_it_was"]["start_s"]) < 3
     live = SAVED["questions"][0]["steps"][1]["ms"] / 1000
-    assert f["as_it_is"]["first"]["route_s"] < live < f["not_compiled"]["first"]["route_s"]
+    assert f["as_it_was"]["first"]["route_s"] < live < f["not_compiled"]["first"]["route_s"]
     at_20 = [next(r["first_word_s"] for r in c["runs"] if r["people"] == 20) for c in MEASURED["crowds"]]
     assert at_20 == sorted(at_20, reverse=True)
     assert all(r["answered"] == r["people"] for c in MEASURED["crowds"] for r in c["runs"])
 
 
-def test_the_slow_import_is_still_inside_the_call():
-    """The step "First question" explains this line. When it moves to the start, the step has to be rewritten."""
+def test_the_slow_import_happens_before_the_first_question(monkeypatch):
+    """The step "First question" explains this line and its repair: the server loads the library right after it starts."""
+    import main
+
+    calls = []
+    monkeypatch.setattr(llm, "warm", lambda: calls.append("claude"))
+    main._warm()
+    monkeypatch.setenv("CLAUDE_WARM", "0")
+    main._warm()
+    assert calls == ["claude"]
     assert re.search(r"^ +from langchain_anthropic import ChatAnthropic$", Path(llm.__file__).read_text(encoding="utf-8"), re.M)
 
 
@@ -77,3 +85,14 @@ def test_links_between_steps_lead_somewhere():
     assert len(steps) == 13 and used <= steps
     noted = set(re.findall(r'^    "?([\w-]+)"?: \{$', (WEB / "components/inside/cost/notes.tsx").read_text(encoding="utf-8"), re.M))
     assert noted == steps
+
+
+def test_claude_is_only_loaded_early_where_it_is_used(monkeypatch):
+    monkeypatch.setattr(llm, "mode", lambda: "unconfigured")
+    monkeypatch.setattr(llm, "_client_options", lambda: pytest.fail("no key, so nothing to load"))
+    llm.warm()
+    made = []
+    monkeypatch.setattr(llm, "mode", lambda: "live")
+    monkeypatch.setattr(llm, "_client_options", lambda: made.append(1) or {"api_key": "not-a-key"})
+    llm.warm()  # loads the library and builds both clients, and sends nothing
+    assert len(made) == 2

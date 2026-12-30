@@ -38,7 +38,8 @@ export type Hand = {
 export type Small = { learned_rows: number; learned_yes: number; checked_rows: number; checked_yes: number; trees: number; ms: number; best: number; curve: { trees: number; learned: number; held_back: number }[] };
 export type Calibration = {
   groups: { from: number; to: number; rows: number; yes: number; counts_as: number; said: number; happened: number; calibrated: number }[];
-  curve: { raw: number; p: number }[]; steps: number; brier: number; brier_raw: number; brier_same_rows: number; brier_base: number;
+  curve: { raw: number; p: number; ordinary: number }[]; blend: [number, number]; ordinary_below: number;
+  day_types: { name: string; base_rate: number; mean_chance: { one_table: number; in_use: number } }[]; steps: number; brier: number; brier_raw: number; brier_same_rows: number; brier_base: number;
 };
 export type Ranking = { capacity: number; days: { day: string; lines: number; outages: number; raw: number[]; logistic: number[]; first: { segment_id: string; score: number; label: number }[] }[] };
 export type Thresholds = { used: number; days: number; capacity: number; points: { at: number; hit: number; false: number; missed: number; precision: number; recall: number; storm_day: number; quiet_day: number }[] };

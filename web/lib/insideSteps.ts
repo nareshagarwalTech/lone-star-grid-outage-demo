@@ -136,7 +136,7 @@ export const LAYER_STEPS: LayerStep[] = [
   { layer: "cost", id: "runs", label: "Briefing and plan", title: "What do a briefing and a plan cost?", find: "agent cost" },
   { layer: "cost", id: "models", label: "Which model", title: "Which Claude model does which job?", find: "model routing haiku sonnet" },
   { layer: "cost", id: "saving", label: "What caches save", title: "What does it save to keep results?", find: "cache savings" },
-  { layer: "cost", id: "start", label: "First question", title: "Why is the first question after a start so slow?", find: "cold start" },
+  { layer: "cost", id: "start", label: "First question", title: "Why was the first question after a start so slow?", find: "cold start" },
   { layer: "cost", id: "limits", label: "Spending limits", title: "What stops the spending?", find: "daily budget cap" },
   { layer: "cost", id: "crowd", label: "Many at once", title: "What happens when many people ask at the same moment?", find: "concurrency load test" },
   { layer: "cost", id: "scale", label: "More people", title: "What breaks first with 10, 100 or 1,000 people?", find: "bottleneck" },

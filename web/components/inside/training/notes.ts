@@ -90,7 +90,8 @@ export function notes(o: Overview): Record<string, Pick<WalkStep, "say" | "asked
       asked: [
         { q: "Why does it matter?", a: "The app multiplies the chance by the number of customers. 10% of 200 customers is 20 people. If the chance is wrong, so is every number after it." },
         { q: "Why isotonic regression and not Platt scaling?", a: "Platt scaling fits one S-shaped curve. Isotonic regression only assumes that a higher score means a higher risk, so it follows the real shape. It needs more data, which we have." },
-        { q: "Why is it separate from the model?", a: "So that the reasons can be worked out directly on the trees. Calibration keeps the order of the lines, so the ranking does not change." },
+        { q: "Why is it separate from the model?", a: "So that the reasons can be worked out directly on the trees. For lines in the same wind, calibration keeps their order." },
+        { q: "Why are there two lookups?", a: "I compared expected with real outages for each kind of day. With one lookup, ordinary days came out about twice too risky, because it is mostly shaped by storms. A second one, made from ordinary days, repaired that. The forecast wind chooses between them." },
         { q: "Is it measured fairly?", a: "Yes, for the Brier score and the bar. Each block of days is calibrated by the other blocks, so no row is judged by a lookup it helped to make." },
       ],
     },

@@ -1,8 +1,8 @@
 """Classical ML: LightGBM champion, LogReg challenger, escalation model, no-weather
 fallback, Leave-One-Storm-Out backtest, post-hoc isotonic calibration, TreeSHAP.
 
-Calibration is a standalone ``IsotonicRegression`` fit on validation scores so
-``shap.TreeExplainer`` can run directly on the raw LightGBM booster.
+Calibration is standalone ``IsotonicRegression`` fit on validation scores, one table for every day and one
+for ordinary days, so ``shap.TreeExplainer`` can run directly on the raw LightGBM booster.
 """
 from __future__ import annotations
 
@@ -72,6 +72,44 @@ def calibrate(raw: np.ndarray, y: np.ndarray, w: np.ndarray | None = None) -> Sm
     iso = IsotonicRegression(out_of_bounds="clip", y_min=0.0, y_max=1.0)
     iso.fit(raw, y, sample_weight=w)
     return SmoothIsotonic(iso)
+
+
+# Forecast gust in mph. Below ORDINARY a day counts as ordinary when the second table is fitted. Between the two BLEND values
+# the chance moves smoothly from one table to the other, so one more mph never makes it jump.
+WIND = "forecast_max_wind_gust"
+ORDINARY = 40.0
+BLEND = (35.0, 45.0)
+
+
+class DayCalibrator:
+    """Two post-hoc isotonic tables: one fitted on every day, one on ordinary days only.
+
+    Most outages in the validation rows happen in storms. A single table therefore reads the same raw score as too high a
+    chance on an ordinary day: it expected about twice the outages that happened. The forecast wind for the line decides
+    which table counts. The ordinary table may only lower a chance, so more wind can still never lower the risk.
+    """
+
+    def __init__(self, every_day: SmoothIsotonic, ordinary: SmoothIsotonic):
+        self.every_day, self.ordinary = every_day, ordinary
+
+    @staticmethod
+    def storm_share(gust: np.ndarray) -> np.ndarray:
+        """0: only the ordinary table counts. 1: only the table for every day, also when the wind is not known."""
+        return np.clip((np.nan_to_num(np.asarray(gust, float), nan=BLEND[1]) - BLEND[0]) / (BLEND[1] - BLEND[0]), 0.0, 1.0)
+
+    def predict(self, raw: np.ndarray, gust: np.ndarray) -> np.ndarray:
+        k, every = self.storm_share(gust), self.every_day.predict(raw)
+        return (1 - k) * np.minimum(self.ordinary.predict(raw), every) + k * every
+
+
+def calibrate_by_day(raw: np.ndarray, y: np.ndarray, w: np.ndarray, gust: np.ndarray) -> DayCalibrator:
+    every, calm = calibrate(raw, y, w), np.asarray(gust, float) < ORDINARY
+    return DayCalibrator(every, calibrate(raw[calm], y[calm], w[calm]) if y[calm].sum() else every)
+
+
+def chance(art: dict[str, Any], X: pd.DataFrame) -> np.ndarray:
+    """The champion's probability for each row: the trees' raw score, then the calibrator."""
+    return art["iso"].predict(art["champion"].predict(X), X[WIND].values)
 
 
 def band_for(p: float) -> str:
@@ -160,22 +198,28 @@ def _metrics(p: np.ndarray, y: np.ndarray, w: np.ndarray, frame: pd.DataFrame, t
 CALIBRATION_BLOCKS = 5
 
 
-def _unseen(raw: np.ndarray, y: np.ndarray, w: np.ndarray, days: np.ndarray, blocks: int = CALIBRATION_BLOCKS) -> np.ndarray:
+def _unseen(raw: np.ndarray, y: np.ndarray, w: np.ndarray, days: np.ndarray, gust: np.ndarray | None = None,
+            blocks: int = CALIBRATION_BLOCKS) -> np.ndarray:
     """Probabilities for each row from a calibrator that was not fitted on that row's dates.
 
     The validation dates are cut into consecutive blocks. Each block is calibrated by the other ones, so Brier, the
-    reliability curve and the thresholds are not read from the rows that fitted the calibrator."""
+    reliability curve and the thresholds are not read from the rows that fitted the calibrator. Without `gust` there is one
+    table for all days, as for the model that has no weather."""
     dates = np.unique(days)
     block = np.searchsorted(dates, days) * blocks // len(dates)
     p = np.empty(len(y))
     for b in np.unique(block):
         here = block == b
-        p[here] = calibrate(raw[~here], y[~here], w[~here]).predict(raw[here])
+        if gust is None:
+            p[here] = calibrate(raw[~here], y[~here], w[~here]).predict(raw[here])
+        else:
+            p[here] = calibrate_by_day(raw[~here], y[~here], w[~here], gust[~here]).predict(raw[here], gust[here])
     return p
 
 
-def _by_day_type(va: pd.DataFrame, raw: dict[str, np.ndarray]) -> list[dict]:
-    """Storm and quiet days apart: the headline number is mostly about storms."""
+def _by_day_type(va: pd.DataFrame, raw: dict[str, np.ndarray], chances: dict[str, np.ndarray]) -> list[dict]:
+    """Storm and quiet days apart: the headline number is mostly about storms. `mean_chance` belongs next to `base_rate`:
+    the average chance given, with each way to calibrate, and the share of lines that really had an outage."""
     storm = va.storm_id.notna().values
     out = []
     for name, m in (("Storm days", storm), ("Quiet days", ~storm)):
@@ -183,6 +227,7 @@ def _by_day_type(va: pd.DataFrame, raw: dict[str, np.ndarray]) -> list[dict]:
         if 0 < y.sum() < len(y):
             out.append({"name": name, "dates": int(va.day_idx[m].nunique()), "rows": int(m.sum()), "outages": int(y.sum()),
                         "base_rate": float(np.average(y, weights=w)),
+                        "mean_chance": {k: float(np.average(p[m], weights=w)) for k, p in chances.items()},
                         "pr_auc": {k: float(average_precision_score(y, p[m], sample_weight=w)) for k, p in raw.items()}})
     return out
 
@@ -237,18 +282,20 @@ def train(seed: int, progress: Callable[[str, int], None] | None = None, activat
     step("Training champion LightGBM + isotonic calibration", 8)
     champ = _fit_lgbm(Xtr, ytr, seed)
     raw_va = champ.predict_proba(Xva)[:, 1]
-    iso = calibrate(raw_va, yva, wva)
-    cal_va = iso.predict(raw_va)
-    va_days = va.day_idx.values
+    va_days, gust_va = va.day_idx.values, va[WIND].values
+    iso = calibrate_by_day(raw_va, yva, wva, gust_va)
+    cal_va = iso.predict(raw_va, gust_va)
 
-    def measure(final: np.ndarray, raw: np.ndarray) -> dict:
-        """Ranking from the final model. Anything that reads the probability itself, from dates its calibrator has not seen."""
-        unseen = _metrics(_unseen(raw, yva, wva, va_days), yva, wva, va)
+    def measure(final: np.ndarray, raw: np.ndarray, gust: np.ndarray | None) -> dict:
+        """PR-AUC and ROC-AUC from the raw scores, so they compare the models and not their calibrators. The lines picked for
+        each day, from the final model. Anything that reads the probability itself, from dates its calibrator has not seen."""
+        unseen = _metrics(_unseen(raw, yva, wva, va_days, gust), yva, wva, va)
         m = _metrics(final, yva, wva, va)
-        return m | {"brier_same_rows": m["brier_score"], "brier_score": unseen["brier_score"],
+        ranked = _metrics(raw, yva, wva, va)
+        return m | {"pr_auc": ranked["pr_auc"], "roc_auc": ranked["roc_auc"], "pr_auc_final": m["pr_auc"], "brier_same_rows": m["brier_score"], "brier_score": unseen["brier_score"],
                     "recall_at_threshold": unseen["recall_at_threshold"]}
 
-    champ_metrics = measure(cal_va, raw_va)
+    champ_metrics = measure(cal_va, raw_va, gust_va)
     champ_metrics["pr_auc_raw"] = float(average_precision_score(yva, raw_va, sample_weight=wva))
     champ_metrics["brier_always_base_rate"] = champ_metrics["base_rate"] * (1 - champ_metrics["base_rate"])
     per_date = va.groupby("day_idx").size()
@@ -259,16 +306,18 @@ def train(seed: int, progress: Callable[[str, int], None] | None = None, activat
     chall = make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000, class_weight="balanced", C=0.5))
     chall.fit(Xtr, ytr)
     raw_c = chall.predict_proba(Xva)[:, 1]
-    iso_c = calibrate(raw_c, yva, wva)
-    chall_metrics = measure(iso_c.predict(raw_c), raw_c)
-    champ_metrics["by_day_type"] = _by_day_type(va, {"champion": raw_va, "challenger": raw_c})
+    iso_c = calibrate_by_day(raw_c, yva, wva, gust_va)
+    chall_metrics = measure(iso_c.predict(raw_c, gust_va), raw_c, gust_va)
+    unseen_va = _unseen(raw_va, yva, wva, va_days, gust_va)
+    champ_metrics["by_day_type"] = _by_day_type(va, {"champion": raw_va, "challenger": raw_c},
+                                                {"one_table": _unseen(raw_va, yva, wva, va_days), "in_use": unseen_va})
 
     # No-weather fallback (excludes forecast_* and soil_saturation)
     step("Training no-weather fallback model", 32)
     nw = _fit_lgbm(tr[NO_WEATHER_FEATURES], ytr, seed)
     raw_nw = nw.predict_proba(va[NO_WEATHER_FEATURES])[:, 1]
     iso_nw = calibrate(raw_nw, yva, wva)
-    nw_metrics = measure(iso_nw.predict(raw_nw), raw_nw)
+    nw_metrics = measure(iso_nw.predict(raw_nw), raw_nw, None)
 
     # Leave-One-Storm-Out backtest
     loso = []
@@ -303,7 +352,6 @@ def train(seed: int, progress: Callable[[str, int], None] | None = None, activat
     }
 
     n_va_dates = va.day_idx.nunique()
-    unseen_va = _unseen(raw_va, yva, wva, va_days)
     curve = _threshold_curve(unseen_va, yva, wva, va.customers.values.astype(float), n_va_dates)
     calib = _calibration_bins(unseen_va, yva, wva)
     gain = champ.booster_.feature_importance(importance_type="gain")
@@ -313,7 +361,7 @@ def train(seed: int, progress: Callable[[str, int], None] | None = None, activat
 
     def on_these_rows(raw: np.ndarray) -> dict[str, float]:
         return {"pr_auc": float(average_precision_score(yva, raw, sample_weight=wva)),
-                "brier_score": float(brier_score_loss(yva, _unseen(raw, yva, wva, va_days), sample_weight=wva))}
+                "brier_score": float(brier_score_loss(yva, _unseen(raw, yva, wva, va_days, gust_va), sample_weight=wva))}
 
     # The same check on a weaker model, so that a refusal can be seen without damaging the demo.
     champ_metrics["simpler_model_gate"] = gate(on_these_rows(raw_c), on_these_rows(raw_va))
@@ -390,9 +438,9 @@ def why_not_active(run_id: str) -> str | None:
 
 
 def has_current_metrics() -> bool:
-    """False for a model trained before the pages showed scores by day type and on unseen rows."""
+    """False for a model trained before ordinary days had their own calibration table."""
     raw = db.scalar("SELECT champion_metrics FROM meta.model_runs WHERE run_id = ?", [active_run_id()])
-    return "brier_same_rows" in (json.loads(raw) if raw else {})
+    return "pr_auc_final" in (json.loads(raw) if raw else {})
 
 
 def artifacts_present(run_id: str | None = None) -> bool:

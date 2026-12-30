@@ -207,10 +207,10 @@ def _held(run_id: str) -> pd.DataFrame:
     va = db.query_df(f"""SELECT segment_id, day_idx, as_of_date, storm_id, label, sample_weight, {', '.join(FEATURE_NAMES)} FROM {TS} WHERE day_idx >= ?
                          ORDER BY day_idx, segment_id""", [_cut()])
     art = model.load(run_id)
-    out = va[["segment_id", "day_idx", "as_of_date", "storm_id", "label", "sample_weight"]].copy()
+    out = va[["segment_id", "day_idx", "as_of_date", "storm_id", "label", "sample_weight", model.WIND]].copy()
     out["raw"] = art["champion"].predict(va[FEATURE_NAMES])
     out["logistic"] = art["challenger"]["model"].predict_proba(va[FEATURE_NAMES])[:, 1]
-    out["p"] = model._unseen(out.raw.values, out.label.values, out.sample_weight.values, out.day_idx.values)
+    out["p"] = model._unseen(out.raw.values, out.label.values, out.sample_weight.values, out.day_idx.values, out[model.WIND].values)
     return out
 
 
@@ -231,8 +231,10 @@ def calibration() -> dict:
                            "calibrated": round(float(np.average(g.p, weights=w)), 4)})
     grid = np.linspace(0, 1, 101)
     m = model.run_detail(str(model.active_run_id()))["champion_metrics"]
-    return {"groups": groups, "curve": [{"raw": round(float(a), 2), "p": round(float(b), 4)} for a, b in zip(grid, iso.predict(grid))],
-            "steps": int(len(np.unique(iso.iso.y_thresholds_))), "brier": m["brier_score"], "brier_same_rows": m["brier_same_rows"], "brier_base": m["brier_always_base_rate"],
+    return {"groups": groups, "curve": [{"raw": round(float(a), 2), "p": round(float(b), 4), "ordinary": round(float(c), 4)}
+                                        for a, b, c in zip(grid, iso.predict(grid, np.full(101, 99.0)), iso.predict(grid, np.zeros(101)))],
+            "blend": list(model.BLEND), "ordinary_below": model.ORDINARY, "day_types": m["by_day_type"],
+            "steps": int(len(np.unique(iso.every_day.iso.y_thresholds_))), "brier": m["brier_score"], "brier_same_rows": m["brier_same_rows"], "brier_base": m["brier_always_base_rate"],
             "brier_raw": round(float(np.average((h.raw - h.label) ** 2, weights=h.sample_weight)), 4)}
 
 
@@ -279,7 +281,7 @@ def reasons(segment_id: str, day: str) -> dict | None:
     raw = art["champion"].predict(X)
     items = sorted(({"id": f, "label": BY_NAME[f].label, "value": round(float(X[f].iat[0]), 2), "push": round(float(v), 4)} for f, v in zip(FEATURE_NAMES, push)), key=lambda i: -abs(i["push"]))
     return {"segment_id": segment_id, "day": day, "start": round(start, 4), "facts": items, "sum": round(start + float(push.sum()), 4),
-            "total": round(float(art["champion"].predict(X, raw_score=True)[0]), 4), "raw": round(float(raw[0]), 4), "probability": round(float(art["iso"].predict(raw)[0]), 4)}
+            "total": round(float(art["champion"].predict(X, raw_score=True)[0]), 4), "raw": round(float(raw[0]), 4), "probability": round(float(model.chance(art, X)[0]), 4)}
 
 
 def shift(fact: str, day: str) -> dict:

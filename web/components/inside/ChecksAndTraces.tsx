@@ -74,7 +74,7 @@ export function ChecksAndTraces() {
     <div className="space-y-4">
       <Card title="1. Everything recorded about one run" subtitle="Open a step to see what went in, what came out, how long it took and what it cost." right={<Origin>{t.origin}</Origin>}>
         <Pick label="Run" value={kind} onChange={setKind} options={TRACES} />
-        {kind === "docs" && <p className="mt-3 max-w-[70ch] text-sm text-slate-700">This was the first question after a restart, so it is much slower than usual. Most of the time is in “Decide: numbers or documents”, because the server loads the library that talks to Claude at that moment. <Link href="/inside?layer=cost&step=start" className="text-sky-800 underline">See why the first question is slow</Link>.</p>}
+        {kind === "docs" && <p className="mt-3 max-w-[70ch] text-sm text-slate-700">This was the first question after a restart, so it is much slower than usual. Most of the time is in “Decide: numbers or documents”, because the server loaded the library that talks to Claude at that moment. It now does that right after the start. <Link href="/inside?layer=cost&step=start" className="text-sky-800 underline">See why the first question was slow</Link>.</p>}
         <div className="mt-4"><SavedTrace key={kind} kind={kind} /></div>
       </Card>
       <Card title="2. Try the fixed rules" subtitle="Patterns that look for orders and tricks. They cost nothing and always give the same result." right={<Origin>Live from the server</Origin>}>

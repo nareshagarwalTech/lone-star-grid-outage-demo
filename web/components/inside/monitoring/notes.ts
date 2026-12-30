@@ -42,11 +42,11 @@ export function notes(o: Overview): Record<string, Pick<WalkStep, "say" | "asked
       ],
     },
     worse: {
-      say: `I added up the chances. On ordinary days the model expects about ${n(avg("expected"), 0)} lines with an outage, and about ${n(avg("real"), 0)} have one. In the storm it expects too few. The drift score is calm the whole time, and it is right, because nothing drifted. The model was like this from the first day. That is why I would never watch drift alone.`,
+      say: `I added up the chances. On ordinary days the model expected about ${n(avg("expected_one_table"), 0)} lines with an outage, and about ${n(avg("real"), 0)} had one. The drift score was calm the whole time, and it was right, because nothing drifted. The model was like this from the first day. So I corrected it, and now it expects about ${n(avg("expected"), 0)}. That is why I would never watch drift alone.`,
       asked: [
-        { q: "Your calibration step says the chances are real. Is that wrong?", a: "It is right on average over the held-back training rows, and not for each kind of day. The errors cancel. I found this in the replay, and it is the strongest argument for checking results in groups." },
-        { q: "What causes it?", a: "Most likely the single calibration table. The same raw score means a lower risk on a quiet day than in a storm, and one table can only give one answer. I have not trained the repair yet." },
-        { q: "Does it hurt the crews’ list?", a: "Not the order of the lines. It hurts sums, such as customers at risk on an ordinary day. I would fix that before anybody plans money with it." },
+        { q: "How did nobody notice before?", a: "The model was right on average over the held-back rows, and not for each kind of day. The errors cancelled. I found it in this replay, and it is the strongest argument for checking results in groups." },
+        { q: "What did you change?", a: "The same raw score means a lower risk on a quiet day than in a storm, and one table can only give one answer. So there are two now, and the forecast wind chooses. The trees, and every storm number in this demo, stayed the same. More wind can still never lower a chance." },
+        { q: "Did it change the crews’ list?", a: "In a storm, no. On an ordinary day nothing reaches the 25% bar now, so there is no list of flagged lines. That is honest: even the riskiest line rarely fails on such a day. The map still shows which lines come first." },
         { q: "Why not use accuracy?", a: "Almost every line has no outage, so “nothing will happen” is right about 99% of the time on an ordinary day. Expected against real shows the problem at once." },
       ],
     },
@@ -59,16 +59,16 @@ export function notes(o: Overview): Record<string, Pick<WalkStep, "say" | "asked
       ],
     },
     missed: {
-      say: "I broke my own monitoring on purpose. Wind in km/h flags about four times as many lines, and the drift score hardly moves, because it looks at ten big groups and the problem sits in the last few lines. A simple comparison of forecast and measured wind shows it clearly.",
+      say: `I broke my own monitoring on purpose. Wind in km/h sends crews to about ${n(avg("km_flagged", f), 0)} lines a day for nothing. The drift score noticed it only after ${app.wind} days, on the first windy one. The bad cable it never noticed. A simple comparison of forecast and measured wind shows the first fault clearly.`,
       asked: [
-        { q: "Your check missed both. Why show that?", a: "Because it is what the numbers say, and it decides what to build next. A check that was never tested with a planted fault is only a hope." },
-        { q: "Why does the drift score miss the wind fault?", a: `The scores’ groups are made from training rows, each about a tenth of them. Flagged lines are a small share: about ${n(avg("km_flagged", f), 0)} of 1,200, against ${n(avg("flagged", f), 0)} normally. That small share adds little to the score.` },
-        { q: "Would a lower limit do?", a: "A limit of 0.1 finds the wind fault, with one false alarm in the replay. It still does not find the cable. You can try it in the next step." },
+        { q: "Your check did badly. Why show that?", a: "Because it is what the numbers say, and it decides what to build next. A check that was never tested with a planted fault is only a hope." },
+        { q: "Why does the drift score find the wind fault so late?", a: `The scores’ groups are made from training rows, each about a tenth of them. On calm days the wrong unit moves few lines to another group. Only when the wind is above about 25 mph does the wrong number look like a storm, and then many lines move at once.` },
+        { q: "Would a lower limit do?", a: `A limit of 0.1 finds the wind fault after ${tryRule(s, "score", 0.1, 1).wind} days, with ${tryRule(s, "score", 0.1, 1).falseAlarms} false alarm in the replay. It still does not find the cable. You can try it in the next step.` },
         { q: "How would you find the cable without knowing where to look?", a: "Check expected against real for every group that somebody could act on, such as zone, kind of line and age. Demand a larger gap when there are more groups, because one of many will stand out by chance." },
       ],
     },
     alarms: {
-      say: `A smoke alarm that rings whenever you make toast gets its battery taken out. The app’s rule had ${app.falseAlarms} false alarms in ${app.days} days, and it missed both faults. The comparison of forecast and measured wind had ${wind.falseAlarms}, and found the wind fault after ${wind.wind} days. Each signal is good at one thing.`,
+      say: `A smoke alarm that rings whenever you make toast gets its battery taken out. The app’s rule had ${app.falseAlarms} false alarms in ${app.days} days, found the wind fault after ${app.wind} days, and never found the cable. The comparison of forecast and measured wind had ${wind.falseAlarms}, and found the wind fault after ${wind.wind} days. Each signal is good at one thing.`,
       asked: [
         { q: "How do you choose the limit?", a: "Look at ordinary days first, and pick a limit that rings about as often as somebody has time to look. Then plant faults and see what it finds. That is what this step does." },
         { q: "Why wait for two or three days in a row?", a: "One odd day is often chance. Waiting removes those, and costs a day or two. For a broken feed I would not wait. For slow drift I would." },

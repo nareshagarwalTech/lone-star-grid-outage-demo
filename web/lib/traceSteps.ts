@@ -16,6 +16,8 @@ export const ASK_STEPS: Record<string, StepDoc> = {
     why: "It runs once after the server starts. Later questions reuse the index." },
   retrieve: { name: "Search the documents", does: "Scores every chunk twice, by shared words and by meaning, then combines the two rankings and keeps the best 6.",
     why: "Word search is good at exact names. Meaning search is good at other wordings. A chunk that both rank high is usually right." },
+  order: { name: "Claude puts the passages in order", does: "A small, fast Claude model reads the best 30 passages together and names the most useful ones. The first 6 go on. Only when “Let Claude reorder the passages” is on.",
+    why: "It compares the passages with each other, which a score per passage can’t do. If Claude is slow or fails, the order from search is kept." },
   "sql-generate": { name: "Write the SQL", does: "Claude gets the list of tables, their columns and the business rules, and writes one SELECT.",
     why: "The database does the arithmetic, so Claude does not have to calculate anything itself." },
   "sql-validate": { name: "Check the SQL", does: "DuckDB’s own parser reads the statement. Only one SELECT on the approved tables gets through.",

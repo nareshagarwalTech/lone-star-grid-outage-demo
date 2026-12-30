@@ -75,7 +75,7 @@ def test_one_line_through_the_trees_adds_up(day):
     assert d["points"] == pytest.approx(d["running"][0], abs=0.0001)
     X = build_scoring_frame(day, [tree.EXAMPLE])[FEATURE_NAMES].astype(float)
     art = model.load()
-    assert d["probability"] == pytest.approx(float(art["iso"].predict(art["champion"].predict(X))[0]), abs=0.0001)
+    assert d["probability"] == pytest.approx(float(model.chance(art, X)[0]), abs=0.0001)
 
 
 def test_the_path_ends_at_the_leaf_lightgbm_uses():

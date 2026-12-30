@@ -40,7 +40,7 @@ _LOCK = threading.Lock()
 CODE: dict[str, tuple[str, str]] = {
     "guardrail": ("assistant", "guard"), "cache": ("answer_cache", "lookup"), "cache-save": ("answer_cache", "store"),
     "route": ("assistant", "ask_stream"), "route-question": ("assistant", "_route"), "index": ("rag", "HybridIndex"),
-    "retrieve": ("rag", "HybridIndex"), "sql-generate": ("text_to_sql", "generate"),
+    "retrieve": ("rag", "HybridIndex"), "order": ("claude_order", "order"), "sql-generate": ("text_to_sql", "generate"),
     "sql-validate": ("text_to_sql", "validate"), "sql-run": ("text_to_sql", "run"), "sql": ("assistant", "_stream_sql"),
     "generate": ("llm", "stream_text"), "verify": ("assistant", "ask_stream"), "endpoint": ("assistant", "_stream_databricks"),
     "cut-off": ("assistant", "ask_stream"), "answer-check": ("guardrails", "check_answer"),
@@ -130,8 +130,8 @@ def _priced(call: dict) -> dict:
         cost = pricing.cost(model, tin, u.get("output_tokens", 0))
     else:
         out = call.get("output")
-        cost = pricing.cost(model, pricing.estimate_tokens(str(call.get("system")) + str(call.get("user"))),
-                            pricing.estimate_tokens(out if isinstance(out, str) else json.dumps(out, default=str)), True)
+        cost = pricing.cost(model, pricing.estimate_tokens(str(call.get("system")) + str(call.get("user")), model),
+                            pricing.estimate_tokens(out if isinstance(out, str) else json.dumps(out, default=str), model), True)
     return {**call, "cost": cost}
 
 

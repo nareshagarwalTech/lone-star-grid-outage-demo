@@ -46,21 +46,21 @@ const RAG_TABS: HoodTab[] = [
   },
   {
     id: "rerank", label: "Reranker", find: "rerank cross-encoder second stage ranking mrr ndcg",
-    lead: "The best 30 results are scored again with five signals that read the question and the passage together. It is code, not a neural model.",
-    facts: [["Signals", "Search rank, how much of the question is covered, words in the heading, written guides first, very short passages last"], ["Time", "A few milliseconds. No model call"]],
+    lead: "The best 30 results are scored again with five signals that read the question and the passage together. It is code, not a neural model. With the switch on the Ask page, the fast Claude model puts those 30 in order instead.",
+    facts: [["Signals", "Search rank, how much of the question is covered, words in the heading, written guides first, very short passages last"], ["Time", "A few milliseconds. No model call"], ["With the switch on", "One more call to the fast Claude model. If it fails or takes too long, the order of the five signals stays"]],
     choices: [
       { what: "A small scoring rule instead of a cross-encoder", why: "A cross-encoder needs PyTorch or a paid service. On held-out questions the first useful passage comes clearly higher, but recall barely moves. The live numbers are on RAG Quality.", production: "A cross-encoder or hosted reranker over the same 30 results, tested the same way." },
     ],
-    code: ["api/domain/rerank.py:Reranker", "api/domain/rag_quality.py:reranker_test"], link: { href: "/rag-quality#reranker", label: "See it switched off and on" },
+    code: ["api/domain/rerank.py:Reranker", "api/domain/claude_order.py:order", "api/domain/rag_quality.py:reranker_test"], link: { href: "/rag-quality#reranker", label: "See it switched off and on" },
   },
 ];
 
 const ROUTING: HoodTab = {
   id: "models", label: "Models and cost", find: "routing haiku sonnet model router latency cost tokens price tier fallback timeout retry",
-  lead: "A small, cheap model does the short checks. A larger one writes. Both names are settings, so a model can be swapped without a code change.",
+  lead: "The app uses two Claude models. The small, cheap one does the quick jobs: guardrail and triage checks, routing and judging. The larger one writes drafts, briefings, SQL and answers. Both names are settings, so a model can be swapped without a code change.",
   table: { head: ["Job", "Model", "Input / output per million tokens"], rows: [
     ["Safety check, routing, judging answers", "Claude Haiku 5.5", "$0.10 / $0.50"], ["Writing answers, SQL, briefings and planning", "Claude Sonnet 5.5", "$2.00 / $10.00"], ["Search, rules, scores and limits", "No model", "$0"]] },
-  facts: [["If Claude is slow", "45 seconds, one retry, then a fallback that says it is one. The planner waits up to 90 seconds a try, then stops or hands over its best passing plan"], ["Spending cap", "One limit a day for every Claude call, and a separate one for the planner"]],
+  facts: [["The settings", "CLAUDE_FAST_MODEL, now claude-haiku-5-5, and CLAUDE_MODEL, now claude-sonnet-5-5. The app never sends temperature, top_p or top_k to Sonnet, because it refuses them"], ["If Claude is slow", "45 seconds, one retry, then a fallback that says it is one. The planner waits up to 90 seconds a try, then stops or hands over its best passing plan"], ["Spending cap", "One limit a day for every Claude call, and a separate one for the planner"]],
   choices: [{ what: "The task picks the model, not a classifier", why: "Each step's difficulty is known in advance, so choosing is free and predictable.", production: "Add per-user budgets and a second provider behind a gateway." }],
   code: ["api/domain/llm.py:converse", "api/domain/pricing.py:cost", "api/domain/access.py:add_spend"],
 };
@@ -69,7 +69,7 @@ export const UNDER_HOOD: Record<string, HoodTab[]> = {
   "/": [{
     id: "score", label: "From facts to a score", find: "lightgbm shap treeshap isotonic probability features inference",
     lead: "Every score comes from the trained LightGBM model. No number on the map is written by an AI language model.",
-    flow: ["26 facts about the line, including the forecast, are read from the Gold tables.", "LightGBM gives a raw score.", "The isotonic calibrator turns it into a probability.", "TreeSHAP splits the raw score into the reasons you see."],
+    flow: ["26 facts about the line, including the forecast, are read from the Gold tables.", "LightGBM gives a raw score.", "Isotonic calibration turns it into a probability, with one table for ordinary days and one for all days.", "TreeSHAP splits the raw score into the reasons you see."],
     choices: [
       { what: "Boosted trees instead of a language model or neural network", why: "The data is a table of about 26 numbers per line. Trees are strong on that, run on one CPU, and explain themselves." },
       { what: "Rules the model must respect", why: "More wind or older equipment can never lower a risk (monotone constraints). It can cost a little accuracy, and it stops nonsense reasons." },
@@ -89,8 +89,8 @@ export const UNDER_HOOD: Record<string, HoodTab[]> = {
       choices: [{ what: "LightGBM over logistic regression", why: "Within one day the two rank almost equally well. LightGBM's higher overall score comes from putting storm and quiet days on one scale. It also has the better Brier score, and the plan multiplies by the probability." }],
       code: ["api/domain/model.py:train", "api/domain/model.py:_by_day_type"] },
     { id: "calibration", label: "Calibration", find: "brier isotonic reliability curve calibrated platt", live: "calibration",
-      lead: "The plan multiplies probability by customers, so 30% has to mean 30 in 100. An isotonic calibrator does that, and it is measured on dates it has not seen.",
-      code: ["api/domain/model.py:calibrate", "api/domain/model.py:_unseen"] },
+      lead: "The plan multiplies probability by customers, so 30% has to mean 30 in 100. Isotonic calibration does that, and it is measured on dates it has not seen. With one table, ordinary days came out about twice too risky, so they have their own. The forecast wind decides which table counts.",
+      code: ["api/domain/model.py:DayCalibrator", "api/domain/model.py:calibrate_by_day", "api/domain/model.py:_unseen"] },
     { id: "gate", label: "Before a model goes live", find: "promotion gate champion challenger registry rollback mlops ci cd deployment regression", live: "gate",
       lead: "A retrained model waits. It is measured on the same rows as the active one, and a person switches.",
       flow: ["Retrain makes a candidate. The active model keeps working.", "PR-AUC may drop by at most 0.005, and the Brier score may rise by at most 0.0005.", "A worse model is refused and can't be made active.", "Make active switches, scores every line again and writes to the audit log. Going back works the same way."],

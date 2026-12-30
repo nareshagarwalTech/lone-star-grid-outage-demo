@@ -67,7 +67,7 @@ def with_bad_cable(h: hub.HistoryMatrices, seed: int) -> hub.HistoryMatrices:
 
 def replay(h, cable, base: pd.DataFrame, art: dict, first: int) -> list[dict]:
     """The app's daily check on every day after the learned ones, in three worlds: as it was, wind in km/h, bad cable."""
-    chance = lambda f: art["iso"].predict(art["champion"].predict(f[FEATURE_NAMES].astype(float)))  # noqa: E731
+    chance = lambda f: model.chance(art, f[FEATURE_NAMES].astype(float))  # noqa: E731
     sample = drift._weighted_sample(base, drift.KS_SAMPLE)
     then, w, under = chance(sample), base.sample_weight.values, h.seg.is_overhead.values == 0
     wind = db.query_df("SELECT obs_date, zone, obs_wind_gust_mph FROM silver.silver_weather_daily").pivot(index="obs_date", columns="zone", values="obs_wind_gust_mph").sort_index().values
@@ -75,13 +75,14 @@ def replay(h, cable, base: pd.DataFrame, art: dict, first: int) -> list[dict]:
     for t in range(first, LAST):
         f, y = frame(h, t), h.label_72h(t)
         p = chance(f)
+        one = art["iso"].every_day.predict(art["champion"].predict(f[FEATURE_NAMES].astype(float)))  # one table for all days, as before
         psi = {c: drift.psi(base[c].values, f[c].values, w) for c in FEATURE_NAMES}
         row = {
             "day": day(t), "storm": is_storm(h, t), "score": r4(drift.psi(then, p)),
             "facts": sum(psi[c] > drift.PSI_RED for c in FEATURE_NAMES), "calm_facts": sum(psi[c] > drift.PSI_RED for c in CALM),
             "ks": sum(ks_2samp(sample[c].astype(float).values, f[c].astype(float).values).pvalue < 0.05 for c in CALM),
             "wind": round(float(h.wx["fcst_72h_max_gust_mph"][t].mean() / wind[t:t + 3].max(axis=0).mean()), 3),  # forecast against measured
-            "expected": round(float(p.sum()), 1), "real": int(y.sum()), "flagged": int((p >= scoring.FLAG_THRESHOLD).sum()), "hits": int(y[np.argsort(-p, kind="stable")[:CAPACITY]].sum()),
+            "expected": round(float(p.sum()), 1), "expected_one_table": round(float(one.sum()), 1), "real": int(y.sum()), "flagged": int((p >= scoring.FLAG_THRESHOLD).sum()), "hits": int(y[np.argsort(-p, kind="stable")[:CAPACITY]].sum()),
             "expected_under": round(float(p[under].sum()), 1), "real_under": int(y[under].sum()),
         }
         if t >= FAULT_DAY:
@@ -131,7 +132,7 @@ def yardsticks(h, base: pd.DataFrame) -> dict:
 def waiting(h, art: dict) -> dict:
     """How the answers for one storm morning came in, and how late outage reports arrive in general."""
     t = max(range(606, LAST), key=lambda i: h.label_72h(i).sum())
-    p = art["iso"].predict(art["champion"].predict(frame(h, t)[FEATURE_NAMES].astype(float)))
+    p = model.chance(art, frame(h, t)[FEATURE_NAMES].astype(float))
     o = db.query_df("SELECT segment_id, start_ts, ingested_at FROM silver.silver_outages")
     start = pd.Timestamp(day(t))
     mine = o[(o.start_ts >= start) & (o.start_ts < start + pd.Timedelta(days=3))]
@@ -147,7 +148,7 @@ def cross_fitted(rows: pd.DataFrame, seed: int):
     block, raw = np.searchsorted(days, rows.day_idx) * 5 // len(days), np.empty(len(rows))
     for b in range(5):
         raw[block == b] = fit(rows[block != b], FEATURE_NAMES, seed).predict_proba(rows[block == b][FEATURE_NAMES])[:, 1]
-    return fit(rows, FEATURE_NAMES, seed).booster_, model.calibrate(raw, rows.label.values, rows.sample_weight.values)
+    return fit(rows, FEATURE_NAMES, seed).booster_, model.calibrate_by_day(raw, rows.label.values, rows.sample_weight.values, rows[model.WIND].values)
 
 
 def repair(h, cable, art: dict, seed: int) -> dict:
@@ -157,8 +158,8 @@ def repair(h, cable, art: dict, seed: int) -> dict:
     recent = known[known.day_idx >= FAULT_DAY]
     older, newer = split(known)
     app = fit(older, FEATURE_NAMES, seed).booster_
-    app_iso = model.calibrate(app.predict(newer[FEATURE_NAMES]), newer.label.values, newer.sample_weight.values)
-    old_iso = model.calibrate(art["champion"].predict(newer[FEATURE_NAMES]), newer.label.values, newer.sample_weight.values)
+    app_iso = model.calibrate_by_day(app.predict(newer[FEATURE_NAMES]), newer.label.values, newer.sample_weight.values, newer[model.WIND].values)
+    old_iso = model.calibrate_by_day(art["champion"].predict(newer[FEATURE_NAMES]), newer.label.values, newer.sample_weight.values, newer[model.WIND].values)
     models = {"keep": (art["champion"], art["iso"]), "recalibrate": (art["champion"], old_iso), "app_way": (app, app_iso), "all_days": cross_fitted(known, seed),
               "recent": cross_fitted(recent, seed)}
     test = pd.concat([frame(cable, t).assign(y=cable.label_72h(t), t=t) for t in range(REPAIR_DAY, LAST)], ignore_index=True)
@@ -169,13 +170,13 @@ def repair(h, cable, art: dict, seed: int) -> dict:
     out = []
     for name, (trees, iso) in models.items():
         raw = trees.predict(test[FEATURE_NAMES].astype(float))
-        p = iso.predict(raw)
+        p = iso.predict(raw, test[model.WIND].values)
         out.append({"id": name, "expected": round(float(p.sum()) / days, 1), "expected_under": round(float(p[under].sum()) / days, 1), "pr_auc": r4(average_precision_score(test.y, raw)),
                     "hits": round(float(np.mean([g.nlargest(CAPACITY, "s").y.sum() for _, g in test.assign(s=raw).groupby("t")])), 1),
                     "storm_hits": storm_hits(name, trees)})
     w, days_new = newer.sample_weight.values, newer.day_idx.values
     measured = lambda b: (lambda raw: {"pr_auc": float(average_precision_score(newer.label, raw, sample_weight=w)),  # noqa: E731
-                                       "brier_score": float(np.average((model._unseen(raw, newer.label.values, w, days_new) - newer.label) ** 2, weights=w))})(b.predict(newer[FEATURE_NAMES]))
+                                       "brier_score": float(np.average((model._unseen(raw, newer.label.values, w, days_new, newer[model.WIND].values) - newer.label) ** 2, weights=w))})(b.predict(newer[FEATURE_NAMES]))
     return {"from": day(REPAIR_DAY), "days": days, "real": round(float(test.y.sum()) / days, 1), "real_under": round(float(test.y[under].sum()) / days, 1), "models": out, "known_rows": len(known), "recent_rows": len(recent),
             "trees_learned_until": day(int(older.day_idx.max())), "fault_from": day(FAULT_DAY), "gate": model.gate(measured(app), measured(art["champion"]))}
 

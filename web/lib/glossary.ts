@@ -34,7 +34,7 @@ const G: Record<string, Tip> = {
   "Decision threshold ROI": { what: "Move the slider to see how precision, recall, flagged segments and customers protected change with the cut-off.",
     why: "Picks an operating point that fits crew capacity, instead of a default 50%." },
   "Calibration (reliability curve)": { what: "Each dot groups segments by predicted risk and shows how often they really failed. On the dashed line, 20% predicted means 20% observed.",
-    why: "Isotonic calibration makes probabilities trustworthy, so 'expected customers at risk' adds up." },
+    why: "Isotonic calibration, with its own table for ordinary days, makes probabilities trustworthy, so 'expected customers at risk' adds up." },
   "Leave-One-Storm-Out backtest": { what: "Each past storm is held out in turn, the model is trained on everything else and scored on that storm.",
     why: "Shows the model works on a storm it has never seen, not just on familiar ones." },
   "Feature importance (gain)": { what: "How much each feature improved the LightGBM trees' splits in total, across the whole model.",

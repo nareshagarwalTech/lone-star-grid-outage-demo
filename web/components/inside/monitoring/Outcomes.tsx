@@ -11,6 +11,8 @@ import { Pick } from "../parts";
 import { AXIS, COLOR } from "../training/shared";
 import { A, Legend, Replayed, longDay, n1, sc, shortDay, type Line as Series } from "./shared";
 
+const BLEND = [35, 45]; // mph. A test compares it with api/domain/model.py
+
 function DaysChart({ rows, lines, limit, max }: { rows: ({ day: string } & Record<string, string | number | undefined>)[]; lines: Series[]; limit?: number; max?: number }) {
   return (
     <div>
@@ -31,10 +33,10 @@ function DaysChart({ rows, lines, limit, max }: { rows: ({ day: string } & Recor
 
 export function Worse({ o }: { o: Overview }) {
   const quiet = ordinary(o.saved), storm = o.saved.days.filter((d) => d.storm);
-  const of = (d: ReplayDay[], k: "expected" | "real" | "score" | "hits") => mean(d.map((x) => x[k]));
-  const weeks = quiet.map((d, i) => ({ day: d.day, i })).filter((x) => x.i % 7 === 0 && x.i + 7 <= quiet.length).map(({ day, i }) => ({ day, expected: of(quiet.slice(i, i + 7), "expected"), real: of(quiet.slice(i, i + 7), "real") }));
+  const of = (d: ReplayDay[], k: "expected" | "expected_one_table" | "real" | "score" | "hits") => mean(d.map((x) => x[k]));
+  const weeks = quiet.map((d, i) => ({ day: d.day, i })).filter((x) => x.i % 7 === 0 && x.i + 7 <= quiet.length).map(({ day, i }) => ({ day, expected: of(quiet.slice(i, i + 7), "expected"), before: of(quiet.slice(i, i + 7), "expected_one_table"), real: of(quiet.slice(i, i + 7), "real") }));
   const last = quiet[quiet.length - 1], all = o.saved.days;
-  const row = (id: string, name: string, d: ReplayDay[]) => ({ id, cells: [name, fmtNum(d.length), n1(of(d, "expected")), <B key="b">{n1(of(d, "real"))}</B>, sc(of(d, "score"))] });
+  const row = (id: string, name: string, d: ReplayDay[]) => ({ id, cells: [name, fmtNum(d.length), n1(of(d, "expected_one_table")), n1(of(d, "expected")), <B key="b">{n1(of(d, "real"))}</B>, sc(of(d, "score"))] });
   return (
     <Stack>
       <div>
@@ -43,15 +45,15 @@ export function Worse({ o }: { o: Overview }) {
       </div>
       <div>
         <Head right={<Replayed o={o} />}>Every replayed day</Head>
-        <Table numbers={4} head={["Days", "Number", "Lines expected", "Lines that had one", "Drift score of the scores"]} rows={[row("q", "Ordinary days", quiet), row("s", "Storm days", storm), row("a", "All days together", all)]} />
-        <p className="mt-2 max-w-[70ch] text-sm leading-relaxed text-slate-700">On ordinary days the model expects {(of(quiet, "expected") / of(quiet, "real")).toFixed(1)} times too many outages. In the storm it expects too few. Taken together, the error looks much smaller, because the two partly cancel.</p>
+        <Table numbers={5} head={["Days", "Number", "Expected before the correction", "Expected now", "Lines that had one", "Drift score of the scores"]} rows={[row("q", "Ordinary days", quiet), row("s", "Storm days", storm), row("a", "All days together", all)]} />
+        <p className="mt-2 max-w-[70ch] text-sm leading-relaxed text-slate-700">Before the correction, the model expected {(of(quiet, "expected_one_table") / of(quiet, "real")).toFixed(1)} times as many outages on ordinary days as really happened. Now the two numbers are close. In the storm it still expects too few. All days together would have hidden both, because the errors partly cancel.</p>
       </div>
       <div>
         <Head right={<Replayed o={o} />}>Lines expected and lines that had an outage, ordinary days, average of each seven</Head>
-        <DaysChart rows={weeks} max={30} lines={[{ key: "expected", name: "Expected", color: COLOR.learned }, { key: "real", name: "Had an outage", color: COLOR.held }]} />
+        <DaysChart rows={weeks} max={30} lines={[{ key: "before", name: "Expected before the correction", color: "#64748b", dashed: true }, { key: "expected", name: "Expected now", color: COLOR.learned }, { key: "real", name: "Had an outage", color: COLOR.held }]} />
       </div>
-      <P>This is not drift. The gap is there from the first week, and the drift score is right to stay low, because nothing changed. The likely cause is that one calibration table serves both kinds of day. The order of the lines is not affected, and most ordinary lines stay far below the 25% bar. The sums of customers at risk on ordinary days are too high. The repair would be to calibrate storm days and ordinary days apart, and to test it on days kept aside.</P>
-      <P>These days are also the ones the calibration table was made from, so a completely new period could look worse.</P>
+      <P>This was not drift. The gap was there from the first week, and the drift score was right to stay low, because nothing had changed. One calibration table served both kinds of day. The repair is a second table, made from ordinary days only. The forecast wind decides which one counts: below {BLEND[0]} mph the ordinary one, above {BLEND[1]} mph the one for all days, and a smooth mix between. The trees did not change, so the order of the lines on one day is almost the same.</P>
+      <P>Two limits. The tables were made from a sample of these same days, so a completely new period could look worse. On days a table had not seen, the correction held in three separate sets of invented data. And the storm error is still open: a third table only for storms was tried, and it was better for two past storms and worse for the third.</P>
     </Stack>
   );
 }
@@ -94,14 +96,15 @@ const HAPPENED = { wind: "Wind arrives in km/h", cable: "Bad batch of undergroun
 export function Missed({ o }: { o: Overview }) {
   const [which, setWhich] = useState<"wind" | "cable">("wind"), s = o.saved, f = faulty(s), wind = which === "wind";
   const top = (v: (number | undefined)[]) => Math.max(...v.map(Number)), avg = (k: keyof ReplayDay) => mean(f.map((d) => Number(d[k])));
-  const worst = top(f.map((d) => (wind ? d.km_score : d.cable_score))), facts = f.filter((d) => d.cable_calm_facts !== d.calm_facts).length;
+  const scores = f.map((d) => Number(wind ? d.km_score : d.cable_score)), over = scores.filter((v) => v > o.act).length, found = tryRule(s, "score", o.act, 1);
+  const worst = top(scores), facts = f.filter((d) => d.cable_calm_facts !== d.calm_facts).length;
   return (
     <Stack>
       <Pick label="Fault" value={which} onChange={setWhich} options={(["wind", "cable"] as const).map((id) => ({ id, label: HAPPENED[id] }))} />
       <div>
         <Head right={<Replayed o={o} />}>What the app’s check saw in {f.length} days</Head>
         <Table head={["Check", "Result", "Noticed?"]} rows={[
-          { id: "score", cells: ["Drift score of the risk scores, limit 0.2", `Highest value ${sc(worst)}`, <Yes key="y" ok={worst > o.act} />] },
+          { id: "score", cells: ["Drift score of the risk scores, limit 0.2", over ? `Above it on ${over} of ${f.length} days, the first time after ${wind ? found.wind : found.cable} days` : `Highest value ${sc(worst)}`, <Yes key="y" ok={worst > o.act} yes={over ? "Yes, but late" : undefined} />] },
           { id: "facts", cells: ["Drift score of each fact", wind ? "The wind forecast is far out, but it is marked “expected” as on every other day" : facts ? `The number of facts with a large shift differed on ${facts} of ${f.length} days` : `Exactly as many facts with a large shift as without the fault`, <Yes key="y" ok={!wind && facts > 0} />] },
           { id: "blank", cells: ["Check for a blank weather feed", wind ? "The feed is not blank" : "Nothing to do with weather", <Yes key="y" ok={false} />] }]} />
       </div>
@@ -110,11 +113,11 @@ export function Missed({ o }: { o: Overview }) {
         {wind ? <>
           <Table numbers={2} head={["Average per day", "As it was", "With the fault"]} rows={[
             { id: "r", cells: ["Forecast wind ÷ measured wind", sc(avg("wind")), <B key="b">{sc(avg("km_wind"))}</B>] }, { id: "f", cells: ["Lines flagged for a patrol", n1(avg("flagged")), <B key="b">{n1(avg("km_flagged"))}</B>] }]} />
-          <p className="mt-2 max-w-[70ch] text-sm leading-relaxed text-slate-700">Crews would drive to about four times as many lines. The drift score of the scores stays low because it compares ten large groups, and most lines still have a tiny risk. A few dozen lines at the top weigh little in it, and those are the ones crews are sent to.</p>
+          <p className="mt-2 max-w-[70ch] text-sm leading-relaxed text-slate-700">On an ordinary day almost no line is flagged. With the fault, crews would drive to about {n1(avg("km_flagged"))} lines a day for nothing. The drift score of the scores passes its limit only on windy days, when the wrong unit makes ordinary wind look like a storm. On the other days most lines keep a tiny risk, and it stays low. Comparing two sources shows the fault at once.</p>
         </> : <>
           <Table numbers={2} head={["Lines per day, with the fault", "Expected", "Had an outage"]} rows={[
             { id: "a", cells: ["All lines", n1(avg("cable_expected")), n1(avg("cable_real"))] }, { id: "u", cells: ["Underground lines only", n1(avg("cable_expected_under")), <B key="b">{n1(avg("cable_real_under"))}</B>] }]} />
-          <p className="mt-2 max-w-[70ch] text-sm leading-relaxed text-slate-700">The total even looks better than before the fault, because the model expected too many outages anyway. Only the group shows the problem. That is why results are also checked by zone, by kind of line and by kind of day.</p>
+          <p className="mt-2 max-w-[70ch] text-sm leading-relaxed text-slate-700">The total shows that something is wrong, and not what. Before the correction in the step <A step="worse">Proof</A> it did not even show that, because the model expected too many outages anyway. The group shows the cause. That is why results are also checked by zone, by kind of line and by kind of day.</p>
         </>}
       </div>
     </Stack>

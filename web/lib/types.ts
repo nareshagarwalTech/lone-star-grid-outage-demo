@@ -462,7 +462,7 @@ export interface PgStage {
   features?: { name: string; label: string; group: string; base: number; value: number }[];
   derived?: { trim_overdue_years: number; trim_cycle_years: number };
   model?: string; trees?: number; logit?: PgPair; raw_prob?: PgPair;
-  prob?: PgPair; curve?: { raw: number; cal: number }[];
+  prob?: PgPair; curve?: { raw: number; cal: number; cal_base: number }[]; storm_share?: PgPair | null;
   band?: PgPair<Band>; flagged?: PgPair<boolean>; expected_customers?: PgPair; threshold?: number;
   base_value?: number; rows?: { feature: string; label: string; base: number; value: number; text: string }[]; other?: PgPair;
   capacity?: number; base?: PgRank; value?: PgRank;
@@ -483,6 +483,8 @@ export interface AssistantSql extends SqlTable { query: string; source: "duckdb"
 export interface AssistantHit {
   chunk_id: string; source_path: string; section: string; citation: string; snippet: string; text?: string;
   bm25_rank: number; semantic_rank: number; rrf_score: number; fused_rank?: number | null; rerank_score?: number | null; signals?: RankSignals | null;
+  /** Set when Claude put the passages in order: the place this one had before. */
+  rank_before_claude?: number | null;
 }
 /** What the reranker looks at. See api/domain/rerank.py. */
 export type RankSignals = Record<"fused" | "coverage" | "heading" | "guide" | "short", number>;
@@ -547,7 +549,7 @@ export interface AssistantStep {
   status: "running" | "done" | "failed" | "skipped" | "blocked" | "warning";
   detail: string;
   data: {
-    hits?: Pick<AssistantHit, "citation" | "bm25_rank" | "semantic_rank" | "rrf_score" | "fused_rank" | "rerank_score">[];
+    hits?: Pick<AssistantHit, "citation" | "bm25_rank" | "semantic_rank" | "rrf_score" | "fused_rank" | "rerank_score" | "rank_before_claude">[];
     citations?: string[];
     arguments?: string;
     rows?: Record<string, unknown>[];

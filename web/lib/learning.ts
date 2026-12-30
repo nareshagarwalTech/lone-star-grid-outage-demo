@@ -344,12 +344,13 @@ export const QA_BANK: QASection[] = [
         "Scoring raises LeakageError if any observed-weather column reaches the model; it only ever sees the 72h forecast issued that morning.",
       ], href: "/training", link: "How We Train" },
       { q: "Why scale_pos_weight and then calibrate?", a: [
-        "The weight (about 9) makes the trees spend splits on the rare class; it also inflates scores (mean raw 0.23 vs true 0.04). The isotonic calibrator restores real probabilities: Brier 0.093 raw to 0.021 calibrated.",
+        "The weight (about 9) makes the trees spend splits on the rare class; it also inflates scores (mean raw 0.23 vs true 0.04). The isotonic calibrator restores real probabilities: Brier 0.093 raw to 0.022 calibrated, on dates the calibrator has not seen.",
         "Honest note: sample weights are used for metrics and calibration but not in the LightGBM fit; the calibrator absorbs that bias.",
       ] },
       { q: "You fit the calibrator on the validation set. Leakage?", a: [
-        "Not for ranking: the smoothed isotonic map is strictly increasing, so PR-AUC is identical raw vs calibrated (0.6508).",
-        "For Brier and the reliability curve, yes, it is in-sample. Fitting on half the dates and testing on the other half shows about 12% optimism. Fix: a three-way time split or cross-fitted calibration.",
+        "Not for ranking: PR-AUC (0.651) is measured on the raw tree scores, before any calibration.",
+        "For Brier and the reliability curve it would be. So the validation dates are cut into 5 blocks and each block is calibrated by the other four: 0.0220, against 0.0201 on the rows that made the tables.",
+        "There are two tables. One table for all days read ordinary days as about twice too risky, because storms shape it. A second one, from ordinary days only, repaired that. The forecast gust blends the two between 35 and 45 mph.",
       ] },
       { q: "Why isotonic and not CalibratedClassifierCV?", a: [
         "Wrapping the booster would stop TreeSHAP from explaining it directly. Keeping booster and calibrator separate means SHAP is exact on the booster and the calibrator is its own inspectable step. SmoothIsotonic interpolates between plateau midpoints so a field finding always moves the probability.",

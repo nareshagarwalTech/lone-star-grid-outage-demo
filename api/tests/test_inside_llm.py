@@ -9,7 +9,7 @@ import httpx2
 import pytest
 from pydantic import BaseModel
 
-from domain import live_quality, llm, rag, rerank, stand_in
+from domain import live_quality, llm, pricing, rag, rerank, stand_in
 from inside import record_llm
 
 WEB = record_llm.HERE.parents[2] / "web"
@@ -70,8 +70,14 @@ def test_every_kind_of_claude_request_is_on_the_page():
     """A new call to Claude, or a new limit on one, has to be added to the page's list."""
     domain = record_llm.HERE.parents[1] / "domain"
     found = {p.name: len(re.findall(r"\bllm\.(?:structured|stream_text|converse)\(", p.read_text(encoding="utf-8"))) for p in domain.glob("*.py")}
-    # Ask: routing, two streamed answers and their two unstreamed fallbacks. Agents: the check, and one draft asked twice when needed.
-    assert {k: v for k, v in found.items() if v} == {"assistant.py": 5, "text_to_sql.py": 1, "live_quality.py": 1, "agents.py": 3, "planner.py": 2}
+    # Ask: the order of the passages, routing, two streamed answers and their two unstreamed fallbacks. Agents: the check, and one draft asked twice when needed.
+    assert {k: v for k, v in found.items() if v} == {"claude_order.py": 1, "assistant.py": 5, "text_to_sql.py": 1, "live_quality.py": 1, "agents.py": 3, "planner.py": 2}
+
+
+def test_the_token_rule_on_the_page_is_the_one_in_use():
+    shown = float(re.search(r"CHARS_PER_TOKEN = ([\d.]+)", (WEB / "lib/insideLlm.ts").read_text(encoding="utf-8"))[1])
+    size = SAVED["prompt_size"]
+    assert shown == pricing.CHARS_PER_TOKEN and abs(size["characters"] / shown / size["claude"] - 1) < 0.1
 
 
 def test_saved_values_were_made_from_the_procedures_in_use():

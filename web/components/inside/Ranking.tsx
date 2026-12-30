@@ -39,7 +39,7 @@ function Path({ a }: { a: About }) {
     { id: "claude", label: "Claude as reranker", title: "Could Claude put the passages in order?", body: <ByClaude {...one} />,
       lead: `Yes. It gets all ${a.pool} passages at once and returns the numbers of the best ten. It can compare them with each other, which a cross-encoder can’t.` },
     { id: "proof", label: "Which is better?", title: "Is a stronger reranker worth it?", body: <Proof a={a} onOpen={open("claude")} />,
-      lead: small ? `The cross-encoder is not, on these documents: MRR ${cross.mrr.toFixed(2)} against ${now.mrr.toFixed(2)}. A small Claude model is clearly better at ${small.mrr.toFixed(2)}, and it adds about a second.` : `The cross-encoder is not, on these documents: MRR ${cross.mrr.toFixed(2)} against ${now.mrr.toFixed(2)}.` },
+      lead: small ? `The cross-encoder is not, on these documents: MRR ${cross.mrr.toFixed(2)} against ${now.mrr.toFixed(2)}. A small Claude model reaches ${small.mrr.toFixed(2)} and adds about a second, but on so few questions part of that could be luck.` : `The cross-encoder is not, on these documents: MRR ${cross.mrr.toFixed(2)} against ${now.mrr.toFixed(2)}.` },
     { id: "limit", label: "What it can’t fix", title: "What can’t reranking fix?", body: <Limit a={a} onOpen={open("why")} />,
       lead: `A passage that search never found. ${missing} of the ${now.facts} needed facts are not among the ${a.pool}, so no order can bring them back.` },
     { id: "follow", label: "Follow-up questions", title: "What happens when someone asks “and how does it do that?”", body: <FollowUps a={a} />,
@@ -51,7 +51,7 @@ function Path({ a }: { a: About }) {
     { id: "filter", label: "Limiting the sources", title: "Should search look everywhere?", body: <Filters a={a} />,
       lead: "Usually yes. Leaving out code or guides removes noise, but it also removes answers." },
     { id: "choice", label: "What to use", title: "What should this app use?", body: <Choice a={a} />,
-      lead: small ? "Keep what is there, and try the small Claude model as reranker next. It is the only change that clearly improved the order." : "Keep what is there. None of the tested changes clearly improved the order." },
+      lead: small ? "What was there, plus the small Claude model as reranker, behind a switch in Ask that is off. It is the only change that clearly improved the order." : "Keep what is there. None of the tested changes clearly improved the order." },
   ];
   const extra = notes(a);
   return <Walk layer="ranking" steps={steps.map((s) => ({ ...s, ...extra[s.id] }))} />;

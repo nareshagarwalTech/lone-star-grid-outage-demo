@@ -1,6 +1,5 @@
 // Learning mode only: what to click on each page, what appears, and what to say about it.
 // Not part of the Ask index (databricks/rag/app_docs.py), so it can change without a rebuild.
-import type { HowStep } from "./howItWorks";
 
 export type Click = {
   click: string; see: string; say: string;
@@ -19,13 +18,13 @@ export const CLICKS: Record<string, ClickScript> = {
   "/": {
     open: "A power company can't check every line before every storm. This map shows which lines are most likely to fail in the next 72 hours.",
     clicks: [
-      { click: "Point at the map colours", see: "Almost every line is green on a normal day.", say: "Each line on the map is one section of power line. Green is low risk, red is critical. Today is a calm day, so nearly everything is green." },
-      { click: "The first row of the Top 20 table", see: "A panel opens with the chance of an outage and the reasons.", say: "This is the riskiest line today. The model gives a percentage, and then it tells me why." },
+      { click: "Point at the map colours", see: "Every line is green on a normal day.", say: "Each line on the map is one section of power line. Green is low risk, red is critical. Today is a calm day, so everything is green." },
+      { click: "The first row of the Top 20 table", see: "A panel opens with the chance of an outage and the reasons.", say: "This is the riskiest line today. Even so its chance is small, because it is a calm day. The model gives a percentage, and then it tells me why." },
       { click: "Point at the red and blue bars", see: "Red bars raise the risk, blue bars lower it. A longer bar matters more.", say: "I never show a score without its reasons. A crew chief can see if it is the trees, the wind or old equipment." },
     ],
     asked: [
       { q: "Are these numbers real or typed in?", a: "The data is synthetic, but every score is worked out by a real trained LightGBM model. Nothing is typed in." },
-      { q: "What does 28% mean?", a: "Of 100 lines with this score, about 28 would lose power within 72 hours. A step called calibration makes the percentage honest." },
+      { q: "What does 7% mean?", a: "Of 100 lines with this score, about 7 would lose power within 72 hours. A step called calibration makes the percentage honest. It is done apart for ordinary days, because one table for all days made them look twice as risky." },
     ],
   },
   "/data-hub": {
@@ -87,6 +86,7 @@ export const CLICKS: Record<string, ClickScript> = {
   "/patrol": {
     open: "Crews are not only users of the system. What they find changes it.",
     clicks: [
+      { click: "Run a storm first, on the storm page", see: "The page opens on a line that the storm puts at risk.", say: "On a calm day no line needs a patrol, so I start from a storm." },
       { click: "Crew found no problem", tech: "Quick Finding: No issue", see: "The risk before and after, side by side.", say: "The crew checked the line and it was fine. The risk drops straight away, because a recent clean check is one of the facts the model uses." },
       { click: "Crew found trees too close", tech: "Quick Finding: Vegetation", see: "The risk goes up and the tree facts change.", say: "Now they report trees. The facts change first, then the same model scores the line again." },
       { click: "Point at the two lists of reasons", see: "Why it was risky before, and why now.", say: "I can show exactly which reason moved." },
@@ -103,6 +103,7 @@ export const CLICKS: Record<string, ClickScript> = {
       { click: "Behind the scenes, under the answer", see: "Each step with its time.", say: "Safety check, search, writing, then a check that each source is real." },
       { click: "A suggested question about numbers", see: "A table, and the SQL behind it.", say: "Documents can't count. So for numbers, Claude writes a database query, and code checks that it can only read." },
       { click: "The same question again", see: "The answer comes back at once, marked as cached.", say: "A repeated question costs nothing, because the answer is stored." },
+      { click: "Let Claude reorder the passages, then ask again", see: "One more step behind the scenes, and a column with the order before Claude.", say: "Normally a small scoring rule picks the best passages. With this switch a fast Claude model puts them in order. It costs one more call, so it is off unless I turn it on." },
     ],
     asked: [
       { q: "How do you stop it from making things up?", a: "It is told to use only the passages it was given and to name them. Code then checks that each named source exists. Quality is measured on the next page." },
@@ -246,12 +247,4 @@ export const CLICKS: Record<string, ClickScript> = {
     ],
     asked: [{ q: "Is this different from Storm Operations?", a: "It is the same model. Storm Operations uses a stored forecast and changes the whole app. Here you make up the forecast and nothing is saved." }],
   },
-};
-
-/** Steps of "How it works" that newer versions of a page have overtaken. howItWorks.ts is in the Ask index: move these there at its next rebuild. */
-export const NEWER_STEPS: Record<string, Record<number, HowStep>> = {
-  "/inside": { 0: { title: "Choose a layer", plain: "Twenty layers in six parts: data and model, finding the right text, writing the answer, agents, trust, and running it.",
-    tech: "Each layer reads the same tables, index, model and prompts that the app itself uses." } },
-  "/drift": { 2: { title: "Recommend", plain: "A large shift in the risk scores recommends retraining, and a person decides. During a storm the shift is expected.",
-    tech: "Recommended when the score PSI is above 0.2 outside a storm. Feature PSI above 0.2 is listed as worth watching." } },
 };
