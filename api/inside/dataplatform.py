@@ -208,8 +208,7 @@ def _known(frame: pd.DataFrame) -> pd.DataFrame:
 
 
 def _chance(frame: pd.DataFrame) -> np.ndarray:
-    art = model.load()
-    return art["iso"].predict(art["champion"].predict(frame[FEATURE_NAMES].astype(float)))
+    return model.chance(model.load(), frame[FEATURE_NAMES].astype(float))
 
 
 def late(day: str) -> dict:

@@ -63,3 +63,22 @@ def test_refused_model_cannot_be_made_active_and_a_failed_switch_goes_back(clien
     r = client.post(f"/api/model/runs/{other}/activate")
     assert r.status_code == 409 and "worse" in r.json()["detail"]
     assert client.post("/api/model/runs/nope/activate").status_code == 409
+
+
+def test_ordinary_days_have_their_own_calibration_and_storms_keep_theirs():
+    """One table for all days expected about twice the outages that ordinary days really had."""
+    m = json.loads(db.scalar("SELECT champion_metrics FROM meta.model_runs WHERE run_id=?", [model.active_run_id()]))
+    storm, quiet = m["by_day_type"]
+    assert quiet["mean_chance"]["one_table"] > 1.8 * quiet["base_rate"]
+    assert abs(quiet["mean_chance"]["in_use"] / quiet["base_rate"] - 1) < 0.15
+    assert abs(storm["mean_chance"]["in_use"] / storm["mean_chance"]["one_table"] - 1) < 0.01
+    iso, raw = model.load()["iso"], np.linspace(0, 1, 101)
+    assert np.array_equal(iso.predict(raw, np.full(101, model.BLEND[1])), iso.every_day.predict(raw))
+
+
+def test_more_wind_never_lowers_a_chance_and_never_makes_it_jump():
+    iso, gusts = model.load()["iso"], np.arange(0, 80, 0.5)
+    for raw in np.linspace(0, 1, 21):
+        p = iso.predict(np.full(len(gusts), raw), gusts)
+        assert np.diff(p).min() >= -1e-12 and np.diff(p).max() < 0.06
+    assert np.array_equal(iso.predict([0.5], [np.nan]), iso.every_day.predict([0.5]))  # wind not known: no discount

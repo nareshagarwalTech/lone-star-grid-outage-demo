@@ -29,8 +29,8 @@ export function Short({ o, steps }: { o: Overview; steps: WalkStep[] }) {
         <P>The app’s daily check was run again for each of the {s.days.length} days that the trees did not learn from. Then two faults were planted in a copy of the data.</P>
         <ul className="mt-2 max-w-[70ch] list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-slate-800">
           <li>On {quiet.length} ordinary days it never raised a false alarm.</li>
-          <li>It also missed both planted faults. <A step="missed">Step {at("missed")}</A></li>
-          <li>The model expects about twice as many outages on ordinary days as really happen, and a drift score cannot show that. <A step="worse">Step {at("worse")}</A></li>
+          <li>It missed one planted fault, and found the other only after weeks. <A step="missed">Step {at("missed")}</A></li>
+          <li>It found that the model expected about twice as many outages on ordinary days as really happen. A drift score cannot show that. The model has been corrected since. <A step="worse">Step {at("worse")}</A></li>
           <li>Retraining did not simply repair a planted fault. <A step="repair">Step {at("repair")}</A></li>
         </ul>
       </div>
@@ -55,7 +55,7 @@ export function Kinds({ o }: { o: Overview }) {
           { id: "a", cells: ["Lines flagged for a patrol", of("flagged"), <B key="b">{of("km_flagged")}</B>, of("cable_flagged")] },
           { id: "b", cells: ["Lines expected to have an outage", of("expected"), <B key="b">{of("km_expected")}</B>, of("cable_expected")] },
           { id: "c", cells: ["Lines that had one", of("real"), of("real"), <B key="b">{of("cable_real")}</B>] }]} /></div>
-        <p className="mt-2 max-w-[70ch] text-sm text-slate-700">Wrong wind changes what the model says and not what happens. Bad cable changes what happens and not what the model says.</p>
+        <p className="mt-2 max-w-[70ch] text-sm text-slate-700">Wrong wind changes what the model says and not what happens. Bad cable changes what happens and hardly what the model says.</p>
         <p className="mt-2 max-w-[70ch] text-sm text-slate-700">How they were planted: the wind forecast is multiplied by 1.609. Each of the {fmtNum(o.saved.underground)} underground lines gets an extra {pct(o.saved.cable_chance, 1)} chance of an outage per day, and the facts that count past outages are worked out again.</p>
       </div>
     </Stack>

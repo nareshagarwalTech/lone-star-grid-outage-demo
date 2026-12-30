@@ -90,7 +90,7 @@ def score(segment_id: str, storm_id: str, n: int) -> dict | None:
     each = np.array([booster.get_leaf_output(t, int(leaf)) for t, leaf in enumerate(leaves)])
     total, customers = float(booster.predict(X, raw_score=True)[0]), int(frame.customers.iat[0])
     raw = float(booster.predict(X)[0])
-    p = float(art["iso"].predict(np.array([raw]))[0])
+    p = float(model.chance(art, X)[0])
     return {"segment_id": segment_id, "day": storm_id, "tree": n, "trees": len(each), "leaves": int(_tree(art["run_id"], n)["num_leaves"]),
             "path": path, "points": round(points, 6), "running": [round(float(v), 4) for v in np.cumsum(each)],
             "total": round(total, 4), "raw": round(raw, 4), "raw_by_hand": round(1 / (1 + math.exp(-total)), 4), "probability": round(p, 4),

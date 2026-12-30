@@ -73,7 +73,7 @@ def _score_frame(frame: pd.DataFrame, storm_id: str, run_id: str, explain: bool 
         expl = model.explain_rows(art["explainer_no_weather"], Xm) if explain else [[] for _ in range(len(Xm))]
     else:
         raw = art["champion"].predict(X)
-        cal = art["iso"].predict(raw)
+        cal = art["iso"].predict(raw, X[model.WIND].values)
         expl = model.explain_rows(art["explainer"], X) if explain else [[] for _ in range(len(X))]
     Xe = frame[[c for c in ESCALATION_FEATURES if c != "event_hour"]].astype(float).assign(event_hour=14.0)
     esc = art["iso_escalation"].predict(art["escalation"].predict(Xe[ESCALATION_FEATURES]))

@@ -31,7 +31,7 @@ def test_the_saved_replay_belongs_to_this_data_and_model(saved):
     """If this fails, run `python -m inside.monitoring_experiments` in api/ and read the words around the numbers again."""
     assert monitoring.overview()["saved_fits"]
     h, base, art = hub.HistoryMatrices(), replayed.table(), model.load()
-    chance = lambda f: art["iso"].predict(art["champion"].predict(f[FEATURE_NAMES].astype(float)))  # noqa: E731
+    chance = lambda f: model.chance(art, f[FEATURE_NAMES].astype(float))  # noqa: E731
     then = chance(drift._weighted_sample(base, drift.KS_SAMPLE))
     for kept in (saved["days"][0], saved["days"][-1], next(d for d in saved["days"] if d["storm"])):
         t = next(i for i in range(600, replayed.LAST) if replayed.day(i) == kept["day"])
@@ -52,14 +52,20 @@ def test_a_planted_fault_starts_on_its_day_and_leaves_the_history_alone():
 def test_what_the_page_says_about_the_replay(saved, ordinary, faulty):
     mean = lambda rows, k: float(np.mean([d[k] for d in rows]))  # noqa: E731
     storm = [d for d in saved["days"] if d["storm"]]
-    # The app's rule: no false alarm on an ordinary day, and neither planted fault found.
-    assert max(d["score"] for d in ordinary) < drift.PSI_RED and max(max(d["km_score"], d["cable_score"]) for d in faulty) < drift.PSI_RED
+    # The app's rule: no false alarm on an ordinary day, the wind fault found only after weeks, the cable never.
+    assert max(d["score"] for d in ordinary) < drift.PSI_RED and max(d["cable_score"] for d in faulty) < drift.PSI_RED
+    late = [i for i, d in enumerate(faulty) if d["km_score"] > drift.PSI_RED]
+    assert late[0] > 20 and len(late) < 10
     assert all(d["cable_calm_facts"] == d["calm_facts"] for d in faulty) and all(d["facts"] > 0 for d in ordinary)
-    # Twice too many on ordinary days, too few in the storm, nearly right together.
-    assert 1.8 < mean(ordinary, "expected") / mean(ordinary, "real") < 2.4 and mean(storm, "expected") < mean(storm, "real")
-    assert mean(saved["days"], "expected") / mean(saved["days"], "real") < 1.4
+    # With one table: twice too many on ordinary days. With two: close. In the storm still too few.
+    assert 1.8 < mean(ordinary, "expected_one_table") / mean(ordinary, "real") < 2.4 and mean(storm, "expected") < mean(storm, "real")
+    assert 0.9 < mean(ordinary, "expected") / mean(ordinary, "real") < 1.1 and abs(mean(storm, "expected") / mean(storm, "expected_one_table") - 1) < 0.01
+    assert mean(saved["days"], "expected_one_table") / mean(saved["days"], "real") < 1.4
+    page = (REPO / "web/components/inside/monitoring/Outcomes.tsx").read_text(encoding="utf-8")
+    assert f"const BLEND = [{model.BLEND[0]:.0f}, {model.BLEND[1]:.0f}];" in page
     # What shows each fault.
-    assert max(d["wind"] for d in ordinary) < 1.2 < min(d["km_wind"] for d in faulty) and 3.5 < mean(faulty, "km_flagged") / mean(faulty, "flagged") < 5
+    assert max(d["wind"] for d in ordinary) < 1.2 < min(d["km_wind"] for d in faulty) and mean(faulty, "flagged") < 1 and mean(faulty, "km_flagged") > 10
+    assert mean(faulty, "cable_expected") < 0.75 * mean(faulty, "cable_real")  # the total shows the cable now, and before it did not
     assert mean(faulty, "cable_real_under") > 5 * mean(faulty, "cable_expected_under")
 
 

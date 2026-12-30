@@ -202,6 +202,8 @@ footer) regenerates everything from the active SEED in ~20s.
 - **Calibration:** `IsotonicRegression` is fit on the chronological validation window with inverse-sampling weights
   (quiet days are 15%-sampled in Gold), so probabilities reflect the real population. Plateaus are interpolated
   between their midpoints so the mapping stays monotone without flat steps.
+  There are two tables: one from all days, and one from ordinary days (forecast gust under 40 mph). The forecast gust picks
+  between them, with a smooth mix from 35 to 45 mph. One table for all days expected about twice the real outages on ordinary days.
 - **Monotone constraints** on domain-obvious features (condition, canopy, trim overdue, momentaries, forecast
   weather, days since clean patrol) keep explanations and field-feedback directionally sane.
 - **Point-in-time:** Gold features for date *t* come from cumulative sums over the half-open window `[t-w, t)`;

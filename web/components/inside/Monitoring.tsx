@@ -33,7 +33,7 @@ function Steps({ o }: { o: Overview }) {
     { id: "waiting", label: "The wait", title: "What do we know before the answers are in?", body: <Waiting o={o} />,
       lead: "Less than it seems. A prediction for 72 hours can only be judged after 72 hours, and some reports come later still." },
     { id: "missed", label: "What it misses", title: "Can something go wrong without an alarm?", body: <Missed o={o} />,
-      lead: "Yes. Two faults were planted in a copy of the data. The app’s check found neither of them." },
+      lead: "Yes. Two faults were planted in a copy of the data. The app’s check found one of them after weeks, and the other never." },
     { id: "alarms", label: "Alarm rules", title: "When should an alarm ring?", body: <Alarms o={o} />,
       lead: "Early enough to help, and rarely enough to be believed. A low limit finds more and also rings for nothing." },
     { id: "repair", label: "Would a retrain help?", title: "The world changed. Does a retrain fix it?", body: <Repair o={o} />,

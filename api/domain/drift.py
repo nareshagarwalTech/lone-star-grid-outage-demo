@@ -88,12 +88,12 @@ def report() -> dict:
 
     # Score distribution: champion on the weighted baseline sample vs. current Gold scores.
     art = model.load()
-    base_scores = art["iso"].predict(art["champion"].predict(sample[FEATURE_NAMES].astype(float)))
+    base_scores = model.chance(art, sample[FEATURE_NAMES].astype(float))
     cur_scores = db.query_df(
         "SELECT calibrated_prob FROM gold.gold_scores WHERE mode=? AND calibrated_prob IS NOT NULL", [mode]
     ).calibrated_prob.values
     if len(cur_scores) == 0:
-        cur_scores = art["iso"].predict(art["champion"].predict(cur[FEATURE_NAMES].astype(float)))
+        cur_scores = model.chance(art, cur[FEATURE_NAMES].astype(float))
     bh, _ = np.histogram(base_scores, SCORE_BINS)
     ch, _ = np.histogram(cur_scores, SCORE_BINS)
     hist = [{

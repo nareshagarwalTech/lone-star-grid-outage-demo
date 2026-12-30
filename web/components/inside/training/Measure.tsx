@@ -23,23 +23,30 @@ function Calibrated({ d }: { d: Calibration }) {
       <div>
         <Head right={<Live />}>Look up a raw score</Head>
         <label className="block text-sm text-slate-800">Raw score from the trees: <B>{here.raw.toFixed(2)}</B><input type="range" min={0} max={100} value={at} onChange={(e) => setAt(Number(e.target.value))} className="mt-2 block w-full" /></label>
-        <p className="mt-2 text-base text-slate-800">The calibrated chance is <B>{pct(here.p)}</B>.</p>
+        <p className="mt-2 text-base text-slate-800">The calibrated chance is <B>{pct(here.p)}</B> in strong wind and <B>{pct(Math.min(here.p, here.ordinary))}</B> on an ordinary day.</p>
         <div className="mt-3 h-64 w-full"><ResponsiveContainer width="100%" height="100%">
           <LineChart data={d.curve} margin={{ top: 8, right: 16, bottom: 20, left: 0 }}>
             <CartesianGrid vertical={false} stroke="#e2e8f0" />
             <XAxis dataKey="raw" type="number" domain={[0, 1]} ticks={[0, 0.25, 0.5, 0.75, 1]} tick={AXIS} label={{ value: "Raw score", position: "insideBottom", offset: -12, ...AXIS }} />
             <YAxis width={48} domain={[0, 1]} ticks={[0, 0.25, 0.5, 0.75, 1]} tickFormatter={(v) => pct(v, 0)} tick={AXIS} />
-            <Tooltip formatter={(v) => [pct(Number(v)), "Calibrated chance"]} labelFormatter={(v) => `Raw score ${Number(v).toFixed(2)}`} />
-            <Line dataKey="p" stroke={COLOR.learned} strokeWidth={2} dot={false} isAnimationActive={false} />
+            <Tooltip formatter={(v, name) => [pct(Number(v)), name]} labelFormatter={(v) => `Raw score ${Number(v).toFixed(2)}`} />
+            <Line dataKey="p" name="In strong wind" stroke={COLOR.learned} strokeWidth={2} dot={false} isAnimationActive={false} />
+            <Line dataKey="ordinary" name="On an ordinary day" stroke={COLOR.held} strokeWidth={2} strokeDasharray="5 4" dot={false} isAnimationActive={false} />
             <ReferenceDot x={here.raw} y={here.p} r={5} fill="#0f172a" stroke="#fff" strokeWidth={2} />
           </LineChart>
         </ResponsiveContainer></div>
+        <p className="mt-2 max-w-[70ch] text-sm text-slate-700">The solid line is made from all held-back days. The dashed line is made only from days with a forecast below {d.ordinary_below} mph. Under {d.blend[0]} mph the dashed one counts, above {d.blend[1]} mph the solid one, and between them a mix. Where the dashed line is higher, the solid one is used, so that more wind never lowers a chance.</p>
+      </div>
+      <div>
+        <Head right={<Live />}>Why two lines?</Head>
+        <Table head={["Days", "Really happened", "Chance given with one line", "With two lines"]} rows={d.day_types.map((x) => ({ id: x.name, cells: [x.name, pct(x.base_rate), pct(x.mean_chance.one_table), <B key="b">{pct(x.mean_chance.in_use)}</B>] }))} />
+        <p className="mt-2 max-w-[70ch] text-sm text-slate-700">Most outages in these rows happen in storms, so one line read ordinary days as about twice too risky. The second line repairs that. Storm days were not changed, and there the chances given are still too low. Measured on days the lines had not seen.</p>
       </div>
       <div>
         <Head right={<Live />}>What the lookup is based on</Head>
         <P>Take the held-back rows with a raw score from {g.from.toFixed(1)} to {g.to.toFixed(1)}. The trees said {pct(g.said)} on average. An outage followed for {fmtNum(g.yes)} of {fmtNum(g.rows)} rows, which count as {fmtNum(g.counts_as)}, so the real rate is <B>{pct(g.happened)}</B>.</P>
         <div className="mt-3"><Table strong={String(g.from)} head={["Raw score", "Rows", "Count as", "Yes", "Trees said", "Really happened", "After calibration"]} rows={d.groups.map((x) => ({ id: String(x.from), cells: [`${x.from.toFixed(1)} to ${x.to.toFixed(1)}`, fmtNum(x.rows), fmtNum(x.counts_as), fmtNum(x.yes), pct(x.said), pct(x.happened), pct(x.calibrated)] }))} /></div>
-        <p className="mt-2 max-w-[70ch] text-sm text-slate-700">The real lookup is finer than these ten groups: isotonic regression finds {d.steps} levels that may only go up. So it changes the numbers and never the order of the lines. The app draws a straight line between levels. The last column is measured on days its lookup had not seen, so it does not match exactly.</p>
+        <p className="mt-2 max-w-[70ch] text-sm text-slate-700">The real lookup is finer than these ten groups: isotonic regression finds {d.steps} levels that may only go up. In the same wind it changes the numbers and never the order of the lines. The app draws a straight line between levels. The last column is measured on days its lookup had not seen, so it does not match exactly.</p>
       </div>
       <div>
         <Head right={<Live />}>Did it help?</Head>
