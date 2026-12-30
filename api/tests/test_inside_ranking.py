@@ -28,8 +28,13 @@ def test_what_the_page_says_in_words_is_still_true():
     split, expand = ranking.saved()["ways"]["split"], ranking.saved()["ways"]["expand"]
     assert total(split, "claude_12") > max(total(split, "whole_12"), total(split, "claude")) > total(split, "whole")
     assert total(expand, "phrasings") < total(expand, "plain") < total(expand, "passage")
-    low = {way: g["mrr"][1] for way, g in ranking.saved()["gains"].items()}
-    assert low["rank_fast"] > 0 > low["cross"]
+    # The small model's lead: not certain for the first useful passage, clear for the order of all six. The large one leads on both.
+    gains = ranking.saved()["gains"]
+    zero_inside = lambda way, score: gains[way][score][1] < 0 < gains[way][score][2]  # noqa: E731
+    assert zero_inside("cross", "mrr") and zero_inside("cross", "ndcg") and zero_inside("rank_fast", "mrr")
+    assert gains["rank_fast"]["mrr"][0] > 0 and gains["rank_fast"]["ndcg"][1] > 0 and gains["rank_main"]["mrr"][1] > 0
+    found = {way: sum(r["ways"][way]["found"] for r in rows.values()) for way in ("rank_fast", "rank_main")}
+    assert abs(found["rank_fast"] - found["rank_main"]) <= 2
     assert any("storm model" in t for t in ranking._row("follow", "F11")["texts"])
     assert next(w["found"] for w in ranking.variants("expand", "D04")["ways"] if w["way"] == "passage") == [True, True]
 

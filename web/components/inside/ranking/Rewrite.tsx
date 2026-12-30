@@ -139,7 +139,7 @@ export function Choice({ a }: { a: About }) {
         { id: "now", strong: true, cells: [<B key="n">Reranking with five signals</B>, mrr(now), "A few milliseconds", "Used now"] },
         { id: "f", cells: [<B key="n">Rewriting follow-ups</B>, `${f("follow", "claude")} facts, against ${f("follow", "alone")} without`, "Nothing extra, part of a call it already makes", "Used now"] },
         ...(small ? [{ id: "s", cells: [<B key="n">Claude, small model, as reranker</B>, mrr(small), `${each("rank_fast")} per question`, <Link key="ask" href="/ask" className="text-sky-800 underline">Behind a switch, off at first</Link>] }] : []),
-        ...(large ? [{ id: "l", cells: [<B key="n">Claude, large model, as reranker</B>, mrr(large), `${each("rank_main")} per question`, "No. Many times the price for about the same order"] }] : []),
+        ...(large ? [{ id: "l", cells: [<B key="n">Claude, large model, as reranker</B>, mrr(large), `${each("rank_main")} per question`, "No. Many times the price for about as many facts"] }] : []),
         { id: "c", cells: [<B key="n">Cross-encoder</B>, mrr(cross), "A model server", "Not yet. Little gain on these documents"] },
         { id: "t", cells: [<B key="n">Splitting questions</B>, `${f("split", "claude_12")} facts, against ${f("split", "whole")}`, "A call, and twice the text for the answer", "Only for questions with several parts"] },
         { id: "p", cells: [<B key="n">Inventing an answer first</B>, `${f("expand", "passage")} facts, against ${f("expand", "plain")}`, "A call before every search", "Try it only when search finds little"] },

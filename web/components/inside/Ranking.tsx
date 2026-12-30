@@ -39,7 +39,7 @@ function Path({ a }: { a: About }) {
     { id: "claude", label: "Claude as reranker", title: "Could Claude put the passages in order?", body: <ByClaude {...one} />,
       lead: `Yes. It gets all ${a.pool} passages at once and returns the numbers of the best ten. It can compare them with each other, which a cross-encoder can’t.` },
     { id: "proof", label: "Which is better?", title: "Is a stronger reranker worth it?", body: <Proof a={a} onOpen={open("claude")} />,
-      lead: small ? `The cross-encoder is not, on these documents: MRR ${cross.mrr.toFixed(2)} against ${now.mrr.toFixed(2)}. A small Claude model is clearly better at ${small.mrr.toFixed(2)}, and it adds about a second.` : `The cross-encoder is not, on these documents: MRR ${cross.mrr.toFixed(2)} against ${now.mrr.toFixed(2)}.` },
+      lead: small ? `The cross-encoder is not, on these documents: MRR ${cross.mrr.toFixed(2)} against ${now.mrr.toFixed(2)}. A small Claude model reaches ${small.mrr.toFixed(2)} and adds about a second, but on so few questions part of that could be luck.` : `The cross-encoder is not, on these documents: MRR ${cross.mrr.toFixed(2)} against ${now.mrr.toFixed(2)}.` },
     { id: "limit", label: "What it can’t fix", title: "What can’t reranking fix?", body: <Limit a={a} onOpen={open("why")} />,
       lead: `A passage that search never found. ${missing} of the ${now.facts} needed facts are not among the ${a.pool}, so no order can bring them back.` },
     { id: "follow", label: "Follow-up questions", title: "What happens when someone asks “and how does it do that?”", body: <FollowUps a={a} />,

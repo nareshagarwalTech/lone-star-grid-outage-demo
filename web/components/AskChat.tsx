@@ -625,7 +625,7 @@ export function AskChat({ compact = false, draft = "" }: { compact?: boolean; dr
             <input type="checkbox" role="switch" checked={order === "claude"} onChange={(e) => setOrder(e.target.checked ? "claude" : "signals")} className="accent-sky-600" />
             Let Claude reorder the passages
           </label>
-          <InfoTip text="Off: a scorecard in code picks the 6 passages. On: a small Claude model reads the best 30 and picks them. In our tests the right passage came up higher, for about 1 second and a tenth of a cent more. Questions about numbers don't use it." />
+          <InfoTip text="Off: a scorecard in code picks the 6 passages. On: a small Claude model reads the best 30 and picks them. In our tests the right passages came up higher on average, not on every question, for about 1 second and a tenth of a cent more. Questions about numbers don't use it." />
         </div>
       )}
       <p className={`text-[11px] text-slate-500 ${compact ? "px-3 pb-2" : "mt-2"}`}>Questions and answers are saved for quality checks and shown on the RAG Quality page. Don&apos;t enter personal details.</p>
