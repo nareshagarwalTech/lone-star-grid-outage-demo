@@ -79,7 +79,7 @@ export function Breaks({ o }: { o: Overview }) {
 }
 
 const CHANGES: { what: string; now: string; then: string; solves: string }[] = [
-  { what: "Server", now: "One small server that sleeps", then: "One processor and 2 GB, always on, with the Claude library loaded at the start", solves: "The slow first question, and most waiting" },
+  { what: "Server", now: "One small server that sleeps", then: "One processor and 2 GB, always on, so it never has to wake up first", solves: "The wait after a quiet time, and most other waiting" },
   { what: "Budget and limits", now: "Counted in memory, for each internet address", then: "Counted in a shared store for each signed-in person and team, with a hard limit at the provider", solves: "Restarts, and offices with one address" },
   { what: "State", now: "Files and memory of one server", then: "Postgres for approvals and saved runs, Redis for kept answers and counters", solves: "A second server can take over any request" },
   { what: "Copies", now: "One", then: "Two or more behind a load balancer, added when the processor is busy", solves: "More people, and releases without a pause" },

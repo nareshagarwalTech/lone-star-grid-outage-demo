@@ -8,7 +8,8 @@ export type Question = {
   words: number; steps: StepTime[]; calls: Tokens[]; usd: number; judge: { usd: number; ms: number } | null; memory_mb: number;
 };
 type Used = { route_s: number; first_word_s: number; done_s: number; cpu_s: number };
-export type Start = { start_s: number; memory_before_mb: number; first: Used; second: Used; memory_after_mb: number };
+/** health_s: the longest wait for the health check while the rest still loads. */
+export type Start = { start_s: number; health_s: number; memory_before_mb: number; first: Used; second: Used; memory_after_mb: number };
 export type CrowdRun = { people: number; answered: number; first_word_s: number; done_s: number; slowest_s: number; other_page_s: number; cpu_s_each: number; memory_mb: number };
 export type Crowd = { size: "free" | "half" | "one"; share: number; runs: CrowdRun[] };
 type Piece = { cpu_s: number; mb: number };
@@ -25,7 +26,7 @@ export type Overview = {
   measured: {
     recorded: string; claude_s: { router: number; first_word: number; answer: number };
     pieces: Record<"app" | "claude_library" | "client" | "search" | "storm", Piece>;
-    first_question: Record<"as_it_is" | "not_compiled" | "loaded_early", Start>; crowds: Crowd[];
+    first_question: Record<"as_it_was" | "not_compiled" | "loaded_early", Start>; first_question_recorded: string; crowds: Crowd[];
   };
   planner: { paid_runs: number; usd_average: number; usd_highest: number; seconds_average: number; seconds_highest: number; date: string; example: { goal: string; usd: number; seconds: number; turns: number } };
   test_set: { answers: number; date: string; usd: number; half_ms: number; most_ms: number; target_half_ms: number; target_most_ms: number; target_usd: number };
@@ -46,7 +47,7 @@ export const middle = (v: number[]) => { const s = [...v].sort((a, b) => a - b),
 const average = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
 
 export const STEP: Record<string, string> = {
-  guardrail: "Check the question (rules in code)", "route-question": "Choose where to look (Haiku)", retrieve: "Search the documents", "sql-generate": "Write the database query (Sonnet)",
+  guardrail: "Check the question (rules in code)", "route-question": "Choose where to look (Haiku)", retrieve: "Search the documents", order: "Put the passages in order (Haiku)", "sql-generate": "Write the database query (Sonnet)",
   "sql-validate": "Check the query (rules in code)", "sql-run": "Run the query", generate: "Write the answer (Sonnet)", verify: "Check the sources (rules in code)",
   guardrail_in: "Check the request (Haiku)", load_storm_context: "Load the storm, and score its lines if needed", retrieve_sops: "Search the procedures", draft_briefing: "Write the draft (Sonnet)",
   validate_and_guardrail_out: "Check the draft (rules in code)", evaluate_draft: "Score the draft (rules in code)",

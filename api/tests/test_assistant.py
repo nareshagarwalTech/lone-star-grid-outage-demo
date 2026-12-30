@@ -6,7 +6,7 @@ import re
 
 import pytest
 
-from domain import assistant
+from domain import assistant, claude_order
 
 
 @pytest.fixture(autouse=True)
@@ -143,6 +143,61 @@ def test_stream_streams_llm_tokens(monkeypatch):
         "The rules are in ", "[CLAUDE.md § CLAUDE.md — Outage Prediction Demo Rules > Non-Negotiable Architecture Rules]", "."]
     assert _steps(events, "generate") == ["running", "done"]
     assert events[-1]["result"]["model"] == "claude-test"
+
+
+@pytest.fixture
+def claude(monkeypatch):
+    """Claude, played by code. `claude["order"]` is what it answers when it is asked to put passages in order."""
+    said: dict = {"order": lambda user: [30, 30, 99, 1], "asked": []}
+
+    def structured(schema, system, user, tier="main", max_tokens=None, timeout=None):
+        if schema is claude_order.Order:
+            said["asked"].append({"user": user, "tier": tier, "timeout": timeout})
+            return schema(best=said["order"](user)), {"model_id": "claude-haiku-5-5", "input_tokens": 9000, "output_tokens": 40}
+        raise RuntimeError("only the order is played here")  # the router then falls back to its rules
+
+    def stream_text(system, user, tier="main", usage=None):
+        said["answered_from"] = user
+        usage.update({"model_id": "claude-sonnet-5-5", "input_tokens": 100, "output_tokens": 7})
+        yield "An answer."
+
+    monkeypatch.setattr(assistant.llm, "mode", lambda: "live")
+    monkeypatch.setattr(assistant.llm, "structured", structured)
+    monkeypatch.setattr(assistant.llm, "stream_text", stream_text)
+    return said
+
+
+ORDER_QUESTION = "How does the human approval work in the LangGraph agents?"
+
+
+def test_claude_can_put_the_passages_in_order_when_switched_on(claude):
+    before = assistant.search(ORDER_QUESTION, claude_order.POOL)
+    events = list(assistant.ask_stream(ORDER_QUESTION, order="claude"))
+    shown = sorted(before, key=lambda h: h["chunk_id"])
+    hits = events[-1]["result"]["hits"]
+    assert [h["chunk_id"] for h in hits[:2]] == [shown[29]["chunk_id"], shown[0]["chunk_id"]]  # repeats and unknown numbers are dropped
+    assert len(hits) == assistant.SENT and all(before[h["rank_before_claude"] - 1]["chunk_id"] == h["chunk_id"] for h in hits)
+    assert hits[0]["citation"] in claude["answered_from"]
+    assert claude["asked"] == [{"user": claude["asked"][0]["user"], "tier": "fast", "timeout": claude_order.TIMEOUT_S}]
+    assert _steps(events, "order") == ["running", "done"]
+    assert "ordered the passages" in [c.get("decision") for c in events[-1]["result"]["llm_calls"]]
+
+
+def test_the_order_is_left_alone_when_the_switch_is_off_or_claude_fails(claude):
+    usual = [h["chunk_id"] for h in assistant.search(ORDER_QUESTION)]
+    off = list(assistant.ask_stream(ORDER_QUESTION))
+    assert not claude["asked"] and not _steps(off, "order") and [h["chunk_id"] for h in off[-1]["result"]["hits"]] == usual
+
+    for bad in (lambda user: [99], lambda user: 1 / 0):  # no usable number, and a failed call
+        claude["order"] = bad
+        events = list(assistant.ask_stream(ORDER_QUESTION, order="claude", cache="refresh"))
+        assert _steps(events, "order") == ["running", "failed"] and events[-1]["result"]["answer"].startswith("An answer.")
+        assert [h["chunk_id"] for h in events[-1]["result"]["hits"]] == usual
+        assert not events[-1]["result"]["cache"]["stored"]
+
+
+def test_an_answer_from_the_other_order_is_not_reused():
+    assert assistant._cache_version("claude") != assistant._cache_version("signals")
 
 
 class _FakeStreamResponse:

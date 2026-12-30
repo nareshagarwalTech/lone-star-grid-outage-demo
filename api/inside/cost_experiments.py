@@ -1,6 +1,7 @@
 """Measure what the server does when one, ten or more people ask at once, and save it for the layer "Cost, speed and scaling".
 
     cd api && python -m inside.cost_experiments        (about six minutes, Linux, as root for the processor limit)
+    cd api && python -m inside.cost_experiments start  (about three minutes: only the first question after a start)
 
 No Claude key is needed and nothing is paid for. A small program on this machine takes Claude's place and answers after
 the time that Claude took for real questions on the live server (cost_recorded.json). Everything else is the app itself:
@@ -100,7 +101,7 @@ class Quiet(ThreadingHTTPServer):
 
 # ------------------------------------------------------------------ the app, with a share of a processor
 class App:
-    def __init__(self, name: str, share: float, port: int, data: Path, preload: bool = False, compiled: bool = True):
+    def __init__(self, name: str, share: float, port: int, data: Path, early: bool = True, compiled: bool = True):
         self.port, self.group = port, GROUP / f"lsg-{name}"
         self.data = Path(tempfile.mkdtemp(prefix=f"lsg-{name}-"))
         shutil.copytree(data, self.data, dirs_exist_ok=True)
@@ -109,11 +110,10 @@ class App:
         (self.group / "cpu.cfs_quota_us").write_text(str(int(share * 100000)))
         env = {k: v for k, v in os.environ.items() if not k.lower().endswith("_proxy")}
         env |= {"DATA_DIR": str(self.data), "HUB_DB_PATH": str(self.data / "hub.duckdb"), "ANTHROPIC_API_KEY": "not-a-key",
-                "ANTHROPIC_BASE_URL": f"http://127.0.0.1:{CLAUDE_PORT}", "LANGSMITH_TRACING": "false", "CLAUDE_DAILY_USD": "1000"}
+                "ANTHROPIC_BASE_URL": f"http://127.0.0.1:{CLAUDE_PORT}", "LANGSMITH_TRACING": "false", "CLAUDE_DAILY_USD": "1000", "CLAUDE_WARM": "1" if early else "0"}
         if not compiled:  # as on a disk where Python has not kept its compiled files
             env |= {"PYTHONPYCACHEPREFIX": str(self.data / "none"), "PYTHONDONTWRITEBYTECODE": "1"}
-        first = "import langchain_anthropic; " if preload else ""
-        code = f"{first}import uvicorn; uvicorn.run('main:app', port={port}, log_level='error')"
+        code = f"import uvicorn; uvicorn.run('main:app', port={port}, log_level='error')"
         self.began = time.time()
         self.process = subprocess.Popen(["sh", "-c", f'echo $$ > {self.group}/cgroup.procs; exec "$0" -c "$1"', sys.executable, code], env=env, cwd=HERE.parent)
         while not self.get("/api/live", 5)[0]:
@@ -121,7 +121,21 @@ class App:
                 raise RuntimeError("The app did not start")
             time.sleep(0.2)
         self.start_s = round(time.time() - self.began, 1)
+        # The page that the hosting service asks to see if the server is well. It has to answer while the rest still loads.
+        waits, over = [], threading.Event()
+
+        def look() -> None:
+            while not over.is_set():
+                ok, wait = self.get("/api/live")
+                waits.append(wait if ok else GIVE_UP_S)
+                over.wait(1.5)
+
+        watcher = threading.Thread(target=look)
+        watcher.start()
         self.settle()
+        over.set()
+        watcher.join()
+        self.health_s = round(max(waits), 1)
 
     def get(self, path: str, timeout: float = GIVE_UP_S) -> tuple[bool, float]:
         began = time.perf_counter()
@@ -221,7 +235,7 @@ def first_question(name: str, port: int, data: Path, **how: bool) -> dict[str, A
     """The free size: the first question after a start, then the second."""
     app = App(name, 0.1, port, data, **how)
     try:
-        out: dict[str, Any] = {"start_s": app.start_s, "memory_before_mb": app.memory_mb()}
+        out: dict[str, Any] = {"start_s": app.start_s, "health_s": app.health_s, "memory_before_mb": app.memory_mb()}
         for which in ("first", "second"):
             cpu = app.cpu_s()
             a = app.ask(9000)
@@ -265,7 +279,15 @@ def pieces(data: Path) -> dict[str, Any]:
     return {k: {f: statistics.median(r[k][f] for r in runs) for f in ("cpu_s", "mb")} for k in runs[0]}
 
 
+def first_questions(data: Path, pool: ThreadPoolExecutor) -> dict[str, Any]:
+    """Before the change, before it on a disk without compiled files, and the app as it is now: the library loads in the background."""
+    return {"as_it_was": pool.submit(first_question, "first-a", 8801, data, early=False),
+            "not_compiled": pool.submit(first_question, "first-b", 8802, data, early=False, compiled=False),
+            "loaded_early": pool.submit(first_question, "first-c", 8803, data)}
+
+
 def main() -> None:
+    only_start = sys.argv[1:] == ["start"]
     data = Path(tempfile.mkdtemp(prefix="lsg-cost-"))
     claude = Quiet(("127.0.0.1", CLAUDE_PORT), Claude)
     threading.Thread(target=claude.serve_forever, daemon=True).start()
@@ -274,15 +296,15 @@ def main() -> None:
         if ready := os.environ.get("SEEDED_DATA"):  # a data folder made earlier saves half a minute
             shutil.copytree(ready, data, dirs_exist_ok=True)
         subprocess.run([sys.executable, "-c", "from domain import pipeline; pipeline.bootstrap_if_needed()"], env=env, cwd=HERE.parent, check=True)
-        out: dict[str, Any] = {"recorded": date.today().isoformat(), "claude_s": {"router": ROUTER_S, "first_word": FIRST_WORD_S, "answer": ANSWER_S, "judge": JUDGE_S},
+        out: dict[str, Any] = json.loads(FILE.read_text(encoding="utf-8")) if only_start else {"recorded": date.today().isoformat(), "claude_s": {"router": ROUTER_S, "first_word": FIRST_WORD_S, "answer": ANSWER_S, "judge": JUDGE_S},
                                "pieces": pieces(data)}
         with ThreadPoolExecutor(6) as pool:  # together they may use 1.9 processors
-            jobs = {"as_it_is": pool.submit(first_question, "first-a", 8801, data),
-                    "not_compiled": pool.submit(first_question, "first-b", 8802, data, compiled=False),
-                    "loaded_early": pool.submit(first_question, "first-c", 8803, data, preload=True)}
-            sizes = [pool.submit(crowds, size, 8810 + i, data) for i, size in enumerate(SIZES)]
+            jobs = first_questions(data, pool)
+            sizes = [] if only_start else [pool.submit(crowds, size, 8810 + i, data) for i, size in enumerate(SIZES)]
             out["first_question"] = {k: j.result() for k, j in jobs.items()}
-            out["crowds"] = [s.result() for s in sizes]
+            out["first_question_recorded"] = date.today().isoformat()
+            if sizes:
+                out["crowds"] = [s.result() for s in sizes]
         FILE.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
         print(json.dumps(out, indent=1))
     finally:

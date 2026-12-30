@@ -84,14 +84,25 @@ def set_override(fn: StructuredFn | None) -> None:
     _override = fn
 
 
+def warm() -> None:
+    """Load the Claude libraries before the first call needs them. On a tenth of a CPU that import takes 10 to 20 seconds."""
+    if mode() == "live":
+        import anthropic
+        from langchain_anthropic import ChatAnthropic
+
+        ChatAnthropic(model=model_id("fast"), **_client_options())
+        anthropic.Anthropic(**_client_options())
+
+
 def structured(schema: type[BaseModel], system: str, user: str, tier: str = "main",
-               max_tokens: int | None = None) -> tuple[BaseModel, dict[str, Any]]:
-    """Return (parsed object, usage info) for a structured call on the given tier."""
+               max_tokens: int | None = None, timeout: float | None = None) -> tuple[BaseModel, dict[str, Any]]:
+    """Return (parsed object, usage info) for a structured call on the given tier. `timeout` replaces TIMEOUT_S, and then
+    there is no second try."""
     call = {"model": model_id(tier), "tier": tier, "system": system, "user": user, "mode": mode(),
             "max_tokens": max_tokens or (8000 if tier == "main" else 1024),
             "output_schema": schema.model_json_schema() if capture.active() else None}
     try:
-        obj, info = _structured(schema, system, user, tier, call["max_tokens"])
+        obj, info = _structured(schema, system, user, tier, call["max_tokens"], timeout)
     except Exception as e:
         capture.record("llm", **call, error=f"{type(e).__name__}: {str(e)[:500]}")
         raise
@@ -101,7 +112,7 @@ def structured(schema: type[BaseModel], system: str, user: str, tier: str = "mai
 
 
 def _structured(schema: type[BaseModel], system: str, user: str, tier: str,
-                max_tokens: int) -> tuple[BaseModel, dict[str, Any]]:
+                max_tokens: int, timeout: float | None = None) -> tuple[BaseModel, dict[str, Any]]:
     t0 = time.time()
     if _override is not None and _stand_in.get() is None:
         obj, info = _override(schema, system, user, tier)
@@ -111,7 +122,8 @@ def _structured(schema: type[BaseModel], system: str, user: str, tier: str,
         raise RuntimeError("ANTHROPIC_API_KEY not configured")
     from langchain_anthropic import ChatAnthropic
 
-    chat = ChatAnthropic(model=model_id(tier), max_tokens=max_tokens, **_client_options())
+    opts = _client_options() | ({"timeout": timeout, "max_retries": 0} if timeout else {})
+    chat = ChatAnthropic(model=model_id(tier), max_tokens=max_tokens, **opts)
     runnable = chat.with_structured_output(schema, method="json_schema", include_raw=True)
     res = runnable.invoke([("system", system), ("human", user)])
     raw = res.get("raw")

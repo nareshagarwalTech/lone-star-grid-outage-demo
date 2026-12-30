@@ -34,7 +34,7 @@ export const GLOSSARY: { group: string; rows: [string, string, string, string][]
       ["ROC curve", "Receiver Operating Characteristic", "Recall against false positive rate at every threshold (name comes from WWII radar).", "—"],
       ["ROC-AUC", "Area Under the ROC Curve", "0.5 = coin flip, 1.0 = perfect. Chance a random failing segment outranks a random healthy one.", "0.932."],
       ["PR-AUC", "Area Under the Precision-Recall Curve (average precision, AP)", "How clean the top of the ranking is. Random = the base rate; perfect = 1.0.", "0.651, about 16× random. Challenger 0.563."],
-      ["Brier score", "named after G. Brier (1950)", "Average squared gap between predicted probability and what happened. Lower is better.", "0.021 vs 0.038 for always guessing 4%: 45% better."],
+      ["Brier score", "named after G. Brier (1950)", "Average squared gap between predicted probability and what happened. Lower is better.", "0.022 vs 0.038 for always guessing 4%: 42% better."],
       ["Lift", "—", "How many times better than random.", "0.651 / 0.04 ≈ 16×."],
     ],
   },
@@ -94,7 +94,7 @@ export const DEEP_SECTIONS: DeepSection[] = [
         ["Champion PR-AUC / ROC-AUC", "0.651 / 0.932"],
         ["Challenger PR-AUC / ROC-AUC", "0.563 / 0.932"],
         ["Precision@96 / Recall@0.25", "92% / 59%"],
-        ["Brier (climatology)", "0.0210 (0.0380) → skill 0.45"],
+        ["Brier (climatology)", "0.0220 (0.0380) → skill 0.42"],
         ["scale_pos_weight", "9.06"],
         ["No-weather fallback", "PR-AUC 0.127, ROC-AUC 0.755"],
         ["Escalation model", "PR-AUC 0.536, ROC-AUC 0.940, 40,702 events"],
@@ -170,11 +170,12 @@ export const DEEP_SECTIONS: DeepSection[] = [
     id: "calibration", title: "Calibration",
     blocks: [
       { list: [
-        "Raw booster is miscalibrated by design: mean raw 0.23 vs true 0.04; Brier 0.093 raw → 0.021 calibrated.",
+        "Raw booster is miscalibrated by design: mean raw 0.23 vs true 0.04; Brier 0.093 raw → 0.022 calibrated, on dates the calibrator has not seen.",
         "Isotonic over Platt: fixes any monotone distortion; needs ~1,000+ positives (validation has 2,116).",
         "Not CalibratedClassifierCV: wrapping hides the booster from TreeSHAP. SHAP sums to raw log-odds, not to the probability.",
-        "SmoothIsotonic interpolates between plateau midpoints so the map is strictly increasing: PR-AUC is identical raw vs calibrated (0.6508), and a field finding always moves the probability.",
-        "Honest weakness: calibrator fit on the same window used to report Brier. Half-split test: 0.0087 out-of-sample vs 0.0078 in-sample, ~12% optimistic. Fix: three-way time split or cross-fitting.",
+        "SmoothIsotonic interpolates between plateau midpoints so each map is strictly increasing, and a field finding always moves the probability.",
+        "Two maps: all days, and ordinary days only (forecast gust below 40 mph), blended between 35 and 45 mph. With one map, ordinary days expected about 20 outages where 9 happened. PR-AUC is reported on the raw scores (0.6508); on the final probabilities it is 0.691, because the forecast wind now also separates the days.",
+        "Brier is cross-fitted: 5 blocks of dates, each calibrated by the other four (0.0220, against 0.0201 on the same rows). Still open: storm days are given too low a chance.",
         "Upper reliability bins are noisy (100–500 rows each, mostly H3).",
       ] },
     ],
@@ -234,7 +235,7 @@ export const DEEP_SECTIONS: DeepSection[] = [
   {
     id: "challenger", title: "Champion vs challenger, and the fallback",
     blocks: [
-      { p: "Challenger: StandardScaler + LogisticRegression(C=0.5, class_weight='balanced'), same split and features, own calibrator. Champion wins PR-AUC by +0.088, Brier 14% lower, recall +2.9 pts; ties on ROC-AUC and Precision@96. The gap lives where interactions matter." },
+      { p: "Challenger: StandardScaler + LogisticRegression(C=0.5, class_weight='balanced'), same split and features, own calibrator. Champion wins PR-AUC by +0.088, Brier 17% lower, recall at 25% 0.50 against 0.32; ties on ROC-AUC and Precision@96. The gap lives where interactions matter." },
       { list: [
         "Significance: bootstrap the 45 dates, paired; also compare per LOSO fold.",
         "Promotion rule: win PR-AUC with an interval excluding zero, no loss on calibration or Precision@K, then shadow-score live.",
@@ -265,7 +266,7 @@ export const DEEP_SECTIONS: DeepSection[] = [
       { say: "The numbers show the method works. The data comes from a generator I wrote, so the model recovers relationships I put in. On real data I'd expect lower PR-AUC, and the first month would be about data quality and label definition, not modelling." },
       { list: [
         "One storm in validation; 82% of validation positives from 5 dates.",
-        "Calibrator fit and evaluated on the same window (~12% optimistic Brier).",
+        "No untouched final period: the validation window makes the calibration and, in cross-fitted blocks, measures it.",
         "Sample weights not passed to the LightGBM fit.",
         "No hyperparameter search (use nested rolling-origin CV).",
         "No confidence intervals; single seed.",

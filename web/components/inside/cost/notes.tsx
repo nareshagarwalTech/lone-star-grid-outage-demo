@@ -76,11 +76,11 @@ export function notes(o: Overview): Record<string, Pick<WalkStep, "say" | "asked
       ],
     },
     start: {
-      say: `The first customer of the day waits while we unlock the storeroom. The library that talks to Claude was loaded only when the first question came. On a normal computer that takes a second or two. This server has a tenth of a processor, so it took about ${route.toFixed(0)}. The cure is to unlock the storeroom before opening.`,
+      say: `The first customer of the day waits while we unlock the storeroom. The library that talks to Claude was loaded only when the first question came. On a normal computer that takes a second or two. This server has a tenth of a processor, so it took about ${route.toFixed(0)}. Now we unlock the storeroom right after opening the door.`,
       asked: [
         { q: "How did you find the cause?", a: <>I first ruled out the start-up itself, because the server had been running for over an hour. The slow step was the one that calls Claude first, and memory jumped at the same moment. Then I repeated it with a limited processor, and loaded the library early. The wait disappeared.<Show step="start">the test</Show></> },
-        { q: "Follow-up: couldn’t it have been Claude or the network?", a: `Then loading the library early would not have helped. In the test it cut that step from ${f.as_it_is.first.route_s.toFixed(1)} to ${f.loaded_early.first.route_s.toFixed(1)} seconds, with the same stand-in for Claude. For the live server it remains a very likely explanation, until the change runs there.` },
-        { q: "Why haven’t you fixed it?", a: "It changes how the live server starts, so I kept it apart from this page. It is a small change. The start takes longer, and the memory is used from the beginning." },
+        { q: "Follow-up: couldn’t it have been Claude or the network?", a: `Then loading the library early would not have helped. In the test it cut that step from ${f.as_it_was.first.route_s.toFixed(1)} to ${f.loaded_early.first.route_s.toFixed(1)} seconds, with the same stand-in for Claude.` },
+        { q: "What does the repair cost?", a: `About ${f.loaded_early.memory_before_mb - f.as_it_was.memory_before_mb} MB from the start, and processor time in the first minute. I checked that the health check still answers then: its longest wait was ${f.loaded_early.health_s.toFixed(0)} seconds, and ${f.as_it_was.health_s.toFixed(0)} without the repair. In other runs both waited longer, up to half a minute.` },
         { q: "What is a cold start in general?", a: "Everything that happens once, before the first useful work: starting the machine, loading code, opening files, filling caches. You either do it before anyone arrives, or keep a server running all the time." },
       ],
     },

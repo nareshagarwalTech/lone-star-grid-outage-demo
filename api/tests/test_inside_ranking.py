@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from domain import assistant, llm, rag_quality as rq
+from domain import assistant, claude_order, llm, rag_quality as rq
 from inside import ranking, search, vectors
 
 
@@ -84,7 +84,7 @@ def test_claude_orders_and_rewrites(monkeypatch):
     def stand_in(schema, system, user, tier):
         seen.append((system, user, tier))
         info = {"model_id": llm.model_id(tier), "input_tokens": 1000, "output_tokens": 10}
-        if schema is ranking.Order:
+        if schema is claude_order.Order:
             return schema(best=[3, 3, 99, 1]), info
         if schema is assistant.Route:
             return schema(route="docs", reason="", standalone=False, search_query="A full question?"), info

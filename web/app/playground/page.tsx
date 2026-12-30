@@ -53,8 +53,8 @@ function narrate(s: PgStage, r: PgResult, plain: boolean): string {
       `26-feature PIT vector; trim_overdue_years derived (cycle ${s.derived?.trim_cycle_years} y).`);
     case "model": return pick(`The model runs ${s.trees} decision trees, each adding or removing a little risk, and combines them into a raw score.`,
       `${s.model}: ${s.trees} trees → logit ${s.logit!.value.toFixed(3)} (raw p ${fmtPct(s.raw_prob!.value, 1)}).`);
-    case "calibration": return pick(`The raw score is adjusted so that "${fmtPct(s.prob!.value, 0)}" really means about ${Math.round(s.prob!.value * 10)} in 10 such lines fail.`,
-      `Isotonic map raw ${fmtPct(r.stages.find((x) => x.key === "model")?.raw_prob?.value ?? 0, 1)} → calibrated ${fmtPct(s.prob!.value, 1)}.`);
+    case "calibration": return pick(`The raw score is adjusted so that "${fmtPct(s.prob!.value, 0)}" really means about ${Math.round(s.prob!.value * 100)} in 100 such lines fail.${s.storm_share ? ` ${s.storm_share.value === 0 ? "The wind is that of an ordinary day" : s.storm_share.value === 1 ? "The wind is that of a storm" : "The wind is between an ordinary day and a storm"}, so the adjustment for that is used.` : ""}`,
+      `Isotonic map${s.storm_share ? ` (${Math.round(s.storm_share.value * 100)}% all-days table, rest ordinary-day table, by forecast gust)` : ""}: raw ${fmtPct(r.stages.find((x) => x.key === "model")?.raw_prob?.value ?? 0, 1)} → calibrated ${fmtPct(s.prob!.value, 1)}.`);
     case "band": return pick(`That puts it in the ${s.band!.value} level: about ${fmtNum(s.expected_customers!.value, 0)} of its ${r.segment.customers} customers are expected to lose power if nothing is done.`,
       `band=${s.band!.value}; flagged=${s.flagged!.value} (≥${s.threshold}); E[customers]=${s.expected_customers!.value.toFixed(1)}.`);
     case "shap": { const top = s.rows![0]; return pick(`Biggest reason: ${top.text}. Red bars push risk up, blue bars push it down.`,
@@ -78,25 +78,35 @@ export default function Playground() {
   const [preset, setPreset] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const anim = useRef<ReturnType<typeof setInterval> | null>(null);
+  const latest = useRef(0); // number of the newest run: an older one that ends later must not show its result or its error
 
   const loadSegs = useCallback(() => { api.playgroundSegments().then(setSegs).catch((e) => setErr(String(e))); }, []);
   useEffect(loadSegs, [loadSegs, version]);
 
   const runNow = useCallback(async (s: string | null, o: Overrides) => {
+    if (timer.current) clearTimeout(timer.current); // this run replaces one that is still waiting to start
+    const run = ++latest.current;
     setBusy(true); setErr(null);
     try {
       const r = await api.playgroundRun(s, o);
+      if (run !== latest.current) return;
       setRes(r);
       if (!s) setSeg(r.segment.segment_id);
       if (anim.current) clearInterval(anim.current);
       setLit(0);
       let i = 0;
       anim.current = setInterval(() => { i += 1; setLit(i); if (i >= 8 && anim.current) clearInterval(anim.current); }, 140);
-    } catch (e) { setErr(String(e instanceof Error ? e.message : e)); } finally { setBusy(false); }
+    } catch (e) { if (run === latest.current) setErr(String(e instanceof Error ? e.message : e)); } finally { if (run === latest.current) setBusy(false); }
   }, []);
 
   // eslint-disable-next-line react-hooks/set-state-in-effect -- first run on load
   useEffect(() => { void runNow(null, {}); }, [runNow, version]);
+
+  useEffect(() => () => { // leaving the page: nothing may still start or finish
+    latest.current += 1;
+    if (timer.current) clearTimeout(timer.current);
+    if (anim.current) clearInterval(anim.current);
+  }, []);
 
   const change = (o: Overrides, p: string | null = null) => {
     setOv(o); setPreset(p);
@@ -124,8 +134,8 @@ export default function Playground() {
         </select>
         <span className="mx-1 h-5 w-px bg-slate-200 @max-wide:hidden" />
         {PRESETS.map((p) => (
-          <button key={p.name} title={p.plainWhy} onClick={() => change(p.apply(base), p.name)}
-            className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 transition ${preset === p.name ? "bg-sky-600 text-white ring-sky-600" : "bg-slate-50 text-slate-700 ring-slate-200 hover:bg-sky-50"}`}>{p.name}</button>
+          <button key={p.name} title={p.plainWhy} disabled={!res} onClick={() => change(p.apply(base), p.name)}
+            className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 transition disabled:opacity-50 ${preset === p.name ? "bg-sky-600 text-white ring-sky-600" : "bg-slate-50 text-slate-700 ring-slate-200 hover:bg-sky-50"}`}>{p.name}</button>
         ))}
         <span className="ml-auto flex flex-wrap items-center gap-2 @max-xl:ml-0">
           <label className="flex items-center gap-1 text-xs text-slate-600"><input type="checkbox" checked={live} onChange={(e) => setLive(e.target.checked)} /> Live<InfoTip text="On: the model runs again each time you move a slider. Off: it waits until you press Run model." /></label>
@@ -284,6 +294,7 @@ function StageBody({ s, res, plain }: { s: PgStage; res: PgResult; plain: boolea
               <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
               <XAxis dataKey="raw" type="number" domain={[0, 1]} tick={{ fontSize: 11 }} tickFormatter={(v) => `${Math.round(v * 100)}%`} />
               <YAxis type="number" domain={[0, 1]} tick={{ fontSize: 11 }} tickFormatter={(v) => `${Math.round(v * 100)}%`} />
+              <Line dataKey="cal_base" stroke="#cbd5e1" strokeDasharray="4 3" dot={false} isAnimationActive={false} />
               <Line dataKey="cal" stroke="#94a3b8" dot={false} isAnimationActive={false} />
               <ReferenceDot x={raw.base} y={s.prob!.base} r={4} fill="#cbd5e1" stroke="#64748b" />
               <ReferenceDot x={raw.value} y={s.prob!.value} r={6} fill="#0ea5e9" stroke="#0369a1" />

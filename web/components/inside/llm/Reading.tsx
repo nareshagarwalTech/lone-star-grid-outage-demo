@@ -5,7 +5,7 @@
 import { useState } from "react";
 import { ErrorBox, Skeleton } from "@/components/ui";
 import { fmtNum } from "@/lib/api";
-import { loadTokenizer } from "@/lib/insideLlm";
+import { CHARS_PER_TOKEN, loadTokenizer } from "@/lib/insideLlm";
 import { HAND, lookBack, type Pair } from "@/lib/llmMath";
 import { Facts, Pick, VectorBars, useLoad } from "../parts";
 import type { WalkStep } from "../Walk";
@@ -53,7 +53,7 @@ export function Tokens({ d }: Props) {
         <Table numbers={1} head={["Who counts", "Tokens"]} rows={[
           { id: "claude", strong: true, cells: ["Claude Sonnet 5.5, the count on the bill", fmtNum(size.claude)] }, { id: "gpt2", cells: ["GPT-2", fmtNum(size.gpt2)] },
           { id: "guess", cells: ["Rule of thumb, 4 characters per token", fmtNum(guess)] }]} />
-        <div className="mt-3"><P>The prompt has {fmtNum(size.characters)} characters. Every model cuts text in its own way, so only the model’s own count is right. The rule of thumb is {pct(1 - guess / size.claude)} too low here, because the prompt is full of code and file names. The step <Go to="/inside?layer=prompt">Prompt and answer</Go> uses that rule for its estimate.</P></div>
+        <div className="mt-3"><P>The prompt has {fmtNum(size.characters)} characters. Every model cuts text in its own way, so only the model’s own count is right. The rule of thumb is {pct(1 - guess / size.claude)} too low here, because the prompt is full of code and file names. The step <Go to="/inside?layer=prompt">Prompt and answer</Go> used that rule before. Its estimate now counts one token for {CHARS_PER_TOKEN} characters, the middle of our own recorded calls.</P></div>
       </div>
     </Stack>
   );

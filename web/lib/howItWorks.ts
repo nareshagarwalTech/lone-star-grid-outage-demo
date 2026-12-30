@@ -17,7 +17,7 @@ export const HOW_IT_WORKS: Record<string, HowItWorks> = {
       { title: "Collect the facts", plain: "Each of the 1,200 segments has 26 facts: age, trees, past faults, sensors and the forecast.",
         tech: "26 point-in-time features per segment from Gold, plus the 72h forecast_* columns." },
       { title: "Score", plain: "The trained model turns those facts into a chance of an outage.",
-        tech: "LightGBM champion score, then the isotonic calibrator gives calibrated_prob." },
+        tech: "LightGBM champion score, then isotonic calibration gives calibrated_prob: one table for ordinary days, one for all days, chosen by the forecast gust." },
       { title: "Set the level", plain: "45% or more is Critical, 25% High, 12% Medium, and the rest Low.",
         tech: "Bands cut at 0.45, 0.25 and 0.12. Flagged means calibrated_prob ≥ 0.25." },
       { title: "Explain", plain: "For any segment, the model shows which facts raised or lowered its risk.",
@@ -43,7 +43,7 @@ export const HOW_IT_WORKS: Record<string, HowItWorks> = {
     what: "How good the model is, tested on data it was not trained on.",
     steps: [
       { title: "Train on the past", plain: "The model learns from older dates and is tested on the newest 20%.",
-        tech: "Chronological 80/20 split. The isotonic calibrator is fitted on the validation slice and measured on blocks of dates it has not seen." },
+        tech: "Chronological 80/20 split. The isotonic tables are fitted on the validation slice and measured on blocks of dates it has not seen." },
       { title: "Compare", plain: "It has to beat a simpler model trained on the same data.",
         tech: "LightGBM champion against a scaled logistic regression, with the same split and features." },
       { title: "Test on unseen storms", plain: "Each past storm is hidden from training, then predicted.",
@@ -136,8 +136,8 @@ export const HOW_IT_WORKS: Record<string, HowItWorks> = {
         tech: "PSI per feature, plus a KS statistic on a 6,000-row weighted baseline sample." },
       { title: "Compare scores", plain: "The spread of risk scores is compared in the same way.",
         tech: "Score PSI on calibrated probabilities." },
-      { title: "Recommend", plain: "A large shift recommends retraining, and a person decides.",
-        tech: "Recommended when any feature PSI or the score PSI is above 0.2." },
+      { title: "Recommend", plain: "A large shift in the risk scores recommends retraining, and a person decides. During a storm the shift is expected.",
+        tech: "Recommended when the score PSI is above 0.2 outside a storm. Feature PSI above 0.2 is listed as worth watching." },
       { title: "Fail safely", plain: "If a feed breaks, a backup model takes over or the segment is left unscored.",
         tech: "No-weather model, or 40 detached segments marked UNSCORED and left out of the plan." },
     ],
@@ -259,7 +259,7 @@ export const HOW_IT_WORKS: Record<string, HowItWorks> = {
     steps: [
       { title: "Safety check", plain: "Requests for secrets or grid commands are refused.", tech: "Deterministic input guardrail, before any model call." },
       { title: "Look for a stored answer", plain: "If the same question was answered recently, that answer is reused.", tech: "Exact key first, then a semantic match confirmed by a strict detail check." },
-      { title: "Find the evidence", plain: "Questions about numbers query the database. Others search the documents.", tech: "Router to text-to-SQL, or to BM25 + TF-IDF/SVD with RRF, top 6 chunks." },
+      { title: "Find the evidence", plain: "Questions about numbers query the database. Others search the documents.", tech: "Router to text-to-SQL, or to BM25 + TF-IDF/SVD with RRF and five signals, top 6 chunks. With the switch on, Haiku picks the 6 from the best 30." },
       { title: "Write and check", plain: "Claude answers from that evidence, and every source is checked.", tech: "Citations are verified, then a fast-model judge scores the answer in the background." },
     ],
     tryIt: "Ask a question twice to see a cache miss, then a hit. Open Behind the scenes to follow each step.",
@@ -268,7 +268,7 @@ export const HOW_IT_WORKS: Record<string, HowItWorks> = {
   "/inside": {
     what: "The raw data and stored values behind each layer of the app, from a file to an answer and from an outage to a score.",
     steps: [
-      { title: "Choose a layer", plain: "The layers follow the work: documents, search, embeddings, prompt, caches, data, training, model, agents, checks and hosting.", tech: "Each layer reads the same tables, index, model and prompts that the app itself uses." },
+      { title: "Choose a layer", plain: "Twenty layers in six parts: data and model, finding the right text, writing the answer, agents, trust, and running it.", tech: "Each layer reads the same tables, index, model and prompts that the app itself uses." },
       { title: "Follow one example", plain: "Each layer opens on a real record, with its values at every stage.", tech: "Chunks, 128-number vectors, BM25 and cosine ranks, SQL checks, tree paths and saved agent states." },
       { title: "Try your own", plain: "Type a sentence, a question or a query and watch what happens to it.", tech: "Read-only routes. Typed text is limited in length and not stored." },
       { title: "Switch caches off and on", plain: "Run the same question with and without each cache and compare time and cost.", tech: "Exact, semantic, search and prompt caches, kept apart for each visit, plus a KV cache in a small model of our own." },

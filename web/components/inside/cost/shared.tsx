@@ -13,7 +13,7 @@ export const Head = ({ children, right }: { children: React.ReactNode; right?: R
 );
 export const Live = () => <Origin>Live from the server</Origin>;
 export const Recorded = ({ o }: { o: Overview }) => <Origin>{`Recorded on the live server, ${o.recorded.recorded}`}</Origin>;
-export const Measured = ({ o }: { o: Overview }) => <Origin>{`Measured on a test machine, ${o.measured.recorded}`}</Origin>;
+export const Measured = ({ o, on }: { o: Overview; on?: string }) => <Origin>{`Measured on a test machine, ${on ?? o.measured.recorded}`}</Origin>;
 export const WorkedOut = () => <Origin>Worked out, not measured</Origin>;
 export const To = ({ href, children }: { href: string; children: React.ReactNode }) => <Link href={href} className={link}>{children}</Link>;
 export const Out = ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href} target="_blank" rel="noreferrer" className={link}>{children}</a>;

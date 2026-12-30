@@ -160,14 +160,14 @@ export function FirstQuestion({ o }: { o: Overview }) {
         <Head right={<Recorded o={o} />}>Seconds to choose where to look</Head>
         <Bars digits={1} rows={[{ id: "first", label: "First question after a start", value: route }, { id: "usual", label: "Later questions, the middle one", value: usual }]} />
       </div>
-      <P>The server had been running for {Math.round(o.recorded.before.up_s / 60)} minutes, so it was not still starting. The difference is one line of code: <Mono>from langchain_anthropic import ChatAnthropic</Mono>. It stands inside the function that calls Claude, so Python loads that library when the first question arrives. Memory rose from {o.recorded.before.memory_mb} to {first.memory_mb} MB at the same moment.</P>
+      <P>This was before the repair. The server had been running for {Math.round(o.recorded.before.up_s / 60)} minutes, so it was not still starting. The difference is one line of code: <Mono>from langchain_anthropic import ChatAnthropic</Mono>. It stands inside the function that calls Claude, so Python loaded that library when the first question arrived. Memory rose from {o.recorded.before.memory_mb} to {first.memory_mb} MB at the same moment.</P>
+      <P><B>The repair:</B> the server now loads the library right after it starts, in the background. It already answers other requests meanwhile.</P>
       <div>
-        <Head right={<Measured o={o} />}>A test: the same app with a tenth of a processor</Head>
-        <Table numbers head={["", "Start", "First question: choose", "Second: choose", "Memory after both"]} rows={([["as_it_is", "As it is"], ["not_compiled", "As it is, and Python must also compile the files"], ["loaded_early", "Library loaded while the server starts"]] as const)
-          .map(([k, label]) => ({ id: k, strong: k === "loaded_early", cells: [label, `${f[k].start_s.toFixed(0)} s`, `${f[k].first.route_s.toFixed(1)} s`, `${f[k].second.route_s.toFixed(1)} s`, `${f[k].memory_after_mb} MB`] }))} />
+        <Head right={<Measured o={o} on={m.first_question_recorded} />}>A test: the same app with a tenth of a processor</Head>
+        <Table numbers head={["", "Start", "First question: choose", "Second: choose", "Memory before", "Memory after both"]} rows={([["as_it_was", "Before the repair"], ["not_compiled", "Before, and Python must also compile the files"], ["loaded_early", "Now: loaded in the background"]] as const)
+          .map(([k, label]) => ({ id: k, strong: k === "loaded_early", cells: [label, `${f[k].start_s.toFixed(0)} s`, `${f[k].first.route_s.toFixed(1)} s`, `${f[k].second.route_s.toFixed(1)} s`, `${f[k].memory_before_mb} MB`, `${f[k].memory_after_mb} MB`] }))} />
       </div>
-      <P>The live {route.toFixed(1)} seconds lie between the first two rows. Loading the library early removed the wait. It needs no more memory in the end, but the memory is taken from the start, and the start takes about {Math.round(f.loaded_early.start_s - f.as_it_is.start_s)} seconds longer.</P>
-      <P>The app has not been changed yet, so the first question is still slow.</P>
+      <P>The recorded {route.toFixed(1)} seconds lie between the first two rows. Now the wait is gone, and the server opens as early as before. The price is memory: about {f.loaded_early.memory_before_mb - f.as_it_was.memory_before_mb} MB are taken from the start, also when nobody asks anything. Someone who asks in the first minute, while the library still loads, waits for the rest of it.</P>
       <P>There is a second wait before all this. The free server sleeps when nobody uses it, and has to start first. A paid server does not sleep. <Out href={o.others.plans_source}>Render’s plans</Out></P>
     </Stack>
   );

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useApp } from "./AppState";
-import { CLICKS, NEWER_STEPS, type ClickScript } from "@/lib/clicks";
+import { CLICKS, type ClickScript } from "@/lib/clicks";
 import { HOW_IT_WORKS, type HowItWorks } from "@/lib/howItWorks";
 import { PAGE_NOTES } from "@/lib/learning";
 import { usePersisted } from "@/lib/persist";
@@ -33,7 +33,7 @@ export function LearningPanel({ path }: { path: string }) {
       </div>
       {open && (
         <div id="learning-notes" className="px-4 pb-3 pt-1 text-[13px] leading-relaxed">
-          {tab === "clicks" ? <Clicks c={clicks} /> : tab === "how" ? <How h={how} path={path} /> : (
+          {tab === "clicks" ? <Clicks c={clicks} /> : tab === "how" ? <How h={how} /> : (
             <>
               <div className="font-semibold text-slate-900">{notes.title}</div>
               <ul className="mt-1 list-disc space-y-1 pl-5">{notes.points.map((p) => <li key={p}>{p}</li>)}</ul>
@@ -72,9 +72,9 @@ function Clicks({ c }: { c: ClickScript }) {
   );
 }
 
-function How({ h, path }: { h: HowItWorks; path: string }) {
+function How({ h }: { h: HowItWorks }) {
   const { plain } = useApp();
-  const steps = h.steps.map((s, i) => NEWER_STEPS[path]?.[i] ?? s);
+  const steps = h.steps;
   return (
     <>
       <p className="mb-2.5">{h.what}</p>

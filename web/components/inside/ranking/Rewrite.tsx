@@ -138,13 +138,13 @@ export function Choice({ a }: { a: About }) {
       <Table head={["Step", "What the test showed", "What it adds", "In Ask"]} rows={[
         { id: "now", strong: true, cells: [<B key="n">Reranking with five signals</B>, mrr(now), "A few milliseconds", "Used now"] },
         { id: "f", cells: [<B key="n">Rewriting follow-ups</B>, `${f("follow", "claude")} facts, against ${f("follow", "alone")} without`, "Nothing extra, part of a call it already makes", "Used now"] },
-        ...(small ? [{ id: "s", cells: [<B key="n">Claude, small model, as reranker</B>, mrr(small), `${each("rank_fast")} per question`, "Best next step, behind a switch"] }] : []),
+        ...(small ? [{ id: "s", cells: [<B key="n">Claude, small model, as reranker</B>, mrr(small), `${each("rank_fast")} per question`, <Link key="ask" href="/ask" className="text-sky-800 underline">Behind a switch, off at first</Link>] }] : []),
         ...(large ? [{ id: "l", cells: [<B key="n">Claude, large model, as reranker</B>, mrr(large), `${each("rank_main")} per question`, "No. Many times the price for about the same order"] }] : []),
         { id: "c", cells: [<B key="n">Cross-encoder</B>, mrr(cross), "A model server", "Not yet. Little gain on these documents"] },
         { id: "t", cells: [<B key="n">Splitting questions</B>, `${f("split", "claude_12")} facts, against ${f("split", "whole")}`, "A call, and twice the text for the answer", "Only for questions with several parts"] },
         { id: "p", cells: [<B key="n">Inventing an answer first</B>, `${f("expand", "passage")} facts, against ${f("expand", "plain")}`, "A call before every search", "Try it only when search finds little"] },
         { id: "o", cells: [<B key="n">Other phrasings</B>, `${f("expand", "phrasings")} facts, against ${f("expand", "plain")}`, "A call before every search", "No. It finds less"] }]} />
-      <P>Nothing on this page changes how Ask answers. The last column is a recommendation from {o.length} questions, {a.follow_ups.length} follow-ups and {a.two_part.length} two-part questions, all written by Claude. Real questions should confirm it first.</P>
+      <P>To try the small Claude model, open Ask and switch on “Let Claude reorder the passages”. If Claude is slow or fails, Ask keeps the order it had. The last column rests on {o.length} questions, {a.follow_ups.length} follow-ups and {a.two_part.length} two-part questions, all written by Claude. Real questions should confirm it first.</P>
       <div>
         <Head right={<Origin>From the documentation, not run here</Origin>}>On Databricks</Head>
         <P>AI Search, the new name of Vector Search, has a built-in reranker. It is switched on for each query and typically adds less than a second. The notebook of this project searches in its hybrid mode and does not use the reranker, so it is not part of any score above. <Link href="/architecture?tab=lakehouse" className="text-sky-800 underline">See the Databricks version</Link>.</P>

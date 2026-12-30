@@ -5,8 +5,8 @@
 import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { CacheBadge, CacheLine } from "@/components/AnswerCache";
 import { AnswerQuality } from "@/components/LiveQuality";
-import { Button, ErrorBox, LearnNote, Hint, Term, fmtElapsed, useElapsed } from "@/components/ui";
-import { api, fmtUsd, type AskSources } from "@/lib/api";
+import { Button, ErrorBox, InfoTip, LearnNote, Hint, Term, fmtElapsed, useElapsed } from "@/components/ui";
+import { api, fmtUsd, type AskOrder, type AskSources } from "@/lib/api";
 import { openTrace, setRunOnScreen } from "@/lib/hood";
 import type { AssistantAnswer, AssistantHit, AssistantStatus, AssistantStep, LLMCallCost, SqlTable } from "@/lib/types";
 
@@ -272,7 +272,7 @@ function Steps({ steps, live, compact }: { steps: AssistantStep[]; live: boolean
                     {(st.data.sql || st.data.table) && <SqlBlock sql={st.data.sql} table={st.data.table} compact={compact} max={8} />}
                     {st.data.hits && st.data.hits.length > 0 && (
                       <div className="scroll-x"><table className="mt-1 w-full text-[10px] text-slate-500">
-                        <thead><tr className="text-left text-slate-500"><th className="font-normal">chunk, best first</th><th className="font-normal"><Term k="BM25 rank">BM25</Term></th><th className="font-normal"><Term k="Semantic rank">semantic</Term></th><th className="font-normal"><Term k="RRF score">RRF</Term></th>{st.data.hits[0].fused_rank && <th className="font-normal"><Term k="Rank before" align="right">before re-rank</Term></th>}</tr></thead>
+                        <thead><tr className="text-left text-slate-500"><th className="font-normal">chunk, best first</th><th className="font-normal"><Term k="BM25 rank">BM25</Term></th><th className="font-normal"><Term k="Semantic rank">semantic</Term></th><th className="font-normal"><Term k="RRF score">RRF</Term></th>{st.data.hits[0].fused_rank && <th className="font-normal"><Term k="Rank before" align="right">before re-rank</Term></th>}{st.data.hits[0].rank_before_claude && <th className="font-normal">before Claude</th>}</tr></thead>
                         <tbody>
                           {st.data.hits.map((h) => (
                             <tr key={h.citation}>
@@ -280,6 +280,7 @@ function Steps({ steps, live, compact }: { steps: AssistantStep[]; live: boolean
                               <td className="tabular-nums">#{h.bm25_rank}</td><td className="tabular-nums">#{h.semantic_rank}</td>
                               <td className="tabular-nums">{h.rrf_score.toFixed(4)}</td>
                               {h.fused_rank && <td className="tabular-nums">#{h.fused_rank}</td>}
+                              {h.rank_before_claude && <td className="tabular-nums">#{h.rank_before_claude}</td>}
                             </tr>
                           ))}
                         </tbody>
@@ -384,6 +385,7 @@ function Sources({ a, sources, open, setOpen, idBase }:
               <div className="mt-1 text-[10px] text-slate-500">
                 BM25 #{h.bm25_rank} · semantic #{h.semantic_rank} · RRF {h.rrf_score.toFixed(4)}
                 {h.fused_rank && h.rerank_score != null && ` · re-ranked from #${h.fused_rank} (score ${h.rerank_score.toFixed(2)}: covers ${Math.round((h.signals?.coverage ?? 0) * 100)}% of the question)`}
+                {h.rank_before_claude && ` · Claude moved it from #${h.rank_before_claude}`}
               </div>
             </div>
           ))}
@@ -482,6 +484,7 @@ export function AskChat({ compact = false, draft = "" }: { compact?: boolean; dr
   const [turns, setTurns] = useTurns();
   const [q, setQ] = useState(draft); // `draft` is only filled in, never sent on its own
   const [where, setWhere] = useState<AskSources>("all");
+  const [order, setOrder] = useState<AskOrder>("signals");
   const { live, error: err } = useSyncExternalStore(subscribe, () => running, () => IDLE);
   const busy = !!live;
   const elapsed = useElapsed(busy);
@@ -523,7 +526,7 @@ export function AskChat({ compact = false, draft = "" }: { compact?: boolean; dr
         else if (e.event === "error") throw new Error(e.message);
         else if (e.event === "done") result = e.result;
         if (mine()) setRunning({ live: { steps, text: answer, stop }, error: null });
-      }, cacheMode, stop.signal, where);
+      }, cacheMode, stop.signal, where, order);
       const final = result as AssistantAnswer | null;
       if (!final) throw new Error("The connection dropped before the answer was complete.");
       if (!mine()) return;
@@ -618,6 +621,11 @@ export function AskChat({ compact = false, draft = "" }: { compact?: boolean; dr
             <button key={v} type="button" aria-pressed={where === v} onClick={() => setWhere(v)}
               className={`rounded-full px-2.5 py-0.5 ring-1 ${where === v ? "bg-slate-900 text-white ring-slate-900" : "bg-white text-slate-700 ring-slate-300 hover:bg-slate-50"}`}>{label}</button>
           ))}
+          <label className="flex min-h-6 items-center gap-1.5 @lg:ml-3">
+            <input type="checkbox" role="switch" checked={order === "claude"} onChange={(e) => setOrder(e.target.checked ? "claude" : "signals")} className="accent-sky-600" />
+            Let Claude reorder the passages
+          </label>
+          <InfoTip text="Off: a scorecard in code picks the 6 passages. On: a small Claude model reads the best 30 and picks them. In our tests the right passage came up higher, for about 1 second and a tenth of a cent more. Questions about numbers don't use it." />
         </div>
       )}
       <p className={`text-[11px] text-slate-500 ${compact ? "px-3 pb-2" : "mt-2"}`}>Questions and answers are saved for quality checks and shown on the RAG Quality page. Don&apos;t enter personal details.</p>

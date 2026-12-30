@@ -51,7 +51,7 @@ function Path({ a }: { a: About }) {
     { id: "filter", label: "Limiting the sources", title: "Should search look everywhere?", body: <Filters a={a} />,
       lead: "Usually yes. Leaving out code or guides removes noise, but it also removes answers." },
     { id: "choice", label: "What to use", title: "What should this app use?", body: <Choice a={a} />,
-      lead: small ? "Keep what is there, and try the small Claude model as reranker next. It is the only change that clearly improved the order." : "Keep what is there. None of the tested changes clearly improved the order." },
+      lead: small ? "What was there, plus the small Claude model as reranker, behind a switch in Ask that is off. It is the only change that clearly improved the order." : "Keep what is there. None of the tested changes clearly improved the order." },
   ];
   const extra = notes(a);
   return <Walk layer="ranking" steps={steps.map((s) => ({ ...s, ...extra[s.id] }))} />;

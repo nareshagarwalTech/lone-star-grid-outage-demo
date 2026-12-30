@@ -111,9 +111,9 @@ export function notes(a: About): Record<string, Pick<WalkStep, "say" | "asked">>
       ],
     },
     choice: {
-      say: "“I tested seven ideas and would add one. The small Claude model as reranker, behind a switch, first on a share of the questions. The rest is either already there, too expensive for what it gives, or useful only in special cases. I would rather show you what didn’t help than add all of it.”",
+      say: "“I tested seven ideas and added one. The small Claude model as reranker is in Ask now, behind a switch that is off. The rest is either already there, too expensive for what it gives, or useful only in special cases. I would rather show you what didn’t help than add all of it.”",
       asked: [
-        { q: "How would you roll it out?", a: "Behind a setting that is off. First run it on the fixed questions with every build of the index. Then on a share of real questions, and compare cost, time and the live quality score. If Claude is slow or fails, fall back to the five signals." },
+        { q: "How would you roll it out?", a: "The first step is done: it is behind a switch that is off, and if Claude is slow or fails, the five signals decide. Next I would turn it on for a share of real questions, and compare cost, time and the live quality score." },
         { q: "What would it cost at 10,000 questions a day?", a: small ? `At today’s price, ${`$${((small.usd / small.n) * 10000).toFixed(0)}`} a day for the small model${large ? ` and $${((large.usd / large.n) * 10000).toFixed(0)} for the large one` : ""}. At that volume a cross-encoder of our own, trained on our questions, starts to make sense.` : "Claude has not been measured on this version of the documents." },
         { q: "What would you do with a much larger set of documents?", a: "Measure again, because the balance moves. With a million passages the first search makes more mistakes, so the reranker matters more, and 30 candidates are probably too few." },
         { q: "What was the surprise?", a: "The usual advice, a cross-encoder, gave almost nothing here. A scorecard with five lines was already as good on these documents. That is why each idea was measured before anything was built into Ask." },

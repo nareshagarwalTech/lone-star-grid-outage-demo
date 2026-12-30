@@ -11,7 +11,7 @@ Prices are list prices in USD per 1M tokens, checked on 14 Dec 2026:
     GTE Large 1.857 DBU input). Converted at DATABRICKS_DBU_USD (default $0.07 per DBU, the list rate for serverless
     real-time inference in US regions; contracts, clouds and regions differ).
 Token counts come from each API's usage report; when a provider does not return usage, tokens are estimated from
-characters (~4 per token) and the call is marked tokens_estimated. Every figure is an estimate, not a bill.
+characters (see CHARS_PER_TOKEN) and the call is marked tokens_estimated. Every figure is an estimate, not a bill.
 """
 from __future__ import annotations
 
@@ -65,8 +65,16 @@ def per_million(model: str | None) -> tuple[float, float] | None:
     return p["input"] * rate, p["output"] * rate
 
 
-def estimate_tokens(text: str) -> int:
-    return max(1, round(len(text or "") / 4))
+# Claude: measured on this app's own recorded calls, whose prompts and answers are full of code, file names and SQL (2.2 to
+# 2.9 characters per token). The usual 4 was 41% too low there. Other models were not measured, so they keep the usual 4.
+CHARS_PER_TOKEN = 2.35
+CHARS_PER_TOKEN_OTHER = 4
+
+
+def estimate_tokens(text: str, model: str | None = None) -> int:
+    """Tokens in `text`, from its length. `model` is only needed when it is not a Claude model."""
+    per = CHARS_PER_TOKEN_OTHER if (_key(model) or "").startswith("databricks") else CHARS_PER_TOKEN
+    return max(1, round(len(text or "") / per))
 
 
 def cost(model: str | None, input_tokens: int, output_tokens: int, tokens_estimated: bool = False,

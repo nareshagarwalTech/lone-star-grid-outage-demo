@@ -34,14 +34,20 @@ async def lifespan(app: FastAPI):
             log.warning("Cold-start bootstrap completed in %ss", res["seconds"])
     if os.environ.get("ASSISTANT_WARM", "1") != "0" and os.environ.get("SKIP_BOOTSTRAP") != "1":
         # Load (or build) Ask Lone Star Grid's search index off the request path, so the first question doesn't pay for it.
-        threading.Thread(target=_warm_assistant, name="assistant-warm", daemon=True).start()
+        # The Claude libraries come first, for the same reason. The server already answers while both load.
+        threading.Thread(target=_warm, name="warm", daemon=True).start()
     async with mcp_server.session_manager.run():
         yield
 
 
-def _warm_assistant() -> None:
-    from domain import assistant as ask_lone_star_grid, rag_quality as rag_scores
+def _warm() -> None:
+    from domain import assistant as ask_lone_star_grid, llm, rag_quality as rag_scores
 
+    try:
+        if os.environ.get("CLAUDE_WARM", "1") != "0":
+            llm.warm()
+    except Exception:  # the first call to Claude loads them instead
+        log.exception("Loading the Claude libraries early failed")
     try:
         ask_lone_star_grid.warm()
         rag_scores.report()  # scoring every labelled question takes seconds on a small instance; the result is cached

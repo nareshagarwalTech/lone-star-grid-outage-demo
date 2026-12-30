@@ -29,7 +29,7 @@ from typing import Any, Iterator, Literal
 import numpy as np
 from pydantic import BaseModel, Field
 
-from . import answer_cache, capture, db, guardrails, llm, prebuilt, pricing, safeguards, text_to_sql, traces
+from . import answer_cache, capture, claude_order, db, guardrails, llm, prebuilt, pricing, safeguards, text_to_sql, traces
 from .rag import HybridIndex
 from .rerank import GUIDES, Reranker
 
@@ -37,6 +37,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 SNAPSHOT = HERE / "assistant_corpus.json"
 _WARM_LOCK = threading.Lock()
+SENT = 6  # passages that Claude reads to write an answer
 DEFAULT_ENDPOINT = "agents_workspace-lonestar_ml-app_assistant_agent"
 CITATION = re.compile(r"\[([\w./-]+\.(?:md|py|ts|tsx|ya?ml|sql|sh))(?: § ([^\]]+))?\]")
 LIVE_CITATION = re.compile(r"\[live: ([\w-]+)\]")
@@ -209,8 +210,9 @@ def embed(text: str) -> np.ndarray | None:
     return v / norm if norm > 1e-6 else None
 
 
-# The numbers behind one search result, in the order they are worked out.
-SCORES = ("bm25_rank", "semantic_rank", "rrf_score", "fused_rank", "rerank_score", "signals")
+# The numbers behind one search result, in the order they are worked out. The last one is there after Claude put the results in
+# order: the place a passage had before that.
+SCORES = ("bm25_rank", "semantic_rank", "rrf_score", "fused_rank", "rerank_score", "signals", "rank_before_claude")
 
 
 def cite(c: dict) -> str:
@@ -218,6 +220,7 @@ def cite(c: dict) -> str:
 
 
 Sources = Literal["all", "guides", "code"]
+Order = Literal["signals", "claude"]  # who has the last word on the order of the passages: the reranker, or Claude after it
 
 
 def _is_guide(chunk: dict) -> bool:
@@ -230,7 +233,7 @@ def search(query: str, k: int = 6, sources: Sources = "all") -> list[dict]:
     allowed = None if sources == "all" else {
         i for i, c in enumerate(corpus()["chunks"]) if _is_guide(c) == (sources == "guides")}
     out = []
-    for h in index().search(query, max(1, min(k, 12)), reranker(), allowed):
+    for h in index().search(query, max(1, min(k, claude_order.POOL)), reranker(), allowed):
         c = by_id[h["doc_id"]]
         out.append({"chunk_id": c["chunk_id"], "source_path": c["source_path"], "section": c["section"],
                     "citation": cite(c), "snippet": h["snippet"], "text": c["text"],
@@ -389,7 +392,7 @@ def _stream_databricks(question: str, history: list[dict], out: dict,
                     query = json.loads(c.get("args") or "{}").get("query", "")
                 except (json.JSONDecodeError, AttributeError):
                     query = str(c.get("args") or "")
-                emb = {**pricing.cost("databricks-gte-large-en", pricing.estimate_tokens(query), 0, True),
+                emb = {**pricing.cost("databricks-gte-large-en", pricing.estimate_tokens(query, "databricks-gte-large-en"), 0, True),
                        "decision": "query embedding"}
                 out["llm_calls"].append(emb)
                 data = {**data, "llm": emb}
@@ -414,8 +417,8 @@ def _stream_databricks(question: str, history: list[dict], out: dict,
         out["guardrail"] = "refused by agent"
     if final_call is None and not out["llm_calls"] and out["guardrail"] == "pass":
         # an agent version that does not report usage: one estimate for all its Llama turns, flagged as such
-        final_call = {**pricing.cost(LLAMA_ENDPOINT, pricing.estimate_tokens(question + tool_text) + 1500,
-                                     pricing.estimate_tokens(answer), True),
+        final_call = {**pricing.cost(LLAMA_ENDPOINT, pricing.estimate_tokens(question + tool_text, LLAMA_ENDPOINT) + 1500,
+                                     pricing.estimate_tokens(answer, LLAMA_ENDPOINT), True),
                       "decision": "all turns (this agent version reports no usage; tokens estimated)"}
         out["llm_calls"].append(final_call)
     rec.add("generate", output={"answer": answer, "llm_usage": final_call})
@@ -588,7 +591,7 @@ def _stream_sql(question: str, history: list[dict], out: dict, rec: traces.Recor
 
 
 def _stream_local(question: str, history: list[dict], out: dict, rec: traces.Recorder = traces.OFF,
-                  sources: Sources = "all") -> Iterator[dict]:
+                  sources: Sources = "all", order: Order = "signals") -> Iterator[dict]:
     c = corpus()
     if _build_index.cache_info().currsize == 0:
         t = time.time()
@@ -603,8 +606,10 @@ def _stream_local(question: str, history: list[dict], out: dict, rec: traces.Rec
                 "fused with Reciprocal Rank Fusion (k=60), then the best 30 are re-ranked.")
     with rec.capture("retrieve"):
         query = out.get("search_query") or question
-        hits = search(query, 6, sources)
-    rec.add("retrieve", input={"query": query, "k": 6, "sources": sources}, output={"chunks": [
+        by_claude = order == "claude" and llm.mode() in {"live", "mock"}
+        found = search(query, claude_order.POOL if by_claude else SENT, sources)
+    hits = found[:SENT]
+    rec.add("retrieve", input={"query": query, "k": SENT, "sources": sources}, output={"chunks": [
         {**{k: h[k] for k in ("citation", "text", *SCORES)}, "id": h["chunk_id"]}
         for h in hits]})
     out.update({"hits": hits, "tools_used": ["search_app_docs"]})
@@ -612,6 +617,8 @@ def _stream_local(question: str, history: list[dict], out: dict, rec: traces.Rec
                 f"Top {len(hits)} chunks{'' if sources == 'all' else f' from {sources} only'}. Runs in the API process: no LLM or embedding call, $0.",
                 ms=_ms(t),
                 data={"query": query, "hits": [{k: h[k] for k in ("citation", *SCORES)} for h in hits]})
+    if by_claude:
+        hits = yield from _order_by_claude(query, found, out, rec)
     t = time.time()
     m = llm.mode()
     if m in {"live", "mock"}:
@@ -666,6 +673,37 @@ def _stream_local(question: str, history: list[dict], out: dict, rec: traces.Rec
     yield from _passages(hits, "Retrieval-only answer (no LLM configured on the API). The most relevant passages:", out)
 
 
+def _order_by_claude(query: str, found: list[dict], out: dict, rec: traces.Recorder) -> Iterator[dict]:
+    """The best six of `found` in Claude's order. When Claude fails, the order they already had is kept."""
+    t = time.time()
+    yield _step("order", "Claude puts the passages in order", "running",
+                f"{llm.model_id('fast')} reads the best {len(found)} passages together and names the most useful ones.")
+    try:
+        with rec.capture("order"):
+            best, info = claude_order.order(query, found)
+    except Exception as e:
+        if not safeguards.on("llm_fallback"):
+            raise
+        out["failed_over"] = True
+        rec.add("order", input={"query": query, "passages": len(found)}, output={"error": type(e).__name__})
+        yield _step("order", "Claude puts the passages in order", "failed",
+                    f"Claude gave no usable order ({type(e).__name__}). The order from search is kept.", ms=_ms(t))
+        return found[:SENT]
+    ranked = [{**found[i], "rank_before_claude": i + 1} for i in best]
+    hits = ranked[:SENT]
+    new = sum(h["rank_before_claude"] > SENT for h in hits)
+    tokens = (info["input_tokens"], info["output_tokens"]) if info.get("input_tokens") else claude_order.estimate(query, found)
+    priced = {**pricing.cost(info.get("model_id"), *tokens, not info.get("input_tokens")), "decision": "ordered the passages"}
+    out["llm_calls"].append(priced)
+    out["hits"] = hits
+    rec.add("order", input={"query": query, "passages": [h["citation"] for h in found]},
+            output={"chosen": [{"citation": h["citation"], "place_before": h["rank_before_claude"]} for h in hits]})
+    yield _step("order", "Claude puts the passages in order", "done",
+                f"{new} of the {len(hits)} passages were not among the first {SENT} before.", ms=_ms(t),
+                data={"llm": priced, "hits": [{k: h[k] for k in ("citation", *SCORES)} for h in hits]})
+    return hits
+
+
 def _passages(hits: list[dict], intro: str, out: dict) -> Iterator[dict]:
     """The best passages as the answer, when no LLM can write one."""
     answer = intro + "\n\n" + "\n".join(f"- {h['snippet']} {h['citation']}" for h in hits[:3])
@@ -705,9 +743,9 @@ def _ms(t0: float) -> int:
     return int((time.time() - t0) * 1000)
 
 
-def _cache_version() -> str:
+def _cache_version(order: Order = "signals") -> str:
     """Changes whenever the corpus, a prompt, a model or the backend setup does, so old answers stop matching."""
-    parts = [corpus()["source"], reranker() is not None, SYSTEM, ROUTER_SYSTEM, SQL_ANSWER_SYSTEM, text_to_sql.SYSTEM, text_to_sql.NOTES,
+    parts = [corpus()["source"], reranker() is not None, order, claude_order.SYSTEM, SYSTEM, ROUTER_SYSTEM, SQL_ANSWER_SYSTEM, text_to_sql.SYSTEM, text_to_sql.NOTES,
              llm.mode(), llm.model_id("main"), llm.model_id("fast"), databricks_config()]
     return hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()
 
@@ -734,14 +772,14 @@ def _why_not_cacheable(out: dict, result: dict, failed_over: bool) -> str | None
 
 def ask_stream(question: str, history: list[dict] | None = None, backend: str = "auto", check: bool = False,
                cache: Literal["off", "use", "refresh"] = "off", trace: bool = False,
-               sources: Sources = "all") -> Iterator[dict]:
+               sources: Sources = "all", order: Order = "signals") -> Iterator[dict]:
     """_ask_stream(), and with trace=True a step-by-step record of the run (domain/traces.py) under result["trace_id"]."""
     if not trace:
-        yield from _ask_stream(question, history, backend, check, cache, traces.OFF, sources)
+        yield from _ask_stream(question, history, backend, check, cache, traces.OFF, sources, order)
         return
     rec = traces.Recorder("ask", (question or "").strip()[:2000])
     try:
-        for ev in _ask_stream(question, history, backend, check, cache, rec, sources):
+        for ev in _ask_stream(question, history, backend, check, cache, rec, sources, order):
             rec.observe(ev)
             if ev["event"] == "error":
                 rec.finish("failed", ev["message"])
@@ -773,7 +811,8 @@ def _finish_trace(rec: traces.Recorder, r: dict) -> None:
 
 
 def _ask_stream(question: str, history: list[dict] | None, backend: str, check: bool,
-                cache: Literal["off", "use", "refresh"], rec: traces.Recorder, sources: Sources = "all") -> Iterator[dict]:
+                cache: Literal["off", "use", "refresh"], rec: traces.Recorder, sources: Sources = "all",
+                order: Order = "signals") -> Iterator[dict]:
     """Every behind-the-scenes step as it happens, the answer token by token, then one `done` event with the
     same payload as ask(). Events: step | token | reset | error | done.
 
@@ -783,7 +822,9 @@ def _ask_stream(question: str, history: list[dict] | None, backend: str, check: 
     stored answer and replace it.
 
     sources limits the document search to written guides or to code. A narrowed answer is not cached: it would be wrong
-    for the next person who asks without the filter."""
+    for the next person who asks without the filter.
+
+    order="claude" lets the fast Claude model choose the six passages from the best 30 (domain/claude_order.py)."""
     if sources != "all":
         cache = "off"
     t0 = time.time()
@@ -816,7 +857,7 @@ def _ask_stream(question: str, history: list[dict] | None, backend: str, check: 
         yield _step("cache", "Look in the answer cache", "running", "Has this question been answered already, in these or other words?")
         alone = heuristic_standalone(question)
         with rec.capture("cache"):
-            look = answer_cache.lookup(question, history, backend, _cache_version(), refresh=cache == "refresh",
+            look = answer_cache.lookup(question, history, backend, _cache_version(order), refresh=cache == "refresh",
                                        embed=embed if alone else None)
         rec.add("cache", input={"question": question, "mode": cache, "clear_without_the_chat": alone},
                 output={"result": look.status, "reason": look.reason, "match": look.match, "similarity": look.similarity})
@@ -884,7 +925,7 @@ def _ask_stream(question: str, history: list[dict] | None, backend: str, check: 
                 yield {"event": "reset"}
                 out.update({"tools_used": [], "sql": None})
         if not out["answer"]:
-            yield from _stream_local(question, history, out, rec, sources)
+            yield from _stream_local(question, history, out, rec, sources, order)
         used = "local"
 
     failed_over = failed_over or out.get("failed_over", False)
@@ -957,9 +998,10 @@ def _ask_stream(question: str, history: list[dict] | None, backend: str, check: 
 
 
 def ask(question: str, history: list[dict] | None = None, backend: str = "auto", check: bool = False,
-        cache: Literal["off", "use", "refresh"] = "off", trace: bool = False, sources: Sources = "all") -> dict:
+        cache: Literal["off", "use", "refresh"] = "off", trace: bool = False, sources: Sources = "all",
+        order: Order = "signals") -> dict:
     """Non-streaming: the `done` payload of ask_stream()."""
-    for ev in ask_stream(question, history, backend, check, cache, trace, sources):
+    for ev in ask_stream(question, history, backend, check, cache, trace, sources, order):
         if ev["event"] == "error":
             raise RuntimeError(ev["message"])
         if ev["event"] == "done":
