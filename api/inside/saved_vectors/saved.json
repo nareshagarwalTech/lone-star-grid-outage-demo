@@ -1,6 +1,6 @@
 {
  "made": "2026-12-30",
- "corpus": "43396981a82215a5",
+ "corpus": "0c729f555f37eb9b",
  "questions": [
   "What stops two requests from writing to the database at the same time?",
   "What is Leave-One-Storm-Out backtesting?",
@@ -1335,8 +1335,8 @@
   42,
   25,
   433,
-  417,
-  220,
+  443,
+  276,
   393,
   119,
   127,
@@ -2999,7 +2999,7 @@
    "stage": "alone",
    "vectors": "counts",
    "questions": 27,
-   "found": 40,
+   "found": 41,
    "facts": 80,
    "hit": 17
   },
@@ -3008,7 +3008,7 @@
    "stage": "alone",
    "vectors": "neural",
    "questions": 27,
-   "found": 52,
+   "found": 53,
    "facts": 80,
    "hit": 22
   },
@@ -3035,9 +3035,9 @@
    "stage": "full",
    "vectors": "counts",
    "questions": 27,
-   "found": 71,
+   "found": 74,
    "facts": 80,
-   "hit": 24
+   "hit": 25
   },
   {
    "held_back": false,
@@ -3091,7 +3091,7 @@
    "questions": 16,
    "found": 23,
    "facts": 32,
-   "hit": 14
+   "hit": 13
   },
   {
    "held_back": true,
@@ -3117,7 +3117,7 @@
   {
    "way": "bit",
    "bytes_per_vector": 48,
-   "kept": 0.587
+   "kept": 0.595
   },
   {
    "way": "bit_rescored",

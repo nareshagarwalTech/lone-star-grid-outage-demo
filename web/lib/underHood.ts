@@ -57,10 +57,10 @@ const RAG_TABS: HoodTab[] = [
 
 const ROUTING: HoodTab = {
   id: "models", label: "Models and cost", find: "routing haiku sonnet model router latency cost tokens price tier fallback timeout retry",
-  lead: "A small, cheap model does the short checks. A larger one writes. Both names are settings, so a model can be swapped without a code change.",
+  lead: "The app uses two Claude models. The small, cheap one does the quick jobs: guardrail and triage checks, routing and judging. The larger one writes drafts, briefings, SQL and answers. Both names are settings, so a model can be swapped without a code change.",
   table: { head: ["Job", "Model", "Input / output per million tokens"], rows: [
     ["Safety check, routing, judging answers", "Claude Haiku 5.5", "$0.10 / $0.50"], ["Writing answers, SQL, briefings and planning", "Claude Sonnet 5.5", "$2.00 / $10.00"], ["Search, rules, scores and limits", "No model", "$0"]] },
-  facts: [["If Claude is slow", "45 seconds, one retry, then a fallback that says it is one. The planner waits up to 90 seconds a try, then stops or hands over its best passing plan"], ["Spending cap", "One limit a day for every Claude call, and a separate one for the planner"]],
+  facts: [["The settings", "CLAUDE_FAST_MODEL, now claude-haiku-5-5, and CLAUDE_MODEL, now claude-sonnet-5-5. The app never sends temperature, top_p or top_k to Sonnet, because it refuses them"], ["If Claude is slow", "45 seconds, one retry, then a fallback that says it is one. The planner waits up to 90 seconds a try, then stops or hands over its best passing plan"], ["Spending cap", "One limit a day for every Claude call, and a separate one for the planner"]],
   choices: [{ what: "The task picks the model, not a classifier", why: "Each step's difficulty is known in advance, so choosing is free and predictable.", production: "Add per-user budgets and a second provider behind a gateway." }],
   code: ["api/domain/llm.py:converse", "api/domain/pricing.py:cost", "api/domain/access.py:add_spend"],
 };

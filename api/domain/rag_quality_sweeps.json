@@ -4,46 +4,46 @@
   {
    "max_chars": 600,
    "dimensions": 128,
-   "chunks": 2915,
-   "avg_chars_read": 2867,
+   "chunks": 2916,
+   "avg_chars_read": 2874,
    "recall": 0.8125,
-   "precision": 0.4321,
+   "precision": 0.4383,
    "hit_rate": 0.8519,
-   "mrr": 0.642,
-   "ndcg": 0.3789
+   "mrr": 0.6389,
+   "ndcg": 0.3787
   },
   {
    "max_chars": 1000,
    "dimensions": 128,
    "chunks": 2193,
-   "avg_chars_read": 4365,
+   "avg_chars_read": 4393,
    "recall": 0.8625,
    "precision": 0.4444,
    "hit_rate": 0.8889,
-   "mrr": 0.7469,
-   "ndcg": 0.439
+   "mrr": 0.7284,
+   "ndcg": 0.4344
   },
   {
    "max_chars": 1800,
    "dimensions": 128,
    "chunks": 1767,
-   "avg_chars_read": 6501,
-   "recall": 0.8875,
+   "avg_chars_read": 6562,
+   "recall": 0.925,
    "precision": 0.4383,
-   "hit_rate": 0.8889,
-   "mrr": 0.7407,
-   "ndcg": 0.4533
+   "hit_rate": 0.9259,
+   "mrr": 0.7469,
+   "ndcg": 0.455
   },
   {
    "max_chars": 2600,
    "dimensions": 128,
    "chunks": 1633,
-   "avg_chars_read": 7863,
-   "recall": 0.8875,
-   "precision": 0.4383,
-   "hit_rate": 0.8889,
-   "mrr": 0.7963,
-   "ndcg": 0.4711
+   "avg_chars_read": 7919,
+   "recall": 0.925,
+   "precision": 0.4444,
+   "hit_rate": 0.9259,
+   "mrr": 0.8333,
+   "ndcg": 0.4827
   }
  ],
  "by_dimensions": [
@@ -51,40 +51,40 @@
    "max_chars": 1800,
    "dimensions": 32,
    "chunks": 1767,
-   "avg_chars_read": 6632,
-   "recall": 0.8875,
-   "precision": 0.4444,
-   "hit_rate": 0.8889,
-   "mrr": 0.7284,
-   "ndcg": 0.457
+   "avg_chars_read": 6721,
+   "recall": 0.925,
+   "precision": 0.4506,
+   "hit_rate": 0.9259,
+   "mrr": 0.7346,
+   "ndcg": 0.4617
   },
   {
    "max_chars": 1800,
    "dimensions": 64,
    "chunks": 1767,
-   "avg_chars_read": 6545,
-   "recall": 0.925,
-   "precision": 0.4691,
-   "hit_rate": 0.9259,
-   "mrr": 0.7778,
-   "ndcg": 0.4802
+   "avg_chars_read": 6590,
+   "recall": 0.8875,
+   "precision": 0.463,
+   "hit_rate": 0.8889,
+   "mrr": 0.7531,
+   "ndcg": 0.4721
   },
   {
    "max_chars": 1800,
    "dimensions": 128,
    "chunks": 1767,
-   "avg_chars_read": 6501,
-   "recall": 0.8875,
+   "avg_chars_read": 6562,
+   "recall": 0.925,
    "precision": 0.4383,
-   "hit_rate": 0.8889,
-   "mrr": 0.7407,
-   "ndcg": 0.4533
+   "hit_rate": 0.9259,
+   "mrr": 0.7469,
+   "ndcg": 0.455
   },
   {
    "max_chars": 1800,
    "dimensions": 256,
    "chunks": 1767,
-   "avg_chars_read": 6365,
+   "avg_chars_read": 6435,
    "recall": 0.875,
    "precision": 0.4259,
    "hit_rate": 0.8889,
