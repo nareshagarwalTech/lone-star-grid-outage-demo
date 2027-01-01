@@ -9,6 +9,7 @@
 import type { SceneId } from "@/lib/walkthrough";
 import type { ArchLive } from "@/lib/types";
 import { conceptById, STATUS_META } from "@/lib/databricksConcepts";
+import { STATUS_STYLE } from "@/lib/conceptColours";
 
 export const W = 960;
 export const H = 440;
@@ -934,7 +935,7 @@ function SceneDeep({ id, p }: { id: string; p: number }) {
         const col = i % cols, row = Math.floor(i / cols);
         const x = 20 + col * (cw + 12), y = 96 + row * (ch + 8);
         const o = seg(p, 0.25 + i * (0.55 / n), 0.32 + i * (0.55 / n));
-        const sm = STATUS_META[c.status];
+        const sm = { ...STATUS_META[c.status], dot: STATUS_STYLE[c.status].dot };
         const short = { built: "BUILT", ondemand: "ON DEMAND", planned: "ADDING", explained: "EXPLAINED" }[c.status];
         const maxName = Math.floor((cw - 30 - short.length * 6.2) / 6.9);
         return (

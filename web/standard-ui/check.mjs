@@ -1,16 +1,19 @@
 #!/usr/bin/env node
 // Finds styling that does not come from Standard UI tokens.
-//   node check.mjs [folder ...] [--strict] [--json]
+//   node check.mjs [folder ...] [--strict] [--json] [--skip=path ...]
 // Errors (exit code 1): Tailwind palette classes such as bg-blue-600 or text-white. With the Standard UI theme these
 // produce no CSS at all, so the element silently loses its colour.
 // Warnings: raw colours (#hex, rgb(), hsl()) in source files. With --strict they are errors too.
 // A line that ends with a comment holding "standard-ui-ignore" is skipped.
+// --skip=lib/content.ts leaves out a file that must stay as it is, by the end of its path. Use it rarely, and say why
+// next to the command.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join, relative } from "node:path";
 
 const args = process.argv.slice(2);
 const strict = args.includes("--strict");
 const asJson = args.includes("--json");
+const skipped = args.filter((a) => a.startsWith("--skip=")).map((a) => a.slice(7).replaceAll("\\", "/")).filter(Boolean);
 const roots = args.filter((a) => !a.startsWith("--"));
 if (roots.length === 0) roots.push(".");
 
@@ -30,6 +33,8 @@ const findings = [];
 function scan(file) {
   const ext = extname(file);
   if (!CODE.has(ext)) return;
+  const unix = file.replaceAll("\\", "/");
+  if (skipped.some((end) => unix === end || unix.endsWith("/" + end))) return;
   const text = readFileSync(file, "utf8");
   if (text.length > 1_500_000) return;
   const lines = text.split("\n");

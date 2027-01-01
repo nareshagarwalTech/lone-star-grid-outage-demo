@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { Card, LearnNote } from "@/components/ui";
 import { revealIfStacked } from "@/lib/layout";
 import { CATEGORIES, CONCEPTS, STATUS_META, coverage, type ConceptStatus } from "@/lib/databricksConcepts";
+import { CATEGORY_TONE, STATUS_STYLE } from "@/lib/conceptColours";
 
 /** Every Databricks concept the demo covers: what it is, how Lone Star Grid uses it, where it lives, and its status. */
 export default function ConceptAtlas() {
@@ -33,7 +34,7 @@ export default function ConceptAtlas() {
           <button key={s} onClick={() => setStatus(status === s ? "all" : s)}
             className={`rounded-xl border bg-card px-4 py-3 text-left shadow-sm ${status === s ? "border-foreground ring-2 ring-border" : "border-border"}`}>
             <div className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              <span className="h-2 w-2 rounded-full" style={{ background: STATUS_META[s].dot }} />{STATUS_META[s].label}
+              <span className="h-2 w-2 rounded-full" style={{ background: STATUS_STYLE[s].dot }} />{STATUS_META[s].label}
             </div>
             <div className="mt-1 text-2xl font-semibold tabular-nums">{cov[s]}</div>
             <div className="text-xs text-muted-foreground">{s === "built" ? "ran green on the workspace" : s === "ondemand" ? "built, off between demos" : s === "planned" ? "being added to the workspace" : "covered by explanation"}</div>
@@ -49,9 +50,9 @@ export default function ConceptAtlas() {
             {CATEGORIES.map((g) => {
               const items = CONCEPTS.filter((x) => x.cat === g.id);
               return (
-                <div key={g.id} className="rounded-xl border border-border p-2.5" style={{ boxShadow: `inset 3px 0 0 ${g.tone}` }}>
+                <div key={g.id} className="rounded-xl border border-border p-2.5" style={{ boxShadow: `inset 3px 0 0 ${CATEGORY_TONE[g.id]}` }}>
                   <div className="mb-1.5 flex items-center justify-between">
-                    <div className="text-[11px] font-bold uppercase tracking-wide" style={{ color: g.tone }}>{g.title}</div>
+                    <div className="text-[11px] font-bold uppercase tracking-wide" style={{ color: CATEGORY_TONE[g.id] }}>{g.title}</div>
                     <div className="text-[10px] tabular-nums text-muted-foreground">{items.filter((x) => x.status === "built" || x.status === "ondemand").length}/{items.length}</div>
                   </div>
                   <div className="flex flex-wrap gap-1">
@@ -60,7 +61,7 @@ export default function ConceptAtlas() {
                       return (
                         <button key={x.id} onClick={() => { setSel(x.id); revealIfStacked(detail.current); }}
                           className={`flex items-center gap-1 rounded-md px-1.5 py-0.5 text-left text-[11px] pointer-coarse:py-1.5 ring-1 transition ${sel === x.id ? "bg-foreground text-background ring-foreground" : "bg-card text-foreground ring-border hover:ring-input"} ${on ? "" : "opacity-25"}`}>
-                          <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: STATUS_META[x.status].dot }} />{x.name}
+                          <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: STATUS_STYLE[x.status].dot }} />{x.name}
                         </button>
                       );
                     })}
@@ -72,7 +73,7 @@ export default function ConceptAtlas() {
         </Card>
         <div ref={detail} className="min-w-0 scroll-mt-24 space-y-3">
           <Card title={c.name} subtitle={cat.title}>
-            <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ${STATUS_META[c.status].pill}`}>{STATUS_META[c.status].label}</span>
+            <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ${STATUS_STYLE[c.status].pill}`}>{STATUS_META[c.status].label}</span>
             <p className="mt-2 text-sm text-foreground">{c.what}</p>
             <div className="mt-3 rounded-lg bg-primary-soft p-2 text-xs ring-1 ring-ring">
               <div className="font-semibold text-primary">In Lone Star Grid</div>

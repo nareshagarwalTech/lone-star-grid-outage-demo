@@ -1,4 +1,4 @@
-# Standard UI 1.0.0
+# Standard UI 1.0.1
 
 This folder is a copy of https://github.com/nareshagarwalTech/standard-ui. Do not edit it here:
 change the design there, then run `node scripts/sync.mjs <this folder>` from that repository.

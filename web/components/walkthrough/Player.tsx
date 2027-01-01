@@ -165,11 +165,11 @@ export default function Player({ live }: { live: ArchLive | null }) {
           const list = SCENES.map((s, i) => ({ s, i })).filter(({ s }) => s.chapter === ch);
           const active = scene.chapter === ch;
           return (
-            <div key={ch} className={`rounded-xl border bg-foreground p-2 ${active ? "border-info ring-2 ring-info" : "border-foreground"}`}>
+            <div key={ch} className={`rounded-xl border bg-card p-2 ${active ? "border-info ring-2 ring-info/30" : "border-border"}`}>
               <div className={`mb-1 text-[10px] font-bold uppercase tracking-wide ${active ? "text-info" : "text-muted-foreground"}`}>{ch}</div>
               {list.map(({ s, i }) => (
                 <button key={s.id} onClick={() => { go(i); setPlaying(true); }}
-                  className={`block w-full rounded px-1.5 py-1 text-left text-[11px] leading-snug ${i === idx ? "bg-info font-semibold text-info-foreground" : i < idx ? "text-background/70 hover:bg-foreground" : "text-background hover:bg-foreground"}`}>
+                  className={`block w-full rounded px-1.5 py-1 text-left text-[11px] leading-snug ${i === idx ? "bg-info-soft font-semibold text-foreground" : i < idx ? "text-muted-foreground hover:bg-muted" : "text-foreground hover:bg-muted"}`}>
                   <span className="mr-1 tabular-nums text-muted-foreground">{i + 1}</span>{s.title}
                 </button>
               ))}
