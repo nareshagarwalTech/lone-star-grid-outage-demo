@@ -12,8 +12,8 @@ export function Short({ o, steps }: { o: Overview; steps: WalkStep[] }) {
   return (
     <Stack>
       <Facts items={[["Raw rows", num(o.rows.bronze)], ["Clean rows", num(o.rows.silver)], ["Rows set aside", num(o.held)], ["Rows ready for the model", num(o.rows.gold)]]} />
-      <ol className="space-y-2 text-sm text-slate-800">
-        {steps.slice(1).map((s, i) => <li key={s.id} className="grid grid-cols-[2rem_1fr]"><span className="tabular-nums text-slate-600">{i + 2}.</span><span className="min-w-0"><Go to={step(s.id)}>{s.title}</Go></span></li>)}
+      <ol className="space-y-2 text-sm text-foreground">
+        {steps.slice(1).map((s, i) => <li key={s.id} className="grid grid-cols-[2rem_1fr]"><span className="tabular-nums text-muted-foreground">{i + 2}.</span><span className="min-w-0"><Go to={step(s.id)}>{s.title}</Go></span></li>)}
       </ol>
       <P>To follow one outage through every table, open <Go to="/inside?layer=data">Outage data</Go>.</P>
     </Stack>
@@ -26,7 +26,7 @@ export function Map() {
     <Stack>
       <Facts items={[["This site", "DuckDB, one file"], ["Databricks", "Not connected"], ["Ideas that ran there", `${n("ran")} of ${PAIRS.length}`], ["Runs took place", "Dec 12 to 14, 2026"]]} />
       <div><Head right={<FromCode />}>Idea by idea</Head>
-        <ul className="rounded-lg px-4 ring-1 ring-slate-200 @mid:hidden">{PAIRS.map((p) => <One key={p.idea} p={p} link={p.step !== "map"} />)}</ul>
+        <ul className="rounded-lg px-4 ring-1 ring-border @mid:hidden">{PAIRS.map((p) => <One key={p.idea} p={p} link={p.step !== "map"} />)}</ul>
         <div className="hidden @mid:block"><Table head={["Idea", "On this site", "In the Databricks code", "Has it run?"]} text={[1, 2, 3]}
         rows={PAIRS.map((p) => ({ id: p.idea, cells: [p.step === "map" ? p.idea : <Go key="g" to={step(p.step)}>{p.idea}</Go>, p.here, p.there, <Status key="s" state={p.state} />] }))} /></div></div>
       <P>The search side is compared in <Go to="/inside?layer=ingestion">Document ingestion</Go>, part 5, and in <Go to="/inside?layer=vectors&step=here">Embeddings</Go>.</P>
@@ -80,14 +80,14 @@ function Lab({ d }: { d: Reload }) {
           <div><Head>Second file</Head><Table head={["Outage", "Start", "End", "Customers"]} rows={d.second[sent].map((r, i) => ({ id: String(i), cells: row(r) }))} /></div>
         </div>
         <div className="min-w-0"><Head right={<Live />}>The table after both</Head>
-          <p aria-live="polite" className={`mb-2 text-sm font-semibold ${bad ? "text-rose-800" : "text-emerald-800"}`}>{bad ? `✗ ${bad}` : "✓ Correct"}</p>
+          <p aria-live="polite" className={`mb-2 text-sm font-semibold ${bad ? "text-destructive" : "text-success"}`}>{bad ? `✗ ${bad}` : "✓ Correct"}</p>
           <Table head={["Outage", "Start", "End", "Customers", "Problem"]} text={[4]} rows={got.rows.map((r, i) => ({ id: String(i), cells: [...row(r), r.problem === "twice" ? "Twice" : r.problem === "old" ? "Old version" : ""] }))} />
         </div>
       </div>
       <div><Head right={<Live />}>All combinations</Head>
         <Table strong={way} head={["How it is loaded", ...(Object.keys(SENT) as Delivery[]).map((s) => SENT[s])]} text={[1, 2, 3, 4]}
-          rows={(Object.keys(WAY) as Way[]).map((w) => ({ id: w, cells: [WAY[w], ...(Object.keys(SENT) as Delivery[]).map((s) => { const b = word(d.grid[`${w}|${s}`]); return <span key={s} className={b ? "text-rose-800" : "text-emerald-800"}>{b ? `✗ ${b}` : "✓ Correct"}</span>; })] }))} /></div>
-      <details className="text-sm"><summary className="cursor-pointer py-1 text-sky-800 underline">The SQL of the chosen way</summary><Code>{d.sql[way]}</Code></details>
+          rows={(Object.keys(WAY) as Way[]).map((w) => ({ id: w, cells: [WAY[w], ...(Object.keys(SENT) as Delivery[]).map((s) => { const b = word(d.grid[`${w}|${s}`]); return <span key={s} className={b ? "text-destructive" : "text-success"}>{b ? `✗ ${b}` : "✓ Correct"}</span>; })] }))} /></div>
+      <details className="text-sm"><summary className="cursor-pointer py-1 text-info underline">The SQL of the chosen way</summary><Code>{d.sql[way]}</Code></details>
     </Stack>
   );
 }
@@ -120,7 +120,7 @@ export function Wait() {
             <Table head={["File", "Events", "Newest event so far", "Final before", "Dropped"]} rows={d.files.map((f) => ({ id: String(f.file), cells: [`File ${f.file}`, f.events.length, f.newest, f.limit, f.dropped] }))} />
             <div className="mt-2"><P>“Final before” is the newest event minus the wait. Counts for earlier quarter hours are finished, and events for them are dropped.</P></div></div>
           <div><Head right={<Live />}>File 3 brings two late events</Head>
-            <Table head={["Happened at", "Late by", "Counted in", "Result"]} text={[2, 3]} rows={d.files[2].events.map((e) => ({ id: e.at, cells: [e.at, `${e.late_by} minutes`, e.window, e.dropped ? <b key="d" className="text-rose-800">✗ Dropped</b> : <b key="c" className="text-emerald-800">✓ Accepted</b>] }))} /></div>
+            <Table head={["Happened at", "Late by", "Counted in", "Result"]} text={[2, 3]} rows={d.files[2].events.map((e) => ({ id: e.at, cells: [e.at, `${e.late_by} minutes`, e.window, e.dropped ? <b key="d" className="text-destructive">✗ Dropped</b> : <b key="c" className="text-success">✓ Accepted</b>] }))} /></div>
           <P>The last quarter hours stay open until newer events arrive. After file 4, {d.waiting} events are still in them.</P>
         </Stack>)}</Loaded>
       <P>The four files are the ones in <Mono>28_streaming_watermarks.py</Mono>. This page replays them in Python with the same rule. Spark itself does not run here.</P>

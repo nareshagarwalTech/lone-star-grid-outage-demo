@@ -21,42 +21,42 @@ function OutcomePill({ outcome }: { outcome: Outcome }) {
 function PhaseCard({ p }: { p: Phase }) {
   const v = VERDICT[p.verdict];
   return (
-    <div className="min-w-0 rounded-xl border border-slate-200 bg-white">
-      <div className="border-b border-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-900">{p.label}</div>
+    <div className="min-w-0 rounded-xl border border-border bg-card">
+      <div className="border-b border-border px-4 py-2.5 text-sm font-semibold text-foreground">{p.label}</div>
       <div className="space-y-3 p-4">
         <div className={`flex gap-2 rounded-lg border px-3 py-2 text-sm ${v.box} ${v.text}`}>
           <span className="font-bold" aria-hidden>{v.icon}</span><span>{p.result}</span>
         </div>
         {p.output && (
           <div>
-            <div className="mb-1 text-xs font-semibold text-slate-500">What the user sees</div>
-            <div className="max-h-44 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-slate-50 px-3 py-2 text-[13px] leading-relaxed text-slate-700">{p.output.replaceAll("**", "")}</div>
+            <div className="mb-1 text-xs font-semibold text-muted-foreground">What the user sees</div>
+            <div className="max-h-44 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-muted px-3 py-2 text-[13px] leading-relaxed text-foreground">{p.output.replaceAll("**", "")}</div>
           </div>
         )}
         {p.facts.length > 0 && (
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-[13px]">
             {p.facts.map((f) => (
-              <div key={f.label} className="contents"><dt className="text-slate-500">{f.label}</dt><dd className="break-words font-medium tabular-nums text-slate-900">{f.value}</dd></div>
+              <div key={f.label} className="contents"><dt className="text-muted-foreground">{f.label}</dt><dd className="break-words font-medium tabular-nums text-foreground">{f.value}</dd></div>
             ))}
           </dl>
         )}
         {p.steps.length > 0 && (
           <div>
-            <div className="mb-1.5 text-xs font-semibold text-slate-500">Step by step</div>
+            <div className="mb-1.5 text-xs font-semibold text-muted-foreground">Step by step</div>
             <ol className="space-y-1.5">
               {p.steps.map((s, i) => {
                 const st = STEP[s.status] ?? STEP.done;
                 return (
                   <li key={`${s.id}-${i}`} className="flex gap-2 text-[13px]">
                     <span role="img" aria-label={s.status} className={`mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full text-[10px] font-bold ${st.tone}`}>{st.icon}</span>
-                    <span className="min-w-0 break-words"><span className="font-medium text-slate-800">{s.label}</span>{s.detail && <span className="text-slate-500"> · {s.detail}</span>}</span>
+                    <span className="min-w-0 break-words"><span className="font-medium text-foreground">{s.label}</span>{s.detail && <span className="text-muted-foreground"> · {s.detail}</span>}</span>
                   </li>
                 );
               })}
             </ol>
             {p.trace && (
               <LearnOnly>
-                <button onClick={() => openTrace(p.trace!.id, p.trace!.step)} className="mt-2 text-xs font-semibold text-sky-800 hover:underline">Open this step in the full trace</button>
+                <button onClick={() => openTrace(p.trace!.id, p.trace!.step)} className="mt-2 text-xs font-semibold text-info hover:underline">Open this step in the full trace</button>
               </LearnOnly>
             )}
           </div>
@@ -79,18 +79,18 @@ function Detail({ s, run, error, busy, blocked, onRun }: {
     <div className="min-w-0 space-y-4">
       <Card title={s.title} right={<OutcomePill outcome={s.outcome} />}>
         <dl className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm @xl:grid-cols-[130px_minmax(0,1fr)] @wide:grid-cols-[170px_minmax(0,1fr)] @max-xl:[&_dt]:-mb-2">
-          {rows.map(([k, v]) => <div key={k} className="contents"><dt className="font-medium text-slate-500">{k}</dt><dd className="text-slate-800">{v}</dd></div>)}
+          {rows.map(([k, v]) => <div key={k} className="contents"><dt className="font-medium text-muted-foreground">{k}</dt><dd className="text-foreground">{v}</dd></div>)}
           {(learning || !plain) && (
-            <div className="contents"><dt className="font-medium text-slate-500">In the code</dt>
-              <dd className="space-y-0.5 font-mono text-xs text-slate-600">{s.code.map((c) => <div key={c}>{c}</div>)}</dd></div>
+            <div className="contents"><dt className="font-medium text-muted-foreground">In the code</dt>
+              <dd className="space-y-0.5 font-mono text-xs text-muted-foreground">{s.code.map((c) => <div key={c}>{c}</div>)}</dd></div>
           )}
         </dl>
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <Button variant="danger" loading={busy} disabled={blocked} onClick={onRun} hint="Runs this failure on a private copy of the data. The live demo is not changed.">
             {busy ? `Running… ${fmtElapsed(elapsed)}` : run ? "Run it again" : "Make it fail"}
           </Button>
-          {run && !busy && <span className="text-xs text-slate-500">Ran in {run.ms < 100 ? "under 0.1" : (run.ms / 1000).toFixed(1)} s on a private copy. Nothing in the demo changed.</span>}
-          {s.new && <span className="text-xs text-slate-500">Running this scenario exposed a gap in the app, which is now fixed.</span>}
+          {run && !busy && <span className="text-xs text-muted-foreground">Ran in {run.ms < 100 ? "under 0.1" : (run.ms / 1000).toFixed(1)} s on a private copy. Nothing in the demo changed.</span>}
+          {s.new && <span className="text-xs text-muted-foreground">Running this scenario exposed a gap in the app, which is now fixed.</span>}
         </div>
       </Card>
       {error && <ErrorBox error={error} />}
@@ -118,26 +118,26 @@ function JudgeExam({ judge }: { judge: FailureCatalogue["judge"] }) {
       subtitle={`A second Claude model checks each new Ask answer. This test gives it ${judge.answers} short answers, ${judge.planted} of them wrong on purpose.`}
       right={<Button variant="secondary" loading={busy} disabled={!judge.available} onClick={start}
         hint="Makes real Claude calls. The result is kept for six hours, so pressing it again costs nothing.">{busy ? "Testing…" : exam ? "Test again" : "Test the judge"}</Button>}>
-      {!judge.available && <p className="text-sm text-slate-600">This needs a Claude key on the server, and there isn&apos;t one here.</p>}
+      {!judge.available && <p className="text-sm text-muted-foreground">This needs a Claude key on the server, and there isn&apos;t one here.</p>}
       {error && <ErrorBox error={error} />}
-      {judge.available && !exam && !error && <p className="text-sm text-slate-600">Not tested yet. It makes {judge.answers} real Claude calls.</p>}
+      {judge.available && !exam && !error && <p className="text-sm text-muted-foreground">Not tested yet. It makes {judge.answers} real Claude calls.</p>}
       {exam && (
         <>
-          <p className="text-sm text-slate-800">
+          <p className="text-sm text-foreground">
             It caught <b>{exam.caught} of {exam.wrong}</b> wrong answers, and wrongly flagged <b>{exam.false_alarms} of {exam.right}</b> right ones.
             {exam.failed > 0 && ` ${exam.failed} could not be judged.`}
-            <span className="text-slate-500"> Cost {fmtUsd(exam.usd)}, tested {new Date(exam.ran_at).toLocaleString()}.</span>
+            <span className="text-muted-foreground"> Cost {fmtUsd(exam.usd)}, tested {new Date(exam.ran_at).toLocaleString()}.</span>
           </p>
           <div className="scroll-x"><table className="@max-wide:min-w-[36rem] mt-3 w-full text-left text-[13px]">
-            <thead className="text-xs text-slate-500"><tr><th className="py-1 font-medium">Answer given to the judge</th><th className="font-medium">Planted mistake</th><th className="font-medium">Judge said</th></tr></thead>
+            <thead className="text-xs text-muted-foreground"><tr><th className="py-1 font-medium">Answer given to the judge</th><th className="font-medium">Planted mistake</th><th className="font-medium">Judge said</th></tr></thead>
             <tbody>
               {exam.rows.map((r) => {
                 const right = r.flagged === !!r.wrong;
                 return (
-                  <tr key={r.question + r.answer} className="border-t border-slate-100 align-top">
-                    <td className="py-1.5 pr-4"><span className="text-slate-500">{r.question}</span><br />{r.answer}</td>
+                  <tr key={r.question + r.answer} className="border-t border-border align-top">
+                    <td className="py-1.5 pr-4"><span className="text-muted-foreground">{r.question}</span><br />{r.answer}</td>
                     <td className="py-1.5 pr-4">{r.wrong ?? "None"}</td>
-                    <td className={`py-1.5 font-medium ${r.flagged === null ? "text-slate-500" : right ? "text-emerald-700" : "text-rose-700"}`}>
+                    <td className={`py-1.5 font-medium ${r.flagged === null ? "text-muted-foreground" : right ? "text-success" : "text-destructive"}`}>
                       {r.flagged === null ? "No verdict" : `${r.flagged ? "Not supported" : "Supported"} (${right ? "correct" : "wrong"})`}
                     </td>
                   </tr>
@@ -210,21 +210,21 @@ export default function Failures() {
             {OUTCOMES.map((o) => (
               <Hint key={o} text={OUTCOME[o].what}>
                 <button onClick={() => setOnly(only === o ? null : o)} aria-pressed={only === o}
-                  className={`rounded-lg border bg-white px-3 py-1.5 text-sm ${only === o ? "border-slate-900" : "border-slate-200 hover:border-slate-400"}`}>
+                  className={`rounded-lg border bg-card px-3 py-1.5 text-sm ${only === o ? "border-foreground" : "border-border hover:border-input"}`}>
                   <b className="tabular-nums">{data.counts[o] ?? 0}</b> {OUTCOME[o].label.toLowerCase()}
                 </button>
               </Hint>
             ))}
-            {only && <button onClick={() => setOnly(null)} className="px-2 text-sm text-sky-700 hover:underline">Show all {data.scenarios.length}</button>}
+            {only && <button onClick={() => setOnly(null)} className="px-2 text-sm text-info hover:underline">Show all {data.scenarios.length}</button>}
           </div>
           <div className="grid grid-cols-1 items-start gap-4 @mid:grid-cols-[280px_minmax(0,1fr)] @wide:grid-cols-[320px_minmax(0,1fr)]">
-            <nav aria-label="Scenarios" className="rounded-xl border border-slate-200 bg-white p-2 shadow-sm">
+            <nav aria-label="Scenarios" className="rounded-xl border border-border bg-card p-2 shadow-sm">
               {groups.map((g) => (
                 <div key={g} className="mb-2 last:mb-0">
-                  <div className="px-2 pb-1 pt-1.5 text-xs font-semibold text-slate-500">{g}</div>
+                  <div className="px-2 pb-1 pt-1.5 text-xs font-semibold text-muted-foreground">{g}</div>
                   {shown.filter((s) => s.group === g).map((s) => (
                     <button key={s.id} onClick={() => pick(s.id)} aria-current={picked === s.id}
-                      className={`flex w-full items-start justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] leading-snug ${picked === s.id ? "bg-slate-900 text-white" : "text-slate-800 hover:bg-slate-100"}`}>
+                      className={`flex w-full items-start justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] leading-snug ${picked === s.id ? "bg-foreground text-background" : "text-foreground hover:bg-muted"}`}>
                       <span>{s.title}</span><OutcomePill outcome={s.outcome} />
                     </button>
                   ))}

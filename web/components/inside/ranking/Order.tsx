@@ -27,7 +27,7 @@ export const Why = (c: Chosen) => (
           <Table numbers={2} head={["Place", "Passage", "Facts it holds", "By exact words", "By word-count vectors"]} rows={[...top, ...(useful && useful.merged > d.sent ? [useful] : [])].map((p) => ({
             id: p.id, strong: p === useful, cells: [<B key="n">{p.merged}</B>, <Name key="p" p={p} />, <Holds key="h" facts={p.facts} />, fmtNum(p.words), fmtNum(p.meaning)] }))} />
         </div>
-        {useful && <Note><b className="text-slate-900">Where the merged place comes from.</b> The two searches use different scales, so only places are added: 1 / ({d.rrf_k} + place) from each list. For <Mono>{useful.id}</Mono> that is 1/{d.rrf_k + useful.words} + 1/{d.rrf_k + useful.meaning} = {(1 / (d.rrf_k + useful.words) + 1 / (d.rrf_k + useful.meaning)).toFixed(4)}. A passage that is fairly good in both lists can pass one that is excellent in one. Nothing has yet read the question and the passage together.</Note>}
+        {useful && <Note><b className="text-foreground">Where the merged place comes from.</b> The two searches use different scales, so only places are added: 1 / ({d.rrf_k} + place) from each list. For <Mono>{useful.id}</Mono> that is 1/{d.rrf_k + useful.words} + 1/{d.rrf_k + useful.meaning} = {(1 / (d.rrf_k + useful.words) + 1 / (d.rrf_k + useful.meaning)).toFixed(4)}. A passage that is fairly good in both lists can pass one that is excellent in one. Nothing has yet read the question and the passage together.</Note>}
       </Stack>);
   }}</OneQuestion>
 );
@@ -70,7 +70,7 @@ export function Score(c: Chosen) {
             { id: "mrr", cells: [<B key="m">Reciprocal rank</B>, "How far down is the first useful passage?", s.first ? `1 ÷ ${s.first}` : "None of the six is useful", <B key="v">{s.mrr.toFixed(2)}</B>] },
             { id: "ndcg", cells: [<B key="m">nDCG</B>, "How close is the whole order to the best possible one?", `${s.dcg.toFixed(2)} ÷ ${s.ideal.toFixed(2)}`, <B key="v">{s.ndcg.toFixed(2)}</B>] }]} />
           <P>MRR is the average reciprocal rank over all questions. The divisor grows with the place (it is log₂ of the place plus one), so a passage is worth less further down. The best possible order here would hold {d.ideal.join(", ")} facts, and that adds up to {s.ideal.toFixed(2)}.</P>
-          <Note><b className="text-slate-900">A low nDCG does not always mean a bad answer.</b> It asks for every passage that repeats a fact. An answer needs each fact only once, which is why facts found is shown next to it.</Note>
+          <Note><b className="text-foreground">A low nDCG does not always mean a bad answer.</b> It asks for every passage that repeats a fact. An answer needs each fact only once, which is why facts found is shown next to it.</Note>
         </Stack>);
     }}</OneQuestion>
   );
@@ -91,7 +91,7 @@ function RunHere({ d }: { d: Pool }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <Button onClick={run} loading={busy}>{result ? "Run it again" : "Run the model in this browser"}</Button>
-        <span role="status" className="text-sm text-slate-700">{busy ? <span className="flex items-center gap-2"><Spinner className="h-3.5 w-3.5" />{state.done ? `Read ${state.done} of ${d.passages.length} passages` : "Getting the model ready"}</span> : result ? `${d.passages.length} passages and ${fmtNum(result.tokens)} tokens in ${seconds(result.ms)}, on this device.` : `The first run downloads about ${DOWNLOAD_MB} MB.`}</span>
+        <span role="status" className="text-sm text-foreground">{busy ? <span className="flex items-center gap-2"><Spinner className="h-3.5 w-3.5" />{state.done ? `Read ${state.done} of ${d.passages.length} passages` : "Getting the model ready"}</span> : result ? `${d.passages.length} passages and ${fmtNum(result.tokens)} tokens in ${seconds(result.ms)}, on this device.` : `The first run downloads about ${DOWNLOAD_MB} MB.`}</span>
       </div>
       {state.err && <ErrorBox error={state.err} />}
       {result && <Table numbers={3} head={["Place", "Passage", ...(d.id ? ["Facts it holds"] : []), "Score", "Place now", "Before reranking"]} rows={rows.slice(0, 10).map(({ p, score }, i) => ({ id: p.id, strong: i < d.sent, cells: [<B key="n">{i + 1}</B>, <Name key="p" p={p} />, ...(d.id ? [<Holds key="h" facts={p.facts} />] : []), score.toFixed(2), p.second, p.merged] }))} />}
@@ -105,8 +105,8 @@ export function Cross(c: Chosen) {
   return (
     <Stack>
       <div className="grid gap-4 @wide:grid-cols-2">
-        <div className="rounded-lg p-4 ring-1 ring-slate-200"><h3 className="text-sm font-semibold text-slate-900">Searching: read apart</h3><p className="mt-1 text-sm leading-relaxed text-slate-700">Each passage becomes numbers before anyone asks. The question becomes numbers too, and the two lists are compared. Fast, because the passages are ready. The model never sees both texts.</p></div>
-        <div className="rounded-lg p-4 ring-1 ring-slate-200"><h3 className="text-sm font-semibold text-slate-900">Cross-encoder: read together</h3><p className="mt-1 text-sm leading-relaxed text-slate-700"><Mono>[CLS] question [SEP] passage [SEP]</Mono> goes in as one text, and one number comes out. Every word of the question can look at every word of the passage. Nothing can be prepared, so each passage costs a full run of the model.</p></div>
+        <div className="rounded-lg p-4 ring-1 ring-border"><h3 className="text-sm font-semibold text-foreground">Searching: read apart</h3><p className="mt-1 text-sm leading-relaxed text-foreground">Each passage becomes numbers before anyone asks. The question becomes numbers too, and the two lists are compared. Fast, because the passages are ready. The model never sees both texts.</p></div>
+        <div className="rounded-lg p-4 ring-1 ring-border"><h3 className="text-sm font-semibold text-foreground">Cross-encoder: read together</h3><p className="mt-1 text-sm leading-relaxed text-foreground"><Mono>[CLS] question [SEP] passage [SEP]</Mono> goes in as one text, and one number comes out. Every word of the question can look at every word of the passage. Nothing can be prepared, so each passage costs a full run of the model.</p></div>
       </div>
       <OneQuestion {...c}>{(d) => (
         <Stack>
@@ -114,7 +114,7 @@ export function Cross(c: Chosen) {
           <div>
             <Head>Its first {d.sent}</Head>
             <Table numbers={2} head={["Place", "Passage", "Facts it holds", "Score", "Place now"]} rows={(inOrder(d.passages, "cross") ?? []).slice(0, d.sent).map((p) => ({ id: p.id, cells: [<B key="n">{p.cross}</B>, <Name key="p" p={p} />, <Holds key="h" facts={p.facts} />, p.cross_score!.toFixed(2), p.second] }))} />
-            <p className="mt-2 text-sm text-slate-700">The score has no fixed range. Only the order counts.</p>
+            <p className="mt-2 text-sm text-foreground">The score has no fixed range. Only the order counts.</p>
           </div>
           <div><Head right={<Origin>Live in this browser</Origin>}>Run it yourself</Head><RunHere key={d.id} d={d} /></div>
         </Stack>)}</OneQuestion>
@@ -142,9 +142,9 @@ function AskNow({ a, d }: { a: About; d: Labelled }) {
     <div>
       <Head right={<Origin>{`Live, ${a.fast_model}`}</Origin>}>Ask Claude now</Head>
       <div className="flex flex-wrap items-center gap-3"><Button onClick={run} loading={state.busy} disabled={!a.claude_ready}>Put these 30 in order</Button>
-        <span role="status" className="text-sm text-slate-700">{!a.claude_ready ? "This server has no Claude key." : got ? `${seconds(got.ms)}, ${fmtNum(got.input_tokens)} tokens read, ${dollars(got.usd)}.` : "One paid call, about a tenth of a cent."}</span></div>
+        <span role="status" className="text-sm text-foreground">{!a.claude_ready ? "This server has no Claude key." : got ? `${seconds(got.ms)}, ${fmtNum(got.input_tokens)} tokens read, ${dollars(got.usd)}.` : "One paid call, about a tenth of a cent."}</span></div>
       {state.err && <div className="mt-3"><ErrorBox error={state.err} /></div>}
-      {got && <div className="mt-3"><Table numbers={1} head={["Place", "Passage", "Facts it holds", "In the saved run"]} rows={got.order.flatMap((id, i) => { const p = by.get(id); return p ? [{ id, cells: [<B key="n">{i + 1}</B>, <Name key="p" p={p} />, <Holds key="h" facts={p.facts} />, p.rank_fast ?? "–"] }] : []; })} /><p className="mt-2 text-sm text-slate-700">The order can differ a little from the saved one. Claude does not always choose the same way twice.</p></div>}
+      {got && <div className="mt-3"><Table numbers={1} head={["Place", "Passage", "Facts it holds", "In the saved run"]} rows={got.order.flatMap((id, i) => { const p = by.get(id); return p ? [{ id, cells: [<B key="n">{i + 1}</B>, <Name key="p" p={p} />, <Holds key="h" facts={p.facts} />, p.rank_fast ?? "–"] }] : []; })} /><p className="mt-2 text-sm text-foreground">The order can differ a little from the saved one. Claude does not always choose the same way twice.</p></div>}
     </div>
   );
 }
@@ -163,7 +163,7 @@ export function ByClaude(c: Chosen) {
             <Head>The first {d.sent} of the small model</Head>
             <Table numbers={1} head={["Place", "Passage", "Facts it holds", "Place now"]} rows={(inOrder(d.passages, "rank_fast") ?? []).slice(0, d.sent).map((p) => ({ id: p.id, cells: [<B key="n">{p.rank_fast}</B>, <Name key="p" p={p} />, <Holds key="h" facts={p.facts} />, p.second] }))} />
           </div>
-          <details><summary className="cursor-pointer text-sm text-sky-800 underline">What Claude is told</summary><div className="mt-2 space-y-2"><Code>{c.a.prompts.rank_fast}</Code><P>Then come the question and the 30 passages, numbered in the order they have in the index. The numbers therefore say nothing about how search ranked them. The answer must be a list of numbers. Unknown and repeated numbers are dropped.</P></div></details>
+          <details><summary className="cursor-pointer text-sm text-info underline">What Claude is told</summary><div className="mt-2 space-y-2"><Code>{c.a.prompts.rank_fast}</Code><P>Then come the question and the 30 passages, numbered in the order they have in the index. The numbers therefore say nothing about how search ranked them. The answer must be a list of numbers. Unknown and repeated numbers are dropped.</P></div></details>
           <AskNow key={d.id} a={c.a} d={d} />
         </Stack>);
     }}</OneQuestion>
@@ -185,7 +185,7 @@ export function Proof({ a, onOpen }: { a: About; onOpen: (id: string) => void })
     ...(a.claude.rank_fast && { rank_fast: [seconds(a.claude.rank_fast.ms), dollars(a.claude.rank_fast.usd / a.claude.rank_fast.n)] }),
     ...(a.claude.rank_main && { rank_main: [seconds(a.claude.rank_main.ms), dollars(a.claude.rank_main.usd / a.claude.rank_main.n)] }),
   };
-  const list = (r: OrderRow[]) => <ul className="mt-1 space-y-1 text-sm">{r.map((x) => <li key={x.id}><button type="button" data-inline onClick={() => onOpen(x.id)} className="text-left text-sky-800 underline pointer-coarse:py-1.5">{x.q}</button> <span className="whitespace-nowrap tabular-nums text-slate-700">{x.ways.second.first ?? "none"} → {x.ways[rival].first ?? "none"}</span></li>)}</ul>;
+  const list = (r: OrderRow[]) => <ul className="mt-1 space-y-1 text-sm">{r.map((x) => <li key={x.id}><button type="button" data-inline onClick={() => onOpen(x.id)} className="text-left text-info underline pointer-coarse:py-1.5">{x.q}</button> <span className="whitespace-nowrap tabular-nums text-foreground">{x.ways.second.first ?? "none"} → {x.ways[rival].first ?? "none"}</span></li>)}</ul>;
   return (
     <Stack>
       <Pick label="Questions" value={which} onChange={setWhich} options={[{ id: "all", label: `All ${a.orders.length}` }, { id: "tuned", label: `The ${a.orders.length - held} the five signals were tuned on` }, { id: "held", label: `The ${held} held back` }]} />
@@ -196,15 +196,15 @@ export function Proof({ a, onOpen }: { a: About; onOpen: (id: string) => void })
             const t = total(rows, w), [time, cost] = price[w] ?? (w === "second" ? [`${one.second_ms.toFixed(1)} ms`, "$0"] : ["–", "–"]);
             return { id: w, strong: w === "second", cells: [<B key="n">{WAY_NAME[w]}</B>, `${t.found} of ${t.facts}`, <B key="m">{t.mrr.toFixed(2)}</B>, <B key="g">{t.ndcg.toFixed(2)}</B>, time, cost] };
           })} />)}</Loaded>
-        <p className="mt-2 max-w-[70ch] text-sm text-slate-700">Targets: MRR 0.70 and nDCG 0.70. The cross-encoder was timed on one core of a cloud machine, Claude from this app’s server, and the five signals just now. The perfect order puts the passages with most facts first, which needs the answer key.</p>
+        <p className="mt-2 max-w-[70ch] text-sm text-foreground">Targets: MRR 0.70 and nDCG 0.70. The cross-encoder was timed on one core of a cloud machine, Claude from this app’s server, and the five signals just now. The perfect order puts the passages with most facts first, which needs the answer key.</p>
       </div>
       <div>
         <div className="mb-3"><Pick label="Question by question, the five signals against" value={rival} onChange={setAgainst} options={tested.filter((w) => w !== "second" && w !== "perfect").map((w) => ({ id: w, label: WAY_NAME[w] }))} /></div>
         <Facts items={[["First useful passage higher", String(d.better.length)], ["Same place", String(d.same)], ["Lower", String(d.worse.length)]]} />
-        {range && <p className="mt-3 max-w-[70ch] text-sm text-slate-700">Over all {a.orders.length} questions, MRR changes by <B>{signed(range.mrr[0])}</B>. With another draw of questions like these it would mostly land between {signed(range.mrr[1])} and {signed(range.mrr[2])}. {range.mrr[1] > 0 ? "That stays above zero, so the gain is probably real." : "That includes zero, so no gain is shown."}</p>}
-        <div className="mt-4 grid gap-4 @wide:grid-cols-2"><div><Head>Higher with it</Head>{list(d.better as OrderRow[])}</div><div><Head>Lower with it</Head>{d.worse.length ? list(d.worse as OrderRow[]) : <p className="text-sm text-slate-700">None.</p>}</div></div>
+        {range && <p className="mt-3 max-w-[70ch] text-sm text-foreground">Over all {a.orders.length} questions, MRR changes by <B>{signed(range.mrr[0])}</B>. With another draw of questions like these it would mostly land between {signed(range.mrr[1])} and {signed(range.mrr[2])}. {range.mrr[1] > 0 ? "That stays above zero, so the gain is probably real." : "That includes zero, so no gain is shown."}</p>}
+        <div className="mt-4 grid gap-4 @wide:grid-cols-2"><div><Head>Higher with it</Head>{list(d.better as OrderRow[])}</div><div><Head>Lower with it</Head>{d.worse.length ? list(d.worse as OrderRow[]) : <p className="text-sm text-foreground">None.</p>}</div></div>
       </div>
-      <Note><b className="text-slate-900">A reason for doubt.</b> Claude wrote the test questions and decided which passages count as useful. A Claude model may share that taste, so its lead could be smaller with labels from people. Each Claude order is one run.</Note>
+      <Note><b className="text-foreground">A reason for doubt.</b> Claude wrote the test questions and decided which passages count as useful. A Claude model may share that taste, so its lead could be smaller with labels from people. Each Claude order is one run.</Note>
     </Stack>
   );
 }

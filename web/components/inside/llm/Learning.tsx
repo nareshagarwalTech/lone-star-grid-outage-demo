@@ -11,7 +11,7 @@ import { B, ByHand, Docs, FromGpt2, Head, P, Shares, Slide, Stack, Story, Table,
 const ROUNDS = 60, MORE = 40;
 const FIRST = rounds(untrained(), OLD_TEXT, ROUNDS);
 const ASKED = ["storm", "the", "crew", "broke"];
-const Sentences = ({ items }: { items: string[] }) => <ul className="mt-2 space-y-0.5 text-sm text-slate-800">{items.map((x) => <li key={x}>“{x}”</li>)}</ul>;
+const Sentences = ({ items }: { items: string[] }) => <ul className="mt-2 space-y-0.5 text-sm text-foreground">{items.map((x) => <li key={x}>“{x}”</li>)}</ul>;
 const signed = (v: number) => `${v < 0 ? "−" : "+"}${Math.abs(v).toFixed(2)}`;
 
 export function Training() {
@@ -27,7 +27,7 @@ export function Training() {
       </div>
       <div>
         <Slide label={<>Rounds of training: <B>{n}</B></>} min={0} max={ROUNDS} step={1} value={n} onChange={setN} />
-        <p className="mt-3 text-sm text-slate-800">Surprise per word: <B>{loss(w, OLD_TEXT).toFixed(2)}</B> (it started at {loss(FIRST[0], OLD_TEXT).toFixed(2)}, and 0 would be a perfect guess every time)</p>
+        <p className="mt-3 text-sm text-foreground">Surprise per word: <B>{loss(w, OLD_TEXT).toFixed(2)}</B> (it started at {loss(FIRST[0], OLD_TEXT).toFixed(2)}, and 0 would be a perfect guess every time)</p>
         <div className="mt-4"><Pick label="Which word comes after" value={word} onChange={setWord} options={ASKED.map((x) => ({ id: x, label: x }))} /></div>
         <div className="mt-3"><Shares digits={0} rows={guess.slice(0, 5).map((x) => ({ id: x.word, label: x.word, p: x.p }))} /></div>
       </div>
@@ -37,7 +37,7 @@ export function Training() {
           const real = x === "broke" ? 1 : 0;
           return { id: x, strong: !!real, cells: [x, pct(start), real ? "Yes, 1" : "No, 0", signed(real - start), signed((RATE * times / pairs) * (real - start))] };
         })} />
-        <p className="mt-3 max-w-[70ch] text-sm tabular-nums text-slate-800">At first all {WORDS.length} words get the same share. “storm broke” appears {times} times among {pairs} word pairs, and the step size is {RATE}. So the score of “broke” moves by {RATE} × {times} ÷ {pairs} × {signed(1 - start)} = <B>{signed((RATE * times / pairs) * (1 - start))}</B>. All other words go down a little.</p>
+        <p className="mt-3 max-w-[70ch] text-sm tabular-nums text-foreground">At first all {WORDS.length} words get the same share. “storm broke” appears {times} times among {pairs} word pairs, and the step size is {RATE}. So the score of “broke” moves by {RATE} × {times} ÷ {pairs} × {signed(1 - start)} = <B>{signed((RATE * times / pairs) * (1 - start))}</B>. All other words go down a little.</p>
       </div>
       <P>Guess the next word, compare it with the real one, move the numbers a little, repeat. The surprise is the minus logarithm of the share given to the real word. No one tells the model what a storm is.</P>
     </Stack>
@@ -55,7 +55,7 @@ export function MoreTraining({ d }: Props) {
         <Sentences items={NEW_TEXT} />
         <div className="mt-4 grid items-end gap-4 @mid:grid-cols-2">
           <Slide label={<>More rounds: <B>{n}</B></>} min={0} max={MORE} step={1} value={n} onChange={setN} />
-          <label className="flex items-center gap-2 text-sm text-slate-800"><input type="checkbox" checked={mix} onChange={(e) => setMix(e.target.checked)} />Mix the old sentences in</label>
+          <label className="flex items-center gap-2 text-sm text-foreground"><input type="checkbox" checked={mix} onChange={(e) => setMix(e.target.checked)} />Mix the old sentences in</label>
         </div>
         <div className="mt-3"><Table numbers={2} head={["Surprise per word, lower is better", "Before", "Now"]} rows={[row("New sentences", NEW_TEXT), row("Old sentences", OLD_TEXT)]} /></div>
         <div className="mt-4"><Head>After “the”</Head><Shares rows={["drone", "storm", "crew", "pole", "line"].map((x) => ({ id: x, label: x, p: after(w, "the").find((y) => y.word === x)!.p, mark: x === "drone" }))} /></div>

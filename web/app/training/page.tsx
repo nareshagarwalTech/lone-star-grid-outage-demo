@@ -13,7 +13,7 @@ type O = TrainingOverview;
 interface Step { id: string; title: string; short: string; body: (o: O) => React.ReactNode; enterprise: string; href?: string }
 
 const Fact = ({ k, v }: { k: string; v: React.ReactNode }) => (
-  <div className="rounded-lg border border-slate-200 bg-white px-3 py-2"><div className="text-[11px] uppercase text-slate-500"><Term>{k}</Term></div><div className="text-lg font-bold tabular-nums">{v}</div></div>
+  <div className="rounded-lg border border-border bg-card px-3 py-2"><div className="text-[11px] uppercase text-muted-foreground"><Term>{k}</Term></div><div className="text-lg font-bold tabular-nums">{v}</div></div>
 );
 
 const STEPS: Step[] = [
@@ -39,7 +39,7 @@ const STEPS: Step[] = [
           <b> forecast issued at t</b>, never the weather that actually happened.</p>
         <div className="mt-3 grid grid-cols-1 gap-2 text-xs @xl:grid-cols-2">
           {Object.entries(o.features.groups).map(([g, fs]) => (
-            <div key={g} className="rounded-lg bg-slate-50 p-2"><div className="font-semibold capitalize">{g} · {fs.length}</div><div className="text-slate-600">{fs.join(", ")}</div></div>
+            <div key={g} className="rounded-lg bg-muted p-2"><div className="font-semibold capitalize">{g} · {fs.length}</div><div className="text-muted-foreground">{fs.join(", ")}</div></div>
           ))}
         </div>
       </>
@@ -69,11 +69,11 @@ const STEPS: Step[] = [
           <b> leakage guard</b> refuses any scoring frame containing observed-weather columns, and an automated test mutates future data to
           prove features don&apos;t move.</p>
         <div className="mt-3">
-          <div className="flex h-8 overflow-hidden rounded-lg text-[11px] font-semibold text-white">
-            <div className="flex items-center justify-center bg-indigo-500" style={{ width: `${(o.data.train_rows / o.data.rows) * 100}%` }}>Train · {fmtNum(o.data.train_rows)} rows · {fmtNum(o.data.train_positives)} pos</div>
-            <div className="flex items-center justify-center bg-amber-500" style={{ width: `${(o.data.val_rows / o.data.rows) * 100}%` }}>Validate · {fmtNum(o.data.val_rows)}</div>
+          <div className="flex h-8 overflow-hidden rounded-lg text-[11px] font-semibold text-background">
+            <div className="flex items-center justify-center bg-primary" style={{ width: `${(o.data.train_rows / o.data.rows) * 100}%` }}>Train · {fmtNum(o.data.train_rows)} rows · {fmtNum(o.data.train_positives)} pos</div>
+            <div className="flex items-center justify-center bg-warning" style={{ width: `${(o.data.val_rows / o.data.rows) * 100}%` }}>Validate · {fmtNum(o.data.val_rows)}</div>
           </div>
-          <div className="mt-1 flex justify-between text-[11px] text-slate-500"><span>{o.data.date_start}</span><span>cut {o.data.cut_date}</span><span>{o.data.date_end}</span></div>
+          <div className="mt-1 flex justify-between text-[11px] text-muted-foreground"><span>{o.data.date_start}</span><span>cut {o.data.cut_date}</span><span>{o.data.date_end}</span></div>
         </div>
       </>
     ),
@@ -87,13 +87,13 @@ const STEPS: Step[] = [
           never lower risk. <b>Challenger:</b> scaled logistic regression on the identical split, so the gain from complexity is visible.
           A <b>no-weather</b> fallback is trained too, for when the weather feed fails.</p>
         <div className="mt-3 grid grid-cols-1 gap-2 text-xs @xl:grid-cols-2">
-          <div className="rounded-lg bg-emerald-50 p-2"><b>Always increases risk:</b> {o.features.monotone_up.join(", ")}</div>
-          <div className="rounded-lg bg-sky-50 p-2"><b>Always decreases risk:</b> {o.features.monotone_down.join(", ")}</div>
+          <div className="rounded-lg bg-success-soft p-2"><b>Always increases risk:</b> {o.features.monotone_up.join(", ")}</div>
+          <div className="rounded-lg bg-info-soft p-2"><b>Always decreases risk:</b> {o.features.monotone_down.join(", ")}</div>
         </div>
         {o.hyperparams && (
           <div className="mt-2 flex flex-wrap gap-1 text-[11px]">
             {["n_estimators", "learning_rate", "num_leaves", "min_child_samples", "scale_pos_weight"].filter((k) => k in o.hyperparams!).map((k) => (
-              <span key={k} className="rounded bg-slate-100 px-1.5 py-0.5 font-mono">{k}={String(o.hyperparams![k])}</span>
+              <span key={k} className="rounded bg-muted px-1.5 py-0.5 font-mono">{k}={String(o.hyperparams![k])}</span>
             ))}
           </div>
         )}
@@ -116,12 +116,12 @@ const STEPS: Step[] = [
               <XAxis dataKey="mean_pred" type="number" domain={[0, 1]} tickFormatter={(v) => `${Math.round(v * 100)}%`} tick={{ fontSize: 11 }} />
               <YAxis domain={[0, 1]} tickFormatter={(v) => `${Math.round(v * 100)}%`} tick={{ fontSize: 11 }} />
               <Tooltip formatter={(v) => fmtPct(Number(v), 1)} labelFormatter={(v) => `predicted ${fmtPct(Number(v), 1)}`} />
-              <ReferenceLine segment={[{ x: 0, y: 0 }, { x: 1, y: 1 }]} stroke="#94a3b8" strokeDasharray="4 4" />
-              <Line dataKey="observed" name="Observed" stroke="#0ea5e9" strokeWidth={2} dot isAnimationActive={false} />
+              <ReferenceLine segment={[{ x: 0, y: 0 }, { x: 1, y: 1 }]} stroke="var(--input)" strokeDasharray="4 4" />
+              <Line dataKey="observed" name="Observed" stroke="var(--info)" strokeWidth={2} dot isAnimationActive={false} />
             </LineChart>
           </ResponsiveContainer>
         </div>
-        <div className="text-center text-[11px] text-slate-500">Predicted (x) vs observed outage rate (y). Measured on dates the calibrator had not seen. On the dashed line = perfectly calibrated. Brier score {o.champion.brier_score.toFixed(4)}.</div>
+        <div className="text-center text-[11px] text-muted-foreground">Predicted (x) vs observed outage rate (y). Measured on dates the calibrator had not seen. On the dashed line = perfectly calibrated. Brier score {o.champion.brier_score.toFixed(4)}.</div>
       </>
     ),
     enterprise: "Calibration is re-checked every month on realised outages; drift in calibration triggers a recalibration or retrain.",
@@ -134,19 +134,19 @@ const STEPS: Step[] = [
           <b> precision at patrol capacity</b> (of the 96 segments crews can visit, how many really fail) and <b>Leave-One-Storm-Out</b>:
           retrain without a storm, then predict it.</p>
         <div className="scroll-x"><table className="@max-wide:min-w-[28rem] mt-3 w-full text-xs tabular-nums">
-          <thead className="text-left uppercase text-slate-500"><tr><th>Model</th><th className="text-right"><Term align="right">PR-AUC</Term></th><th className="text-right"><Term align="right">ROC-AUC</Term></th><th className="text-right"><Term align="right">Prec @ capacity</Term></th><th className="text-right"><Term align="right">Brier</Term></th></tr></thead>
+          <thead className="text-left uppercase text-muted-foreground"><tr><th>Model</th><th className="text-right"><Term align="right">PR-AUC</Term></th><th className="text-right"><Term align="right">ROC-AUC</Term></th><th className="text-right"><Term align="right">Prec @ capacity</Term></th><th className="text-right"><Term align="right">Brier</Term></th></tr></thead>
           <tbody>
             {([["Champion · LightGBM", o.champion], ["Challenger · LogReg", o.challenger], ["Fallback · no weather", o.no_weather]] as const).map(([n, m]) => (
-              <tr key={n} className="border-t border-slate-100"><td className="py-1">{n}</td><td className="text-right font-semibold">{m.pr_auc.toFixed(3)}</td><td className="text-right">{m.roc_auc.toFixed(3)}</td><td className="text-right">{fmtPct(m.precision_at_capacity, 1)}</td><td className="text-right">{m.brier_score.toFixed(4)}</td></tr>
+              <tr key={n} className="border-t border-border"><td className="py-1">{n}</td><td className="text-right font-semibold">{m.pr_auc.toFixed(3)}</td><td className="text-right">{m.roc_auc.toFixed(3)}</td><td className="text-right">{fmtPct(m.precision_at_capacity, 1)}</td><td className="text-right">{m.brier_score.toFixed(4)}</td></tr>
             ))}
           </tbody>
         </table></div>
-        <div className="mt-3 text-xs font-semibold text-slate-600">Leave-One-Storm-Out backtest</div>
+        <div className="mt-3 text-xs font-semibold text-muted-foreground">Leave-One-Storm-Out backtest</div>
         <div className="scroll-x"><table className="@max-wide:min-w-[28rem] mt-1 w-full text-xs tabular-nums">
-          <thead className="text-left uppercase text-slate-500"><tr><th><Term>Held-out storm</Term></th><th className="text-right"><Term>Rows</Term></th><th className="text-right"><Term>Outages</Term></th><th className="text-right"><Term align="right">PR-AUC</Term></th><th className="text-right"><Term align="right">Prec @ capacity</Term></th></tr></thead>
+          <thead className="text-left uppercase text-muted-foreground"><tr><th><Term>Held-out storm</Term></th><th className="text-right"><Term>Rows</Term></th><th className="text-right"><Term>Outages</Term></th><th className="text-right"><Term align="right">PR-AUC</Term></th><th className="text-right"><Term align="right">Prec @ capacity</Term></th></tr></thead>
           <tbody>
             {o.loso.map((l) => (
-              <tr key={l.storm_id} className="border-t border-slate-100"><td className="py-1">{l.storm_id}</td><td className="text-right">{fmtNum(l.n)}</td><td className="text-right">{l.positives}</td><td className="text-right font-semibold">{l.pr_auc.toFixed(3)}</td><td className="text-right">{fmtPct(l.precision_at_capacity, 1)}</td></tr>
+              <tr key={l.storm_id} className="border-t border-border"><td className="py-1">{l.storm_id}</td><td className="text-right">{fmtNum(l.n)}</td><td className="text-right">{l.positives}</td><td className="text-right font-semibold">{l.pr_auc.toFixed(3)}</td><td className="text-right">{fmtPct(l.precision_at_capacity, 1)}</td></tr>
             ))}
           </tbody>
         </table></div>
@@ -168,7 +168,7 @@ const STEPS: Step[] = [
               <XAxis type="number" hide />
               <YAxis type="category" dataKey="label" width={170} interval={0} tick={{ fontSize: 11 }} />
               <Tooltip formatter={(v) => fmtNum(Math.round(Number(v)))} />
-              <Bar dataKey="gain" name="Total gain" fill="#6366f1" isAnimationActive={false} />
+              <Bar dataKey="gain" name="Total gain" fill="var(--primary)" isAnimationActive={false} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -198,7 +198,7 @@ const STEPS: Step[] = [
         <p>Feature <b>PSI/KS</b> versus the training baseline, score-distribution shift, and calibration on realised outages are what
           a utility watches. This demo advises a retrain only when the scores shift on a normal day (PSI above 0.2). A real utility would also retrain after a major storm, or when patrols find less than expected. Crew findings
           (including &quot;no issue&quot;) are stored as labels. This demo does not read them when it retrains; a production pipeline would.</p>
-        <ul className="mt-2 list-disc pl-5 text-sm text-slate-700">
+        <ul className="mt-2 list-disc pl-5 text-sm text-foreground">
           <li>Scheduled: quarterly retrain on the latest 2 years</li>
           <li>Triggered: drift, new storm season, feed changes (e.g. a new LiDAR flight)</li>
           <li>Safe failure: no-weather fallback model; UNSCORED when GIS is broken</li>
@@ -232,11 +232,11 @@ export default function Training() {
               {STEPS.map((st, i) => (
                 <li key={st.id}>
                   <button onClick={() => { setSel(i); revealIfStacked(detail.current); }}
-                    className={`flex w-full gap-2 rounded-lg px-2 py-1.5 text-left transition ${sel === i ? "bg-slate-900 text-white" : "hover:bg-slate-100"}`}>
-                    <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] font-bold ${sel === i ? "bg-sky-400 text-slate-950" : i < sel ? "bg-emerald-500 text-white" : "bg-slate-200 text-slate-600"}`}>{i + 1}</span>
+                    className={`flex w-full gap-2 rounded-lg px-2 py-1.5 text-left transition ${sel === i ? "bg-foreground text-background" : "hover:bg-muted"}`}>
+                    <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] font-bold ${sel === i ? "bg-info text-foreground" : i < sel ? "bg-success text-success-foreground" : "bg-secondary-hover text-muted-foreground"}`}>{i + 1}</span>
                     <span>
                       <span className="block text-sm font-semibold leading-tight">{st.title}</span>
-                      <span className={`block text-[11px] leading-tight ${sel === i ? "text-slate-300" : "text-slate-500"}`}>{st.short}</span>
+                      <span className={`block text-[11px] leading-tight ${sel === i ? "text-muted-foreground" : "text-muted-foreground"}`}>{st.short}</span>
                     </span>
                   </button>
                 </li>
@@ -246,15 +246,15 @@ export default function Training() {
           <div ref={detail} className="min-w-0 scroll-mt-24 space-y-4">
             <Card title={`${sel + 1}. ${s.title}`} subtitle={s.short}
               right={<div className="flex gap-1">
-                <button disabled={sel === 0} onClick={() => setSel(sel - 1)} className="rounded-md px-2 py-1 text-sm ring-1 ring-slate-300 disabled:opacity-40">← Back</button>
-                <button disabled={sel === STEPS.length - 1} onClick={() => setSel(sel + 1)} className="rounded-md bg-slate-900 px-2 py-1 text-sm text-white disabled:opacity-40">Next →</button>
+                <button disabled={sel === 0} onClick={() => setSel(sel - 1)} className="rounded-md px-2 py-1 text-sm ring-1 ring-border disabled:opacity-40">← Back</button>
+                <button disabled={sel === STEPS.length - 1} onClick={() => setSel(sel + 1)} className="rounded-md bg-foreground px-2 py-1 text-sm text-background disabled:opacity-40">Next →</button>
               </div>}>
-              <div className="text-sm leading-relaxed text-slate-700">{s.body(o)}</div>
-              <div className="mt-4 rounded-xl border border-indigo-200 bg-indigo-50/50 p-3 text-sm">
-                <div className="text-[11px] font-bold uppercase text-indigo-700">In an enterprise MLOps setup</div>
-                <div className="mt-0.5 text-slate-800">{s.enterprise}</div>
+              <div className="text-sm leading-relaxed text-foreground">{s.body(o)}</div>
+              <div className="mt-4 rounded-xl border border-primary/30 bg-primary-soft/50 p-3 text-sm">
+                <div className="text-[11px] font-bold uppercase text-primary">In an enterprise MLOps setup</div>
+                <div className="mt-0.5 text-foreground">{s.enterprise}</div>
               </div>
-              {s.href && <Link href={s.href} className="mt-3 inline-block text-sm font-semibold text-sky-700 hover:underline">See this in the demo →</Link>}
+              {s.href && <Link href={s.href} className="mt-3 inline-block text-sm font-semibold text-info hover:underline">See this in the demo →</Link>}
             </Card>
             <LearnNote title="One-line answer for an interviewer">
               &quot;We predict a 72-hour outage label per segment from {o.features.total} point-in-time features,

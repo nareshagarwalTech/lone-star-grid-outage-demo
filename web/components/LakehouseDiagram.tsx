@@ -19,13 +19,13 @@ interface Item {
 }
 
 const COLS = [
-  { title: "1 · Sources", tone: "bg-slate-100", hint: "Where data is born" },
-  { title: "2 · Ingest", tone: "bg-sky-50", hint: "How it gets in" },
-  { title: "3 · Bronze", tone: "bg-amber-50", hint: "Raw, as received" },
-  { title: "4 · Silver", tone: "bg-slate-50", hint: "Clean & conformed" },
-  { title: "5 · Features & ML", tone: "bg-indigo-50", hint: "Model reads silver" },
-  { title: "6 · Gold", tone: "bg-yellow-50", hint: "Shaped for a use" },
-  { title: "7 · Consumers", tone: "bg-emerald-50", hint: "Read only gold" },
+  { title: "1 · Sources", tone: "bg-muted", hint: "Where data is born" },
+  { title: "2 · Ingest", tone: "bg-info-soft", hint: "How it gets in" },
+  { title: "3 · Bronze", tone: "bg-warning-soft", hint: "Raw, as received" },
+  { title: "4 · Silver", tone: "bg-muted", hint: "Clean & conformed" },
+  { title: "5 · Features & ML", tone: "bg-primary-soft", hint: "Model reads silver" },
+  { title: "6 · Gold", tone: "bg-warning-soft", hint: "Shaped for a use" },
+  { title: "7 · Consumers", tone: "bg-success-soft", hint: "Read only gold" },
 ];
 
 const ITEMS: Item[] = [
@@ -176,8 +176,8 @@ function Arrow({ i, active }: { i: number; active: boolean }) {
   const h = HANDOFFS[i];
   return (
     <div className="flex flex-col items-center justify-center gap-1 px-0.5" title={h.detail}>
-      <div className={`text-lg leading-none ${active ? "text-sky-600" : "text-slate-300"}`}>➜</div>
-      <div className={`rounded px-1 py-0.5 text-[9px] font-bold uppercase tracking-wide ${active ? "bg-sky-100 text-sky-800" : "bg-white text-slate-600 ring-1 ring-slate-200"}`}>{h.label}</div>
+      <div className={`text-lg leading-none ${active ? "text-info" : "text-muted-foreground"}`}>➜</div>
+      <div className={`rounded px-1 py-0.5 text-[9px] font-bold uppercase tracking-wide ${active ? "bg-info-soft text-info" : "bg-card text-muted-foreground ring-1 ring-border"}`}>{h.label}</div>
     </div>
   );
 }
@@ -210,7 +210,7 @@ export default function LakehouseDiagram() {
         <Card title="End-to-end on Databricks" subtitle="Production-scale path from grid feeds to decisions. Click any box."
           right={
             <div className="flex flex-wrap items-center gap-2 @wide:flex-nowrap">
-              <label className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-slate-600">
+              <label className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-muted-foreground">
                 <input type="checkbox" checked={showDemo} onChange={(e) => setShowDemo(e.target.checked)} />
                 Show this demo&apos;s equivalent
               </label>
@@ -224,20 +224,20 @@ export default function LakehouseDiagram() {
               <div className="grid items-stretch" style={{ gridTemplateColumns: "repeat(6, minmax(0,1fr) 44px) minmax(0,1fr)" }}>
                 {COLS.map((c, ci) => (
                   <div key={c.title} className="contents">
-                    <div className={`flex flex-col gap-1.5 rounded-xl ${c.tone} p-1.5 ${ci === 2 || ci === 3 || ci === 5 ? "ring-1 ring-inset ring-slate-200" : ""}`}>
+                    <div className={`flex flex-col gap-1.5 rounded-xl ${c.tone} p-1.5 ${ci === 2 || ci === 3 || ci === 5 ? "ring-1 ring-inset ring-border" : ""}`}>
                       <div className="px-1">
-                        <div className="text-[11px] font-bold uppercase tracking-wide text-slate-600">{c.title}</div>
-                        <div className="text-[10px] text-slate-600">{c.hint}</div>
+                        <div className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">{c.title}</div>
+                        <div className="text-[10px] text-muted-foreground">{c.hint}</div>
                       </div>
                       {ITEMS.filter((n) => n.col === ci).map((n) => {
                         const active = sel === n.id;
                         const onPath = path.has(n.id);
                         return (
                           <button key={n.id} data-on={sel === n.id} onClick={() => { setStep(null); setSel(n.id); revealIfStacked(detail.current); }}
-                            className={`flex-1 rounded-lg border-2 px-2 py-1.5 text-left transition ${n.kind === "mover" ? "border-dashed bg-white/70" : "bg-white"} ${n.id === "quarantine" ? "bg-rose-50" : ""} ${active ? "border-sky-500 shadow-md ring-2 ring-sky-200" : onPath ? "border-sky-300" : "border-slate-200 hover:border-slate-400"}`}>
-                            <div className={`text-xs font-semibold leading-tight [overflow-wrap:anywhere] ${n.id === "quarantine" ? "text-rose-800" : ""}`}>{n.label}</div>
-                            {n.sub && <div className="mt-0.5 text-[10px] leading-tight text-slate-600">{n.sub}</div>}
-                            {showDemo && <div className="mt-1 border-t border-slate-100 pt-0.5 text-[10px] leading-tight text-emerald-700">Demo: {n.demo}</div>}
+                            className={`flex-1 rounded-lg border-2 px-2 py-1.5 text-left transition ${n.kind === "mover" ? "border-dashed bg-background/70" : "bg-card"} ${n.id === "quarantine" ? "bg-destructive-soft" : ""} ${active ? "border-info shadow-md ring-2 ring-info/30" : onPath ? "border-info/30" : "border-border hover:border-input"}`}>
+                            <div className={`text-xs font-semibold leading-tight [overflow-wrap:anywhere] ${n.id === "quarantine" ? "text-destructive" : ""}`}>{n.label}</div>
+                            {n.sub && <div className="mt-0.5 text-[10px] leading-tight text-muted-foreground">{n.sub}</div>}
+                            {showDemo && <div className="mt-1 border-t border-border pt-0.5 text-[10px] leading-tight text-success">Demo: {n.demo}</div>}
                           </button>
                         );
                       })}
@@ -246,30 +246,30 @@ export default function LakehouseDiagram() {
                   </div>
                 ))}
               </div>
-              <div className="mt-2 rounded-xl bg-rose-50/60 p-1.5 ring-1 ring-inset ring-rose-100">
+              <div className="mt-2 rounded-xl bg-destructive-soft/60 p-1.5 ring-1 ring-inset ring-destructive/30">
                 <div className="flex items-baseline gap-2 px-1">
-                  <div className="text-[11px] font-bold uppercase tracking-wide text-slate-600">{COMPUTE_TITLE}</div>
-                  <div className="text-[10px] text-slate-600">What every step above runs on</div>
+                  <div className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">{COMPUTE_TITLE}</div>
+                  <div className="text-[10px] text-muted-foreground">What every step above runs on</div>
                 </div>
                 <div className="mt-1 grid grid-cols-4 gap-1.5">
                   {ITEMS.filter((n) => n.col === 7).map((n) => (
                     <button key={n.id} data-on={sel === n.id} onClick={() => { setStep(null); setSel(n.id); revealIfStacked(detail.current); }}
-                      className={`rounded-lg border-2 bg-white px-2 py-1.5 text-left transition ${sel === n.id ? "border-sky-500 shadow-md ring-2 ring-sky-200" : "border-slate-200 hover:border-slate-400"}`}>
+                      className={`rounded-lg border-2 bg-card px-2 py-1.5 text-left transition ${sel === n.id ? "border-info shadow-md ring-2 ring-info/30" : "border-border hover:border-input"}`}>
                       <div className="text-xs font-semibold leading-tight [overflow-wrap:anywhere]">{n.label}</div>
-                      {n.sub && <div className="mt-0.5 text-[10px] leading-tight text-slate-600">{n.sub}</div>}
-                      {showDemo && <div className="mt-1 border-t border-slate-100 pt-0.5 text-[10px] leading-tight text-emerald-700">Demo: {n.demo}</div>}
+                      {n.sub && <div className="mt-0.5 text-[10px] leading-tight text-muted-foreground">{n.sub}</div>}
+                      {showDemo && <div className="mt-1 border-t border-border pt-0.5 text-[10px] leading-tight text-success">Demo: {n.demo}</div>}
                     </button>
                   ))}
                 </div>
               </div>
               <div className="mt-2 grid gap-1.5">
                 {BARS.map((b) => (
-                  <div key={b.id} className={`flex items-start gap-3 rounded-lg px-3 py-1.5 text-[11px] ${b.id === "gov" ? "bg-violet-50 text-violet-950" : b.id === "orch" ? "bg-sky-50 text-sky-950" : "bg-slate-50 text-slate-800"}`}>
+                  <div key={b.id} className={`flex items-start gap-3 rounded-lg px-3 py-1.5 text-[11px] ${b.id === "gov" ? "bg-violet-soft text-violet" : b.id === "orch" ? "bg-info-soft text-info" : "bg-muted text-foreground"}`}>
                     <div className="w-56 shrink-0 font-bold">{b.label}</div>
-                    <div className="flex-1">{b.text}{showDemo && <span className="ml-1 text-emerald-700">{b.demo}</span>}</div>
+                    <div className="flex-1">{b.text}{showDemo && <span className="ml-1 text-success">{b.demo}</span>}</div>
                   </div>
                 ))}
-                <div className="flex items-center gap-2 rounded-lg border border-dashed border-amber-400 bg-amber-50 px-3 py-1.5 text-[11px] text-amber-900">
+                <div className="flex items-center gap-2 rounded-lg border border-dashed border-warning bg-warning-soft px-3 py-1.5 text-[11px] text-warning">
                   <span className="font-bold">↺ Feedback loop:</span> crew findings and actual outages flow back into Bronze → become labels in Silver → retrain → compare with the champion and sign off (in production).
                 </div>
               </div>
@@ -280,30 +280,30 @@ export default function LakehouseDiagram() {
         <div ref={detail} className="grid scroll-mt-24 grid-cols-1 items-start gap-4 @mid:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
           <div className="space-y-3">
           {step !== null && (
-            <div className="rounded-xl border-2 border-sky-400 bg-sky-50 p-3 text-sm">
-              <div className="text-[11px] font-bold uppercase text-sky-700">One event · step {Math.min(step + 1, JOURNEY.length)}/{JOURNEY.length}</div>
-              <div className="mt-1 text-sky-950">{JOURNEY_TEXT[Math.min(step, JOURNEY.length - 1)]}</div>
+            <div className="rounded-xl border-2 border-info bg-info-soft p-3 text-sm">
+              <div className="text-[11px] font-bold uppercase text-info">One event · step {Math.min(step + 1, JOURNEY.length)}/{JOURNEY.length}</div>
+              <div className="mt-1 text-info">{JOURNEY_TEXT[Math.min(step, JOURNEY.length - 1)]}</div>
             </div>
           )}
           <Card title={item.label} subtitle={COLS[item.col]?.title ?? COMPUTE_TITLE}>
-            <p className="text-sm text-slate-700">{item.plain}</p>
+            <p className="text-sm text-foreground">{item.plain}</p>
             <dl className="mt-3 space-y-2 text-xs">
-              <div className="rounded-lg bg-indigo-50 p-2 ring-1 ring-indigo-200">
-                <dt className="font-semibold text-indigo-700">On Databricks</dt><dd className="text-slate-800">{item.db}</dd>
+              <div className="rounded-lg bg-primary-soft p-2 ring-1 ring-ring">
+                <dt className="font-semibold text-primary">On Databricks</dt><dd className="text-foreground">{item.db}</dd>
               </div>
-              <div className="rounded-lg bg-slate-50 p-2">
-                <dt className="font-semibold text-slate-600">In this demo</dt><dd className="text-slate-800">{item.demo}</dd>
+              <div className="rounded-lg bg-muted p-2">
+                <dt className="font-semibold text-muted-foreground">In this demo</dt><dd className="text-foreground">{item.demo}</dd>
               </div>
             </dl>
             {item.tables && (
               <div className="mt-2 flex flex-wrap gap-1">
-                {item.tables.map((t) => <span key={t} className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-700">{t}</span>)}
+                {item.tables.map((t) => <span key={t} className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-foreground">{t}</span>)}
               </div>
             )}
-            {item.href && <Link href={item.href} className="mt-3 inline-block text-sm font-semibold text-sky-700 hover:underline">Open this in the demo →</Link>}
+            {item.href && <Link href={item.href} className="mt-3 inline-block text-sm font-semibold text-info hover:underline">Open this in the demo →</Link>}
           </Card>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-600">
+          <div className="rounded-xl border border-border bg-card p-3 text-xs text-muted-foreground">
             <b>Design rule:</b> Bronze keeps the receipt, Silver makes it trustworthy, Gold makes it useful. Apps, BI and agents read <b>only Gold</b>. Here, DuckDB plays the lakehouse role on one machine.
           </div>
         </div>

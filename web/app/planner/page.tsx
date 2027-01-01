@@ -168,27 +168,27 @@ export default function PlannerPage() {
           <div className="flex flex-wrap gap-2" role="group" aria-label="Example goals">
             {EXAMPLES.map((x) => (
               <button key={x.label} type="button" disabled={live} onClick={() => { setGoal(x.goal); setStorm(x.storm); }}
-                className={`rounded-full px-3 py-1.5 text-xs font-medium ring-1 disabled:opacity-50 pointer-coarse:py-2.5 ${goal === x.goal ? "bg-slate-900 text-white ring-slate-900" : "bg-white text-slate-700 ring-slate-300 hover:bg-slate-50"}`}>{x.label}</button>
+                className={`rounded-full px-3 py-1.5 text-xs font-medium ring-1 disabled:opacity-50 pointer-coarse:py-2.5 ${goal === x.goal ? "bg-foreground text-background ring-foreground" : "bg-card text-foreground ring-border hover:bg-muted"}`}>{x.label}</button>
             ))}
           </div>
           <textarea aria-label="Goal" value={goal} onChange={(e) => setGoal(e.target.value)} rows={3} maxLength={limits?.goal_characters ?? 400} disabled={live}
-            placeholder="For example: 12 crews, hospitals first" className="w-full rounded-lg border border-slate-300 p-3 text-sm leading-relaxed disabled:bg-slate-50 disabled:text-slate-600" />
+            placeholder="For example: 12 crews, hospitals first" className="w-full rounded-lg border border-border p-3 text-sm leading-relaxed disabled:bg-muted disabled:text-muted-foreground" />
           <div className="flex flex-wrap items-center gap-2">
-            <select aria-label="Storm" value={storm} disabled={live} onChange={(e) => setStorm(e.target.value as StormId)} className="min-h-10 min-w-0 flex-1 basis-52 rounded-lg border border-slate-300 px-2 text-sm @3xl:max-w-xs">
+            <select aria-label="Storm" value={storm} disabled={live} onChange={(e) => setStorm(e.target.value as StormId)} className="min-h-10 min-w-0 flex-1 basis-52 rounded-lg border border-border px-2 text-sm @3xl:max-w-xs">
               {(status?.storms ?? [{ id: "alpha", name: "Storm Alpha" }, { id: "bravo", name: "Storm Bravo" }, { id: "charlie", name: "Storm Charlie" }]).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
             <Button type="submit" className="min-h-10 px-5" loading={starting || live} disabled={!goal.trim() || !status?.ready}>{live ? `Planning… ${fmtElapsed(Math.round(now))}` : "Make a plan"}</Button>
             {live && <Button variant="secondary" className="min-h-10" onClick={() => { api.plannerStop(shown!.id).catch((e) => toast(text(e), "error")); }}>Stop</Button>}
           </div>
           {startError && <ErrorBox error={startError} onRetry={start} />}
-          {status && !status.ready && <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">{status.message}</p>}
-          {limits && <p className="text-xs text-slate-500">It can only propose. A run stops by itself after {limits.turns} decisions, {limits.seconds / 60} minutes or ${limits.usd.toFixed(2)}, whichever comes first.</p>}
+          {status && !status.ready && <p className="rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning">{status.message}</p>}
+          {limits && <p className="text-xs text-muted-foreground">It can only propose. A run stops by itself after {limits.turns} decisions, {limits.seconds / 60} minutes or ${limits.usd.toFixed(2)}, whichever comes first.</p>}
         </form>
       </Card>
 
       {shown && (
         <div ref={resultRef} className="scroll-mt-20">
-          {shown.recorded && <p className="mb-3 rounded-lg bg-slate-200 px-3 py-2 text-sm text-slate-800"><b>Recorded run.</b> Real Claude calls, made earlier. Goal: “{shown.goal}”</p>}
+          {shown.recorded && <p className="mb-3 rounded-lg bg-secondary-hover px-3 py-2 text-sm text-foreground"><b>Recorded run.</b> Real Claude calls, made earlier. Goal: “{shown.goal}”</p>}
           {run.error && !run.outcome && <ErrorBox error={run.error} onRetry={shown.recorded || starting ? undefined : start} />}
           <div className="grid grid-cols-1 items-start gap-4 @wide:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
             {run.outcome && (
@@ -201,7 +201,7 @@ export default function PlannerPage() {
                 <div className="mb-3"><Path calls={run.calls} results={run.results} /></div>
                 <p className="sr-only" role="status">{waiting ?? (kind ? "The run has ended." : "")}</p>
                 <Timeline turns={run.turns} results={run.results} waiting={waiting} />
-                {traceable && <button onClick={() => openTrace(traceable)} className="mt-3 text-xs font-semibold text-sky-800 hover:underline">Full trace: every prompt, reply and cost</button>}
+                {traceable && <button onClick={() => openTrace(traceable)} className="mt-3 text-xs font-semibold text-info hover:underline">Full trace: every prompt, reply and cost</button>}
               </Card>
             )}
           </div>

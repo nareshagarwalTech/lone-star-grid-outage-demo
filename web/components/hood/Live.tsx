@@ -22,15 +22,15 @@ function useLoad<T>(load: () => Promise<T>, key: string) {
   }, [key, again]);
   return { d, err, retry: () => setAgain((n) => n + 1) };
 }
-const H = ({ children }: { children: React.ReactNode }) => <h4 className="mb-1.5 text-sm font-semibold text-slate-900">{children}</h4>;
-const Note = ({ children }: { children: React.ReactNode }) => <p className="mt-2 text-xs leading-relaxed text-slate-600">{children}</p>;
+const H = ({ children }: { children: React.ReactNode }) => <h4 className="mb-1.5 text-sm font-semibold text-foreground">{children}</h4>;
+const Note = ({ children }: { children: React.ReactNode }) => <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{children}</p>;
 
 function Days() {
   const { d, err, retry } = useLoad<ModelRun>(() => api.run("active"), "run");
   if (err) return <ErrorBox error={err} onRetry={retry} />;
   if (!d) return <Skeleton className="h-32" label="Reading the active model…" />;
   const m = d.champion_metrics, days = m.by_day_type;
-  if (!days) return <p className="text-sm text-slate-600">The active model was trained before these numbers were kept. Retrain, then make the new model active.</p>;
+  if (!days) return <p className="text-sm text-muted-foreground">The active model was trained before these numbers were kept. Retrain, then make the new model active.</p>;
   return (
     <div>
       <H>PR-AUC on storm days and quiet days</H>
@@ -46,7 +46,7 @@ function Calibration() {
   if (err) return <ErrorBox error={err} onRetry={retry} />;
   if (!d) return <Skeleton className="h-32" label="Reading the active model…" />;
   const m = d.champion_metrics;
-  if (m.brier_same_rows === undefined) return <p className="text-sm text-slate-600">The active model was trained before these numbers were kept. Retrain, then make the new model active.</p>;
+  if (m.brier_same_rows === undefined) return <p className="text-sm text-muted-foreground">The active model was trained before these numbers were kept. Retrain, then make the new model active.</p>;
   return (
     <div>
       <H>Brier score, lower is better</H>
@@ -64,7 +64,7 @@ function GateNow() {
   if (err) return <ErrorBox error={err} onRetry={retry} />;
   if (!d) return <Skeleton className="h-24" label="Reading the active model…" />;
   const g = d.champion_metrics.simpler_model_gate;
-  return g ? <div><H>The check, tried on a weaker model</H><p className="text-sm text-slate-700">The logistic regression is <b className={g.passed ? "text-emerald-700" : "text-rose-700"}>{g.passed ? "allowed" : "refused"}</b>: {gateText(g)}.</p></div> : null;
+  return g ? <div><H>The check, tried on a weaker model</H><p className="text-sm text-foreground">The logistic regression is <b className={g.passed ? "text-success" : "text-destructive"}>{g.passed ? "allowed" : "refused"}</b>: {gateText(g)}.</p></div> : null;
 }
 
 function Tools() {
@@ -75,15 +75,15 @@ function Tools() {
     <div className="space-y-4">
       <div>
         <H>What an MCP client just listed</H>
-        <p className="mb-2 text-xs text-slate-600">Server <span className="font-mono">{d.server?.name}</span>, protocol {d.protocol}, at <span className="font-mono">{d.path}</span></p>
-        <ul className="divide-y divide-slate-200 rounded-lg ring-1 ring-slate-200">{d.tools.map((t) => (
-          <li key={t.name} className="px-3 py-2 text-sm"><span className="font-mono text-xs font-semibold text-slate-900">{t.name}</span> <span className="block text-xs text-slate-600">{t.description}</span>
-            <span className="mt-0.5 block text-[11px] text-slate-500">Input: {Object.keys(t.inputSchema.properties ?? {}).join(", ")}</span></li>))}</ul>
+        <p className="mb-2 text-xs text-muted-foreground">Server <span className="font-mono">{d.server?.name}</span>, protocol {d.protocol}, at <span className="font-mono">{d.path}</span></p>
+        <ul className="divide-y divide-border rounded-lg ring-1 ring-border">{d.tools.map((t) => (
+          <li key={t.name} className="px-3 py-2 text-sm"><span className="font-mono text-xs font-semibold text-foreground">{t.name}</span> <span className="block text-xs text-muted-foreground">{t.description}</span>
+            <span className="mt-0.5 block text-[11px] text-muted-foreground">Input: {Object.keys(t.inputSchema.properties ?? {}).join(", ")}</span></li>))}</ul>
         <Note>Not offered: {d.kept_out.join(", ")}. They write a plan, so they stay inside the planner with its checks and approval.</Note>
       </div>
       <div>
         <H>One real call, {d.example.ms} ms</H>
-        <pre className="max-h-64 overflow-auto rounded-lg bg-slate-900 p-3 text-[11px] leading-relaxed text-slate-100">{`tools/call ${d.example.tool} ${JSON.stringify(d.example.arguments)}\n\n${JSON.stringify(d.example.result, null, 2)}`}</pre>
+        <pre className="max-h-64 overflow-auto rounded-lg bg-foreground p-3 text-[11px] leading-relaxed text-background">{`tools/call ${d.example.tool} ${JSON.stringify(d.example.arguments)}\n\n${JSON.stringify(d.example.result, null, 2)}`}</pre>
         <Button variant="secondary" className="mt-2" onClick={retry}>Call it again</Button>
       </div>
     </div>
@@ -93,12 +93,12 @@ function Tools() {
 function Saved() {
   const id = useRunOnScreen("/agents");
   const { d, err, retry } = useLoad<Checkpoints | null>(() => (id ? api.checkpoints(id) : Promise.resolve(null)), id ?? "");
-  if (!id) return <p className="text-sm text-slate-600">Run a briefing or the data steward first. Its saved state then shows here.</p>;
+  if (!id) return <p className="text-sm text-muted-foreground">Run a briefing or the data steward first. Its saved state then shows here.</p>;
   if (err) return <ErrorBox error={/no longer saved/.test(err) ? "This run did not reach a person, so there is nothing to resume." : err} onRetry={retry} />;
   if (!d) return <Skeleton className="h-40" label="Reading the checkpoints…" />;
   return (
     <div className="space-y-4">
-      <p className={`rounded-lg px-3 py-2 text-sm ${d.interrupted ? "bg-violet-50 text-violet-900" : "bg-slate-100 text-slate-800"}`}>
+      <p className={`rounded-lg px-3 py-2 text-sm ${d.interrupted ? "bg-violet-soft text-violet" : "bg-muted text-foreground"}`}>
         {d.interrupted ? <>Paused by <span className="font-mono text-xs">interrupt()</span>. It will carry on at <span className="font-mono text-xs">{d.waiting_at.join(", ")}</span>. The state is in a file, so restarting the process does not lose it. The free host clears its disk when it sleeps, so production would use Postgres.</> : "This run has finished. Nothing is waiting."}</p>
       <div>
         <H>{d.saved.length} checkpoints in {d.store}</H>
@@ -107,7 +107,7 @@ function Saved() {
       <div>
         <H>The shared state now</H>
         <dl className="space-y-1 text-xs">{Object.entries(d.state).map(([k, v]) => (
-          <div key={k} className="rounded-md bg-slate-50 px-2 py-1.5"><dt className="font-mono font-semibold text-slate-900">{k} <span className="font-sans font-normal text-slate-500">{v.type}, {fmtNum(v.bytes)} characters</span></dt><dd className="truncate font-mono text-slate-600">{v.preview}</dd></div>))}</dl>
+          <div key={k} className="rounded-md bg-muted px-2 py-1.5"><dt className="font-mono font-semibold text-foreground">{k} <span className="font-sans font-normal text-muted-foreground">{v.type}, {fmtNum(v.bytes)} characters</span></dt><dd className="truncate font-mono text-muted-foreground">{v.preview}</dd></div>))}</dl>
       </div>
     </div>
   );

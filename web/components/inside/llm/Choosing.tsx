@@ -25,7 +25,7 @@ export function Softmax(props: Prompted) {
         <Head right={<FromGpt2 />}>1. Three scores turned into shares</Head>
         <Table numbers={4} head={["Word", "Score", "Minus the best", "e to that power", "Share of the three"]} rows={three.map((w, i) => ({
           id: w.word, strong: !i, cells: [<Tok key="w">{w.word}</Tok>, w.score.toFixed(2), (w.score - three[0].score).toFixed(2), powers[i].toFixed(3), pct(small[i])] }))} />
-        <p className="mt-3 max-w-[70ch] text-sm tabular-nums text-slate-800">The powers add up to {powers.reduce((a, b) => a + b, 0).toFixed(3)}. The first share is 1.000 ÷ {powers.reduce((a, b) => a + b, 0).toFixed(3)} = <B>{pct(small[0])}</B>. This sum is called softmax. It keeps the order, makes every share positive, and makes them add up to 100%.</p>
+        <p className="mt-3 max-w-[70ch] text-sm tabular-nums text-foreground">The powers add up to {powers.reduce((a, b) => a + b, 0).toFixed(3)}. The first share is 1.000 ÷ {powers.reduce((a, b) => a + b, 0).toFixed(3)} = <B>{pct(small[0])}</B>. This sum is called softmax. It keeps the order, makes every share positive, and makes them add up to 100%.</p>
         <div className="mt-2"><P>A score means nothing alone. Here they run from {three[0].score.toFixed(1)} down to {s.lowest.toFixed(1)}. Only the distance between them counts, so the best one can be set to 0.</P></div>
       </div>
       <div>
@@ -57,7 +57,7 @@ export function Temperature(props: Prompted) {
         <Shares digits={1} rows={[...s.words.slice(0, 8).map((w, i) => ({ id: w.word, label: <Tok>{w.word}</Tok>, p: chances[i], out: i >= kept, note: counts ? `${counts[i]}×` : undefined })),
           ...(kept > 8 ? [{ id: "rest", label: "All other tokens together", p: Math.max(0, 1 - chances.slice(0, 8).reduce((a, b) => a + b, 0)), note: counts ? `${others}×` : undefined }] : [])]} />
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2"><Button onClick={() => setDrawn({ key, counts: draw(chances, 100) })}>Draw 100 words</Button>
-          <span className="text-sm text-slate-700">{kept === 1 ? "1 token can be chosen." : `${fmtNum(kept)} tokens can be chosen.`} {counts ? "Counts of this draw are on the right." : "The draw runs in your browser."}</span></div>
+          <span className="text-sm text-foreground">{kept === 1 ? "1 token can be chosen." : `${fmtNum(kept)} tokens can be chosen.`} {counts ? "Counts of this draw are on the right." : "The draw runs in your browser."}</span></div>
       </div>
       <Table head={["Setting", "What it does", "What it can’t do"]} rows={[
         { id: "t", cells: ["Temperature", "Every score is divided by it before softmax. Below 1, the best word gains. Above 1, the shares even out.", "Make a wrong best word right"] },
@@ -90,7 +90,7 @@ export function Writing({ d }: Props) {
       <div>
         <Head>How token {n} was chosen</Head>
         <Top words={now.top.some((x) => x.word === now.word) ? now.top : [...now.top, { word: now.word, p: now.p }]} mark={now.word} />
-        <p className="mt-3 max-w-[70ch] text-sm text-slate-800"><Tok>{now.word}</Tok> was chosen, with a chance of {pct(now.p, 1)}. It is now part of the text, and the whole model runs again for the next token. {r.temperature ? `Run ${again} is one random draw. Another draw gives another text.` : "With temperature 0 there is no draw."}</p>
+        <p className="mt-3 max-w-[70ch] text-sm text-foreground"><Tok>{now.word}</Tok> was chosen, with a chance of {pct(now.p, 1)}. It is now part of the text, and the whole model runs again for the next token. {r.temperature ? `Run ${again} is one random draw. Another draw gives another text.` : "With temperature 0 there is no draw."}</p>
       </div>
       <div>
         <Head right={<FromGpt2 />}>Always taking the best word gets stuck</Head>
@@ -111,7 +111,7 @@ export function Window({ d }: Props) {
         <Head right={<FromGpt2 />}>A rule at the start, more and more text after it, then a question</Head>
         <P>The rule says “at least 10 feet”. The question asks for that number. GPT-2 can read {fmtNum(w.window)} tokens at once.</P>
         <div className="mt-3"><Table numbers={3} head={["Best next word", "Tokens in all", "Cut off the start", "Chance of “10”"]} rows={w.runs.map((r) => ({ id: String(r.between), strong: r === cut, cells: [<Tok key="w">{r.top[0].word}</Tok>, fmtNum(r.tokens), r.cut || "None", pct(r.p)] }))} /></div>
-        <p className="mt-3 max-w-[70ch] text-sm text-slate-800">With {fmtNum(fits.tokens)} tokens the chance of the right number is <B>{pct(fits.p)}</B>. With {cut.cut} tokens too many, the first words of the rule are cut off, and it falls to <B>{pct(cut.p)}</B>. The model gives no warning. It just answers something else.</p>
+        <p className="mt-3 max-w-[70ch] text-sm text-foreground">With {fmtNum(fits.tokens)} tokens the chance of the right number is <B>{pct(fits.p)}</B>. With {cut.cut} tokens too many, the first words of the rule are cut off, and it falls to <B>{pct(cut.p)}</B>. The model gives no warning. It just answers something else.</p>
       </div>
       <div>
         <Head right={<FromDocs />}>Claude in this app</Head>

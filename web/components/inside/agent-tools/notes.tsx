@@ -7,7 +7,7 @@ import { calls, example, link } from "./shared";
 
 /** What to open while saying the answer. */
 const Show = ({ step, href, children }: { step?: string; href?: string; children: React.ReactNode }) => (
-  <span className="mt-1 block text-slate-700">Show it: <Link href={href ?? `/inside?layer=tools&step=${step}`} scroll={Boolean(href)} className={link}>{children}</Link></span>
+  <span className="mt-1 block text-foreground">Show it: <Link href={href ?? `/inside?layer=tools&step=${step}`} scroll={Boolean(href)} className={link}>{children}</Link></span>
 );
 
 export function notes(o: Overview): Record<string, Pick<WalkStep, "say" | "asked">> {

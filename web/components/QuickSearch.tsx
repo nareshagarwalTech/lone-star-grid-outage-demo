@@ -66,9 +66,9 @@ export function QuickSearch({ onClose, onSegment, onAsk }: { onClose: () => void
 
   return (
     <dialog ref={dialog} onClose={onClose} onClick={(e) => { if (e.target === dialog.current) onClose(); }} aria-label="Search"
-      className="mx-auto mt-[12vh] w-[min(36rem,calc(100vw-1.5rem))] rounded-xl bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-slate-950/50 max-sm:mt-3 short:mt-2">
-      <div className="flex items-center gap-2 border-b border-slate-200 px-4">
-        <span aria-hidden className="text-lg text-slate-500">⌕</span>
+      className="mx-auto mt-[12vh] w-[min(36rem,calc(100vw-1.5rem))] rounded-xl bg-card p-0 text-foreground shadow-lg backdrop:bg-foreground/50 max-sm:mt-3 short:mt-2">
+      <div className="flex items-center gap-2 border-b border-border px-4">
+        <span aria-hidden className="text-lg text-muted-foreground">⌕</span>
         <input autoFocus value={q} onChange={(e) => { setQ(e.target.value); setAt(0); }} placeholder="Search pages and topics, or a power line like 487"
           role="combobox" aria-label="Search pages, topics and power lines" aria-expanded aria-controls="quick-hits" aria-activedescendant={hits[cur] ? `hit-${cur}` : undefined}
           autoComplete="off" spellCheck={false}
@@ -78,21 +78,21 @@ export function QuickSearch({ onClose, onSegment, onAsk }: { onClose: () => void
             else if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); pick(hits[cur]); }
           }}
           className="min-w-0 flex-1 bg-transparent py-3.5 text-base outline-none focus-visible:outline-none!" />
-        <button onClick={onClose} aria-label="Close search" className="rounded-md px-2 py-1 text-slate-500 hover:bg-slate-100 max-lg:px-3 max-lg:py-2">✕</button>
+        <button onClick={onClose} aria-label="Close search" className="rounded-md px-2 py-1 text-muted-foreground hover:bg-muted max-lg:px-3 max-lg:py-2">✕</button>
       </div>
       <ul ref={list} id="quick-hits" role="listbox" aria-label="Results" className="max-h-[min(24rem,55dvh)] overflow-y-auto overscroll-contain p-2">
         {hits.map((h, i) => (
           <li key={h.id} id={`hit-${i}`} role="option" aria-selected={i === cur} onClick={() => pick(h)} onPointerMove={() => { if (i !== cur) setAt(i); }}
-            className={`flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 ${i === cur ? "bg-sky-50" : ""}`}>
-            <span aria-hidden className="grid h-6 w-6 shrink-0 place-items-center rounded bg-slate-100 text-xs text-slate-600">{h.icon}</span>
+            className={`flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 ${i === cur ? "bg-info-soft" : ""}`}>
+            <span aria-hidden className="grid h-6 w-6 shrink-0 place-items-center rounded bg-muted text-xs text-muted-foreground">{h.icon}</span>
             <span className="min-w-0">
               <span className="block truncate text-sm font-medium">{h.label}</span>
-              {h.note && <span className="block truncate text-xs text-slate-600">{h.note}</span>}
+              {h.note && <span className="block truncate text-xs text-muted-foreground">{h.note}</span>}
             </span>
           </li>
         ))}
       </ul>
-      <div className="border-t border-slate-200 px-4 py-2 text-[11px] text-slate-600 max-lg:hidden">↑ ↓ to move · Enter to open · Esc to close</div>
+      <div className="border-t border-border px-4 py-2 text-[11px] text-muted-foreground max-lg:hidden">↑ ↓ to move · Enter to open · Esc to close</div>
     </dialog>
   );
 }

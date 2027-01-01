@@ -20,7 +20,7 @@ export function Short({ o, steps }: { o: Overview; steps: WalkStep[] }) {
           ["One planner run", `${o.planner.seconds_average} s, ${usd(o.planner.usd_average, 3)}`], ["Budget for a day", usd(o.limits.daily_usd, 2)]]} />
       </div>
       <P>The question is the middle one of {warm(o).length}. The planner figure is an average of {o.planner.paid_runs} runs, recorded on {o.planner.date}. The briefing is a single run, and more than half of its time was spent scoring the storm’s lines.</P>
-      <ol className="grid list-decimal gap-x-10 gap-y-2 pl-5 text-sm text-slate-700 @mid:grid-cols-2">
+      <ol className="grid list-decimal gap-x-10 gap-y-2 pl-5 text-sm text-foreground @mid:grid-cols-2">
         {steps.slice(1).map((s) => <li key={s.id}><To href={`/inside?layer=cost&step=${s.id}`}>{s.title}</To></li>)}
       </ol>
     </Stack>
@@ -65,10 +65,10 @@ export function FirstWord({ o }: { o: Overview }) {
         <Head right={<Recorded o={o} />}>{qs.length} questions, in seconds from the click</Head>
         <ul className="space-y-2">{qs.map((q) => (
           <li key={q.id} className="text-sm">
-            <div className="flex items-baseline justify-between gap-3"><span className="min-w-0 text-slate-800">{q.question}</span><span className="shrink-0 tabular-nums text-slate-900">{q.first_word_s.toFixed(1)} / {q.done_s.toFixed(1)}</span></div>
-            <div aria-hidden className="mt-1 flex h-2 overflow-hidden rounded-full bg-slate-100"><span className="bg-slate-500" style={{ width: `${(q.first_word_s / most) * 100}%` }} /><span className="bg-blue-600" style={{ width: `${((q.done_s - q.first_word_s) / most) * 100}%` }} /></div>
+            <div className="flex items-baseline justify-between gap-3"><span className="min-w-0 text-foreground">{q.question}</span><span className="shrink-0 tabular-nums text-foreground">{q.first_word_s.toFixed(1)} / {q.done_s.toFixed(1)}</span></div>
+            <div aria-hidden className="mt-1 flex h-2 overflow-hidden rounded-full bg-muted"><span className="bg-muted-foreground" style={{ width: `${(q.first_word_s / most) * 100}%` }} /><span className="bg-primary" style={{ width: `${((q.done_s - q.first_word_s) / most) * 100}%` }} /></div>
           </li>))}</ul>
-        <p className="mt-2 flex flex-wrap gap-x-5 text-xs text-slate-700"><span><span aria-hidden className="mr-1 inline-block h-2 w-4 rounded bg-slate-500" />Nothing to read yet</span><span><span aria-hidden className="mr-1 inline-block h-2 w-4 rounded bg-blue-600" />The answer appears</span></p>
+        <p className="mt-2 flex flex-wrap gap-x-5 text-xs text-foreground"><span><span aria-hidden className="mr-1 inline-block h-2 w-4 rounded bg-muted-foreground" />Nothing to read yet</span><span><span aria-hidden className="mr-1 inline-block h-2 w-4 rounded bg-primary" />The answer appears</span></p>
       </div>
       <P>Half of them showed the first word within <B>{middle(qs.map((q) => q.first_word_s)).toFixed(1)} s</B> and were complete within <B>{middle(qs.map((q) => q.done_s)).toFixed(1)} s</B>. The total depends mostly on how much Claude writes. The quickest answer took {fmtNum(written(short))} tokens and {secs(wrote(short))} to write, the slowest {fmtNum(written(long))} tokens and {secs(wrote(long))}.</P>
       <div>
@@ -120,7 +120,7 @@ export function Models({ o }: { o: Overview }) {
         <Head>The same question at other prices</Head>
         <Table numbers head={["Who does the work", "Cost", "Against today"]} rows={[
           row("mixed", "Haiku chooses, Sonnet writes (today)", mixed, true), row("sonnet", "Sonnet does both", all("sonnet")), row("haiku", "Haiku does both", all("haiku")), row("opus", "Opus does both", all("opus"))]} />
-        <p className="mt-2 text-sm text-slate-700">For “{q.question}”, with the recorded number of tokens. Another model would write a different number of them, so this compares prices and not results.</p>
+        <p className="mt-2 text-sm text-foreground">For “{q.question}”, with the recorded number of tokens. Another model would write a different number of them, so this compares prices and not results.</p>
       </div>
       <P>Using Haiku for the first step saves {usd(all("sonnet") - mixed)}, which is little. Its main gain is time. The large saving would be to let Haiku write the answers as well. That has not been tried here: it should first pass the same test set as Sonnet.</P>
       <Table numbers head={["Price for a million tokens", "Read", "Read from the prompt cache", "Written"]} rows={o.prices.models.map((m) => ({ id: m.model, cells: [modelName(m.model), usd(m.input, 2), m.cache_read === null ? "Not used here" : usd(m.cache_read, 2), usd(m.output, 2)] }))} />
@@ -140,11 +140,11 @@ export function Saving({ o }: { o: Overview }) {
         { id: "plain", cells: ["Claude writes again, without the prompt cache", "", usd(c.without_usd)] },
         { id: "store", cells: ["Claude writes, and the text is stored for next time", "", usd(c.storing_usd)] },
         { id: "reuse", cells: [`Claude writes, and ${fmtNum(c.reused_tokens)} stored tokens are read cheaply`, "", usd(c.reusing_usd)] }]} />
-      <p className="text-sm text-slate-700">The first two rows were recorded on the live server on {o.recorded.recorded}, the last three on {c.recorded}.</p>
+      <p className="text-sm text-foreground">The first two rows were recorded on the live server on {o.recorded.recorded}, the last three on {c.recorded}.</p>
       <div>
         <Head>What kept answers would save</Head>
-        <label className="block text-sm text-slate-700">Questions answered from the cache: <B>{share}%</B><input type="range" min={0} max={90} step={5} value={share} onChange={(e) => setShare(Number(e.target.value))} className="mt-2 block w-full" /></label>
-        <p className="mt-2 text-sm text-slate-900">1,000 questions cost <B>${(1000 * o.test_set.usd * (1 - share / 100)).toFixed(2)}</B> instead of ${(1000 * o.test_set.usd).toFixed(2)}.</p>
+        <label className="block text-sm text-foreground">Questions answered from the cache: <B>{share}%</B><input type="range" min={0} max={90} step={5} value={share} onChange={(e) => setShare(Number(e.target.value))} className="mt-2 block w-full" /></label>
+        <p className="mt-2 text-sm text-foreground">1,000 questions cost <B>${(1000 * o.test_set.usd * (1 - share / 100)).toFixed(2)}</B> instead of ${(1000 * o.test_set.usd).toFixed(2)}.</p>
       </div>
       <P>The prompt cache is switched on for the planner, where every decision repeats the conversation so far. It is off for ordinary questions. There, only the instructions are the same each time, about {fmtNum(o.limits.ask_fixed_tokens)} tokens, and Claude does not store a beginning that short.</P>
       <P>The answer cache holds {o.limits.kept_answers} answers in the server’s memory and is empty after a restart. How each cache works, and when it goes wrong, is in the <To href="/inside?layer=caches">Caches layer</To>.</P>

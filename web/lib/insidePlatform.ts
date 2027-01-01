@@ -50,9 +50,9 @@ export const platform = {
 /** ran: it finished in a Databricks workspace. code: written, and no run is on record. off: written, and its trigger is switched off. */
 export type State = "ran" | "code" | "off";
 export const STATE: Record<State, { mark: string; word: string; tone: string }> = {
-  ran: { mark: "✓", word: "Ran in Databricks", tone: "text-emerald-800" },
-  code: { mark: "–", word: "Code only, no run on record", tone: "text-amber-800" },
-  off: { mark: "–", word: "Code only, switched off", tone: "text-amber-800" },
+  ran: { mark: "✓", word: "Ran in Databricks", tone: "text-success" },
+  code: { mark: "–", word: "Code only, no run on record", tone: "text-warning" },
+  off: { mark: "–", word: "Code only, switched off", tone: "text-warning" },
 };
 export type Pair = { step: string; idea: string; here: string; there: string; file: string; code: string; state: State; /** Its id in lib/databricksConcepts.ts. */ concept: string };
 

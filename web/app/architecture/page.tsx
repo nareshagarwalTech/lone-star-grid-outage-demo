@@ -42,19 +42,19 @@ function BusinessFlow() {
         right={<Button hint="Steps through the storm day from the forecast to the review." variant={playing ? "secondary" : "primary"} onClick={() => { if (!playing) setSel(0); setPlaying(!playing); }}>{playing ? "■ Stop" : "▶ Play the storm day"}</Button>}>
         <div ref={scroller} className="scroll-x">
           <div className="min-w-[1000px]">
-            <div className="grid grid-cols-[150px_repeat(9,minmax(0,1fr))] gap-1 text-center text-[10px] font-semibold text-slate-500 @max-wide:grid-cols-[104px_repeat(9,minmax(0,1fr))]">
+            <div className="grid grid-cols-[150px_repeat(9,minmax(0,1fr))] gap-1 text-center text-[10px] font-semibold text-muted-foreground @max-wide:grid-cols-[104px_repeat(9,minmax(0,1fr))]">
               <div />
-              {FLOW.map((s, i) => <div key={i} className={sel === i ? "text-sky-700" : ""}>{s.t}</div>)}
+              {FLOW.map((s, i) => <div key={i} className={sel === i ? "text-info" : ""}>{s.t}</div>)}
             </div>
             {FLOW_LANES.map((lane) => (
               <div key={lane} className="mt-1 grid grid-cols-[150px_repeat(9,minmax(0,1fr))] items-center gap-1 @max-wide:grid-cols-[104px_repeat(9,minmax(0,1fr))]">
-                <div className="rounded-l-lg bg-slate-100 px-2 py-3 @max-wide:sticky @max-wide:left-0 @max-wide:z-10 @max-wide:flex @max-wide:h-full @max-wide:items-center @max-wide:shadow-[4px_0_6px_-2px_rgb(15_23_42/0.18)] text-[11px] font-semibold text-slate-600">{lane}</div>
+                <div className="rounded-l-lg bg-muted px-2 py-3 @max-wide:sticky @max-wide:left-0 @max-wide:z-10 @max-wide:flex @max-wide:h-full @max-wide:items-center @max-wide:shadow-[4px_0_6px_-2px_rgb(15_23_42/0.18)] text-[11px] font-semibold text-muted-foreground">{lane}</div>
                 {FLOW.map((s, i) => (
-                  <div key={i} className="h-full border-l border-dashed border-slate-200 px-0.5">
+                  <div key={i} className="h-full border-l border-dashed border-border px-0.5">
                     {s.lane === lane && (
                       <button data-on={sel === i} onClick={() => { setPlaying(false); setSel(i); }}
-                        className={`w-full rounded-lg border-2 px-1.5 py-2 text-[11px] font-semibold leading-tight transition ${sel === i ? "border-sky-500 bg-sky-50 text-sky-900 shadow" : i < sel ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-slate-200 bg-white hover:border-slate-400"}`}>
-                        <span className="mr-1 text-slate-500">{i + 1}</span>{s.title}
+                        className={`w-full rounded-lg border-2 px-1.5 py-2 text-[11px] font-semibold leading-tight transition ${sel === i ? "border-info bg-info-soft text-info shadow-sm" : i < sel ? "border-success/30 bg-success-soft text-success" : "border-border bg-card hover:border-input"}`}>
+                        <span className="mr-1 text-muted-foreground">{i + 1}</span>{s.title}
                       </button>
                     )}
                   </div>
@@ -66,12 +66,12 @@ function BusinessFlow() {
       </Card>
       <div className="grid grid-cols-1 gap-4 @mid:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Card title={`${sel + 1}. ${f.title}`} subtitle={`${f.t} · ${f.lane}`}>
-          <p className="text-sm text-slate-700">{f.detail}</p>
-          <div className="mt-2 rounded bg-slate-50 px-2 py-1 text-xs"><b>Measured by:</b> {f.kpi}</div>
-          <Link href={f.href} className="mt-3 inline-block text-sm font-semibold text-sky-700 hover:underline">See it in the demo →</Link>
+          <p className="text-sm text-foreground">{f.detail}</p>
+          <div className="mt-2 rounded bg-muted px-2 py-1 text-xs"><b>Measured by:</b> {f.kpi}</div>
+          <Link href={f.href} className="mt-3 inline-block text-sm font-semibold text-info hover:underline">See it in the demo →</Link>
         </Card>
         <Card title="Business value" subtitle="What the utility gets">
-          <ul className="space-y-1.5 text-sm text-slate-700">
+          <ul className="space-y-1.5 text-sm text-foreground">
             <li>• <b>Fewer, shorter outages:</b> patrol the right 96 segments before the storm, not a random 96.</li>
             <li>• <b>Earlier mutual aid:</b> residual risk is quantified at T-12h, not discovered at T+6h.</li>
             <li>• <b>Trust:</b> every score has reasons; every AI draft has citations and a human approval.</li>
@@ -102,9 +102,9 @@ export default function ArchitecturePage() {
     <div>
       <PageHeader title="Architecture & Flow"
         subtitle="Every part of the system and every path through it. Play a flow, zoom into a part, or watch something fail." />
-      <div className="mb-4 flex max-w-full flex-wrap gap-1 rounded-lg bg-slate-200/60 p-1 text-sm font-semibold" style={{ width: "fit-content" }}>
+      <div className="mb-4 flex max-w-full flex-wrap gap-1 rounded-lg bg-secondary-hover/60 p-1 text-sm font-semibold" style={{ width: "fit-content" }}>
         {TABS.map(([id, label]) => (
-          <button key={id} onClick={() => setTab(id)} aria-pressed={tab === id} className={`rounded-md px-3 py-1.5 transition @xl:px-4 ${tab === id ? "bg-white shadow" : "text-slate-600"}`}>{label}</button>
+          <button key={id} onClick={() => setTab(id)} aria-pressed={tab === id} className={`rounded-md px-3 py-1.5 transition @xl:px-4 ${tab === id ? "bg-card shadow-sm" : "text-muted-foreground"}`}>{label}</button>
         ))}
       </div>
       {tab === "ai" ? <AiArchitecture live={live} onDatabricks={() => { setTab("lakehouse"); window.scrollTo({ top: 0 }); }} />

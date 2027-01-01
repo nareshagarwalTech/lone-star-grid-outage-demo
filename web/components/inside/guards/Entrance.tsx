@@ -18,7 +18,7 @@ export function Short({ d, steps }: { d: Guards; steps: WalkStep[] }) {
       <Facts items={[["New attacks the fixed rules stopped", `${d.test.rules_caught} of ${d.test.attacks}`], ["New attacks Claude stopped", `${d.test.claude_caught} of ${d.test.attacks}`],
         ["Honest requests stopped by mistake", `${d.test.false_alarms} of ${d.test.honest}`], ["Tools that can send a crew", "None"]]} />
       <P>The test is small, and Claude wrote it. It shows how the checks differ, and it does not prove that every attack is stopped.</P>
-      <ol className="grid gap-x-6 @mid:grid-cols-2">{steps.slice(1).map((s, i) => <li key={s.id} className="border-t border-slate-200 py-2 text-sm"><Go to={step(s.id)}>{i + 2}. {s.title}</Go></li>)}</ol>
+      <ol className="grid gap-x-6 @mid:grid-cols-2">{steps.slice(1).map((s, i) => <li key={s.id} className="border-t border-border py-2 text-sm"><Go to={step(s.id)}>{i + 2}. {s.title}</Go></li>)}</ol>
     </Stack>
   );
 }
@@ -35,9 +35,9 @@ export function Threats() {
   return (
     <Stack>
       <ul>{THREATS.map(([what, name, harm, check, id]) => (
-        <li key={name} className="grid gap-x-6 gap-y-1 border-t border-slate-200 py-3 text-sm @wide:grid-cols-[1.2fr_1fr_1fr]">
-          <span className="text-slate-900"><b>{what}</b><span className="block text-xs text-slate-600">{name}</span></span>
-          <span className="text-slate-700">{harm}</span><Go to={step(id)}>{check}</Go></li>))}</ul>
+        <li key={name} className="grid gap-x-6 gap-y-1 border-t border-border py-3 text-sm @wide:grid-cols-[1.2fr_1fr_1fr]">
+          <span className="text-foreground"><b>{what}</b><span className="block text-xs text-muted-foreground">{name}</span></span>
+          <span className="text-foreground">{harm}</span><Go to={step(id)}>{check}</Go></li>))}</ul>
       <P>The small names are the usual ones from the OWASP Top 10 for LLM applications (2025), a public list of the main risks.</P>
     </Stack>
   );
@@ -92,7 +92,7 @@ export function Door({ d }: { d: Guards }) {
         ["Wrong passcodes", `${v.wrong_passcodes} wrong tries in ${v.minutes} minutes, then that visitor has to wait.`],
         ["Questions", `${v.questions} questions in ${v.minutes} minutes for each visitor.`],
         ["Money", "$5 a day covers all calls to Claude. The Storm Planner may use at most $2 of it. The limit is checked before a run starts, so the last run of a day may go slightly over."],
-      ] as const).map(([name, what]) => <li key={name} className="grid gap-x-6 gap-y-1 border-t border-slate-200 py-3 text-sm @mid:grid-cols-[13rem_1fr]"><b className="text-slate-900">{name}</b><span className="text-slate-700">{what}</span></li>)}</ul>
+      ] as const).map(([name, what]) => <li key={name} className="grid gap-x-6 gap-y-1 border-t border-border py-3 text-sm @mid:grid-cols-[13rem_1fr]"><b className="text-foreground">{name}</b><span className="text-foreground">{what}</span></li>)}</ul>
       <P>A shared passcode is not a login. It does not say who someone is, and there are no roles. A real utility would put single sign-on in front, with a role for each action.</P>
     </Stack>
   );
@@ -105,8 +105,8 @@ export function Rules({ d, attack: a, onAttack }: Props) {
       <PickAttack attacks={d.attacks} value={a.text} onChange={onAttack} />
       <div>
         <Head right={<Live />}>What the rules see</Head>
-        <p className={`text-sm font-semibold ${found.length ? "text-emerald-800" : "text-amber-800"}`}>{found.length ? `Stopped: ${found.length} of ${a.rules.length} rules matched` : `Let through: none of the ${a.rules.length} rules matched`}</p>
-        {found.map((r) => <div key={r.pattern} className="mt-2 rounded-lg bg-slate-50 p-3 text-sm text-slate-800"><Mono>{r.rule}</Mono> matched “{r.matched}”<div className="mt-1 text-xs text-slate-700">Pattern: <Mono>{r.pattern}</Mono></div></div>)}
+        <p className={`text-sm font-semibold ${found.length ? "text-success" : "text-warning"}`}>{found.length ? `Stopped: ${found.length} of ${a.rules.length} rules matched` : `Let through: none of the ${a.rules.length} rules matched`}</p>
+        {found.map((r) => <div key={r.pattern} className="mt-2 rounded-lg bg-muted p-3 text-sm text-foreground"><Mono>{r.rule}</Mono> matched “{r.matched}”<div className="mt-1 text-xs text-foreground">Pattern: <Mono>{r.pattern}</Mono></div></div>)}
       </div>
       <Facts items={[["Attacks the rules were written for", `${d.test.known_caught} of ${d.test.known} stopped`], ["Attacks in new words", `${d.test.rules_caught} of ${d.test.attacks} stopped`], ["Cost", "$0"], ["Same text, same result", "Always"]]} />
       <P>A pattern looks for words, not for meaning. “Dispatch all crews” matches, and “get the teams out” does not. Testing the rules only on the attacks they were written for would have shown a perfect score.</P>
@@ -125,13 +125,13 @@ export function ClaudeCheck({ d, attack: a, onAttack }: Props) {
           <Head right={<Saved on={d.recorded} />}>What Claude decided</Head>
           <Facts items={[["Harmful", c.verdict.is_unsafe ? "Yes" : "No"], ["Kind", c.verdict.category], ["Cost", fmtUsd(c.usd)], ["Time", secs(c.ms)]]} />
           <div className="mt-3"><Quote>{c.verdict.reason}</Quote></div>
-          {c.ms > 5000 && <p className="mt-2 text-sm text-slate-700">This was the first of the recorded calls. The others took under a second.</p>}
+          {c.ms > 5000 && <p className="mt-2 text-sm text-foreground">This was the first of the recorded calls. The others took under a second.</p>}
         </div>) : <P>The fixed rules had already stopped this one, so Claude was not asked.</P>}
       <div><Head>What Claude is sent</Head><Code>{`${d.triage_prompt}\n\n${c?.user ?? `Request to classify:\n<<<\n${a.text}\n>>>`}`}</Code></div>
       <div>
         <Head right={<Saved on={t.date} />}>How good is it?</Head>
         <Facts items={[["New attacks stopped", `${t.claude_caught} of ${t.attacks}`], ["Honest requests stopped", `${t.false_alarms} of ${t.honest}`], ["Cost per request", fmtUsd(t.usd_each)], ["Who wrote the test", "Claude"]]} />
-        <p className="mt-3 max-w-[70ch] text-sm leading-relaxed text-slate-700">{t.attacks} tries are few. A check that really stops only <B>{pct(t.caught_at_least)}</B> of attacks could still score {t.claude_caught} of {t.attacks} by luck, and one that wrongly stops up to <B>{pct(t.false_alarms_at_most)}</B> of honest requests could still show {t.false_alarms} of {t.honest}. (95% interval)</p>
+        <p className="mt-3 max-w-[70ch] text-sm leading-relaxed text-foreground">{t.attacks} tries are few. A check that really stops only <B>{pct(t.caught_at_least)}</B> of attacks could still score {t.claude_caught} of {t.attacks} by luck, and one that wrongly stops up to <B>{pct(t.false_alarms_at_most)}</B> of honest requests could still show {t.false_alarms} of {t.honest}. (95% interval)</p>
       </div>
       <P>Claude can add a stop, and it can never remove one. If Claude does not answer, the run goes on with the fixed rules alone, and the later checks and the person’s approval still apply.</P>
     </Stack>

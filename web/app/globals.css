@@ -1,6 +1,13 @@
 @import "tailwindcss";
 @source not "../public"; /* the neural model there is 23 MB, and reading it for class names stalls the build */
 
+/* Standard UI. Tokens, the Tailwind theme and the component classes are a copy of
+   https://github.com/nareshagarwalTech/standard-ui (see ../standard-ui/README.md). They hold the only raw colours in the interface. */
+@import "../standard-ui/tokens.css";
+@import "../standard-ui/theme.css";
+@import "../standard-ui/components.css" layer(components);
+@source not "../standard-ui";
+
 /* Layout follows the width the page content really has, not the device: <Shell> makes the area next to
    the sidebar a container, and pages use these container breakpoints.
    @mid (800px): room for a side panel next to the content. @wide (1024px): the full laptop layout. */
@@ -12,18 +19,10 @@
 /* A phone held sideways: very little height, so the header and panels go compact. */
 @custom-variant short (@media (max-height: 480px) and (max-width: 1023px));
 
-:root {
-  color-scheme: light;
-}
-
-body {
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  background: #f8fafc;
-}
 
 .leaflet-container {
   font-family: inherit;
-  background: #e2e8f0;
+  background: var(--secondary-hover);
 }
 
 /* Indeterminate progress bar used by <ProgressBar /> and the global busy bar. */
@@ -52,10 +51,10 @@ body {
   overscroll-behavior-x: contain;
   -webkit-overflow-scrolling: touch;
   background:
-    linear-gradient(to right, #fff 30%, transparent) left / 32px 100% no-repeat local,
-    linear-gradient(to left, #fff 30%, transparent) right / 32px 100% no-repeat local,
-    linear-gradient(to right, rgb(15 23 42 / 0.14), transparent) left / 12px 100% no-repeat scroll,
-    linear-gradient(to left, rgb(15 23 42 / 0.14), transparent) right / 12px 100% no-repeat scroll;
+    linear-gradient(to right, var(--card) 30%, transparent) left / 32px 100% no-repeat local,
+    linear-gradient(to left, var(--card) 30%, transparent) right / 32px 100% no-repeat local,
+    linear-gradient(to right, color-mix(in srgb, var(--foreground) 14%, transparent), transparent) left / 12px 100% no-repeat scroll,
+    linear-gradient(to left, color-mix(in srgb, var(--foreground) 14%, transparent), transparent) right / 12px 100% no-repeat scroll;
 }
 
 /* Long names in code (paths, table names) break rather than widen the page. */
@@ -104,8 +103,8 @@ body {
 select { max-width: 100%; }
 
 /* The same clear outline for everything the keyboard can reach. Fields that draw their own ring keep it. */
-:where(a, button, summary, select, textarea, input, [tabindex="0"]):focus-visible { outline: 2px solid #0284c7; outline-offset: 2px; }
-aside :where(a, button):focus-visible { outline-color: #38bdf8; }
+:where(a, button, summary, select, textarea, input, [tabindex="0"]):focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
+aside :where(a, button):focus-visible { outline-color: var(--info); }
 
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { transition-duration: 0.01ms !important; scroll-behavior: auto !important; }

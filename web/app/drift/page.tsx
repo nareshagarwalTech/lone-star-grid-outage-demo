@@ -8,18 +8,18 @@ import { api, fmtPct } from "@/lib/api";
 import type { DriftReport, Metrics } from "@/lib/types";
 
 const STATUS: Record<string, string> = {
-  green: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-  amber: "bg-amber-50 text-amber-800 ring-amber-200",
-  red: "bg-rose-50 text-rose-700 ring-rose-200",
-  expected: "bg-sky-50 text-sky-800 ring-sky-200",
+  green: "bg-success-soft text-success ring-success/30",
+  amber: "bg-warning-soft text-warning ring-warning/30",
+  red: "bg-destructive-soft text-destructive ring-destructive/30",
+  expected: "bg-info-soft text-info ring-info/30",
 };
 
 /** What the monitor advises. Only a shift in the scores themselves, with no known cause, asks for a retrain. */
 const ADVICE: Record<DriftReport["advice"], { title: string; text: string; box: string; tone: string }> = {
-  stable: { title: "No retrain needed", text: "The scores still look like the training scores.", box: "border-emerald-300 bg-emerald-50", tone: "text-emerald-700" },
-  expected_storm: { title: "Expected: storm scoring", text: "The scores moved because a storm is loaded. This is not a reason to retrain.", box: "border-sky-300 bg-sky-50", tone: "text-sky-800" },
-  expected_fallback: { title: "Expected: weather feed down", text: "The no-weather model is scoring. Restore the feed, do not retrain.", box: "border-amber-300 bg-amber-50", tone: "text-amber-800" },
-  retrain: { title: "Look into retraining", text: "The scores moved with no storm and no outage to explain it. A person decides.", box: "border-rose-400 bg-rose-50", tone: "text-rose-700" },
+  stable: { title: "No retrain needed", text: "The scores still look like the training scores.", box: "border-success/30 bg-success-soft", tone: "text-success" },
+  expected_storm: { title: "Expected: storm scoring", text: "The scores moved because a storm is loaded. This is not a reason to retrain.", box: "border-info/30 bg-info-soft", tone: "text-info" },
+  expected_fallback: { title: "Expected: weather feed down", text: "The no-weather model is scoring. Restore the feed, do not retrain.", box: "border-warning/30 bg-warning-soft", tone: "text-warning" },
+  retrain: { title: "Look into retraining", text: "The scores moved with no storm and no outage to explain it. A person decides.", box: "border-destructive bg-destructive-soft", tone: "text-destructive" },
 };
 
 function ChampChall({ champ, chall }: { champ: Metrics; chall: Metrics }) {
@@ -32,7 +32,7 @@ function ChampChall({ champ, chall }: { champ: Metrics; chall: Metrics }) {
   ];
   return (
     <div className="scroll-x"><table className="@max-wide:min-w-[28rem] w-full text-sm tabular-nums">
-      <thead className="text-left text-xs uppercase text-slate-500">
+      <thead className="text-left text-xs uppercase text-muted-foreground">
         <tr><th className="py-1"><Term>Metric</Term></th><th className="text-right"><Term k="Champion">Champion · LightGBM</Term></th><th className="text-right"><Term k="Challenger">Challenger · LogReg</Term></th></tr>
       </thead>
       <tbody>
@@ -40,10 +40,10 @@ function ChampChall({ champ, chall }: { champ: Metrics; chall: Metrics }) {
           const a = champ[k] as number | null, b = chall[k] as number | null;
           const champWins = a !== null && b !== null && (higher ? a >= b : a <= b);
           return (
-            <tr key={k} className="border-t border-slate-100">
+            <tr key={k} className="border-t border-border">
               <td className="py-1.5"><Term>{label}</Term></td>
-              <td className={`text-right ${champWins ? "font-semibold text-emerald-700" : ""}`}>{f(a)}</td>
-              <td className={`text-right ${!champWins ? "font-semibold text-emerald-700" : ""}`}>{f(b)}</td>
+              <td className={`text-right ${champWins ? "font-semibold text-success" : ""}`}>{f(a)}</td>
+              <td className={`text-right ${!champWins ? "font-semibold text-success" : ""}`}>{f(b)}</td>
             </tr>
           );
         })}
@@ -56,13 +56,13 @@ function Toggle({ title, desc, on, onLabel, offLabel, busy, onClick }: {
   title: string; desc: string; on: boolean; onLabel: string; offLabel: string; busy: boolean; onClick: () => void;
 }) {
   return (
-    <div className={`rounded-xl border-2 p-4 ${on ? "border-amber-400 bg-amber-50" : "border-slate-200 bg-white"}`}>
+    <div className={`rounded-xl border-2 p-4 ${on ? "border-warning bg-warning-soft" : "border-border bg-card"}`}>
       <div className="flex items-start justify-between gap-3 @max-xs:flex-wrap">
         <div className="min-w-0 [overflow-wrap:anywhere]">
           <div className="text-sm font-semibold"><Term>{title}</Term></div>
-          <div className="mt-0.5 text-xs text-slate-600">{desc}</div>
+          <div className="mt-0.5 text-xs text-muted-foreground">{desc}</div>
         </div>
-        <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${on ? "bg-amber-500 text-white" : "bg-emerald-100 text-emerald-800"}`}>
+        <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${on ? "bg-warning text-warning-foreground" : "bg-success-soft text-success"}`}>
           {on ? "FAILED" : "HEALTHY"}
         </span>
       </div>
@@ -115,13 +115,13 @@ export default function Drift() {
             <Kpi label="Features to watch (PSI > 0.2)" value={String(d.retraining_drivers.length)} hint={`of ${d.features.length}, not counting weather and season`} />
             <Kpi label="Score PSI" value={d.score_shift.psi.toFixed(3)} hint={`mean ${fmtPct(d.score_shift.baseline_mean, 1)} → ${fmtPct(d.score_shift.current_mean, 1)}`} />
             <div className={`rounded-xl border-2 p-4 ${ADVICE[d.advice].box}`}>
-              <div className="text-xs font-semibold uppercase tracking-wide text-slate-600"><Term>Retraining monitor</Term></div>
+              <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"><Term>Retraining monitor</Term></div>
               <div className={`mt-1 text-lg font-bold [overflow-wrap:anywhere] @max-md:text-base ${ADVICE[d.advice].tone}`}>{ADVICE[d.advice].title}</div>
-              <div className="text-xs text-slate-600 [overflow-wrap:anywhere]">{ADVICE[d.advice].text}</div>
+              <div className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{ADVICE[d.advice].text}</div>
             </div>
           </div>
 
-          <div className="mb-4 rounded-lg border border-sky-200 bg-sky-50 px-4 py-2 text-xs text-sky-900">
+          <div className="mb-4 rounded-lg border border-info/30 bg-info-soft px-4 py-2 text-xs text-info">
             One day has one forecast per zone and one season, so <b>weather and season features always differ from two years of training days</b>.
             They are marked “expected” and do not count. The advice follows the shift in the scores (score PSI above {d.thresholds.red}).
             {d.retraining_drivers.length > 0 && <> Worth watching: {d.features.filter((f) => d.retraining_drivers.includes(f.feature)).map((f) => f.label).join(", ")}.</>}
@@ -131,14 +131,14 @@ export default function Drift() {
             <Card title="Feature drift vs training baseline" subtitle={`PSI: green ≤ ${d.thresholds.amber} · amber ≤ ${d.thresholds.red} · red > ${d.thresholds.red}. KS on a ${"6,000"}-row weighted baseline sample.`}>
               <div className="scroll-x max-h-[460px] overflow-y-auto">
                 <table className="@max-wide:min-w-[32rem] w-full text-xs tabular-nums [&_td+td]:pl-3 [&_th+th]:pl-3">
-                  <thead className="sticky top-0 bg-white text-left uppercase text-slate-500">
+                  <thead className="sticky top-0 bg-card text-left uppercase text-muted-foreground">
                     <tr><th className="py-1"><Term>Feature</Term></th><th><Term>Group</Term></th><th className="text-right"><Term align="right">Baseline avg</Term></th><th className="text-right"><Term align="right">Current avg</Term></th><th className="text-right"><Term align="right">PSI</Term></th><th className="text-right"><Term align="right">KS</Term></th><th className="pl-3"><Term k="Drift status">Status</Term></th></tr>
                   </thead>
                   <tbody>
                     {d.features.map((f) => (
-                      <tr key={f.feature} className="border-t border-slate-100">
+                      <tr key={f.feature} className="border-t border-border">
                         <td className="py-1 font-medium" title={f.feature}>{f.label}</td>
-                        <td className="text-slate-500">{f.group}</td>
+                        <td className="text-muted-foreground">{f.group}</td>
                         <td className="text-right">{f.baseline_mean}</td>
                         <td className="text-right">{f.current_mean}</td>
                         <td className="text-right font-semibold">{f.psi.toFixed(3)}</td>
@@ -160,8 +160,8 @@ export default function Drift() {
                       <YAxis tickFormatter={(v) => `${Math.round(v * 100)}%`} tick={{ fontSize: 11 }} />
                       <Tooltip formatter={(v) => `${(Number(v) * 100).toFixed(1)}%`} />
                       <Legend wrapperStyle={{ fontSize: 11 }} />
-                      <Bar dataKey="baseline" name="Training baseline" fill="#94a3b8" isAnimationActive={false} />
-                      <Bar dataKey="current" name="Current" fill="#0ea5e9" isAnimationActive={false} />
+                      <Bar dataKey="baseline" name="Training baseline" fill="var(--input)" isAnimationActive={false} />
+                      <Bar dataKey="current" name="Current" fill="var(--info)" isAnimationActive={false} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>

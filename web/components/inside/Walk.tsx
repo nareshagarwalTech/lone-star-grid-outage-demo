@@ -30,7 +30,7 @@ const link = "rounded-lg px-4 py-2 text-sm font-medium ring-1";
 /** The way on when a layer ends. The last layer leads back to the overview. */
 export function NextLayer({ layer }: { layer: LayerId }) {
   const next = nextLayer(layer);
-  return <Link href={next ? `/inside?layer=${next.id}` : "/inside"} className={`${link} bg-slate-900 text-white ring-slate-900 hover:bg-slate-800`}>{next ? `Next layer: ${next.label}` : "All layers"}</Link>;
+  return <Link href={next ? `/inside?layer=${next.id}` : "/inside"} className={`${link} bg-foreground text-background ring-foreground hover:bg-foreground/90`}>{next ? `Next layer: ${next.label}` : "All layers"}</Link>;
 }
 
 export function Walk({ layer, steps }: { layer: LayerId; steps: WalkStep[] }) {
@@ -50,8 +50,8 @@ export function Walk({ layer, steps }: { layer: LayerId; steps: WalkStep[] }) {
   const before = steps[at - 1], after = steps[at + 1];
   return (
     <div className="grid grid-cols-1 gap-4 @wide:grid-cols-[13rem_minmax(0,1fr)]">
-      <label className="block text-sm text-slate-700 @wide:hidden">Step {at + 1} of {steps.length}
-        <select value={step.id} onChange={(e) => router.push(`/inside?layer=${layer}&step=${e.target.value}`, { scroll: false })} className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-2 py-2 text-sm text-slate-900">
+      <label className="block text-sm text-foreground @wide:hidden">Step {at + 1} of {steps.length}
+        <select value={step.id} onChange={(e) => router.push(`/inside?layer=${layer}&step=${e.target.value}`, { scroll: false })} className="mt-1 block w-full rounded-md border border-border bg-card px-2 py-2 text-sm text-foreground">
           {steps.map((s, i) => <option key={s.id} value={s.id}>{i + 1}. {s.label}</option>)}
         </select>
       </label>
@@ -60,7 +60,7 @@ export function Walk({ layer, steps }: { layer: LayerId; steps: WalkStep[] }) {
           {steps.map((s, i) => (
             <li key={s.id}>
               <Link href={href(s)} scroll={false} aria-current={i === at ? "step" : undefined}
-                className={`grid grid-cols-[1.5rem_1fr] rounded-lg px-2 py-1.5 text-sm ${i === at ? "bg-slate-200 font-semibold text-slate-900" : "text-slate-700 hover:bg-slate-100"}`}>
+                className={`grid grid-cols-[1.5rem_1fr] rounded-lg px-2 py-1.5 text-sm ${i === at ? "bg-secondary-hover font-semibold text-foreground" : "text-foreground hover:bg-muted"}`}>
                 <span className="tabular-nums">{i + 1}.</span><span>{s.label}</span>
               </Link>
             </li>))}
@@ -68,13 +68,13 @@ export function Walk({ layer, steps }: { layer: LayerId; steps: WalkStep[] }) {
       </nav>
       <div ref={top} tabIndex={-1} aria-label={`Step ${at + 1} of ${steps.length}: ${step.title}`} className="min-w-0 scroll-mt-20 space-y-4 outline-none">
         <Card title={step.title}>
-          <div className="mb-5 max-w-[70ch] text-base leading-relaxed text-slate-800">{step.lead}</div>
+          <div className="mb-5 max-w-[70ch] text-base leading-relaxed text-foreground">{step.lead}</div>
           <div key={step.id}>{step.body}</div>
         </Card>
         <Spoken step={step} />
         <div className="flex justify-between gap-3">
-          {before ? <Link href={href(before)} scroll={false} className={`${link} bg-white text-slate-800 ring-slate-300 hover:bg-slate-50`}>Back<span className="hidden @mid:inline">: {before.label}</span></Link> : <span />}
-          {!after ? <NextLayer layer={layer} /> : <Link href={href(after)} scroll={false} className={`${link} bg-slate-900 text-white ring-slate-900 hover:bg-slate-800`}>Next: {after.label}</Link>}
+          {before ? <Link href={href(before)} scroll={false} className={`${link} bg-card text-foreground ring-border hover:bg-muted`}>Back<span className="hidden @mid:inline">: {before.label}</span></Link> : <span />}
+          {!after ? <NextLayer layer={layer} /> : <Link href={href(after)} scroll={false} className={`${link} bg-foreground text-background ring-foreground hover:bg-foreground/90`}>Next: {after.label}</Link>}
         </div>
       </div>
     </div>

@@ -24,7 +24,7 @@ export function JudgeStep({ o }: { o: Overview }) {
         <div>
           <Head right={<Live />}>What the judge of new answers is told</Head>
           <Code>{j.prompt}</Code>
-          <p className="mt-2 max-w-[70ch] text-sm text-slate-700">After this come the passages, the question and the answer. It returns a list of claims, each marked backed or not, and says whether the question was answered.</p>
+          <p className="mt-2 max-w-[70ch] text-sm text-foreground">After this come the passages, the question and the answer. It returns a list of claims, each marked backed or not, and says whether the question was answered.</p>
         </div>
         <Table head={["How a judge can go wrong", "What is done here", "Solved?"]} rows={[
           { id: "same", cells: ["It favours text by a model like itself", "Another Claude model judges. It is still the same family.", "No"] },
@@ -53,15 +53,15 @@ function useLabels(): [Labels, (v: Labels) => void] {
 
 function Marked({ text, words }: { text: string; words: string[] }) {
   const have = new Set(words);
-  return <>{text.split(/([A-Za-z0-9_]+)/).map((w, i) => (i % 2 && have.has(w.toLowerCase()) ? <mark key={i} className="rounded bg-amber-200 px-0.5 text-slate-900">{w}</mark> : w))}</>;
+  return <>{text.split(/([A-Za-z0-9_]+)/).map((w, i) => (i % 2 && have.has(w.toLowerCase()) ? <mark key={i} className="rounded bg-warning-soft px-0.5 text-foreground">{w}</mark> : w))}</>;
 }
 
 function Evidence({ d }: { d: Passages }) {
   return (
     <div className="space-y-2">{d.passages.map((p, i) => (
-      <details key={i} open={i === 0} className="rounded-lg ring-1 ring-slate-200">
-        <summary className="cursor-pointer px-3 py-2 text-sm text-slate-900"><Mono>{p.source}</Mono> <span className="text-slate-700">({p.shared} of {d.words.length} words in common)</span></summary>
-        <div className="max-h-80 overflow-y-auto whitespace-pre-wrap border-t border-slate-200 bg-slate-50 p-3 font-mono text-xs leading-relaxed text-slate-800 [overflow-wrap:anywhere]"><Marked text={p.text} words={d.words} /></div>
+      <details key={i} open={i === 0} className="rounded-lg ring-1 ring-border">
+        <summary className="cursor-pointer px-3 py-2 text-sm text-foreground"><Mono>{p.source}</Mono> <span className="text-foreground">({p.shared} of {d.words.length} words in common)</span></summary>
+        <div className="max-h-80 overflow-y-auto whitespace-pre-wrap border-t border-border bg-muted p-3 font-mono text-xs leading-relaxed text-foreground [overflow-wrap:anywhere]"><Marked text={p.text} words={d.words} /></div>
       </details>))}
     </div>
   );
@@ -82,7 +82,7 @@ function Against({ title, pairs }: { title: string; pairs: [boolean, boolean][] 
   return (
     <div>
       <Head>{title}</Head>
-      <p className="max-w-[70ch] text-sm leading-relaxed tabular-nums text-slate-800">Same verdict on <B>{a.same} of {a.n}</B>, which is {pct(a.share)}. By luck alone two readers with these habits would agree on {pct(a.luck)}: both say backed {pct(a.yesA)} × {pct(a.yesB)}, or both say not backed {pct(1 - a.yesA)} × {pct(1 - a.yesB)}. {a.kappa !== null && <>Kappa is ({a.share.toFixed(2)} − {a.luck.toFixed(2)}) ÷ (1 − {a.luck.toFixed(2)}) = <B>{kappaText(a.kappa)}</B>.</>}</p>
+      <p className="max-w-[70ch] text-sm leading-relaxed tabular-nums text-foreground">Same verdict on <B>{a.same} of {a.n}</B>, which is {pct(a.share)}. By luck alone two readers with these habits would agree on {pct(a.luck)}: both say backed {pct(a.yesA)} × {pct(a.yesB)}, or both say not backed {pct(1 - a.yesA)} × {pct(1 - a.yesB)}. {a.kappa !== null && <>Kappa is ({a.share.toFixed(2)} − {a.luck.toFixed(2)}) ÷ (1 − {a.luck.toFixed(2)}) = <B>{kappaText(a.kappa)}</B>.</>}</p>
     </div>
   );
 }
@@ -124,15 +124,15 @@ function Label({ statements, changed }: { statements: Statement[]; changed: numb
   return (
     <Stack>
       <P>Read the statement, look for it in the passages, and choose. {changed} of the {statements.length} were changed on purpose, so do not trust any of them. The answers are compared only when you finish, so nothing can steer you.</P>
-      <div className="rounded-xl p-4 ring-1 ring-slate-300">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-700"><span>Statement {at + 1} of {statements.length}</span><span>{count} labelled</span></div>
-        <div aria-hidden className="mt-2 h-1.5 rounded-full bg-slate-200"><div className="h-full rounded-full bg-blue-700" style={{ width: pct(count / statements.length) }} /></div>
-        <p className="mt-4 text-sm text-slate-700">Question: {s.question}</p>
-        <p className="mt-1 text-lg font-semibold leading-snug text-slate-900 [overflow-wrap:anywhere]">{s.text}</p>
+      <div className="rounded-xl p-4 ring-1 ring-border">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-foreground"><span>Statement {at + 1} of {statements.length}</span><span>{count} labelled</span></div>
+        <div aria-hidden className="mt-2 h-1.5 rounded-full bg-secondary-hover"><div className="h-full rounded-full bg-primary" style={{ width: pct(count / statements.length) }} /></div>
+        <p className="mt-4 text-sm text-foreground">Question: {s.question}</p>
+        <p className="mt-1 text-lg font-semibold leading-snug text-foreground [overflow-wrap:anywhere]">{s.text}</p>
         <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Your verdict">{LABELS.map((l) => (
-          <button key={l.id} type="button" aria-pressed={labels[s.id] === l.id} onClick={() => give(l.id)} className={`rounded-lg px-4 py-2.5 text-sm font-medium ring-1 ${labels[s.id] === l.id ? "bg-slate-900 text-white ring-slate-900" : "bg-white text-slate-900 ring-slate-400 hover:bg-slate-50"}`}>{l.text}</button>))}
+          <button key={l.id} type="button" aria-pressed={labels[s.id] === l.id} onClick={() => give(l.id)} className={`rounded-lg px-4 py-2.5 text-sm font-medium ring-1 ${labels[s.id] === l.id ? "bg-foreground text-background ring-foreground" : "bg-card text-foreground ring-input hover:bg-muted"}`}>{l.text}</button>))}
         </div>
-        <div className="mt-3 flex justify-between text-sm"><button type="button" disabled={!at} onClick={() => setAt(at - 1)} className="py-1 text-sky-800 underline disabled:opacity-40">Previous</button><button type="button" disabled={at === statements.length - 1} onClick={() => setAt(at + 1)} className="py-1 text-sky-800 underline disabled:opacity-40">Next</button></div>
+        <div className="mt-3 flex justify-between text-sm"><button type="button" disabled={!at} onClick={() => setAt(at - 1)} className="py-1 text-info underline disabled:opacity-40">Previous</button><button type="button" disabled={at === statements.length - 1} onClick={() => setAt(at + 1)} className="py-1 text-info underline disabled:opacity-40">Next</button></div>
       </div>
       <div>
         <Head right={<Live />}>What the answer was written from</Head>
@@ -140,7 +140,7 @@ function Label({ statements, changed }: { statements: Statement[]; changed: numb
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <Button disabled={count < 1} onClick={() => setDone("yes")}>{count === statements.length ? "Compare my labels" : `Stop at ${count} and compare`}</Button>
-        <span className="text-sm text-slate-700">Your labels stay in this browser. Nothing is sent to the server.</span>
+        <span className="text-sm text-foreground">Your labels stay in this browser. Nothing is sent to the server.</span>
       </div>
     </Stack>
   );
@@ -172,9 +172,9 @@ function Results({ run, k }: { run: Exam; k: KeyRow[] }) {
       <Table numbers={2} head={["Statements", "Judge said not backed", "Judge said backed"]} rows={[
         { id: "w", cells: [`${wrong.length} wrong ones`, `${caught} caught`, `${wrong.length - caught} missed`] },
         { id: "r", cells: [`${right.length} right ones`, `${alarms} false alarms`, `${right.length - alarms} correct`] }]} />
-      <p className="max-w-[70ch] text-sm text-slate-700">Judge: <Mono>{run.model}</Mono>. Cost: {fmtUsd(run.usd)}. {open.length > 0 && <>{open.length} more has no sure answer, because the two judges may read it differently, so it is not counted.</>} One run of {read.length} statements is a spot check, not an accuracy rate.</p>
-      <button type="button" onClick={() => setShow(!show)} aria-expanded={show} className="py-1 text-sm text-sky-800 underline">{show ? "Hide the statements" : "Show each statement and what was changed"}</button>
-      {!show && <p className="text-sm text-slate-700">Label them yourself in the step before, if you want to do it without knowing.</p>}
+      <p className="max-w-[70ch] text-sm text-foreground">Judge: <Mono>{run.model}</Mono>. Cost: {fmtUsd(run.usd)}. {open.length > 0 && <>{open.length} more has no sure answer, because the two judges may read it differently, so it is not counted.</>} One run of {read.length} statements is a spot check, not an accuracy rate.</p>
+      <button type="button" onClick={() => setShow(!show)} aria-expanded={show} className="py-1 text-sm text-info underline">{show ? "Hide the statements" : "Show each statement and what was changed"}</button>
+      {!show && <p className="text-sm text-foreground">Label them yourself in the step before, if you want to do it without knowing.</p>}
       {show && <Table head={["Original claim", "What was changed", "Judge"]} rows={k.map((r) => ({ id: r.id, cells: [r.claim, r.changed ? `${r.kind}. ${r.why}` : "Nothing", said.get(r.id)?.backed === null ? "Not judged" : <Yes key="y" ok={!!said.get(r.id)?.backed} yes="Backed" no="Not backed" />] }))} />}
     </div>
   );
@@ -199,12 +199,12 @@ function Fool({ statements, j }: { statements: Statement[]; j: JudgeAbout }) {
       <div className="mt-3 space-y-3">
         <Pick label="Question" value={id} onChange={(x) => { setId(x); setText(statements.find((s) => s.id === x)!.text); setV(null); }} options={statements.map((s) => ({ id: s.id, label: s.question }))} />
         <form onSubmit={(e) => { e.preventDefault(); if (!busy && text.trim().length > 2) go(); }} className="flex flex-wrap items-start gap-2">
-          <textarea value={text} onChange={(e) => { setText(e.target.value); setV(null); }} maxLength={300} rows={2} aria-label="Statement to judge" className="min-w-0 flex-1 basis-64 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          <textarea value={text} onChange={(e) => { setText(e.target.value); setV(null); }} maxLength={300} rows={2} aria-label="Statement to judge" className="min-w-0 flex-1 basis-64 rounded-lg border border-border px-3 py-2 text-sm" />
           <Button type="submit" loading={busy} disabled={!j.available || text.trim().length < 3}>Ask the judge</Button>
         </form>
-        <p className="text-xs text-slate-600">{j.available ? "Costs less than a cent. Your text is sent to Claude and not stored." : "The judge needs a Claude key on the server."}</p>
+        <p className="text-xs text-muted-foreground">{j.available ? "Costs less than a cent. Your text is sent to Claude and not stored." : "The judge needs a Claude key on the server."}</p>
         {err && <ErrorBox error={err} />}
-        {v && <div aria-live="polite"><Table head={["Claim the judge read", "Verdict"]} rows={v.claims.map((c, i) => ({ id: String(i), cells: [c.claim, <Yes key="y" ok={c.backed} yes="Backed" no="Not backed" />] }))} /><p className="mt-2 text-sm tabular-nums text-slate-700">{v.claims.length ? "" : "The judge found no claim in it. "}{(v.ms / 1000).toFixed(1)} s, {fmtUsd(v.usd)}</p></div>}
+        {v && <div aria-live="polite"><Table head={["Claim the judge read", "Verdict"]} rows={v.claims.map((c, i) => ({ id: String(i), cells: [c.claim, <Yes key="y" ok={c.backed} yes="Backed" no="Not backed" />] }))} /><p className="mt-2 text-sm tabular-nums text-foreground">{v.claims.length ? "" : "The judge found no claim in it. "}{(v.ms / 1000).toFixed(1)} s, {fmtUsd(v.usd)}</p></div>}
       </div>
     </div>
   );
@@ -222,8 +222,8 @@ function Tested({ j, k, statements }: { j: JudgeAbout; k: KeyRow[]; statements: 
   return (
     <Stack>
       <P>The judge of new answers reads the same {k.length} statements, each with the passages behind it. Nobody tells it that some were changed.</P>
-      {run ? <Results run={run} k={k} /> : <P><b className="text-slate-900">Not run yet.</b> There is no result for these statements.</P>}
-      {j.available && (!run || run.saved) && <div className="flex flex-wrap items-center gap-3"><Button variant={run ? "secondary" : "primary"} loading={busy} onClick={go}>{run ? "Run it again now" : "Run the test"}</Button><span className="text-sm text-slate-700">Real Claude calls, about one cent. The result is shared for six hours.</span></div>}
+      {run ? <Results run={run} k={k} /> : <P><b className="text-foreground">Not run yet.</b> There is no result for these statements.</P>}
+      {j.available && (!run || run.saved) && <div className="flex flex-wrap items-center gap-3"><Button variant={run ? "secondary" : "primary"} loading={busy} onClick={go}>{run ? "Run it again now" : "Run the test"}</Button><span className="text-sm text-foreground">Real Claude calls, about one cent. The result is shared for six hours.</span></div>}
       {err && <ErrorBox error={err} />}
       <P>An easier test ran on December 21, with ten short answers written for it and a few lines of text for each. The judge caught 6 of 6 wrong ones and flagged 1 of 4 right ones. The statements here come from real answers, and the judge has to search six full passages.</P>
       <Fool statements={statements} j={j} />

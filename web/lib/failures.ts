@@ -27,22 +27,22 @@ export type FailureCatalogue = {
 };
 
 export const OUTCOME: Record<Outcome, { label: string; tone: string; what: string }> = {
-  handled: { label: "Handled", tone: "bg-emerald-50 text-emerald-700 ring-emerald-200", what: "The app recovers or blocks it by itself." },
-  flagged: { label: "Flagged", tone: "bg-amber-50 text-amber-800 ring-amber-200", what: "The app shows a warning, and a person has to act." },
-  missed: { label: "Not caught", tone: "bg-rose-50 text-rose-700 ring-rose-200", what: "Nothing in the running app notices it today." },
+  handled: { label: "Handled", tone: "bg-success-soft text-success ring-success/30", what: "The app recovers or blocks it by itself." },
+  flagged: { label: "Flagged", tone: "bg-warning-soft text-warning ring-warning/30", what: "The app shows a warning, and a person has to act." },
+  missed: { label: "Not caught", tone: "bg-destructive-soft text-destructive ring-destructive/30", what: "Nothing in the running app notices it today." },
 };
 export const OUTCOMES: Outcome[] = ["handled", "flagged", "missed"];
 
 export const VERDICT: Record<Verdict, { icon: string; box: string; text: string }> = {
-  good: { icon: "✓", box: "border-emerald-300 bg-emerald-50", text: "text-emerald-800" },
-  warn: { icon: "!", box: "border-amber-300 bg-amber-50", text: "text-amber-900" },
-  bad: { icon: "✕", box: "border-rose-300 bg-rose-50", text: "text-rose-800" },
+  good: { icon: "✓", box: "border-success/30 bg-success-soft", text: "text-success" },
+  warn: { icon: "!", box: "border-warning/30 bg-warning-soft", text: "text-warning" },
+  bad: { icon: "✕", box: "border-destructive/30 bg-destructive-soft", text: "text-destructive" },
 };
 
 export const STEP: Record<string, { icon: string; tone: string }> = {
-  done: { icon: "✓", tone: "bg-emerald-100 text-emerald-700" },
-  warning: { icon: "!", tone: "bg-amber-100 text-amber-800" },
-  failed: { icon: "✕", tone: "bg-rose-100 text-rose-700" },
-  blocked: { icon: "■", tone: "bg-rose-600 text-white" },
-  skipped: { icon: "–", tone: "bg-slate-100 text-slate-500" },
+  done: { icon: "✓", tone: "bg-success-soft text-success" },
+  warning: { icon: "!", tone: "bg-warning-soft text-warning" },
+  failed: { icon: "✕", tone: "bg-destructive-soft text-destructive" },
+  blocked: { icon: "■", tone: "bg-destructive text-destructive-foreground" },
+  skipped: { icon: "–", tone: "bg-muted text-muted-foreground" },
 };

@@ -28,11 +28,11 @@ export default function WalkthroughPage() {
     <div>
       <PageHeader about="The whole story" title="End-to-End Walkthrough"
         subtitle="A narrated, animated tour from raw grid feeds to a human-approved storm plan." />
-      <div className="mb-4 flex max-w-full flex-wrap items-center gap-1 rounded-lg bg-slate-200/60 p-1 text-sm font-semibold" style={{ width: "fit-content" }}>
+      <div className="mb-4 flex max-w-full flex-wrap items-center gap-1 rounded-lg bg-secondary-hover/60 p-1 text-sm font-semibold" style={{ width: "fit-content" }}>
         {([["play", "▶ Animated walkthrough"], ["concepts", "Databricks concepts"]] as const).map(([id, label]) => (
-          <button key={id} onClick={() => setTab(id)} className={`rounded-md px-3 py-1.5 @xl:px-4 transition ${tab === id ? "bg-white shadow" : "text-slate-600"}`}>{label}</button>
+          <button key={id} onClick={() => setTab(id)} className={`rounded-md px-3 py-1.5 @xl:px-4 transition ${tab === id ? "bg-card shadow-sm" : "text-muted-foreground"}`}>{label}</button>
         ))}
-        <Link href="/architecture" className="rounded-md px-3 py-1.5 text-slate-600 transition hover:text-slate-900 @xl:px-4">AI architecture →</Link>
+        <Link href="/architecture" className="rounded-md px-3 py-1.5 text-muted-foreground transition hover:text-foreground @xl:px-4">AI architecture →</Link>
       </div>
       {tab === "play" ? <Player live={live} /> : <ConceptAtlas />}
     </div>

@@ -16,7 +16,7 @@ export function False({ d }: Props) {
         <Head right={<FromGpt2 />}>Six answers about a company that does not exist</Head>
         <P>Lone Star Grid is made up, so no text about it was ever learned. The model still completes the sentence, each time in the same sure tone. The years are {f.runs.map((r) => year(r.text)).join(", ")}.</P>
         <div className="mt-3 space-y-2">{f.runs.map((r) => <Story key={r.seed} given={f.prompt} added={`${r.text}…`} />)}</div>
-        <p className="mt-2 text-xs text-slate-600">Picked from 31 runs at temperature 0.7. Runs that name real people or companies were left out.</p>
+        <p className="mt-2 text-xs text-muted-foreground">Picked from 31 runs at temperature 0.7. Runs that name real people or companies were left out.</p>
       </div>
       <div>
         <Head right={<FromGpt2 />}>The scores do hold a hint</Head>
@@ -25,7 +25,7 @@ export function False({ d }: Props) {
       </div>
       <div>
         <Head right={<FromGpt2 />}>A real fact looks much the same</Head>
-        <p className="max-w-[70ch] text-sm text-slate-800">{texas.text} … <Tok>{texas.words[0].word}</Tok> {chance(0)}, <Tok>{texas.words[1].word}</Tok> {chance(1)}, <Tok>{texas.words[2].word}</Tok> {chance(2)}. The first is right, and the wrong ones are close behind.</p>
+        <p className="max-w-[70ch] text-sm text-foreground">{texas.text} … <Tok>{texas.words[0].word}</Tok> {chance(0)}, <Tok>{texas.words[1].word}</Tok> {chance(1)}, <Tok>{texas.words[2].word}</Tok> {chance(2)}. The first is right, and the wrong ones are close behind.</p>
       </div>
       <P>Claude is much larger and has had much more training, so it does this less often. It also writes by choosing likely words, so the risk does not reach zero. Anthropic’s guide to <Docs to={CLAUDE.docs.false}>fewer false statements</Docs> says the same.</P>
     </Stack>
@@ -41,14 +41,14 @@ export function Sources({ d }: Props) {
       <div>
         <Head right={<FromGpt2 />}>One question, with and without a source in the prompt</Head>
         <Table numbers={2} head={["Prompt", "Best next word", "Chance of “10”", "Chance of “25”"]} rows={c.cases.map((x) => ({ id: x.label, strong: x.label === kind, cells: [TITLE[x.label], <Tok key="w">{x.top[0].word}</Tok>, pct(x.chances[" 10"]), pct(x.chances[" 25"])] }))} />
-        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm"><span className="text-slate-600">Show the prompt:</span>{c.cases.map((x) => <button key={x.label} aria-pressed={x.label === kind} onClick={() => setKind(x.label)} className={`py-1 underline ${x.label === kind ? "font-semibold text-slate-900" : "text-sky-800"}`}>{TITLE[x.label]}</button>)}</div>
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm"><span className="text-muted-foreground">Show the prompt:</span>{c.cases.map((x) => <button key={x.label} aria-pressed={x.label === kind} onClick={() => setKind(x.label)} className={`py-1 underline ${x.label === kind ? "font-semibold text-foreground" : "text-info"}`}>{TITLE[x.label]}</button>)}</div>
         <div className="mt-2"><Story given={`${now.passage ? `${now.passage}\n\n` : ""}${c.question}`} added={now.top[0].word} /></div>
         <div className="mt-3"><P>The model itself did not change. Attention can now reach the number in the text, so its share rises. It follows a wrong copy just as readily. A source makes an answer checkable, and only a right source makes it right.</P></div>
       </div>
       <div>
         <Head right={<FromGpt2 />}>The right source, and still the wrong number</Head>
         <Story given={`${g.cases[1].passage}\n\n${g.question}`} added={g.cases[1].top[0].word} />
-        <p className="mt-3 max-w-[70ch] text-sm text-slate-800">The procedure says 58 mph for gusts and 40 mph for steady wind. GPT-2 gives “40” <B>{pct(g.cases[1].chances[" 40"])}</B> and “58” <B>{pct(g.cases[1].chances[" 58"])}</B>. Larger models read much better, but this kind of mistake is why the answer is checked against its source.</p>
+        <p className="mt-3 max-w-[70ch] text-sm text-foreground">The procedure says 58 mph for gusts and 40 mph for steady wind. GPT-2 gives “40” <B>{pct(g.cases[1].chances[" 40"])}</B> and “58” <B>{pct(g.cases[1].chances[" 58"])}</B>. Larger models read much better, but this kind of mistake is why the answer is checked against its source.</p>
       </div>
       <Table head={["What this app does about it", "Where to see it"]} rows={[
         { id: "find", cells: ["Search brings six passages into the prompt", <Go key="g" to="/inside?layer=search">Search</Go>] },

@@ -19,11 +19,11 @@ function DaysChart({ rows, lines, limit, max }: { rows: ({ day: string } & Recor
       <Legend lines={lines} />
       <div className="h-64 w-full"><ResponsiveContainer width="100%" height="100%">
         <LineChart data={rows} margin={{ top: 16, right: 24, bottom: 4, left: 0 }}>
-          <CartesianGrid vertical={false} stroke="#e2e8f0" />
+          <CartesianGrid vertical={false} stroke="var(--border)" />
           <XAxis dataKey="day" tickFormatter={shortDay} minTickGap={40} tick={AXIS} />
           <YAxis width={44} domain={[0, max ?? "auto"]} tickFormatter={(v) => String(Number(Number(v).toFixed(2)))} tick={AXIS} />
           <Tooltip labelFormatter={(d) => longDay(String(d))} formatter={(v, name) => [Number(v).toFixed(2), name]} />
-          {limit !== undefined && <ReferenceLine y={limit} ifOverflow="extendDomain" stroke="#0f172a" strokeDasharray="4 4" label={{ value: "Limit", position: "insideTopLeft", ...AXIS }} />}
+          {limit !== undefined && <ReferenceLine y={limit} ifOverflow="extendDomain" stroke="var(--foreground)" strokeDasharray="4 4" label={{ value: "Limit", position: "insideTopLeft", ...AXIS }} />}
           {lines.map((s) => <Line key={s.key} dataKey={s.key} name={s.name} stroke={s.color} strokeWidth={2} strokeDasharray={s.dashed ? "5 4" : undefined} dot={false} isAnimationActive={false} />)}
         </LineChart>
       </ResponsiveContainer></div>
@@ -46,11 +46,11 @@ export function Worse({ o }: { o: Overview }) {
       <div>
         <Head right={<Replayed o={o} />}>Every replayed day</Head>
         <Table numbers={5} head={["Days", "Number", "Expected before the correction", "Expected now", "Lines that had one", "Drift score of the scores"]} rows={[row("q", "Ordinary days", quiet), row("s", "Storm days", storm), row("a", "All days together", all)]} />
-        <p className="mt-2 max-w-[70ch] text-sm leading-relaxed text-slate-700">Before the correction, the model expected {(of(quiet, "expected_one_table") / of(quiet, "real")).toFixed(1)} times as many outages on ordinary days as really happened. Now the two numbers are close. In the storm it still expects too few. All days together would have hidden both, because the errors partly cancel.</p>
+        <p className="mt-2 max-w-[70ch] text-sm leading-relaxed text-foreground">Before the correction, the model expected {(of(quiet, "expected_one_table") / of(quiet, "real")).toFixed(1)} times as many outages on ordinary days as really happened. Now the two numbers are close. In the storm it still expects too few. All days together would have hidden both, because the errors partly cancel.</p>
       </div>
       <div>
         <Head right={<Replayed o={o} />}>Lines expected and lines that had an outage, ordinary days, average of each seven</Head>
-        <DaysChart rows={weeks} max={30} lines={[{ key: "before", name: "Expected before the correction", color: "#64748b", dashed: true }, { key: "expected", name: "Expected now", color: COLOR.learned }, { key: "real", name: "Had an outage", color: COLOR.held }]} />
+        <DaysChart rows={weeks} max={30} lines={[{ key: "before", name: "Expected before the correction", color: "var(--muted-foreground)", dashed: true }, { key: "expected", name: "Expected now", color: COLOR.learned }, { key: "real", name: "Had an outage", color: COLOR.held }]} />
       </div>
       <P>This was not drift. The gap was there from the first week, and the drift score was right to stay low, because nothing had changed. One calibration table served both kinds of day. The repair is a second table, made from ordinary days only. The forecast wind decides which one counts: below {BLEND[0]} mph the ordinary one, above {BLEND[1]} mph the one for all days, and a smooth mix between. The trees did not change, so the order of the lines on one day is almost the same.</P>
       <P>Two limits. The tables were made from a sample of these same days, so a completely new period could look worse. On days a table had not seen, the correction held in three separate sets of invented data. And the storm error is still open: a third table only for storms was tried, and it was better for two past storms and worse for the third.</P>
@@ -61,17 +61,17 @@ export function Worse({ o }: { o: Overview }) {
 export function Waiting({ o }: { o: Overview }) {
   const w = o.saved.waiting, [at, setAt] = useState(24), now = w.known.find((k) => k.hours === at)!, final = w.known[w.known.length - 1];
   const most = Math.max(w.expected, w.real);
-  const bar = (v: number, color: string) => <span aria-hidden className="mt-1 block h-3 rounded-sm bg-slate-100"><span className={`block h-3 rounded-sm ${color}`} style={{ width: `${(v / most) * 100}%` }} /></span>;
+  const bar = (v: number, color: string) => <span aria-hidden className="mt-1 block h-3 rounded-sm bg-muted"><span className={`block h-3 rounded-sm ${color}`} style={{ width: `${(v / most) * 100}%` }} /></span>;
   return (
     <Stack>
       <div>
         <Head right={<Replayed o={o} />}>The storm morning of {longDay(w.day)}</Head>
         <Pick label="Look at the answers after" value={String(at)} onChange={(v) => setAt(Number(v))} options={w.known.map((k) => ({ id: String(k.hours), label: `${k.hours} hours` }))} />
-        <dl className="mt-4 space-y-3 text-sm text-slate-800">
-          <div><dt>Lines the model expected to have an outage: <B>{fmtNum(Math.round(w.expected))}</B></dt><dd>{bar(w.expected, "bg-blue-600")}</dd></div>
-          <div><dt>Lines with an outage reported so far: <B>{fmtNum(now.lines)}</B></dt><dd>{bar(now.lines, "bg-orange-600")}</dd></div>
+        <dl className="mt-4 space-y-3 text-sm text-foreground">
+          <div><dt>Lines the model expected to have an outage: <B>{fmtNum(Math.round(w.expected))}</B></dt><dd>{bar(w.expected, "bg-primary")}</dd></div>
+          <div><dt>Lines with an outage reported so far: <B>{fmtNum(now.lines)}</B></dt><dd>{bar(now.lines, "bg-orange")}</dd></div>
         </dl>
-        <p className="mt-3 max-w-[70ch] text-sm leading-relaxed text-slate-800" aria-live="polite">{now.lines < w.expected
+        <p className="mt-3 max-w-[70ch] text-sm leading-relaxed text-foreground" aria-live="polite">{now.lines < w.expected
           ? <>Judged now, the model would seem to have expected {fmtNum(Math.round(w.expected - now.lines))} lines too many.</>
           : <>{now.hours >= final.hours ? "With all reports in" : "By now"}, the model expected {fmtNum(Math.round(now.lines - w.expected))} lines too few.</>} In the end {fmtNum(w.real)} lines had an outage.</p>
       </div>
@@ -113,11 +113,11 @@ export function Missed({ o }: { o: Overview }) {
         {wind ? <>
           <Table numbers={2} head={["Average per day", "As it was", "With the fault"]} rows={[
             { id: "r", cells: ["Forecast wind ÷ measured wind", sc(avg("wind")), <B key="b">{sc(avg("km_wind"))}</B>] }, { id: "f", cells: ["Lines flagged for a patrol", n1(avg("flagged")), <B key="b">{n1(avg("km_flagged"))}</B>] }]} />
-          <p className="mt-2 max-w-[70ch] text-sm leading-relaxed text-slate-700">On an ordinary day almost no line is flagged. With the fault, crews would drive to about {n1(avg("km_flagged"))} lines a day for nothing. The drift score of the scores passes its limit only on windy days, when the wrong unit makes ordinary wind look like a storm. On the other days most lines keep a tiny risk, and it stays low. Comparing two sources shows the fault at once.</p>
+          <p className="mt-2 max-w-[70ch] text-sm leading-relaxed text-foreground">On an ordinary day almost no line is flagged. With the fault, crews would drive to about {n1(avg("km_flagged"))} lines a day for nothing. The drift score of the scores passes its limit only on windy days, when the wrong unit makes ordinary wind look like a storm. On the other days most lines keep a tiny risk, and it stays low. Comparing two sources shows the fault at once.</p>
         </> : <>
           <Table numbers={2} head={["Lines per day, with the fault", "Expected", "Had an outage"]} rows={[
             { id: "a", cells: ["All lines", n1(avg("cable_expected")), n1(avg("cable_real"))] }, { id: "u", cells: ["Underground lines only", n1(avg("cable_expected_under")), <B key="b">{n1(avg("cable_real_under"))}</B>] }]} />
-          <p className="mt-2 max-w-[70ch] text-sm leading-relaxed text-slate-700">The total shows that something is wrong, and not what. Before the correction in the step <A step="worse">Proof</A> it did not even show that, because the model expected too many outages anyway. The group shows the cause. That is why results are also checked by zone, by kind of line and by kind of day.</p>
+          <p className="mt-2 max-w-[70ch] text-sm leading-relaxed text-foreground">The total shows that something is wrong, and not what. Before the correction in the step <A step="worse">Proof</A> it did not even show that, because the model expected too many outages anyway. The group shows the cause. That is why results are also checked by zone, by kind of line and by kind of day.</p>
         </>}
       </div>
     </Stack>
@@ -139,12 +139,12 @@ export function Alarms({ o }: { o: Overview }) {
           <Pick label="Alarm when above" value={String(limit)} onChange={(v) => setLimit(Number(v))} options={signal.limits.map((l) => ({ id: String(l), label: String(l) }))} />
           <Pick label="For" value={String(row)} onChange={(v) => setRow(Number(v))} options={[1, 2, 3].map((n) => ({ id: String(n), label: n === 1 ? "1 day" : `${n} days in a row` }))} />
         </div>
-        <p className="mt-2 text-sm text-slate-700">{signal.what}</p>
+        <p className="mt-2 text-sm text-foreground">{signal.what}</p>
         <div className="mt-4" aria-live="polite"><Table numbers={1} head={["Result", ""]} rows={[
           { id: "f", cells: [`False alarms on ${r.days} ordinary days`, <B key="b">{r.falseAlarms}</B>] },
           { id: "w", cells: ["Wind in km/h noticed", <B key="b">{when(r.wind)}</B>] }, { id: "c", cells: ["Bad cable noticed", <B key="b">{when(r.cable)}</B>] }]} /></div>
         <div className="mt-4"><DaysChart rows={r.series} lines={lines} limit={limit} /></div>
-        <p className="mt-2 max-w-[70ch] text-sm text-slate-700">Both faults start on {longDay(o.saved.fault_day)}. Storm days are left out. Where the lines lie on each other, the fault does not change the signal.</p>
+        <p className="mt-2 max-w-[70ch] text-sm text-foreground">Both faults start on {longDay(o.saved.fault_day)}. Storm days are left out. Where the lines lie on each other, the fault does not change the signal.</p>
       </div>
       <P>No signal finds both faults quickly and without false alarms. Watching more signals finds more, and every extra one adds false alarms. If each of 26 facts had a 5% chance of a false alarm on a day, and they were independent, about 3 days in 4 would have one: 1 − 0.95²⁶ = {(1 - 0.95 ** 26).toFixed(2)}.</P>
       <P>It is worse in practice. An alarm on any of the 26 facts above 0.2 would ring on {facts.filter((n) => n > 0).length} of {q.length} ordinary days. The second test on the drift page (KS) finds at least {Math.min(...ks)} of the 21 facts without weather “significantly different” every day. With this many rows, even a harmless difference is significant. After a week of that, nobody reads the alarms.</P>

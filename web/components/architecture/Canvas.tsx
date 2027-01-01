@@ -41,7 +41,7 @@ function Comet({ d, color, still }: { d: string; color: string; still: boolean }
   return (
     <g pointerEvents="none">
       {[7, 5, 3.6, 2.6].map((r, i) => (
-        <circle key={r} r={r} fill={i ? color : "#fff"} opacity={i ? 0.8 - i * 0.15 : 1}>
+        <circle key={r} r={r} fill={i ? color : "var(--foreground)"} opacity={i ? 0.8 - i * 0.15 : 1}>
           <animateMotion ref={(el) => { refs.current[i] = el as SVGAnimationElement | null; }} path={d} dur="0.85s" begin="indefinite" fill="freeze" calcMode="spline" keyTimes="0;1" keyPoints="0;1" keySplines="0.4 0 0.3 1" />
         </circle>
       ))}
@@ -64,8 +64,8 @@ function Payload({ text, x, y, width }: { text: string; x: number; y: number; wi
   const left = Math.min(Math.max(6, x - w / 2), width - w - 6);
   return (
     <g pointerEvents="none" className="lsg-pop">
-      <rect x={left} y={y - 12} width={w} height={24} rx={12} fill="#f8fafc" />
-      <text x={left + w / 2} y={y + 4} textAnchor="middle" fontSize={11.5} fontWeight={600} fill="#0f172a">{short}</text>
+      <rect x={left} y={y - 12} width={w} height={24} rx={12} fill="var(--foreground)" />
+      <text x={left + w / 2} y={y + 4} textAnchor="middle" fontSize={11.5} fontWeight={600} fill="var(--card)">{short}</text>
     </g>
   );
 }
@@ -89,13 +89,13 @@ export default function Canvas({ view, steps, step, lens, selected, still, onPic
   const legOn = (a: string, b: string) => legs.some((l) => (l.from === a && l.to === b) || (l.from === b && l.to === a));
   const lit = (n: ArchNode) => (inFlow ? inFlow.has(n.id) : lens ? FAMILY_OF[n.kind] === lens : near ? near.has(n.id) || n.id === selected : true);
   const nowNode = now && view.nodes.find((n) => n.id === now.at);
-  const tone = now?.tone === "fail" ? "#f87171" : nowNode ? colorOf(nowNode.kind) : "#fff";
+  const tone = now?.tone === "fail" ? "var(--destructive)" : nowNode ? colorOf(nowNode.kind) : "var(--foreground)";
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className={className} role="group" aria-label={`Diagram: ${view.title}`}>
       <defs>
-        <pattern id="arch-dots" width={22} height={22} patternUnits="userSpaceOnUse"><circle cx={2} cy={2} r={0.9} fill="#334155" opacity={0.55} /></pattern>
-        <marker id="arch-arrow" viewBox="0 0 8 8" refX={6} refY={4} markerWidth={5} markerHeight={5} orient="auto"><path d="M0 0L8 4 0 8z" fill="#64748b" /></marker>
+        <pattern id="arch-dots" width={22} height={22} patternUnits="userSpaceOnUse"><circle cx={2} cy={2} r={0.9} fill="var(--secondary-hover)" opacity={0.55} /></pattern>
+        <marker id="arch-arrow" viewBox="0 0 8 8" refX={6} refY={4} markerWidth={5} markerHeight={5} orient="auto"><path d="M0 0L8 4 0 8z" fill="var(--muted-foreground)" /></marker>
       </defs>
       <rect width={W} height={H} fill="url(#arch-dots)" />
       {!tall && view.regions.map((r) => (
@@ -110,7 +110,7 @@ export default function Canvas({ view, steps, step, lens, selected, still, onPic
         const quiet = inFlow ? !legOn(e.from, e.to) : lens ? true : near ? e.from !== selected && e.to !== selected : false;
         return (
           <g key={`${e.from}-${e.to}`} opacity={quiet ? 0.22 : tall && !inFlow ? 0.6 : 1} className="transition-opacity duration-300">
-            <path d={d} fill="none" stroke={near && !quiet ? "#e2e8f0" : "#64748b"} strokeWidth={near && !quiet ? 2 : 1.3} strokeDasharray={e.optional ? "4 5" : undefined} markerEnd="url(#arch-arrow)" />
+            <path d={d} fill="none" stroke={near && !quiet ? "var(--foreground)" : "var(--muted-foreground)"} strokeWidth={near && !quiet ? 2 : 1.3} strokeDasharray={e.optional ? "4 5" : undefined} markerEnd="url(#arch-arrow)" />
             {!still && !inFlow && !lens && !quiet && !e.optional && (
               <circle r={2.3} fill={colorOf(view.nodes.find((n) => n.id === e.from)!.kind)} pointerEvents="none">
                 <animateMotion path={d} dur={`${3 + (i % 5) * 0.6}s`} begin={`-${(i * 0.73).toFixed(2)}s`} repeatCount="indefinite" />
@@ -135,15 +135,15 @@ export default function Canvas({ view, steps, step, lens, selected, still, onPic
             className="arch-node cursor-pointer outline-none transition-opacity duration-300"
             onClick={() => onPick(n)} onKeyDown={(ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); onPick(n); } }}>
             <rect x={-Math.max(38, p.r + 8)} y={-p.r - 6} width={Math.max(76, p.r * 2 + 16)} height={p.r * 2 + 42} fill="transparent" />
-            <circle className="arch-focus" r={p.r + 9} fill="none" stroke="#fff" strokeWidth={2} />
+            <circle className="arch-focus" r={p.r + 9} fill="none" stroke="var(--foreground)" strokeWidth={2} />
             <g className="arch-pop"><Glyph kind={n.kind} r={p.r} on={on || selected === n.id} /></g>
             {n.opens && view.id === "overview" && (
-              <g transform={`translate(${p.r * 0.78} ${-p.r * 0.78})`} aria-hidden="true"><circle r={7.5} fill="#f8fafc" /><path d="M-3.5 0H3.5M0-3.5V3.5" stroke="#0f172a" strokeWidth={1.7} strokeLinecap="round" /></g>
+              <g transform={`translate(${p.r * 0.78} ${-p.r * 0.78})`} aria-hidden="true"><circle r={7.5} fill="var(--foreground)" /><path d="M-3.5 0H3.5M0-3.5V3.5" stroke="var(--border)" strokeWidth={1.7} strokeLinecap="round" /></g>
             )}
-            <g textAnchor="middle" stroke="#070c1a" strokeWidth={4} paintOrder="stroke" strokeLinejoin="round">
-              {tall ? <text y={p.r + 17} fontSize={13} fontWeight={600} fill="#f8fafc">{twoLines(label).map((line, i) => <tspan key={line} x={0} dy={i ? 14 : 0}>{line}</tspan>)}</text>
-                : <text y={p.r + 17} fontSize={n.small ? 11.5 : 12.5} fontWeight={600} fill="#f8fafc">{label}</text>}
-              {n.sub && !tall && <text y={p.r + 31} fontSize={10.5} fill="#cbd5e1">{n.sub}</text>}
+            <g textAnchor="middle" stroke="var(--border)" strokeWidth={4} paintOrder="stroke" strokeLinejoin="round">
+              {tall ? <text y={p.r + 17} fontSize={13} fontWeight={600} fill="var(--foreground)">{twoLines(label).map((line, i) => <tspan key={line} x={0} dy={i ? 14 : 0}>{line}</tspan>)}</text>
+                : <text y={p.r + 17} fontSize={n.small ? 11.5 : 12.5} fontWeight={600} fill="var(--foreground)">{label}</text>}
+              {n.sub && !tall && <text y={p.r + 31} fontSize={10.5} fill="var(--foreground)">{n.sub}</text>}
             </g>
           </g>
         );

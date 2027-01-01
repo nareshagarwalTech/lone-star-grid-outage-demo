@@ -11,8 +11,8 @@ function ask(q: string, a: string, then: [string, string][] = [], proof?: [strin
   return { q, a: (
     <div className="space-y-2">
       <p>{a}</p>
-      {then.map(([more, answer]) => <div key={more} className="border-l-2 border-violet-300 pl-3"><p className="font-medium text-slate-900">If they push: “{more}”</p><p className="mt-0.5">{answer}</p></div>)}
-      {proof && <p><b className="text-slate-900">Show: </b><Go to={proof[0]}>{proof[1]}</Go></p>}
+      {then.map(([more, answer]) => <div key={more} className="border-l-2 border-violet/30 pl-3"><p className="font-medium text-foreground">If they push: “{more}”</p><p className="mt-0.5">{answer}</p></div>)}
+      {proof && <p><b className="text-foreground">Show: </b><Go to={proof[0]}>{proof[1]}</Go></p>}
     </div>) };
 }
 

@@ -23,22 +23,22 @@ export function LearningPanel({ path }: { path: string }) {
   const tab = shown.find((t) => t === wanted) ?? shown[0];
   const open = saved !== "0";
   return (
-    <section aria-label="Learning notes" className="mb-4 rounded-xl border border-violet-200 bg-violet-50/70 text-sm text-slate-700">
+    <section aria-label="Learning notes" className="mb-4 rounded-xl border border-violet/30 bg-violet-soft/70 text-sm text-foreground">
       <div className="flex flex-wrap items-center gap-x-1 gap-y-1 px-3 py-2">
         {shown.map((t) => (
           <button key={t} onClick={() => { setTab(t); setSaved("1"); }} aria-pressed={open && t === tab}
-            className={`rounded-lg px-3 py-1.5 text-[13px] font-semibold ${open && t === tab ? "bg-violet-700 text-white" : "text-violet-900 hover:bg-violet-100"}`}>{TABS[t]}</button>
+            className={`rounded-lg px-3 py-1.5 text-[13px] font-semibold ${open && t === tab ? "bg-violet text-violet-foreground" : "text-violet hover:bg-violet-soft"}`}>{TABS[t]}</button>
         ))}
-        <button onClick={() => setSaved(open ? "0" : "1")} aria-expanded={open} aria-controls="learning-notes" className="ml-auto rounded-lg px-2 py-1.5 text-xs font-medium text-violet-700 hover:bg-violet-100">{open ? "Hide ▴" : "Show ▾"}</button>
+        <button onClick={() => setSaved(open ? "0" : "1")} aria-expanded={open} aria-controls="learning-notes" className="ml-auto rounded-lg px-2 py-1.5 text-xs font-medium text-violet hover:bg-violet-soft">{open ? "Hide ▴" : "Show ▾"}</button>
       </div>
       {open && (
         <div id="learning-notes" className="px-4 pb-3 pt-1 text-[13px] leading-relaxed">
           {tab === "clicks" ? <Clicks c={clicks} /> : tab === "how" ? <How h={how} /> : (
             <>
-              <div className="font-semibold text-slate-900">{notes.title}</div>
+              <div className="font-semibold text-foreground">{notes.title}</div>
               <ul className="mt-1 list-disc space-y-1 pl-5">{notes.points.map((p) => <li key={p}>{p}</li>)}</ul>
-              {notes.say && <p className="mt-2 italic text-violet-900">Say it like this: &ldquo;{notes.say}&rdquo;</p>}
-              <Link href="/interview-prep" className="mt-2 inline-block text-xs font-semibold text-violet-700 hover:underline">Open the full interview Q&amp;A →</Link>
+              {notes.say && <p className="mt-2 italic text-violet">Say it like this: &ldquo;{notes.say}&rdquo;</p>}
+              <Link href="/interview-prep" className="mt-2 inline-block text-xs font-semibold text-violet hover:underline">Open the full interview Q&amp;A →</Link>
             </>
           )}
         </div>
@@ -51,21 +51,21 @@ function Clicks({ c }: { c: ClickScript }) {
   const { plain } = useApp();
   return (
     <>
-      <p><b className="text-slate-900">Start with:</b> <span className="text-violet-900">&ldquo;{c.open}&rdquo;</span></p>
+      <p><b className="text-foreground">Start with:</b> <span className="text-violet">&ldquo;{c.open}&rdquo;</span></p>
       <ol className="mt-2.5 space-y-2.5">
         {c.clicks.map((s, i) => (
           <li key={s.click} className="flex gap-2">
-            <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-violet-600 text-[11px] font-semibold text-white">{i + 1}</span>
+            <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-violet text-[11px] font-semibold text-violet-foreground">{i + 1}</span>
             <span className="grid min-w-0 flex-1 gap-x-5 @3xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-              <span><b className="text-slate-900">{(!plain && s.tech) || s.click}</b><br />{s.see}</span>
-              <span className="text-violet-900">&ldquo;{s.say}&rdquo;</span>
+              <span><b className="text-foreground">{(!plain && s.tech) || s.click}</b><br />{s.see}</span>
+              <span className="text-violet">&ldquo;{s.say}&rdquo;</span>
             </span>
           </li>
         ))}
       </ol>
-      <dl className="mt-3 grid gap-x-5 gap-y-2 border-t border-violet-200 pt-2.5 @3xl:grid-cols-2">
+      <dl className="mt-3 grid gap-x-5 gap-y-2 border-t border-violet/30 pt-2.5 @3xl:grid-cols-2">
         {c.asked.map((x) => (
-          <div key={x.q}><dt className="font-semibold text-slate-900">If asked: {x.q}</dt><dd className="text-violet-900">&ldquo;{x.a}&rdquo;</dd></div>
+          <div key={x.q}><dt className="font-semibold text-foreground">If asked: {x.q}</dt><dd className="text-violet">&ldquo;{x.a}&rdquo;</dd></div>
         ))}
       </dl>
     </>
@@ -81,14 +81,14 @@ function How({ h }: { h: HowItWorks }) {
       <ol className="grid gap-x-5 gap-y-3 @xl:grid-cols-2 @wide:grid-cols-4">
         {steps.map((s, i) => (
           <li key={s.title} className="flex gap-2">
-            <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-violet-600 text-[11px] font-semibold text-white">{i + 1}</span>
-            <span className="min-w-0"><b className="text-slate-900">{s.title}</b><br />{plain ? s.plain : s.tech}</span>
+            <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-violet text-[11px] font-semibold text-violet-foreground">{i + 1}</span>
+            <span className="min-w-0"><b className="text-foreground">{s.title}</b><br />{plain ? s.plain : s.tech}</span>
           </li>
         ))}
       </ol>
-      <div className="mt-3 grid gap-x-5 gap-y-1 border-t border-violet-200 pt-2.5 @xl:grid-cols-2">
-        <p><b className="text-slate-900">Try it:</b> {h.tryIt}</p>
-        <p><b className="text-slate-900">Good to know:</b> {h.goodToKnow}</p>
+      <div className="mt-3 grid gap-x-5 gap-y-1 border-t border-violet/30 pt-2.5 @xl:grid-cols-2">
+        <p><b className="text-foreground">Try it:</b> {h.tryIt}</p>
+        <p><b className="text-foreground">Good to know:</b> {h.goodToKnow}</p>
       </div>
     </>
   );

@@ -20,8 +20,8 @@ function Slider({ label, value, min, max, step, unit, onChange }: {
 }) {
   return (
     <label className="block">
-      <div className="flex justify-between text-xs font-semibold text-slate-600"><span><Term>{label}</Term></span><span className="tabular-nums text-slate-900">{value} {unit}</span></div>
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="mt-1 w-full accent-sky-600" />
+      <div className="flex justify-between text-xs font-semibold text-muted-foreground"><span><Term>{label}</Term></span><span className="tabular-nums text-foreground">{value} {unit}</span></div>
+      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="mt-1 w-full accent-info" />
     </label>
   );
 }
@@ -58,10 +58,10 @@ export default function WhatIf() {
       <div className="grid grid-cols-1 gap-4 @mid:grid-cols-[300px_minmax(0,1fr)] @wide:grid-cols-[320px_minmax(0,1fr)]">
         <div className="space-y-4">
           <Card title="Forecast inputs" subtitle="72h max gust, total rain, peak lightning"
-            right={loading ? <span className="flex items-center gap-1.5 text-xs font-medium text-sky-700"><Spinner className="h-3 w-3" /> Scoring…</span> : r ? <span className="text-xs text-emerald-700">✓ Up to date</span> : undefined}>
+            right={loading ? <span className="flex items-center gap-1.5 text-xs font-medium text-info"><Spinner className="h-3 w-3" /> Scoring…</span> : r ? <span className="text-xs text-success">✓ Up to date</span> : undefined}>
             <div className="space-y-4">
-              <label className="block text-xs font-semibold text-slate-600"><Term>Apply to zone</Term>
-                <select value={zone} onChange={(e) => setZone(e.target.value)} className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1 text-sm font-normal">
+              <label className="block text-xs font-semibold text-muted-foreground"><Term>Apply to zone</Term>
+                <select value={zone} onChange={(e) => setZone(e.target.value)} className="mt-1 w-full rounded-md border border-border px-2 py-1 text-sm font-normal">
                   {ZONES.map((z) => <option key={z} value={z}>{z === "ALL" ? "All 8 zones" : z}</option>)}
                 </select>
               </label>
@@ -70,19 +70,19 @@ export default function WhatIf() {
               <Slider label="Lightning density" value={ltg} min={0} max={15} step={0.5} unit="/km²" onChange={setLtg} />
               <Slider label="Crews available" value={crews} min={2} max={40} step={1} unit="× 8 seg" onChange={setCrews} />
               <div>
-                <div className="text-xs font-semibold text-slate-600">Presets</div>
+                <div className="text-xs font-semibold text-muted-foreground">Presets</div>
                 <div className="mt-1 flex flex-wrap gap-1">
                   {PRESETS.map((p) => (
                     <button key={p.name} onClick={() => { setGust(p.gust); setRain(p.rain); setLtg(p.ltg); }}
-                      className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium hover:bg-slate-200">{p.name}</button>
+                      className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium hover:bg-secondary-hover">{p.name}</button>
                   ))}
                 </div>
               </div>
             </div>
           </Card>
-          <div className="rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-600">
+          <div className="rounded-xl border border-border bg-card p-3 text-xs text-muted-foreground">
             Try &quot;what if the wind is 10 mph stronger?&quot; before sending crews. More wind, rain or lightning can never lower a line&apos;s risk: the model was built with that rule.
-            {r?.degraded_no_weather && <div className="mt-2 font-semibold text-amber-700">The weather feed is switched off, so these sliders have no effect. Restore it on Drift &amp; Resilience.</div>}
+            {r?.degraded_no_weather && <div className="mt-2 font-semibold text-warning">The weather feed is switched off, so these sliders have no effect. Restore it on Drift &amp; Resilience.</div>}
           </div>
         </div>
         <Refreshing active={loading && !!r} label="Re-scoring 1,200 segments with the real model…">
@@ -104,26 +104,26 @@ export default function WhatIf() {
                       <YAxis tickFormatter={(v) => `${Math.round(v * 100)}%`} tick={{ fontSize: 11 }} />
                       <Tooltip formatter={(v) => fmtPct(Number(v), 1)} />
                       <Legend wrapperStyle={{ fontSize: 11 }} />
-                      <Bar dataKey="normal" name="Normal day" fill="#94a3b8" isAnimationActive={false} />
-                      <Bar dataKey="whatif" name="What-if forecast" fill="#0ea5e9" isAnimationActive={false} />
+                      <Bar dataKey="normal" name="Normal day" fill="var(--input)" isAnimationActive={false} />
+                      <Bar dataKey="whatif" name="What-if forecast" fill="var(--info)" isAnimationActive={false} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div></div>
               </Card>
               <Card title="Top segments to patrol" subtitle="Ranked by chance × customers, with the model's own reasons">
-                {r.top.length === 0 ? <p className="text-sm text-slate-500">No segment crosses the 25% flag threshold under this forecast.</p> : (
+                {r.top.length === 0 ? <p className="text-sm text-muted-foreground">No segment crosses the 25% flag threshold under this forecast.</p> : (
                   <div className="scroll-x"><table className="@max-wide:min-w-[38rem] w-full text-xs tabular-nums">
-                    <thead className="text-left uppercase text-slate-500"><tr><th className="py-1"><Term>Segment</Term></th><th><Term>Zone</Term></th><th className="text-right"><Term>Normal</Term></th><th className="text-right"><Term>What-if</Term></th><th className="pl-2"><Term>Band</Term></th><th className="text-right"><Term align="right">Cust.</Term></th><th className="pl-3"><Term>Top reasons (TreeSHAP)</Term></th></tr></thead>
+                    <thead className="text-left uppercase text-muted-foreground"><tr><th className="py-1"><Term>Segment</Term></th><th><Term>Zone</Term></th><th className="text-right"><Term>Normal</Term></th><th className="text-right"><Term>What-if</Term></th><th className="pl-2"><Term>Band</Term></th><th className="text-right"><Term align="right">Cust.</Term></th><th className="pl-3"><Term>Top reasons (TreeSHAP)</Term></th></tr></thead>
                     <tbody>
                       {r.top.map((s) => (
-                        <tr key={s.segment_id} className="border-t border-slate-100 align-top">
-                          <td className="py-1.5 font-mono">{s.segment_id}<div className="text-[10px] text-slate-500">{s.feeder_id}</div></td>
+                        <tr key={s.segment_id} className="border-t border-border align-top">
+                          <td className="py-1.5 font-mono">{s.segment_id}<div className="text-[10px] text-muted-foreground">{s.feeder_id}</div></td>
                           <td>{s.zone}</td>
-                          <td className="text-right text-slate-500">{fmtPct(s.base_prob, 1)}</td>
+                          <td className="text-right text-muted-foreground">{fmtPct(s.base_prob, 1)}</td>
                           <td className="text-right font-semibold">{fmtPct(s.prob, 1)}</td>
                           <td className="pl-2"><RiskPill band={s.band} /></td>
                           <td className="text-right">{s.customers}</td>
-                          <td className="pl-3 text-slate-600">{s.reasons.join(" · ")}</td>
+                          <td className="pl-3 text-muted-foreground">{s.reasons.join(" · ")}</td>
                         </tr>
                       ))}
                     </tbody>

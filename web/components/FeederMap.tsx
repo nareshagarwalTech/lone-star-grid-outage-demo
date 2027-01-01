@@ -80,7 +80,7 @@ export default function FeederMap({
         return (
           <Polyline key={s.segment_id} positions={s.line}
             pathOptions={{
-              color: isSel ? "#0f172a" : BAND_COLORS[band].hex,
+              color: isSel ? "#0f172a" : BAND_COLORS[band].hex, // The map is drawn on a canvas, which cannot read CSS variables. standard-ui-ignore
               weight: isSel ? 8 : hot ? 6 : band === "Critical" || band === "High" ? 4.5 : 3,
               opacity: dim ? 0.15 : 0.95,
               dashArray: band === "UNSCORED" ? "4 4" : undefined,
@@ -101,7 +101,7 @@ export default function FeederMap({
       })}
       {geo.substations.map((s) => (
         <CircleMarker key={s.substation_id} center={[s.lat, s.lon]} radius={7}
-          pathOptions={{ color: "#0f172a", fillColor: "#fbbf24", fillOpacity: 1, weight: 2 }}>
+          pathOptions={{ color: "#0f172a", fillColor: "#fbbf24", fillOpacity: 1, weight: 2 /* drawn on the map canvas: standard-ui-ignore */ }}>
           <Tooltip>{s.substation_id} · {s.zone}</Tooltip>
         </CircleMarker>
       ))}
