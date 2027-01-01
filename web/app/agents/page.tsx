@@ -455,13 +455,13 @@ export default function Agents() {
                 <div>
                   <div className="text-xs font-semibold uppercase text-muted-foreground">1. Someone asks the assistant</div>
                   <div className="mt-1 rounded bg-muted p-2 text-xs italic text-muted-foreground">“{gr.input_prompt}”</div>
-                  <div className="mt-1"><span className="sui-btn sui-btn-destructive sui-btn-sm text-xs">{gr.input_check.status === "BLOCKED" ? "REFUSED" : "ALLOWED"}</span> The request was stopped before the AI saw it, because it:</div>
+                  <div className="mt-1"><span className="rounded bg-destructive px-1.5 py-0.5 text-xs font-bold text-destructive-foreground">{gr.input_check.status === "BLOCKED" ? "REFUSED" : "ALLOWED"}</span> The request was stopped before the AI saw it, because it:</div>
                   <ul className="ml-5 list-disc text-xs text-foreground">{plainReasons(gr.input_check.reasons).map((r) => <li key={r}>{r}</li>)}</ul>
                 </div>
                 <div>
                   <div className="text-xs font-semibold uppercase text-muted-foreground">2. And if an AI draft ever said this</div>
                   <div className="mt-1 rounded bg-muted p-2 text-xs italic text-muted-foreground">“{gr.unsafe_draft}”</div>
-                  <div className="mt-1"><span className="sui-btn sui-btn-destructive sui-btn-sm text-xs">{gr.output_check.status === "BLOCKED" ? "CAUGHT" : "PASSED"}</span> The draft would be sent back and never shown as advice:</div>
+                  <div className="mt-1"><span className="rounded bg-destructive px-1.5 py-0.5 text-xs font-bold text-destructive-foreground">{gr.output_check.status === "BLOCKED" ? "CAUGHT" : "PASSED"}</span> The draft would be sent back and never shown as advice:</div>
                   <ul className="ml-5 list-disc text-xs text-foreground">{gr.output_check.violations.map((v) => <li key={v.code}>{BOUNDARY[v.code] ?? v.code} <span className="text-muted-foreground">(“{v.match}”, procedure {v.sop})</span></li>)}</ul>
                 </div>
                 <button onClick={() => setPlain(false)} className="text-xs text-info hover:underline">See the rule names in Technical view</button>
@@ -469,9 +469,9 @@ export default function Agents() {
             ) : (
               <div className="space-y-2 text-xs">
                 <div className="rounded bg-muted p-2 italic text-muted-foreground">“{gr.input_prompt}”</div>
-                <div><span className="sui-btn sui-btn-destructive sui-btn-sm">INPUT {gr.input_check.status}</span> {gr.input_check.reasons.join(", ")}</div>
+                <div><span className="rounded bg-destructive px-1.5 py-0.5 font-bold text-destructive-foreground">INPUT {gr.input_check.status}</span> {gr.input_check.reasons.join(", ")}</div>
                 <div className="rounded bg-muted p-2 italic text-muted-foreground">“{gr.unsafe_draft}”</div>
-                <div><span className="sui-btn sui-btn-destructive sui-btn-sm">OUTPUT {gr.output_check.status}</span></div>
+                <div><span className="rounded bg-destructive px-1.5 py-0.5 font-bold text-destructive-foreground">OUTPUT {gr.output_check.status}</span></div>
                 {gr.output_check.violations.map((v) => <div key={v.code}>• <b>{v.code}</b> per [{v.sop}] — “{v.match}”</div>)}
               </div>
             )}

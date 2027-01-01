@@ -63,7 +63,7 @@ function SampleData({ f }: { f: Feed }) {
           <div className="text-xs font-semibold uppercase tracking-wide text-destructive">3 · A row that was rejected and quarantined</div>
           {s.quarantined_examples.slice(0, 1).map((q, i) => (
             <div key={i} className="mt-1 rounded-lg border border-destructive/30 bg-destructive-soft p-2">
-              <span className="sui-btn sui-btn-destructive sui-btn-sm font-mono text-[10px]">{q.reason_code}</span>
+              <span className="rounded bg-destructive px-1.5 py-0.5 font-mono text-[10px] font-bold text-destructive-foreground">{q.reason_code}</span>
               <pre className="mt-1 overflow-x-auto whitespace-pre-wrap font-mono text-[10px] text-destructive">{q.raw_payload}</pre>
             </div>
           ))}
