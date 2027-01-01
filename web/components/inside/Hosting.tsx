@@ -31,19 +31,19 @@ export function Hosting() {
           <Facts items={[["Running for", fmtAge(d.up_s)], ["Memory in use", d.memory_bytes ? `${Math.round(d.memory_bytes / 1048576)} of ${PLAN_MB} MB` : "Not reported"], ["Files it holds", fmtBytes(rows.reduce((a, r) => a + r.bytes, 0))], ["This request took", `${fmtNum(ms)} ms`]]} />
         </Refreshing>
         <div className="mt-4"><Button variant="secondary" loading={loading} onClick={() => setN(n + 1)}>Ask again</Button></div>
-        <p className="mt-3 text-sm text-slate-700">The server sleeps when nobody uses it. The first request after that has to wait for it to start, so “Running for” begins again at zero.</p>
+        <p className="mt-3 text-sm text-foreground">The server sleeps when nobody uses it. The first request after that has to wait for it to start, so “Running for” begins again at zero.</p>
       </Card>
       <Card title="2. The files it holds, and what a restart does to them" subtitle="This server has no lasting disk. Every restart starts from the files of the last release." right={<Origin>Live from the server</Origin>}>
-        <ul className="divide-y divide-slate-200">{rows.map((r) => (
+        <ul className="divide-y divide-border">{rows.map((r) => (
           <li key={r.name} className="grid gap-x-4 gap-y-0.5 py-2.5 text-sm @xl:grid-cols-[1fr_7rem_14rem]">
-            <span className="min-w-0"><Mono>{r.name}</Mono><span className="block text-slate-700">{r.holds}</span></span>
-            <span className="tabular-nums text-slate-900">{fmtBytes(r.bytes)}{r.age && <span className="block text-xs text-slate-600">changed {r.age} ago</span>}</span>
-            <span className="text-slate-800"><span className="@xl:hidden">After a restart: </span>{r.restart}</span>
+            <span className="min-w-0"><Mono>{r.name}</Mono><span className="block text-foreground">{r.holds}</span></span>
+            <span className="tabular-nums text-foreground">{fmtBytes(r.bytes)}{r.age && <span className="block text-xs text-muted-foreground">changed {r.age} ago</span>}</span>
+            <span className="text-foreground"><span className="@xl:hidden">After a restart: </span>{r.restart}</span>
           </li>))}</ul>
         <LearnNote title="What a real deployment would change" className="mt-4">The database, the saved agent runs and the traces would move to storage that outlives the server. A waiting approval would then survive a restart.</LearnNote>
       </Card>
       <Card title="3. The path of a request">
-        <ol className="space-y-2 text-sm text-slate-800">
+        <ol className="space-y-2 text-sm text-foreground">
           <li><b>1. Browser.</b> Calls an address on the website itself. It never sees the server’s address or a key.</li>
           <li><b>2. Vercel.</b> Serves the pages and passes every call under <Mono>/api</Mono> on to the server.</li>
           <li><b>3. Render.</b> Runs the Python server with the data, the model and the search index in one process.</li>

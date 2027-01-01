@@ -13,22 +13,22 @@ const CAPACITY = 96;
 
 function ModelCard({ name, kind, m, champion }: { name: string; kind: string; m: Metrics; champion?: boolean }) {
   return (
-    <div className={`rounded-xl border-2 p-4 ${champion ? "border-sky-400 bg-sky-50/50" : "border-slate-200 bg-white"}`}>
+    <div className={`rounded-xl border-2 p-4 ${champion ? "border-info bg-info-soft/50" : "border-border bg-card"}`}>
       <div className="flex items-center justify-between">
         <div>
-          <div className="text-xs font-semibold uppercase tracking-wide text-slate-500"><Term>{champion ? "Champion" : "Challenger"}</Term></div>
+          <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"><Term>{champion ? "Champion" : "Challenger"}</Term></div>
           <div className="text-base font-semibold">{name}</div>
-          <div className="text-xs text-slate-500">{kind}</div>
+          <div className="text-xs text-muted-foreground">{kind}</div>
         </div>
-        {champion && <span className="rounded-full bg-sky-700 px-2 py-0.5 text-xs font-semibold text-white">Active</span>}
+        {champion && <span className="rounded-full bg-info px-2 py-0.5 text-xs font-semibold text-info-foreground">Active</span>}
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2 text-center @md:grid-cols-3">
         {[
           ["PR-AUC", m.pr_auc.toFixed(3)], ["ROC-AUC", m.roc_auc.toFixed(3)], ["Precision@96", fmtPct(m.precision_at_capacity, 0)],
           ["Recall@0.25", fmtPct(m.recall_at_threshold, 0)], ["Brier", m.brier_score.toFixed(4)], ["Base rate, test period", fmtPct(m.base_rate, 1)],
         ].map(([k, v]) => (
-          <div key={k} className="rounded-lg bg-white/80 p-2 ring-1 ring-slate-100">
-            <div className="text-[11px] text-slate-500"><Term k={k.split(",")[0]}>{k}</Term></div>
+          <div key={k} className="rounded-lg bg-background/80 p-2 ring-1 ring-border">
+            <div className="text-[11px] text-muted-foreground"><Term k={k.split(",")[0]}>{k}</Term></div>
             <div className="text-lg font-semibold tabular-nums">{v}</div>
           </div>
         ))}
@@ -42,12 +42,12 @@ function Versus({ a, b }: { a: Metrics; b: Metrics }) {
   const pa = a.precision_at_capacity ?? 0, pb = b.precision_at_capacity ?? 0;
   const same = Math.abs(pa - pb) < 0.02;
   return (
-    <p className="mt-3 rounded-lg bg-slate-100 px-4 py-2.5 text-sm text-slate-700">
+    <p className="mt-3 rounded-lg bg-muted px-4 py-2.5 text-sm text-foreground">
       {same ? <>For the {CAPACITY} lines crews can visit, <b>both models do equally well</b> ({fmtPct(pa, 0)} and {fmtPct(pb, 0)}).</>
         : <>For the {CAPACITY} lines crews can visit, LightGBM finds {fmtPct(pa, 0)} real outages and the simple model {fmtPct(pb, 0)}.</>}
       {" "}LightGBM has the better overall PR-AUC, <b>{a.pr_auc.toFixed(3)}</b> against <b>{b.pr_auc.toFixed(3)}</b>, because it puts storm and quiet days on one scale. Within one day the two are close.
       {a.capacity_dates !== undefined && <> Precision@{CAPACITY} comes from only {a.capacity_dates} dates, all in one storm.</>}
-      {" "}<button onClick={() => openHood("days")} className="font-semibold text-sky-800 hover:underline">Storm and quiet days</button>
+      {" "}<button onClick={() => openHood("days")} className="font-semibold text-info hover:underline">Storm and quiet days</button>
     </p>
   );
 }
@@ -126,13 +126,13 @@ export default function ModelLab() {
         subtitle={`Run ${run.run_id} · ${fmtNum(run.n_rows)} gold training rows (${run.date_start.slice(0, 10)} → ${run.date_end.slice(0, 10)}) · trained in ${run.train_seconds}s · ${run.feature_version}`}
         right={<Button hint="Trains new models on the current data in the background. Takes a few minutes on the hosted demo. The active model keeps working: the new one waits until you make it active." onClick={retrain} loading={training}>{training ? `Retraining… ${job?.progress ?? 0}%` : "Retrain models"}</Button>} />
       {training && (
-        <div className="mb-4 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3" role="status">
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm text-sky-900">
-            <span className="flex items-center gap-2 font-medium"><Spinner className="h-4 w-4 text-sky-600" /> {job?.step ?? "Starting"}…</span>
-            <span className="tabular-nums text-xs text-sky-700">{job?.progress ?? 0}% · {fmtElapsed(Math.round(job?.elapsed_seconds ?? 0))} elapsed</span>
+        <div className="mb-4 rounded-xl border border-info/30 bg-info-soft px-4 py-3" role="status">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm text-info">
+            <span className="flex items-center gap-2 font-medium"><Spinner className="h-4 w-4 text-info" /> {job?.step ?? "Starting"}…</span>
+            <span className="tabular-nums text-xs text-info">{job?.progress ?? 0}% · {fmtElapsed(Math.round(job?.elapsed_seconds ?? 0))} elapsed</span>
           </div>
           <ProgressBar className="mt-2" value={job?.progress ?? 0} />
-          <p className="mt-1.5 text-xs text-sky-800/80">Runs in the background on the API. The other pages keep working while you wait.</p>
+          <p className="mt-1.5 text-xs text-info/80">Runs in the background on the API. The other pages keep working while you wait.</p>
         </div>
       )}
       <div className="grid grid-cols-1 gap-4 @mid:grid-cols-2">
@@ -145,9 +145,9 @@ export default function ModelLab() {
       <div className="mt-4 grid grid-cols-1 gap-4 @wide:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <Card title="Decision threshold ROI" subtitle="Validation window (chronological 20% hold-out, population-weighted)">
           <div className="flex items-center gap-4">
-            <input type="range" aria-label="Threshold" min={0} max={curve.length - 1} value={thrIdx} onChange={(e) => setThrIdx(Number(e.target.value))} className="min-w-0 flex-1 accent-sky-600" />
-            <div className="w-28 rounded-lg bg-slate-900 px-3 py-1.5 text-center text-white">
-              <div className="text-[10px] uppercase tracking-wide text-slate-300"><Term>Threshold</Term></div>
+            <input type="range" aria-label="Threshold" min={0} max={curve.length - 1} value={thrIdx} onChange={(e) => setThrIdx(Number(e.target.value))} className="min-w-0 flex-1 accent-info" />
+            <div className="w-28 rounded-lg bg-foreground px-3 py-1.5 text-center text-background">
+              <div className="text-[10px] uppercase tracking-wide text-muted-foreground"><Term>Threshold</Term></div>
               <div className="text-xl font-semibold tabular-nums">{pt.threshold.toFixed(2)}</div>
             </div>
           </div>
@@ -160,13 +160,13 @@ export default function ModelLab() {
           <div className="mt-3 h-44">
             <ResponsiveContainer>
               <LineChart data={curve.map((c) => ({ ...c, precision: c.precision ?? undefined }))}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                 <XAxis dataKey="threshold" tick={{ fontSize: 11 }} />
                 <YAxis domain={[0, 1]} tick={{ fontSize: 11 }} tickFormatter={(v) => `${Math.round(v * 100)}%`} />
                 <Tooltip formatter={(v) => (typeof v === "number" ? `${(v * 100).toFixed(1)}%` : String(v))} />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
-                <Line type="monotone" dataKey="precision" stroke="#0ea5e9" strokeWidth={2} dot={false} />
-                <Line type="monotone" dataKey="recall" stroke="#e11d48" strokeWidth={2} dot={false} />
+                <Line type="monotone" dataKey="precision" stroke="var(--info)" strokeWidth={2} dot={false} />
+                <Line type="monotone" dataKey="recall" stroke="var(--destructive)" strokeWidth={2} dot={false} />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -175,23 +175,23 @@ export default function ModelLab() {
           <div className="h-72">
             <ResponsiveContainer>
               <ScatterChart margin={{ top: 8, right: 12, bottom: 4, left: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                 <XAxis dataKey="pred" type="number" domain={[0, 1]} tick={{ fontSize: 11 }} tickFormatter={(v) => `${Math.round(v * 100)}%`} name="Predicted" />
                 <YAxis dataKey="obs" type="number" domain={[0, 1]} tick={{ fontSize: 11 }} tickFormatter={(v) => `${Math.round(v * 100)}%`} name="Observed" />
-                <ReferenceLine segment={[{ x: 0, y: 0 }, { x: 1, y: 1 }]} stroke="#94a3b8" strokeDasharray="4 4" ifOverflow="extendDomain" />
+                <ReferenceLine segment={[{ x: 0, y: 0 }, { x: 1, y: 1 }]} stroke="var(--input)" strokeDasharray="4 4" ifOverflow="extendDomain" />
                 <Tooltip cursor={{ strokeDasharray: "3 3" }} content={({ active, payload }) => {
                   const d = active && payload?.[0]?.payload as { pred: number; obs: number; n: number } | undefined;
                   if (!d) return null;
                   return (
-                    <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs shadow">
+                    <div className="rounded-lg border border-border bg-card px-3 py-2 text-xs shadow-sm">
                       <div className="font-semibold">Calibration bin · {d.n.toLocaleString()} segment-days</div>
                       <div>Predicted (mean in bin): <b>{(d.pred * 100).toFixed(1)}%</b></div>
                       <div>Observed outage rate: <b>{(d.obs * 100).toFixed(1)}%</b></div>
-                      <div className="mt-0.5 text-slate-500">Closer to the dashed line = better calibrated</div>
+                      <div className="mt-0.5 text-muted-foreground">Closer to the dashed line = better calibrated</div>
                     </div>
                   );
                 }} />
-                <Scatter data={calib} fill="#0ea5e9" isAnimationActive={false} />
+                <Scatter data={calib} fill="var(--info)" isAnimationActive={false} />
               </ScatterChart>
             </ResponsiveContainer>
           </div>
@@ -201,31 +201,31 @@ export default function ModelLab() {
       <div className="mt-4 grid grid-cols-1 gap-4 @mid:grid-cols-2 @wide:grid-cols-3 @mid:@max-wide:[&>:last-child]:col-span-2">
         <Card title="Leave-One-Storm-Out backtest" subtitle="Each historical storm held out; model trained on the rest">
           <div className="scroll-x"><table className="@max-wide:min-w-[22rem] w-full text-sm tabular-nums">
-            <thead className="text-left text-xs uppercase text-slate-500"><tr><th className="py-1"><Term k="Held-out storm">Storm</Term></th><th className="text-right"><Term align="right">PR-AUC</Term></th><th className="text-right"><Term align="right">ROC</Term></th><th className="text-right"><Term align="right">P@96</Term></th><th className="text-right"><Term align="right">Base</Term></th></tr></thead>
+            <thead className="text-left text-xs uppercase text-muted-foreground"><tr><th className="py-1"><Term k="Held-out storm">Storm</Term></th><th className="text-right"><Term align="right">PR-AUC</Term></th><th className="text-right"><Term align="right">ROC</Term></th><th className="text-right"><Term align="right">P@96</Term></th><th className="text-right"><Term align="right">Base</Term></th></tr></thead>
             <tbody>
               {run.loso.map((l) => (
-                <tr key={l.storm_id} className="border-t border-slate-100">
+                <tr key={l.storm_id} className="border-t border-border">
                   <td className="py-1.5 font-medium">{l.storm_id}</td>
                   <td className="text-right">{l.pr_auc.toFixed(3)}</td>
                   <td className="text-right">{l.roc_auc.toFixed(3)}</td>
                   <td className="text-right">{fmtPct(l.precision_at_capacity, 0)}</td>
-                  <td className="text-right text-slate-500">{fmtPct(l.base_rate, 0)}</td>
+                  <td className="text-right text-muted-foreground">{fmtPct(l.base_rate, 0)}</td>
                 </tr>
               ))}
             </tbody>
           </table></div>
-          <p className="mt-2 text-xs text-slate-500">H1 squall line · H2 tropical rain · H3 Gulf tropical system</p>
+          <p className="mt-2 text-xs text-muted-foreground">H1 squall line · H2 tropical rain · H3 Gulf tropical system</p>
         </Card>
         <Card title="Secondary & fallback models">
           <div className="space-y-3 text-sm">
             <div>
               <div className="font-semibold">Momentary escalation (event-level LightGBM)</div>
-              <div className="text-xs text-slate-500">P(momentary → sustained outage within 24h) · {fmtNum(run.escalation_metrics.n_events)} events</div>
+              <div className="text-xs text-muted-foreground">P(momentary → sustained outage within 24h) · {fmtNum(run.escalation_metrics.n_events)} events</div>
               <div className="mt-1 flex flex-wrap gap-x-4 tabular-nums"><span>PR-AUC <b>{run.escalation_metrics.pr_auc.toFixed(3)}</b></span><span>ROC <b>{run.escalation_metrics.roc_auc.toFixed(3)}</b></span><span>Base <b>{fmtPct(run.escalation_metrics.base_rate)}</b></span></div>
             </div>
-            <div className="border-t border-slate-100 pt-3">
+            <div className="border-t border-border pt-3">
               <div className="font-semibold">No-weather fallback (segment_risk_no_weather)</div>
-              <div className="text-xs text-slate-500">Excludes forecast_* and soil_saturation — used if the weather feed fails</div>
+              <div className="text-xs text-muted-foreground">Excludes forecast_* and soil_saturation — used if the weather feed fails</div>
               <div className="mt-1 flex flex-wrap gap-x-4 tabular-nums"><span>PR-AUC <b>{run.no_weather_metrics.pr_auc.toFixed(3)}</b></span><span>ROC <b>{run.no_weather_metrics.roc_auc.toFixed(3)}</b></span></div>
             </div>
           </div>
@@ -237,7 +237,7 @@ export default function ModelLab() {
                 <XAxis type="number" hide />
                 <YAxis type="category" dataKey="label" width={150} interval={0} tick={{ fontSize: 11 }} />
                 <Tooltip />
-                <Bar dataKey="gain" fill="#0ea5e9" radius={[0, 3, 3, 0]} />
+                <Bar dataKey="gain" fill="var(--info)" radius={[0, 3, 3, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -246,9 +246,9 @@ export default function ModelLab() {
       <Card className="mt-4" title="Feature registry (single source of truth)" subtitle="Every feature with its point-in-time rule — features for date t only use events strictly before t">
         <div className="grid grid-cols-1 gap-x-6 text-xs @wide:grid-cols-2">
           {run.features.map((f) => (
-            <div key={f.name} className="flex flex-wrap justify-between gap-x-2 border-b border-slate-100 py-1">
-              <span><span className="font-mono">{f.name}</span> <span className="text-slate-500">· {f.group}</span></span>
-              <span className="text-right text-slate-500">{f.pit_rule}</span>
+            <div key={f.name} className="flex flex-wrap justify-between gap-x-2 border-b border-border py-1">
+              <span><span className="font-mono">{f.name}</span> <span className="text-muted-foreground">· {f.group}</span></span>
+              <span className="text-right text-muted-foreground">{f.pit_rule}</span>
             </div>
           ))}
         </div>

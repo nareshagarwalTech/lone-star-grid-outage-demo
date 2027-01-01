@@ -46,10 +46,10 @@ function Inside() {
     <div>
       <PageHeader title={layer.label} about="Inside the System" subtitle={layer.what} />
       <nav aria-label="Layers" className="mb-4">
-        <p className="mb-2 text-sm text-slate-700"><Link href="/inside" className="py-1 text-sky-800 underline">All layers</Link><span aria-hidden> / </span>Part {at + 1} of {GROUPS.length}: {GROUPS[at].label}</p>
+        <p className="mb-2 text-sm text-foreground"><Link href="/inside" className="py-1 text-info underline">All layers</Link><span aria-hidden> / </span>Part {at + 1} of {GROUPS.length}: {GROUPS[at].label}</p>
         <div className="flex flex-wrap gap-2">{GROUPS[at].layers.map((id) => LAYERS.find((l) => l.id === id)!).map((l) => (
           <Link key={l.id} href={`/inside?layer=${l.id}`} scroll={false} aria-current={l.id === layer.id ? "page" : undefined}
-            className={`rounded-lg px-3 py-2 text-sm font-medium ring-1 ${l.id === layer.id ? "bg-slate-900 text-white ring-slate-900" : "bg-white text-slate-800 ring-slate-300 hover:bg-slate-50"}`}>{l.label}</Link>))}</div>
+            className={`rounded-lg px-3 py-2 text-sm font-medium ring-1 ${l.id === layer.id ? "bg-foreground text-background ring-foreground" : "bg-card text-foreground ring-border hover:bg-muted"}`}>{l.label}</Link>))}</div>
       </nav>
       {/* The other layers are paths. They bring their own notes and their own way on. */}
       {notes ? <div className="space-y-4"><Spoken step={notes} /><View key={layer.id} /><div className="flex justify-end"><NextLayer layer={layer.id} /></div></div> : <View key={layer.id} />}

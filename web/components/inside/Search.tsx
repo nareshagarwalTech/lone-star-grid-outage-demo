@@ -17,16 +17,16 @@ function Question({ d }: { d: SearchResult }) {
     <div className="space-y-6">
       <div>
         <Sub>For the word search: which words, and how rare they are</Sub>
-        <p className="mb-3 text-sm text-slate-700">A word found in few of the {fmtNum(d.ranking.searched)} chunks counts for more.</p>
-        <div className="scroll-x"><table className="w-full text-left text-sm tabular-nums text-slate-700">
-          <thead className="text-xs text-slate-600"><tr><th className="py-1 pr-4 font-medium">Word</th><th className="py-1 pr-4 text-right font-medium">Chunks with it</th><th className="py-1 text-right font-medium">Weight</th></tr></thead>
-          <tbody>{words.map((w) => <tr key={w.word} className="border-t border-slate-200"><th className="py-1.5 pr-4 font-semibold text-slate-900">{w.word}</th><td className="py-1.5 pr-4 text-right">{fmtNum(w.documents)}</td><td className="py-1.5 text-right">{w.idf.toFixed(2)}</td></tr>)}</tbody>
+        <p className="mb-3 text-sm text-foreground">A word found in few of the {fmtNum(d.ranking.searched)} chunks counts for more.</p>
+        <div className="scroll-x"><table className="w-full text-left text-sm tabular-nums text-foreground">
+          <thead className="text-xs text-muted-foreground"><tr><th className="py-1 pr-4 font-medium">Word</th><th className="py-1 pr-4 text-right font-medium">Chunks with it</th><th className="py-1 text-right font-medium">Weight</th></tr></thead>
+          <tbody>{words.map((w) => <tr key={w.word} className="border-t border-border"><th className="py-1.5 pr-4 font-semibold text-foreground">{w.word}</th><td className="py-1.5 pr-4 text-right">{fmtNum(w.documents)}</td><td className="py-1.5 text-right">{w.idf.toFixed(2)}</td></tr>)}</tbody>
         </table></div>
       </div>
       <div>
         <Sub>For the vector search: {d.ranking.dimensions} numbers</Sub>
-        <p className="mb-3 text-sm text-slate-700">They are made from the words of the question, the same way as for the chunks. Texts that use the same words, or words that often appear together, get similar numbers.</p>
-        {d.vector ? <VectorBars vector={d.vector} label="Vector of the question" /> : <p className="text-sm text-slate-700">None of these words are in the index, so there is no vector.</p>}
+        <p className="mb-3 text-sm text-foreground">They are made from the words of the question, the same way as for the chunks. Texts that use the same words, or words that often appear together, get similar numbers.</p>
+        {d.vector ? <VectorBars vector={d.vector} label="Vector of the question" /> : <p className="text-sm text-foreground">None of these words are in the index, so there is no vector.</p>}
       </div>
     </div>
   );
@@ -34,20 +34,20 @@ function Question({ d }: { d: SearchResult }) {
 
 /** Two vectors, and the multiplication that turns them into one closeness. */
 export function PairMath({ d }: { d: Comparison }) {
-  if (!d.question) return <p className="text-sm text-slate-700">The question has no vector to compare.</p>;
+  if (!d.question) return <p className="text-sm text-foreground">The question has no vector to compare.</p>;
   return (
     <div className="space-y-6">
       <div className="grid gap-6 @wide:grid-cols-2">
         <div><Sub>The question</Sub><VectorBars vector={d.question} label="Vector of the question" /></div>
         <div><Sub>The chunk</Sub><VectorBars vector={d.chunk} label={`Vector of ${d.chunk_id}`} /></div>
       </div>
-      <p className="text-sm text-slate-700">Closeness (cosine): <b className="text-lg tabular-nums text-slate-900">{d.cosine.toFixed(4)}</b>. Each number of the question is multiplied by the chunk’s number in the same position, and the results are added up.</p>
-      <div className="scroll-x"><table className="w-full text-right text-sm tabular-nums text-slate-700">
-        <thead className="text-xs text-slate-600"><tr><th className="py-1 pr-4 text-left font-medium">Position</th><th className="py-1 pr-4 font-medium">Question</th><th className="py-1 pr-4 font-medium">Chunk</th><th className="py-1 font-medium">Multiplied</th></tr></thead>
+      <p className="text-sm text-foreground">Closeness (cosine): <b className="text-lg tabular-nums text-foreground">{d.cosine.toFixed(4)}</b>. Each number of the question is multiplied by the chunk’s number in the same position, and the results are added up.</p>
+      <div className="scroll-x"><table className="w-full text-right text-sm tabular-nums text-foreground">
+        <thead className="text-xs text-muted-foreground"><tr><th className="py-1 pr-4 text-left font-medium">Position</th><th className="py-1 pr-4 font-medium">Question</th><th className="py-1 pr-4 font-medium">Chunk</th><th className="py-1 font-medium">Multiplied</th></tr></thead>
         <tbody>
-          {d.top.map((t) => <tr key={t.position} className="border-t border-slate-200"><td className="py-1.5 pr-4 text-left">{t.position}</td><td className="py-1.5 pr-4">{t.question.toFixed(4)}</td><td className="py-1.5 pr-4">{t.chunk.toFixed(4)}</td><td className="py-1.5">{t.product.toFixed(4)}</td></tr>)}
-          <tr className="border-t border-slate-200"><td className="py-1.5 text-left" colSpan={3}>The other {d.chunk.length - d.top.length} positions</td><td className="py-1.5">{d.rest.toFixed(4)}</td></tr>
-          <tr className="border-t border-slate-400 font-semibold text-slate-900"><td className="py-1.5 text-left" colSpan={3}>Total</td><td className="py-1.5">{d.cosine.toFixed(4)}</td></tr>
+          {d.top.map((t) => <tr key={t.position} className="border-t border-border"><td className="py-1.5 pr-4 text-left">{t.position}</td><td className="py-1.5 pr-4">{t.question.toFixed(4)}</td><td className="py-1.5 pr-4">{t.chunk.toFixed(4)}</td><td className="py-1.5">{t.product.toFixed(4)}</td></tr>)}
+          <tr className="border-t border-border"><td className="py-1.5 text-left" colSpan={3}>The other {d.chunk.length - d.top.length} positions</td><td className="py-1.5">{d.rest.toFixed(4)}</td></tr>
+          <tr className="border-t border-input font-semibold text-foreground"><td className="py-1.5 text-left" colSpan={3}>Total</td><td className="py-1.5">{d.cosine.toFixed(4)}</td></tr>
         </tbody>
       </table></div>
     </div>
@@ -61,8 +61,8 @@ function Compare({ d }: { d: SearchResult }) {
   const c = useLoad(() => searchApi.compare(d.question, id), `${d.question}|${id}`);
   return (
     <>
-      <label className="block text-sm text-slate-700">Chunk
-        <select value={id} onChange={(e) => setPicked(e.target.value)} className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-2 py-2 text-sm text-slate-900 @xl:w-auto">
+      <label className="block text-sm text-foreground">Chunk
+        <select value={id} onChange={(e) => setPicked(e.target.value)} className="mt-1 block w-full rounded-md border border-border bg-card px-2 py-2 text-sm text-foreground @xl:w-auto">
           {ids.map((x) => <option key={x} value={x}>{x}{x === d.expected?.id ? " (holds the answer)" : ""}</option>)}
         </select>
       </label>
@@ -78,10 +78,10 @@ function Compare({ d }: { d: SearchResult }) {
 
 function Missed({ e, searched }: { e: NonNullable<SearchResult["expected"]>; searched: number }) {
   return (
-    <div className="mb-4 rounded-lg bg-rose-50 p-4 text-sm text-slate-800 ring-1 ring-rose-200">
-      <b className="block text-slate-900">Search misses the rule that answers this.</b>
+    <div className="mb-4 rounded-lg bg-destructive-soft p-4 text-sm text-foreground ring-1 ring-destructive/30">
+      <b className="block text-foreground">Search misses the rule that answers this.</b>
       <p className="mt-1"><Mono>{e.id}</Mono> says that all database writes wait behind one lock. It is number {fmtNum(e.bm25_rank)} of {fmtNum(searched)} in the word search and number {fmtNum(e.semantic_rank)} in the vector search, so it is not sent to Claude.</p>
-      <p className="mt-1">The question and the rule use different words. The chunk has “{e.words_found.join("”, “")}” but not “{e.words_missing.join("”, “")}”. <Link href="/inside?layer=vectors&step=miss" className="text-sky-800 underline">See the same question with a neural model</Link>.</p>
+      <p className="mt-1">The question and the rule use different words. The chunk has “{e.words_found.join("”, “")}” but not “{e.words_missing.join("”, “")}”. <Link href="/inside?layer=vectors&step=miss" className="text-info underline">See the same question with a neural model</Link>.</p>
     </div>
   );
 }
@@ -93,14 +93,14 @@ function Places({ d }: { d: SearchResult }) {
     <>
       {d.expected && <Missed e={d.expected} searched={r.searched} />}
       <Facts items={[["Chunks compared", fmtNum(r.searched)], ["Reranked", fmtNum(r.reranked ?? 0)], ["Sent to Claude", fmtNum(r.k)], ["Time on the server", `${Math.round(d.ms)} ms`]]} />
-      <p className="mt-4 text-sm text-slate-700">The place of each chunk in every list, where 1 is best:</p>
-      <div className="scroll-x mt-1"><table className="w-full text-left text-sm tabular-nums text-slate-700">
-        <thead className="text-xs text-slate-600"><tr><th className="py-1 pr-3 font-medium">Chunk</th><th className={th}>Word search</th><th className={th}>Vector search</th><th className={th}>Merged</th><th className={th}>Final</th></tr></thead>
+      <p className="mt-4 text-sm text-foreground">The place of each chunk in every list, where 1 is best:</p>
+      <div className="scroll-x mt-1"><table className="w-full text-left text-sm tabular-nums text-foreground">
+        <thead className="text-xs text-muted-foreground"><tr><th className="py-1 pr-3 font-medium">Chunk</th><th className={th}>Word search</th><th className={th}>Vector search</th><th className={th}>Merged</th><th className={th}>Final</th></tr></thead>
         <tbody>{r.candidates.map((c) => (
-          <tr key={c.id} className={`border-t border-slate-200 ${c.chosen ? "bg-emerald-50" : ""}`}>
-            <th className="py-2 pr-3 font-normal"><span className="block font-semibold text-slate-900 [overflow-wrap:anywhere]">{c.id}</span><span className="text-xs text-slate-600">{c.section}</span></th>
+          <tr key={c.id} className={`border-t border-border ${c.chosen ? "bg-success-soft" : ""}`}>
+            <th className="py-2 pr-3 font-normal"><span className="block font-semibold text-foreground [overflow-wrap:anywhere]">{c.id}</span><span className="text-xs text-muted-foreground">{c.section}</span></th>
             <td className={td}>{c.bm25_rank}</td><td className={td}>{c.semantic_rank}</td><td className={td}>{c.fused_rank}</td>
-            <td className={`${td} font-semibold text-slate-900`}>{c.rank}{c.chosen && <span className="block text-xs font-medium text-emerald-800">Sent</span>}</td>
+            <td className={`${td} font-semibold text-foreground`}>{c.rank}{c.chosen && <span className="block text-xs font-medium text-success">Sent</span>}</td>
           </tr>))}</tbody>
       </table></div>
       <LearnNote title="Why there are four places" className="mt-4">
@@ -122,19 +122,19 @@ function Reranking({ d }: { d: SearchResult }) {
   if (!c?.signals) return null;
   return (
     <>
-      <label className="block text-sm text-slate-700">Chunk
-        <select value={Math.min(at, again.length - 1)} onChange={(e) => setAt(Number(e.target.value))} className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-2 py-2 text-sm text-slate-900 @xl:w-auto">
+      <label className="block text-sm text-foreground">Chunk
+        <select value={Math.min(at, again.length - 1)} onChange={(e) => setAt(Number(e.target.value))} className="mt-1 block w-full rounded-md border border-border bg-card px-2 py-2 text-sm text-foreground @xl:w-auto">
           {again.map((x, i) => <option key={x.id} value={i}>{x.rank}. {x.id}</option>)}
         </select>
       </label>
-      <div className="scroll-x mt-4"><table className="w-full text-right text-sm tabular-nums text-slate-700">
-        <thead className="text-xs text-slate-600"><tr><th className="py-1 pr-4 text-left font-medium">Signal</th><th className="py-1 pr-4 font-medium">Value</th><th className="py-1 pr-4 font-medium">Weight</th><th className="py-1 font-medium">Points</th></tr></thead>
+      <div className="scroll-x mt-4"><table className="w-full text-right text-sm tabular-nums text-foreground">
+        <thead className="text-xs text-muted-foreground"><tr><th className="py-1 pr-4 text-left font-medium">Signal</th><th className="py-1 pr-4 font-medium">Value</th><th className="py-1 pr-4 font-medium">Weight</th><th className="py-1 font-medium">Points</th></tr></thead>
         <tbody>
-          {Object.entries(c.signals).map(([k, v]) => <tr key={k} className="border-t border-slate-200"><td className="py-1.5 pr-4 text-left">{SIGNAL[k] ?? k}</td><td className="py-1.5 pr-4">{v.toFixed(3)}</td><td className="py-1.5 pr-4">× {d.weights[k]}</td><td className="py-1.5">{(v * d.weights[k]).toFixed(3)}</td></tr>)}
-          <tr className="border-t border-slate-400 font-semibold text-slate-900"><td className="py-1.5 text-left" colSpan={3}>Final score</td><td className="py-1.5">{c.rerank_score?.toFixed(3)}</td></tr>
+          {Object.entries(c.signals).map(([k, v]) => <tr key={k} className="border-t border-border"><td className="py-1.5 pr-4 text-left">{SIGNAL[k] ?? k}</td><td className="py-1.5 pr-4">{v.toFixed(3)}</td><td className="py-1.5 pr-4">× {d.weights[k]}</td><td className="py-1.5">{(v * d.weights[k]).toFixed(3)}</td></tr>)}
+          <tr className="border-t border-input font-semibold text-foreground"><td className="py-1.5 text-left" colSpan={3}>Final score</td><td className="py-1.5">{c.rerank_score?.toFixed(3)}</td></tr>
         </tbody>
       </table></div>
-      <p className="mt-3 text-sm text-slate-700">{c.fused_rank === c.rank ? `It stays at place ${c.rank}.` : `It moves from place ${c.fused_rank} to place ${c.rank}.`} The weights were chosen on a set of test questions and checked on another set.</p>
+      <p className="mt-3 text-sm text-foreground">{c.fused_rank === c.rank ? `It stays at place ${c.rank}.` : `It moves from place ${c.fused_rank} to place ${c.rank}.`} The weights were chosen on a set of test questions and checked on another set.</p>
       <div className="mt-6"><Sub>Final scores</Sub><Bars rows={again.map((x) => ({ id: x.id, label: `${x.rank}. ${x.id}`, value: Math.max(0, x.rerank_score ?? 0) }))} /></div>
     </>
   );

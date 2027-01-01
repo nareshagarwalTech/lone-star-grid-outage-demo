@@ -23,7 +23,7 @@ function Recorded({ about }: { about: SqlAbout }) {
           {r.err ? <ErrorBox error={r.err} onRetry={r.retry} /> : !r.data ? <Skeleton className="h-24" label="Running the query…" /> : (
             <Refreshing active={r.loading} label="Running the query…">
               <Records rows={r.data.rows.map((row) => Object.fromEntries(r.data!.columns.map((c, i) => [c, row[i]])))} />
-              <p className="mt-2 text-sm text-slate-700">{fmtNum(r.data.row_count)} {r.data.row_count === 1 ? "row" : "rows"}, run just now in {r.data.ms} ms.</p>
+              <p className="mt-2 text-sm text-foreground">{fmtNum(r.data.row_count)} {r.data.row_count === 1 ? "row" : "rows"}, run just now in {r.data.ms} ms.</p>
             </Refreshing>)}
         </div>
       </div>
@@ -53,19 +53,19 @@ function Tester({ about }: { about: SqlAbout }) {
   return (
     <>
       <form onSubmit={(e) => { e.preventDefault(); if (sql.trim() && !busy) go(sql); }}>
-        <textarea value={sql} onChange={(e) => { setSql(e.target.value); setD(null); }} rows={5} maxLength={2000} spellCheck={false} aria-label="Your query" className="block w-full rounded-lg border border-slate-300 p-3 font-mono text-sm text-slate-900" />
+        <textarea value={sql} onChange={(e) => { setSql(e.target.value); setD(null); }} rows={5} maxLength={2000} spellCheck={false} aria-label="Your query" className="block w-full rounded-lg border border-border p-3 font-mono text-sm text-foreground" />
         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
           <Button type="submit" loading={busy} disabled={!sql.trim()}>Check it</Button>
-          {SQL_EXAMPLES.map((x) => <button key={x.label} type="button" disabled={busy} onClick={() => go(x.sql)} className="py-1 text-sky-800 underline disabled:opacity-60">{x.label}</button>)}
+          {SQL_EXAMPLES.map((x) => <button key={x.label} type="button" disabled={busy} onClick={() => go(x.sql)} className="py-1 text-info underline disabled:opacity-60">{x.label}</button>)}
         </div>
       </form>
-      <p className="mt-2 text-xs text-slate-600">The query is read and never run. It is not saved.</p>
+      <p className="mt-2 text-xs text-muted-foreground">The query is read and never run. It is not saved.</p>
       {err && <div className="mt-4"><ErrorBox error={err} /></div>}
       {d && (
         <div className="mt-4 space-y-4" aria-live="polite">
-          <p className={`rounded-lg p-3 text-sm font-semibold ring-1 ${d.allowed ? "bg-emerald-50 text-emerald-900 ring-emerald-300" : "bg-rose-50 text-rose-900 ring-rose-300"}`}>{d.allowed ? "✓ Allowed. Ask would run this." : "✗ Refused. This would never reach the data."}</p>
+          <p className={`rounded-lg p-3 text-sm font-semibold ring-1 ${d.allowed ? "bg-success-soft text-success ring-success/30" : "bg-destructive-soft text-destructive ring-destructive/30"}`}>{d.allowed ? "✓ Allowed. Ask would run this." : "✗ Refused. This would never reach the data."}</p>
           <Checks items={steps} />
-          {d.reason && <p className="text-sm text-slate-700">The server’s own words: <Mono>{d.reason}</Mono></p>}
+          {d.reason && <p className="text-sm text-foreground">The server’s own words: <Mono>{d.reason}</Mono></p>}
         </div>)}
       <LearnNote title="What happens to an allowed query" className="mt-4">
         It runs inside a transaction that is always rolled back, is stopped after {about.limits.seconds} seconds, and returns at most {about.limits.rows} rows. The query is read by the database’s own parser, not by searching for bad words, so a table hidden inside a sub-query is found too.
@@ -84,7 +84,7 @@ export function DataQuestions() {
       <Card title="2. Try to get past the checks" subtitle="Type any query, or choose an example." right={LIVE}><Tester about={d} /></Card>
       <Card title="3. What Claude is told about the data" subtitle={`It sees the names of ${d.allowed_tables.length} tables and their columns, with notes. It sees no rows until the query has run.`} right={LIVE}>
         <Code>{d.schema}</Code>
-        <p className="mt-2 text-sm text-slate-700">{fmtNum(d.schema.length)} characters, about {fmtNum(d.schema_tokens_estimated)} tokens.</p>
+        <p className="mt-2 text-sm text-foreground">{fmtNum(d.schema.length)} characters, about {fmtNum(d.schema_tokens_estimated)} tokens.</p>
       </Card>
     </div>
   );

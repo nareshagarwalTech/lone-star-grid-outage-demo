@@ -56,20 +56,20 @@ export function Breaks({ o }: { o: Overview }) {
   return (
     <Stack>
       <div className="grid grid-cols-1 gap-4 @mid:grid-cols-2">
-        <fieldset><legend className="text-sm text-slate-700">People who use it all day</legend>
-          <div className="mt-1 flex flex-wrap gap-2">{PEOPLE.map((n) => <button key={n} type="button" aria-pressed={n === people} onClick={() => setPeople(n)} className={`rounded-lg px-4 py-2 text-sm font-medium tabular-nums ring-1 ${n === people ? "bg-slate-900 text-white ring-slate-900" : "bg-white text-slate-800 ring-slate-300 hover:bg-slate-50"}`}>{fmtNum(n)}</button>)}</div>
+        <fieldset><legend className="text-sm text-foreground">People who use it all day</legend>
+          <div className="mt-1 flex flex-wrap gap-2">{PEOPLE.map((n) => <button key={n} type="button" aria-pressed={n === people} onClick={() => setPeople(n)} className={`rounded-lg px-4 py-2 text-sm font-medium tabular-nums ring-1 ${n === people ? "bg-foreground text-background ring-foreground" : "bg-card text-foreground ring-border hover:bg-muted"}`}>{fmtNum(n)}</button>)}</div>
         </fieldset>
         <Menu label="Server" value={plan} onChange={setPlan} options={o.others.plans.map((x) => ({ id: x.id, label: `${x.name}: ${x.cpu} processors, ${fmtNum(x.memory_mb)} MB, $${x.usd} a month` }))} />
         <Slider label="Questions per person and hour" value={perHour} min={1} max={30} onChange={setPerHour} />
-        <label className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={office} onChange={(e) => setOffice(e.target.checked)} />They share one office connection</label>
+        <label className="flex items-center gap-2 text-sm text-foreground"><input type="checkbox" checked={office} onChange={(e) => setOffice(e.target.checked)} />They share one office connection</label>
       </div>
       <div aria-live="polite">
         <Head right={<WorkedOut />}>{over.length ? `${over[0].name} breaks first` : "Everything fits"}</Head>
         <ol className="space-y-3">{rows.map((r) => (
           <li key={r.id} className="text-sm">
-            <div className="flex items-baseline justify-between gap-3"><span className="min-w-0 font-medium text-slate-900">{r.name}</span><span className={`shrink-0 font-semibold tabular-nums ${r.used > 1 ? "text-rose-800" : "text-slate-900"}`}>{r.used > 1 ? "✗ " : ""}{r.used >= 10 ? `${fmtNum(r.used)} times too much` : r.used < 0.01 ? "under 1%" : `${fmtNum(r.used * 100)}%`}</span></div>
-            <div aria-hidden className="mt-0.5 h-1.5 rounded-full bg-slate-100"><div className={`h-full rounded-full ${r.used > 1 ? "bg-rose-600" : "bg-blue-600"}`} style={{ width: `${Math.min(100, r.used * 100)}%` }} /></div>
-            <p className="mt-0.5 text-slate-700">Needs {r.need}. There is {r.has}.</p>
+            <div className="flex items-baseline justify-between gap-3"><span className="min-w-0 font-medium text-foreground">{r.name}</span><span className={`shrink-0 font-semibold tabular-nums ${r.used > 1 ? "text-destructive" : "text-foreground"}`}>{r.used > 1 ? "✗ " : ""}{r.used >= 10 ? `${fmtNum(r.used)} times too much` : r.used < 0.01 ? "under 1%" : `${fmtNum(r.used * 100)}%`}</span></div>
+            <div aria-hidden className="mt-0.5 h-1.5 rounded-full bg-muted"><div className={`h-full rounded-full ${r.used > 1 ? "bg-destructive" : "bg-primary"}`} style={{ width: `${Math.min(100, r.used * 100)}%` }} /></div>
+            <p className="mt-0.5 text-foreground">Needs {r.need}. There is {r.has}.</p>
           </li>))}</ol>
       </div>
       <P>The sum assumes {HOURS} hours, questions spread evenly, and no kept answers. One question needs {q.seconds.toFixed(1)} seconds, {q.cpu_s.toFixed(2)} seconds of a processor, {fmtNum(q.input)} tokens read and {fmtNum(q.output)} written by the larger model. Real use comes in waves, so above about 70% people already wait. Claude’s limit is the {o.others.claude[0].name} tier.</P>
@@ -94,13 +94,13 @@ export function Production({ o }: { o: Overview }) {
   return (
     <Stack>
       <ol className="space-y-4">{CHANGES.map((c, i) => (
-        <li key={c.what} className="grid grid-cols-[1.5rem_minmax(0,1fr)] text-sm"><span className="font-semibold tabular-nums text-slate-900">{i + 1}.</span>
-          <div><p className="font-semibold text-slate-900">{c.what}</p><p className="text-slate-700">Today: {c.now}.</p><p className="text-slate-900">Then: {c.then}.</p><p className="text-slate-700">Solves: {c.solves}.</p></div></li>))}</ol>
+        <li key={c.what} className="grid grid-cols-[1.5rem_minmax(0,1fr)] text-sm"><span className="font-semibold tabular-nums text-foreground">{i + 1}.</span>
+          <div><p className="font-semibold text-foreground">{c.what}</p><p className="text-foreground">Today: {c.now}.</p><p className="text-foreground">Then: {c.then}.</p><p className="text-foreground">Solves: {c.solves}.</p></div></li>))}</ol>
       <P>The order matters. The first step costs ${plan.usd} a month and changes no design. Copies come fourth, because two servers with separate memory would give different answers about budgets, limits and approvals.</P>
       <div>
         <Head>What Claude allows, for each model and minute</Head>
         <Table numbers head={["Tier", "Requests", "Tokens read", "Tokens written", "Most in a month"]} rows={o.others.claude.map(tier)} />
-        <p className="mt-2 text-sm text-slate-700">For Sonnet 5.5 and Haiku 5.5, read on {o.others.checked}. Tokens read from the prompt cache do not count. A sudden jump in use can be refused even below these limits. <Out href={o.others.claude_source}>Source</Out></p>
+        <p className="mt-2 text-sm text-foreground">For Sonnet 5.5 and Haiku 5.5, read on {o.others.checked}. Tokens read from the prompt cache do not count. A sudden jump in use can be refused even below these limits. <Out href={o.others.claude_source}>Source</Out></p>
       </div>
       <P>The other changes for a real utility, such as sign-in and roles, are in the <To href="/architecture">architecture diagram</To> under “What changes in production”.</P>
     </Stack>
@@ -115,7 +115,7 @@ export function MonthStep({ o }: { o: Overview }) {
     <Stack>
       <div>
         <Head>By hand, in four lines</Head>
-        <ol className="list-decimal space-y-1.5 pl-5 text-sm text-slate-700">
+        <ol className="list-decimal space-y-1.5 pl-5 text-sm text-foreground">
           <li>People × questions a day × {WORKDAYS} working days. 100 people with 10 questions ask 22,000.</li>
           <li>One question costs a bit less than 2 cents. 22,000 × 2 cents is $440.</li>
           <li>Add the runs. 40 briefings and plans at 3 to 4 cents are under $2.</li>
@@ -151,7 +151,7 @@ export function Unknown({ o }: { o: Overview }) {
         { id: "small", cells: [<b key="b">The timings are few</b>, `${o.recorded.questions.length} questions and one briefing, on one day`, "Record every run’s time and look at a week"] },
       ]} />
       {mb !== null && <div><Head right={<Live />}>Memory in use now</Head><P><B>{fmtNum(mb / 1e6)} MB</B> of {free.memory_mb} MB. This is the program’s own count. The host’s count is usually lower, because it leaves out files that are shared.</P></div>}
-      <P>The saved tests can be repeated with <code className="font-mono text-[0.92em] text-slate-900 [overflow-wrap:anywhere]">python -m inside.cost_experiments</code>. They need no Claude key and cost nothing.</P>
+      <P>The saved tests can be repeated with <code className="font-mono text-[0.92em] text-foreground [overflow-wrap:anywhere]">python -m inside.cost_experiments</code>. They need no Claude key and cost nothing.</P>
     </Stack>
   );
 }

@@ -28,8 +28,8 @@ export function SortTh({ id, label, term, sort, toggle, className = "", right }:
   const on = sort?.key === id;
   return (
     <th aria-sort={on ? (sort.desc ? "descending" : "ascending") : "none"} className={`${right ? "text-right" : ""} ${className}`}>
-      <button onClick={() => toggle(id)} title={`Sort by ${label === "#" ? "rank" : label}`} className="uppercase tracking-wide hover:text-slate-900">
-        {label}{on && <span aria-hidden className="ml-0.5 text-sky-700">{sort.desc ? "↓" : "↑"}</span>}
+      <button onClick={() => toggle(id)} title={`Sort by ${label === "#" ? "rank" : label}`} className="uppercase tracking-wide hover:text-foreground">
+        {label}{on && <span aria-hidden className="ml-0.5 text-info">{sort.desc ? "↓" : "↑"}</span>}
       </button>
       <Term k={term ?? label}>{null}</Term>
     </th>

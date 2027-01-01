@@ -56,7 +56,7 @@ export function Join({ o }: { o: Overview }) {
   );
 }
 
-const SEEN = { nothing: ["✓ Fine", "text-emerald-800"], stopped: ["✓ Stopped", "text-emerald-800"], missed: ["✗ Missed", "text-rose-800"] } as const;
+const SEEN = { nothing: ["✓ Fine", "text-success"], stopped: ["✓ Stopped", "text-success"], missed: ["✗ Missed", "text-destructive"] } as const;
 export function Columns({ o }: { o: Overview }) {
   const c = o.saved.columns, before = c.find((x) => x.id === "as_agreed")!, long = c.find((x) => x.id === "in_seconds")!;
   return (

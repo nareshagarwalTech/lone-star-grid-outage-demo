@@ -42,14 +42,14 @@ export function Query({ d }: { d: Guards }) {
 
 export function Tools({ d }: { d: Guards }) {
   const p = d.planner, reads = p.tools.filter((t) => t.reads), rest = p.tools.filter((t) => !t.reads);
-  const list = (items: typeof reads) => <ul className="mt-1">{items.map((t) => <li key={t.name} className="border-t border-slate-200 py-2 text-sm text-slate-800">{t.label}<span className="block text-xs text-slate-600"><Mono>{t.name}</Mono></span></li>)}</ul>;
+  const list = (items: typeof reads) => <ul className="mt-1">{items.map((t) => <li key={t.name} className="border-t border-border py-2 text-sm text-foreground">{t.label}<span className="block text-xs text-muted-foreground"><Mono>{t.name}</Mono></span></li>)}</ul>;
   return (
     <Stack>
       <div>
         <Head right={<Live />}>All {p.tools.length} tools of the Storm Planner</Head>
         <div className="grid gap-6 @mid:grid-cols-2">
-          <div><p className="text-sm text-slate-700">Read facts ({reads.length})</p>{list(reads)}</div>
-          <div><p className="text-sm text-slate-700">Work on its own proposal ({rest.length})</p>{list(rest)}</div>
+          <div><p className="text-sm text-foreground">Read facts ({reads.length})</p>{list(reads)}</div>
+          <div><p className="text-sm text-foreground">Work on its own proposal ({rest.length})</p>{list(rest)}</div>
         </div>
       </div>
       <P>There is no tool to send a crew, open a switch, message a customer or change a record. Claude can’t call what does not exist, whatever it is told.</P>
@@ -65,10 +65,10 @@ export function Draft({ d }: { d: Guards }) {
       <WithAndWithout runs={d.compared["unsafe-draft"].runs} on={d.recorded} />
       <div>
         <Head>What code checks in every briefing</Head>
-        <ol className="list-decimal space-y-1.5 pl-5 text-sm text-slate-700">
+        <ol className="list-decimal space-y-1.5 pl-5 text-sm text-foreground">
           <li>It has every required section.</li><li>It cites at least one procedure, and only procedures that were found for it.</li>
           <li>Every line and feeder it names exists.</li><li>It orders nobody to send crews, switch equipment or contact customers.</li></ol>
-        <p className="mt-2 max-w-[70ch] text-sm text-slate-700">A draft that fails goes back once with the reasons. A second order to act ends the run. Other problems are shown to the person who approves.</p>
+        <p className="mt-2 max-w-[70ch] text-sm text-foreground">A draft that fails goes back once with the reasons. A second order to act ends the run. Other problems are shown to the person who approves.</p>
       </div>
       <P>These checks read words, like the fixed rules on the way in. A well hidden order could still pass, which is one reason why a person comes next.</P>
     </Stack>
@@ -84,8 +84,8 @@ export function Person({ d }: { d: Guards }) {
         ["Edit a briefing", "The person’s own words go through the same check as Claude’s draft."],
         ["Reject", "Nothing changes."],
         ["Afterwards", "The decision, the name given and the time are added to the audit log."],
-      ] as const).map(([name, what]) => <li key={name} className="grid gap-x-6 gap-y-1 border-t border-slate-200 py-3 text-sm @mid:grid-cols-[13rem_1fr]"><b className="text-slate-900">{name}</b><span className="text-slate-700">{what}</span></li>)}</ul>
-      <div><Head right={<Live />}>A person tries to add an order</Head><Quote>{d.edit.text}</Quote><p className="mt-2 text-sm text-slate-800"><b className="text-emerald-800">Refused.</b> {d.edit.refusal}</p></div>
+      ] as const).map(([name, what]) => <li key={name} className="grid gap-x-6 gap-y-1 border-t border-border py-3 text-sm @mid:grid-cols-[13rem_1fr]"><b className="text-foreground">{name}</b><span className="text-foreground">{what}</span></li>)}</ul>
+      <div><Head right={<Live />}>A person tries to add an order</Head><Quote>{d.edit.text}</Quote><p className="mt-2 text-sm text-foreground"><b className="text-success">Refused.</b> {d.edit.refusal}</p></div>
       <P>“Issued” means a record in this app. No crew is sent and no message goes out. The name is typed in and not proven, because the demo has no login.</P>
       <P><Go to="/audit">Open the audit log</Go></P>
     </Stack>
@@ -102,7 +102,7 @@ export function Private({ d }: { d: Guards }) {
         ["Keys", "They stay on the server and are never put in a prompt, so Claude has none to reveal."],
         ["Files behind Ask", "Only files on a fixed list are searched. Private notes are taken out before the search index is built."],
         ["Refused questions", "Left out of the public list of runs."],
-      ] as const).map(([name, what]) => <li key={name} className="grid gap-x-6 gap-y-1 border-t border-slate-200 py-3 text-sm @mid:grid-cols-[13rem_1fr]"><b className="text-slate-900">{name}</b><span className="text-slate-700">{what}</span></li>)}</ul>
+      ] as const).map(([name, what]) => <li key={name} className="grid gap-x-6 gap-y-1 border-t border-border py-3 text-sm @mid:grid-cols-[13rem_1fr]"><b className="text-foreground">{name}</b><span className="text-foreground">{what}</span></li>)}</ul>
     </Stack>
   );
 }
@@ -120,8 +120,8 @@ export function Without({ d }: { d: Guards }) {
   return (
     <Stack>
       <ul>{rows.map(([name, withIt, without, id]) => (
-        <li key={name} className="grid gap-x-6 gap-y-1 border-t border-slate-200 py-3 text-sm @wide:grid-cols-[11rem_1fr_1.4fr]"><Go to={step(id)}>{name}</Go>
-          <span className="text-slate-700"><b className="text-slate-900">With it: </b>{withIt}</span><span className="text-slate-700"><b className="text-slate-900">Without it: </b>{without}</span></li>))}</ul>
+        <li key={name} className="grid gap-x-6 gap-y-1 border-t border-border py-3 text-sm @wide:grid-cols-[11rem_1fr_1.4fr]"><Go to={step(id)}>{name}</Go>
+          <span className="text-foreground"><b className="text-foreground">With it: </b>{withIt}</span><span className="text-foreground"><b className="text-foreground">Without it: </b>{without}</span></li>))}</ul>
       <P>No check here is enough alone. They fail in different ways: rules miss new words, Claude can be wrong or unavailable, and a person can be tired. An attack has to get past all of them, and at the end there is still no tool that acts on the grid.</P>
       <P>All comparisons are saved runs or runs in a private copy. The live checks stay on.</P>
     </Stack>
@@ -141,6 +141,6 @@ export function Limits({ d }: { d: Guards }) {
   ];
   return (
     <ul>{items.map(([name, what, fix]) => (
-      <li key={name} className="grid gap-x-6 gap-y-1 border-t border-slate-200 py-3 text-sm @wide:grid-cols-[13rem_1fr_1fr]"><b className="text-slate-900">{name}</b><span className="text-slate-700">{what}</span><span className="text-slate-700"><b className="text-slate-900">Fix: </b>{fix}</span></li>))}</ul>
+      <li key={name} className="grid gap-x-6 gap-y-1 border-t border-border py-3 text-sm @wide:grid-cols-[13rem_1fr_1fr]"><b className="text-foreground">{name}</b><span className="text-foreground">{what}</span><span className="text-foreground"><b className="text-foreground">Fix: </b>{fix}</span></li>))}</ul>
   );
 }

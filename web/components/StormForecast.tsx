@@ -45,13 +45,13 @@ export function StormNumbers({ forecasts, id }: { forecasts: Forecasts; id: stri
         return (
           <span key={w.key} className="block text-xs">
             <span className="flex justify-between gap-2">
-              <span className="text-slate-600">{w.label}</span>
-              {r ? <span className="text-right font-semibold tabular-nums text-slate-900">{words(r, w.digits)} {w.unit}</span>
-                : <span className="h-4 w-20 animate-pulse rounded bg-slate-200" />}
+              <span className="text-muted-foreground">{w.label}</span>
+              {r ? <span className="text-right font-semibold tabular-nums text-foreground">{words(r, w.digits)} {w.unit}</span>
+                : <span className="h-4 w-20 animate-pulse rounded bg-secondary-hover" />}
             </span>
-            <span className="relative mt-1 block h-1.5 rounded-full bg-slate-200" aria-hidden>
-              {r && <span className="absolute inset-y-0 left-0 rounded-full bg-sky-600" style={{ width: `${(r[1] / top) * 100}%` }} />}
-              {normal && <span className="absolute -inset-y-1 w-0.5 bg-slate-900" style={{ left: `${(normal[1] / top) * 100}%` }} />}
+            <span className="relative mt-1 block h-1.5 rounded-full bg-secondary-hover" aria-hidden>
+              {r && <span className="absolute inset-y-0 left-0 rounded-full bg-info" style={{ width: `${(r[1] / top) * 100}%` }} />}
+              {normal && <span className="absolute -inset-y-1 w-0.5 bg-foreground" style={{ left: `${(normal[1] / top) * 100}%` }} />}
             </span>
           </span>
         );
@@ -66,17 +66,17 @@ export function StormZones({ forecasts, id, name }: { forecasts: Forecasts; id: 
   const zones = forecasts.filter((r) => r.scenario_id === id);
   const normal = WEATHER.map((w) => { const r = range(forecasts, "normal", w.key); return r && `${words(r, w.digits)} ${w.unit}`; });
   return (
-    <div className="mt-3 text-sm text-slate-600">
+    <div className="mt-3 text-sm text-muted-foreground">
       <p>Each range runs from the calmest to the worst of the 8 zones, over 72 hours. The dark mark is a normal day: gusts of {normal[0]}, {normal[1]} of rain, lightning of {normal[2]}.
         {" "}These are forecasts designed for this demo, not real storms. Only the weather changes between them. The model stays the same.</p>
       <details className="mt-1">
-        <summary className="w-fit cursor-pointer py-1 font-medium text-sky-800 pointer-coarse:py-2.5">See {name} zone by zone</summary>
-        <div className="scroll-x mt-1 rounded-lg border border-slate-200 bg-white p-3">
+        <summary className="w-fit cursor-pointer py-1 font-medium text-info pointer-coarse:py-2.5">See {name} zone by zone</summary>
+        <div className="scroll-x mt-1 rounded-lg border border-border bg-card p-3">
           <table className="w-full max-w-2xl text-xs tabular-nums">
-            <thead className="text-left uppercase text-slate-500"><tr><th className="py-1"><Term>Zone</Term></th>{WEATHER.map((w) => <th key={w.key} className="pl-3 text-right"><Term k={w.term} align="right">{w.label}</Term></th>)}</tr></thead>
+            <thead className="text-left uppercase text-muted-foreground"><tr><th className="py-1"><Term>Zone</Term></th>{WEATHER.map((w) => <th key={w.key} className="pl-3 text-right"><Term k={w.term} align="right">{w.label}</Term></th>)}</tr></thead>
             <tbody>
               {zones.map((z) => (
-                <tr key={z.zone} className="border-t border-slate-100">
+                <tr key={z.zone} className="border-t border-border">
                   <td className="py-1.5">{z.zone}</td>
                   {WEATHER.map((w) => <td key={w.key} className="pl-3 text-right">{z[w.key].toFixed(w.digits)} {w.unit}</td>)}
                 </tr>

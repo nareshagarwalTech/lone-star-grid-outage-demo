@@ -32,17 +32,17 @@ export function ReasonsStep({ files, segment, onSegment }: { files: ModelFiles; 
       {err ? <ErrorBox error={err} onRetry={retry} /> : !d ? <Skeleton className="h-64" label="Splitting the score…" /> : (
         <Refreshing active={loading}><Stack>
           <div>
-            <div className="flex justify-between gap-4 border-b border-slate-300 pb-2 text-sm text-slate-800"><span>Starting value: the model’s average score</span><B>{signed(d.start)}</B></div>
+            <div className="flex justify-between gap-4 border-b border-border pb-2 text-sm text-foreground"><span>Starting value: the model’s average score</span><B>{signed(d.start)}</B></div>
             <ul>{(all ? d.facts : d.facts.slice(0, 8)).map((f) => (
-              <li key={f.id} className="grid grid-cols-[1fr_4rem] items-center gap-x-4 border-b border-slate-200 py-2 text-sm @mid:grid-cols-[16rem_1fr_4rem]">
-                <span className="text-slate-800">{f.label}: {f.value}</span>
-                <span aria-hidden className="relative order-last col-span-2 h-3 @mid:order-none @mid:col-span-1"><span className="absolute inset-y-0 left-1/2 w-px bg-slate-400" /><span className={`absolute inset-y-0 rounded-sm ${f.push >= 0 ? "bg-orange-600" : "bg-blue-600"}`} style={{ width: `${(Math.abs(f.push) / max) * 50}%`, [f.push >= 0 ? "left" : "right"]: "50%" }} /></span>
-                <span className="text-right tabular-nums text-slate-900">{signed(f.push)}</span>
+              <li key={f.id} className="grid grid-cols-[1fr_4rem] items-center gap-x-4 border-b border-border py-2 text-sm @mid:grid-cols-[16rem_1fr_4rem]">
+                <span className="text-foreground">{f.label}: {f.value}</span>
+                <span aria-hidden className="relative order-last col-span-2 h-3 @mid:order-none @mid:col-span-1"><span className="absolute inset-y-0 left-1/2 w-px bg-input" /><span className={`absolute inset-y-0 rounded-sm ${f.push >= 0 ? "bg-orange" : "bg-primary"}`} style={{ width: `${(Math.abs(f.push) / max) * 50}%`, [f.push >= 0 ? "left" : "right"]: "50%" }} /></span>
+                <span className="text-right tabular-nums text-foreground">{signed(f.push)}</span>
               </li>))}
-              {!all && <li className="flex justify-between gap-4 border-b border-slate-200 py-2 text-sm text-slate-700"><span>The other {d.facts.length - 8} facts together</span><span className="tabular-nums text-slate-900">{signed(rest)}</span></li>}
+              {!all && <li className="flex justify-between gap-4 border-b border-border py-2 text-sm text-foreground"><span>The other {d.facts.length - 8} facts together</span><span className="tabular-nums text-foreground">{signed(rest)}</span></li>}
             </ul>
-            <div className="flex justify-between gap-4 pt-2 text-sm font-semibold text-slate-900"><span>Sum</span><span className="tabular-nums">{signed(d.sum)}</span></div>
-            <p className="mt-1 text-sm text-slate-700">Orange pushes the risk up, blue pushes it down. <button onClick={() => setAll((v) => !v)} aria-expanded={all} className="py-1 text-sky-800 underline">{all ? "Show the top 8" : `Show all ${d.facts.length}`}</button></p>
+            <div className="flex justify-between gap-4 pt-2 text-sm font-semibold text-foreground"><span>Sum</span><span className="tabular-nums">{signed(d.sum)}</span></div>
+            <p className="mt-1 text-sm text-foreground">Orange pushes the risk up, blue pushes it down. <button onClick={() => setAll((v) => !v)} aria-expanded={all} className="py-1 text-info underline">{all ? "Show the top 8" : `Show all ${d.facts.length}`}</button></p>
           </div>
           <P>The trees’ own total for this line is <B>{signed(d.total)}</B>, the same number. That becomes a raw score of <B>{d.raw.toFixed(3)}</B>, and after calibration a chance of <B>{pct(d.probability)}</B>.</P>
           <P>The pushes explain the trees, before calibration. They say what the model used, not what causes outages.</P>
@@ -61,19 +61,19 @@ export function Release({ o, files }: { o: Overview; files: ModelFiles }) {
       <div>
         <Head right={<Live />}>1. Save the model with its record</Head>
         <Facts items={[["Run", r.run_id], ["Seed", r.seed], ["Rows", fmtNum(r.rows)], ["Training days", `${r.from} to ${r.to}`], ["Version of the facts", r.facts_version], ["Trained in", `${fmtNum(r.seconds, 1)} s, all models and tests`], ["Fingerprint of the trees", `${r.fingerprint.slice(0, 16)}…`]]} />
-        <ul className="mt-4">{files.files.map((x) => <li key={x.name} className="grid gap-x-4 border-t border-slate-200 py-2 text-sm @mid:grid-cols-[14rem_1fr_auto]"><Mono>{x.name}</Mono><span className="text-slate-700">{x.holds}</span><span className="tabular-nums text-slate-900">{fmtBytes(x.bytes)}</span></li>)}</ul>
-        <p className="mt-2 text-sm text-slate-700">{o.saved.luck.same_seed_identical ? "Training twice with the same rows and seed gave exactly the same scores (saved test)." : "Training twice with the same seed did not give the same scores (saved test)."}</p>
+        <ul className="mt-4">{files.files.map((x) => <li key={x.name} className="grid gap-x-4 border-t border-border py-2 text-sm @mid:grid-cols-[14rem_1fr_auto]"><Mono>{x.name}</Mono><span className="text-foreground">{x.holds}</span><span className="tabular-nums text-foreground">{fmtBytes(x.bytes)}</span></li>)}</ul>
+        <p className="mt-2 text-sm text-foreground">{o.saved.luck.same_seed_identical ? "Training twice with the same rows and seed gave exactly the same scores (saved test)." : "Training twice with the same seed did not give the same scores (saved test)."}</p>
       </div>
       <div>
         <Head right={<Live />}>2. Compare it with the model in use</Head>
-        {o.gate ? <><p className="mb-3 text-sm text-slate-700">Compared with <Mono>{o.gate.compared_with ?? "the model in use then"}</Mono> on the same held-back rows:</p><Checks items={gateItems(o.gate)} /></>
+        {o.gate ? <><p className="mb-3 text-sm text-foreground">Compared with <Mono>{o.gate.compared_with ?? "the model in use then"}</Mono> on the same held-back rows:</p><Checks items={gateItems(o.gate)} /></>
           : <P>The active model was made when the app’s data was set up, so there was no earlier model to compare it with.</P>}
-        <p className="mb-3 mt-4 max-w-[70ch] text-sm text-slate-700">To show a refusal, the same check is run on the simpler model as if it wanted to replace the trees. {o.simpler_gate.passed ? "It passes." : "It is refused:"}</p>
+        <p className="mb-3 mt-4 max-w-[70ch] text-sm text-foreground">To show a refusal, the same check is run on the simpler model as if it wanted to replace the trees. {o.simpler_gate.passed ? "It passes." : "It is refused:"}</p>
         <Checks items={gateItems(o.simpler_gate)} />
       </div>
       <div>
         <Head right={<Live />}>3. A person puts it into use</Head>
-        <P>A new model waits. A person makes it active in <Link href="/model-lab" className="text-sky-800 underline">Model Lab</Link>, all lines are scored again, and an earlier model can be made active again the same way. If scoring fails, the app goes back to the model it had.</P>
+        <P>A new model waits. A person makes it active in <Link href="/model-lab" className="text-info underline">Model Lab</Link>, all lines are scored again, and an earlier model can be made active again the same way. If scoring fails, the app goes back to the model it had.</P>
         <div className="mt-3"><Table strong={r.run_id} head={["Newest runs", "In use", "PR-AUC", "Brier score"]} rows={o.runs.map((x) => ({ id: x.run_id, cells: [<Mono key="r">{x.run_id}</Mono>, x.active ? "Yes" : "No", x.pr_auc.toFixed(3), x.brier.toFixed(4)] }))} /></div>
       </div>
     </Stack>
@@ -85,9 +85,9 @@ function ShiftView({ d }: { d: Shift }) {
   const state = d.psi > d.act ? "a large shift" : d.psi > d.watch ? "a shift to watch" : "stable";
   return (
     <Stack>
-      <p className="text-base text-slate-800">Drift score (PSI): <B>{d.psi.toFixed(3)}</B>, {state}. Up to {d.watch} is stable, and above {d.act} is a large shift.</p>
+      <p className="text-base text-foreground">Drift score (PSI): <B>{d.psi.toFixed(3)}</B>, {state}. Up to {d.watch} is stable, and above {d.act} is a large shift.</p>
       <Table strong={String(big.from)} head={[d.label, "Then: training rows", "Now: today’s lines", "Adds to the score"]} rows={d.bins.map((b) => ({ id: String(b.from), cells: [`${b.from} to ${b.to}`, pct(b.then), pct(b.now), b.adds.toFixed(4)] }))} />
-      <p className="max-w-[70ch] text-sm tabular-nums text-slate-700">Each group adds (now − then) × ln(now ÷ then). For {big.from} to {big.to}: ({big.now.toFixed(4)} − {big.then.toFixed(4)}) × ln({big.now.toFixed(4)} ÷ {big.then.toFixed(4)}) = {big.adds.toFixed(4)}. An empty group counts as 0.0001, because ln(0) does not exist.</p>
+      <p className="max-w-[70ch] text-sm tabular-nums text-foreground">Each group adds (now − then) × ln(now ÷ then). For {big.from} to {big.to}: ({big.now.toFixed(4)} − {big.then.toFixed(4)}) × ln({big.now.toFixed(4)} ÷ {big.then.toFixed(4)}) = {big.adds.toFixed(4)}. An empty group counts as 0.0001, because ln(0) does not exist.</p>
       {d.weather && <P>This is a weather fact. One day’s forecast never looks like two years of weather, so the app marks such a shift as expected and does not advise a retrain because of it.</P>}
     </Stack>
   );
@@ -109,12 +109,12 @@ export function Drift({ o, files }: { o: Overview; files: ModelFiles }) {
       </div>
       <div>
         <Head>When does the app advise a retrain?</Head>
-        <ol className="list-decimal space-y-1.5 pl-5 text-sm text-slate-700">
+        <ol className="list-decimal space-y-1.5 pl-5 text-sm text-foreground">
           <li>Facts that shift while the scores stay the same: watch them.</li>
           <li>Scores that shift during a storm, or while the weather feed is off: expected.</li>
           <li>Scores that shift on a normal day: retrain.</li>
         </ol>
-        <p className="mt-2 text-sm text-slate-700">The <Link href="/drift" className="text-sky-800 underline">drift page</Link> applies this to all facts. A person starts the retrain. Nothing starts it automatically.</p>
+        <p className="mt-2 text-sm text-foreground">The <Link href="/drift" className="text-info underline">drift page</Link> applies this to all facts. A person starts the retrain. Nothing starts it automatically.</p>
       </div>
       <P>Drift says that the inputs changed, not that the model got worse. That takes real answers, which arrive 72 hours later. The app does not collect them, because its data ends on one fixed day.</P>
     </Stack>
@@ -139,7 +139,7 @@ export function Limits({ o }: { o: Overview }) {
       <div>
         <Head right={<Kept o={o} />}>What is not done, and what would fix it</Head>
         <ul>{items.map(([name, what, fix]) => (
-          <li key={name} className="grid gap-x-6 gap-y-1 border-t border-slate-200 py-3 text-sm @wide:grid-cols-[14rem_1fr_1fr]"><b className="text-slate-900">{name}</b><span className="text-slate-700">{what}</span><span className="text-slate-700"><b className="text-slate-900">Fix: </b>{fix}</span></li>))}
+          <li key={name} className="grid gap-x-6 gap-y-1 border-t border-border py-3 text-sm @wide:grid-cols-[14rem_1fr_1fr]"><b className="text-foreground">{name}</b><span className="text-foreground">{what}</span><span className="text-foreground"><b className="text-foreground">Fix: </b>{fix}</span></li>))}
         </ul>
       </div>
       <P>What is done: rows are split by time, whole storms are left out as a test, and the calibration is measured on days it has not seen. Learning from the tested days would have looked better ({same.held_back.toFixed(3)} against {s.cheating.find((c) => c.id === "past_only")!.held_back.toFixed(3)}), and it would have been wrong.</P>

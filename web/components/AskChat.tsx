@@ -24,9 +24,9 @@ export const SUGGESTED = [
 ];
 
 const BACKEND_LABEL: Record<AssistantAnswer["backend"], { text: string; tone: string }> = {
-  databricks: { text: "Databricks agent", tone: "bg-orange-50 text-orange-800 ring-orange-200" },
-  local: { text: "API hybrid RAG", tone: "bg-sky-50 text-sky-800 ring-sky-200" },
-  guardrail: { text: "Refused by guardrail", tone: "bg-rose-50 text-rose-700 ring-rose-200" },
+  databricks: { text: "Databricks agent", tone: "bg-orange-soft text-orange ring-orange/30" },
+  local: { text: "API hybrid RAG", tone: "bg-info-soft text-info ring-info/30" },
+  guardrail: { text: "Refused by guardrail", tone: "bg-destructive-soft text-destructive ring-destructive/30" },
 };
 
 const CITE = /\[([\w./-]+\.(?:md|py|ts|tsx|ya?ml|sql|sh))(?: § ([^\]]+))?\]|\[live: (\w+)\]/g;
@@ -120,18 +120,18 @@ function Inline({ text }: { text: string }) {
       parts.push(n ? (
         <sup key={i++}>
           <button type="button" data-inline onClick={() => onCite?.(n)} title={label} aria-label={`Source ${n}: ${label}`}
-            className="relative mx-0.5 inline-block rounded bg-sky-50 px-1 py-px pointer-coarse:mx-1 pointer-coarse:px-2 pointer-coarse:py-1 pointer-coarse:before:absolute pointer-coarse:before:-inset-2 pointer-coarse:before:content-[''] align-baseline text-[10px] font-semibold leading-none text-sky-700 ring-1 ring-sky-200 hover:bg-sky-100">
+            className="relative mx-0.5 inline-block rounded bg-info-soft px-1 py-px pointer-coarse:mx-1 pointer-coarse:px-2 pointer-coarse:py-1 pointer-coarse:before:absolute pointer-coarse:before:-inset-2 pointer-coarse:before:content-[''] align-baseline text-[10px] font-semibold leading-none text-info ring-1 ring-info/30 hover:bg-info-soft/90">
             {n}
           </button>
         </sup>
       ) : (
         <span key={i++} title={label}
-          className="mx-0.5 inline-block max-w-[18rem] truncate rounded bg-slate-100 px-1.5 align-baseline text-[11px] font-medium text-slate-600 ring-1 ring-slate-200">
+          className="mx-0.5 inline-block max-w-[18rem] truncate rounded bg-muted px-1.5 align-baseline text-[11px] font-medium text-muted-foreground ring-1 ring-border">
           {m[1] ? m[1].split("/").pop() : `live: ${m[3]}`}
         </span>
       ));
     } else if (m[4]) parts.push(<strong key={i++}>{m[4]}</strong>);
-    else if (m[5]) parts.push(<code key={i++} className="rounded bg-slate-100 px-1 text-[12px]">{m[5]}</code>);
+    else if (m[5]) parts.push(<code key={i++} className="rounded bg-muted px-1 text-[12px]">{m[5]}</code>);
     last = re.lastIndex;
   }
   if (last < text.length) parts.push(text.slice(last));
@@ -141,7 +141,7 @@ function Inline({ text }: { text: string }) {
 function Markdown({ text }: { text: string }) {
   const blocks = text.split(/\n{2,}/);
   return (
-    <div className="space-y-2 text-sm leading-relaxed text-slate-800">
+    <div className="space-y-2 text-sm leading-relaxed text-foreground">
       {blocks.map((b, bi) => {
         const lines = b.split("\n");
         if (lines.every((l) => /^\s*([-*]|\d+\.)\s+/.test(l) || !l.trim())) {
@@ -157,16 +157,16 @@ function Markdown({ text }: { text: string }) {
           return (
             <div key={bi} className="scroll-x">
               <table className="w-full text-xs tabular-nums">
-                <thead><tr className="border-b border-slate-200 text-left text-slate-500">{cells(rows[0]).map((c, ci) => <th key={ci} className="px-2 py-1 font-medium"><Inline text={c} /></th>)}</tr></thead>
+                <thead><tr className="border-b border-border text-left text-muted-foreground">{cells(rows[0]).map((c, ci) => <th key={ci} className="px-2 py-1 font-medium"><Inline text={c} /></th>)}</tr></thead>
                 <tbody>{rows.slice(2).map((r, ri) => (
-                  <tr key={ri} className="border-b border-slate-100">{cells(r).map((c, ci) => <td key={ci} className="px-2 py-1"><Inline text={c} /></td>)}</tr>
+                  <tr key={ri} className="border-b border-border">{cells(r).map((c, ci) => <td key={ci} className="px-2 py-1"><Inline text={c} /></td>)}</tr>
                 ))}</tbody>
               </table>
             </div>
           );
         }
-        if (/^#{1,4}\s/.test(b)) return <div key={bi} className="font-semibold text-slate-900"><Inline text={b.replace(/^#+\s/, "")} /></div>;
-        if (b.trim() === "---") return <hr key={bi} className="border-slate-200" />;
+        if (/^#{1,4}\s/.test(b)) return <div key={bi} className="font-semibold text-foreground"><Inline text={b.replace(/^#+\s/, "")} /></div>;
+        if (b.trim() === "---") return <hr key={bi} className="border-border" />;
         return <p key={bi} className="whitespace-pre-line"><Inline text={b} /></p>;
       })}
     </div>
@@ -174,12 +174,12 @@ function Markdown({ text }: { text: string }) {
 }
 
 const STEP_ICON: Record<AssistantStep["status"], { icon: string; tone: string }> = {
-  running: { icon: "", tone: "text-sky-700" },
-  done: { icon: "✓", tone: "text-emerald-700" },
-  failed: { icon: "✕", tone: "text-rose-700" },
-  blocked: { icon: "⛔", tone: "text-rose-700" },
-  skipped: { icon: "–", tone: "text-slate-500" },
-  warning: { icon: "!", tone: "text-amber-700" },
+  running: { icon: "", tone: "text-info" },
+  done: { icon: "✓", tone: "text-success" },
+  failed: { icon: "✕", tone: "text-destructive" },
+  blocked: { icon: "⛔", tone: "text-destructive" },
+  skipped: { icon: "–", tone: "text-muted-foreground" },
+  warning: { icon: "!", tone: "text-warning" },
 };
 
 /** One LLM call's estimated cost: model, tokens in/out and USD at list price. */
@@ -187,7 +187,7 @@ function CostChip({ c }: { c: LLMCallCost }) {
   const price = c.price_per_million ? `$${c.price_per_million.input}/M in, $${c.price_per_million.output}/M out` : "no price";
   const note = c.tokens_estimated ? " Tokens estimated from characters (the endpoint reported none)." : "";
   return (
-    <div className="mt-1 inline-flex flex-wrap items-center gap-x-1.5 rounded-md bg-amber-50 px-1.5 py-0.5 text-[10px] text-amber-900 ring-1 ring-amber-200"
+    <div className="mt-1 inline-flex flex-wrap items-center gap-x-1.5 rounded-md bg-warning-soft px-1.5 py-0.5 text-[10px] text-warning ring-1 ring-warning/30"
       title={`${c.label} at ${price}. Estimated from list prices; not a bill.${note}`}>
       <span className="font-semibold">≈ {fmtUsd(c.usd)}</span>
       <span>{c.label}</span>
@@ -200,23 +200,23 @@ function CostChip({ c }: { c: LLMCallCost }) {
 function SqlBlock({ sql, table, compact, max = 20 }: { sql?: string; table?: SqlTable; compact?: boolean; max?: number }) {
   return (
     <div className="mt-1 space-y-1">
-      {sql && <pre className="max-h-40 overflow-auto whitespace-pre-wrap rounded-md bg-slate-900 p-2 font-mono text-[10px] leading-snug text-slate-100">{sql}</pre>}
+      {sql && <pre className="max-h-40 overflow-auto whitespace-pre-wrap rounded-md bg-foreground p-2 font-mono text-[10px] leading-snug text-background">{sql}</pre>}
       {table && table.columns.length > 0 && (
-        <div className={`scroll-x overflow-y-auto rounded-md ring-1 ring-slate-200 ${compact ? "max-h-40" : "max-h-64"}`}>
+        <div className={`scroll-x overflow-y-auto rounded-md ring-1 ring-border ${compact ? "max-h-40" : "max-h-64"}`}>
           <table className="w-full text-[10px] tabular-nums">
-            <thead className="sticky top-0 bg-slate-50 text-left text-slate-500">
+            <thead className="sticky top-0 bg-muted text-left text-muted-foreground">
               <tr>{table.columns.map((c) => <th key={c} className="px-1.5 py-0.5 font-medium">{c}</th>)}</tr>
             </thead>
             <tbody>
               {table.rows.slice(0, max).map((r, i) => (
-                <tr key={i} className="border-t border-slate-100 text-slate-700">
+                <tr key={i} className="border-t border-border text-foreground">
                   {r.map((v, j) => <td key={j} className="px-1.5 py-0.5">{v === null || v === undefined ? "—" : String(v)}</td>)}
                 </tr>
               ))}
             </tbody>
           </table>
           {(table.row_count > max || table.truncated) && (
-            <div className="bg-slate-50 px-1.5 py-0.5 text-[10px] text-slate-500">
+            <div className="bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
               Showing {Math.min(max, table.rows.length)} of {table.row_count}{table.truncated ? "+ (capped)" : ""} rows
             </div>
           )}
@@ -237,13 +237,13 @@ function Steps({ steps, live, compact }: { steps: AssistantStep[]; live: boolean
   const show = live || open;
   const total = steps.reduce((n, s) => n + (s.ms ?? 0), 0);
   return (
-    <div className="mb-2 rounded-lg bg-slate-50 ring-1 ring-slate-200">
+    <div className="mb-2 rounded-lg bg-muted ring-1 ring-border">
       <button onClick={() => !live && setOpen(!open)} disabled={live}
-        className="flex w-full items-center justify-between gap-2 px-2.5 py-1.5 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+        className="flex w-full items-center justify-between gap-2 px-2.5 py-1.5 text-left text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
         <span>
           {live ? "Working behind the scenes…" : `Behind the scenes · ${steps.length} steps`}
           {llmCount(steps) > 0 && (
-            <span className="ml-1.5 normal-case tracking-normal text-amber-800">
+            <span className="ml-1.5 normal-case tracking-normal text-warning">
               · {llmCount(steps)} LLM call{llmCount(steps) > 1 ? "s" : ""} ≈ {fmtUsd(stepCost(steps))}{live ? " so far" : ""}
             </span>
           )}
@@ -251,7 +251,7 @@ function Steps({ steps, live, compact }: { steps: AssistantStep[]; live: boolean
         {!live && <span className="font-normal normal-case tracking-normal">{show ? "Hide" : "Show"}</span>}
       </button>
       {show && (
-        <ol className="space-y-1.5 border-t border-slate-200 px-2.5 py-2">
+        <ol className="space-y-1.5 border-t border-border px-2.5 py-2">
           {steps.map((st) => {
             const ic = STEP_ICON[st.status] ?? STEP_ICON.done;
             return (
@@ -259,20 +259,20 @@ function Steps({ steps, live, compact }: { steps: AssistantStep[]; live: boolean
                 <div className="flex items-start gap-2">
                   <span className={`mt-0.5 inline-flex w-4 shrink-0 justify-center ${ic.tone}`}>
                     {st.status === "running"
-                      ? <span className="mt-0.5 h-2.5 w-2.5 animate-spin rounded-full border-2 border-sky-600 border-t-transparent" />
+                      ? <span className="mt-0.5 h-2.5 w-2.5 animate-spin rounded-full border-2 border-info border-t-transparent" />
                       : ic.icon}
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline justify-between gap-2">
-                      <span className={`font-medium ${st.status === "running" ? "text-sky-800" : "text-slate-800"}`}>{st.label}</span>
-                      {st.ms !== null && <span className="shrink-0 tabular-nums text-[10px] text-slate-500">{st.ms < 1000 ? `${st.ms} ms` : `${(st.ms / 1000).toFixed(1)} s`}</span>}
+                      <span className={`font-medium ${st.status === "running" ? "text-info" : "text-foreground"}`}>{st.label}</span>
+                      {st.ms !== null && <span className="shrink-0 tabular-nums text-[10px] text-muted-foreground">{st.ms < 1000 ? `${st.ms} ms` : `${(st.ms / 1000).toFixed(1)} s`}</span>}
                     </div>
-                    {st.detail && <div className="text-slate-500">{st.detail}</div>}
+                    {st.detail && <div className="text-muted-foreground">{st.detail}</div>}
                     {st.data.llm && <CostChip c={st.data.llm} />}
                     {(st.data.sql || st.data.table) && <SqlBlock sql={st.data.sql} table={st.data.table} compact={compact} max={8} />}
                     {st.data.hits && st.data.hits.length > 0 && (
-                      <div className="scroll-x"><table className="mt-1 w-full text-[10px] text-slate-500">
-                        <thead><tr className="text-left text-slate-500"><th className="font-normal">chunk, best first</th><th className="font-normal"><Term k="BM25 rank">BM25</Term></th><th className="font-normal"><Term k="Semantic rank">semantic</Term></th><th className="font-normal"><Term k="RRF score">RRF</Term></th>{st.data.hits[0].fused_rank && <th className="font-normal"><Term k="Rank before" align="right">before re-rank</Term></th>}{st.data.hits[0].rank_before_claude && <th className="font-normal">before Claude</th>}</tr></thead>
+                      <div className="scroll-x"><table className="mt-1 w-full text-[10px] text-muted-foreground">
+                        <thead><tr className="text-left text-muted-foreground"><th className="font-normal">chunk, best first</th><th className="font-normal"><Term k="BM25 rank">BM25</Term></th><th className="font-normal"><Term k="Semantic rank">semantic</Term></th><th className="font-normal"><Term k="RRF score">RRF</Term></th>{st.data.hits[0].fused_rank && <th className="font-normal"><Term k="Rank before" align="right">before re-rank</Term></th>}{st.data.hits[0].rank_before_claude && <th className="font-normal">before Claude</th>}</tr></thead>
                         <tbody>
                           {st.data.hits.map((h) => (
                             <tr key={h.citation}>
@@ -287,7 +287,7 @@ function Steps({ steps, live, compact }: { steps: AssistantStep[]; live: boolean
                       </table></div>
                     )}
                     {st.data.citations && st.data.citations.length > 0 && (
-                      <ul className="mt-1 space-y-0.5 text-[10px] text-slate-500">
+                      <ul className="mt-1 space-y-0.5 text-[10px] text-muted-foreground">
                         {st.data.citations.map((c) => <li key={c} className="truncate" title={c}>{c.slice(1, -1)}</li>)}
                       </ul>
                     )}
@@ -296,7 +296,7 @@ function Steps({ steps, live, compact }: { steps: AssistantStep[]; live: boolean
               </li>
             );
           })}
-          {!live && total > 0 && <li className="pl-6 text-[10px] text-slate-500">Timed steps total {(total / 1000).toFixed(1)} s</li>}
+          {!live && total > 0 && <li className="pl-6 text-[10px] text-muted-foreground">Timed steps total {(total / 1000).toFixed(1)} s</li>}
         </ol>
       )}
     </div>
@@ -304,10 +304,10 @@ function Steps({ steps, live, compact }: { steps: AssistantStep[]; live: boolean
 }
 
 const KIND_TAG: Record<Source["kind"], { text: string; tone: string }> = {
-  doc: { text: "doc", tone: "bg-slate-100 text-slate-600" },
-  live: { text: "live tool", tone: "bg-violet-50 text-violet-700" },
-  sql: { text: "SQL", tone: "bg-indigo-50 text-indigo-700" },
-  retrieved: { text: "retrieved", tone: "bg-slate-100 text-slate-500" },
+  doc: { text: "doc", tone: "bg-muted text-muted-foreground" },
+  live: { text: "live tool", tone: "bg-violet-soft text-violet" },
+  sql: { text: "SQL", tone: "bg-primary-soft text-primary-soft-foreground" },
+  retrieved: { text: "retrieved", tone: "bg-muted text-muted-foreground" },
 };
 
 /** Numbered sources under an answer; a row expands to the passage or the SQL it points to. */
@@ -318,16 +318,16 @@ function Sources({ a, sources, open, setOpen, idBase }:
   const noClaude = a.model === "retrieval-only" || a.model === "query-result-only"; // the app answered with what it found
   const uncited = sources.length > 0 && sources.every((s) => !s.inline);
   return (
-    <div className="mt-3 border-t border-slate-100 pt-2">
-      <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+    <div className="mt-3 border-t border-border pt-2">
+      <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
         Sources{sources.length ? ` (${sources.length})` : ""}
       </div>
-      {a.search_query && <div className="mb-1 text-[11px] text-slate-500">Searched for: “{a.search_query}”</div>}
+      {a.search_query && <div className="mb-1 text-[11px] text-muted-foreground">Searched for: “{a.search_query}”</div>}
       {sources.length === 0 && (
-        <div className="text-xs text-amber-700">No sources were cited for this answer: treat it as unverified.</div>
+        <div className="text-xs text-warning">No sources were cited for this answer: treat it as unverified.</div>
       )}
       {uncited && sources.some((s) => s.kind === "retrieved") && (
-        <div className="mb-1 text-[11px] text-amber-700">The answer cites no file inline; these are the passages it was given.</div>
+        <div className="mb-1 text-[11px] text-warning">The answer cites no file inline; these are the passages it was given.</div>
       )}
       <ol className="space-y-1">
         {sources.map((s) => {
@@ -336,32 +336,32 @@ function Sources({ a, sources, open, setOpen, idBase }:
           const tag = KIND_TAG[s.kind];
           return (
             <li key={s.key} id={`${idBase}-src-${s.n}`}
-              className={`scroll-mt-4 rounded-lg text-xs ring-1 transition ${isOpen ? "bg-sky-50/60 ring-sky-200" : "bg-slate-50 ring-slate-200"}`}>
+              className={`scroll-mt-4 rounded-lg text-xs ring-1 transition ${isOpen ? "bg-info-soft/60 ring-info/30" : "bg-muted ring-border"}`}>
               <button type="button" onClick={() => setOpen(isOpen ? null : s.n)} disabled={!body}
                 className="flex w-full items-start gap-2 px-2 py-1.5 text-left disabled:cursor-default">
-                <span className="mt-px grid h-4 min-w-4 shrink-0 place-items-center rounded bg-sky-100 px-1 text-[10px] font-semibold text-sky-800">{s.n}</span>
+                <span className="mt-px grid h-4 min-w-4 shrink-0 place-items-center rounded bg-info-soft px-1 text-[10px] font-semibold text-info">{s.n}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="break-all font-medium text-slate-800">{s.title}</span>
-                  {s.section && <span className="text-slate-500"> § {s.section}</span>}
+                  <span className="break-all font-medium text-foreground">{s.title}</span>
+                  {s.section && <span className="text-muted-foreground"> § {s.section}</span>}
                   {s.tables && s.tables.length > 0 && (
-                    <span className="text-slate-500"> · tables: {s.tables.map((t) => <code key={t} className="mx-0.5 rounded bg-white px-1 text-[10px] ring-1 ring-slate-200">{t}</code>)}</span>
+                    <span className="text-muted-foreground"> · tables: {s.tables.map((t) => <code key={t} className="mx-0.5 rounded bg-card px-1 text-[10px] ring-1 ring-border">{t}</code>)}</span>
                   )}
                 </span>
                 <span className={`shrink-0 rounded px-1 text-[10px] ${tag.tone}`}>{tag.text}</span>
                 {s.verified !== undefined && (
-                  <span className={`shrink-0 text-[10px] ${s.verified && s.retrieved !== false ? "text-emerald-700" : "text-amber-700"}`}
+                  <span className={`shrink-0 text-[10px] ${s.verified && s.retrieved !== false ? "text-success" : "text-warning"}`}
                     title={!s.verified ? "Not found in the index or the tools that ran" : s.retrieved === false ? "This passage exists, but search did not give it to Claude for this question"
                       : noClaude ? "Search or a tool returned this. Claude did not write this answer" : "This passage or tool result was given to Claude. Whether it supports the sentence is a separate check"}>
                     {!s.verified ? "? not found" : s.retrieved === false ? "exists, not retrieved" : noClaude ? "✓ found" : "✓ given to Claude"}
                   </span>
                 )}
-                {body && <span className="shrink-0 text-[10px] text-slate-500">{isOpen ? "▾" : "▸"}</span>}
+                {body && <span className="shrink-0 text-[10px] text-muted-foreground">{isOpen ? "▾" : "▸"}</span>}
               </button>
               {isOpen && (
-                <div className="border-t border-slate-200 px-2 py-1.5">
+                <div className="border-t border-border px-2 py-1.5">
                   {s.kind === "sql" && a.sql
                     ? <SqlBlock sql={a.sql.query} table={a.sql} max={50} />
-                    : <div className="max-h-72 overflow-y-auto [overflow-wrap:anywhere] whitespace-pre-line text-slate-600">{s.snippet}</div>}
+                    : <div className="max-h-72 overflow-y-auto [overflow-wrap:anywhere] whitespace-pre-line text-muted-foreground">{s.snippet}</div>}
                 </div>
               )}
             </li>
@@ -369,20 +369,20 @@ function Sources({ a, sources, open, setOpen, idBase }:
         })}
       </ol>
       {a.hits.length > 0 && !uncited && (
-        <button onClick={() => setShowPassages(!showPassages)} className="mt-2 text-xs font-medium text-slate-500 hover:text-slate-800">
+        <button onClick={() => setShowPassages(!showPassages)} className="mt-2 text-xs font-medium text-muted-foreground hover:text-foreground">
           {showPassages ? "Hide" : "Show"} all retrieved passages ({a.hits.length})
         </button>
       )}
       {showPassages && (
         <div className="mt-2 space-y-1.5">
           {a.hits.map((h) => (
-            <div key={h.chunk_id} className="rounded-lg bg-slate-50 p-2 text-xs text-slate-600">
-              <div className="mb-0.5 break-words font-medium text-slate-800">{h.source_path} § {h.section}</div>
+            <div key={h.chunk_id} className="rounded-lg bg-muted p-2 text-xs text-muted-foreground">
+              <div className="mb-0.5 break-words font-medium text-foreground">{h.source_path} § {h.section}</div>
               <details>
-                <summary className="cursor-pointer text-slate-600"><span className="line-clamp-2 whitespace-pre-line break-words">{h.snippet}</span></summary>
-                <div className="mt-1 max-h-72 overflow-y-auto [overflow-wrap:anywhere] whitespace-pre-line rounded bg-white p-2 ring-1 ring-slate-200">{h.text ?? h.snippet}</div>
+                <summary className="cursor-pointer text-muted-foreground"><span className="line-clamp-2 whitespace-pre-line break-words">{h.snippet}</span></summary>
+                <div className="mt-1 max-h-72 overflow-y-auto [overflow-wrap:anywhere] whitespace-pre-line rounded bg-card p-2 ring-1 ring-border">{h.text ?? h.snippet}</div>
               </details>
-              <div className="mt-1 text-[10px] text-slate-500">
+              <div className="mt-1 text-[10px] text-muted-foreground">
                 BM25 #{h.bm25_rank} · semantic #{h.semantic_rank} · RRF {h.rrf_score.toFixed(4)}
                 {h.fused_rank && h.rerank_score != null && ` · re-ranked from #${h.fused_rank} (score ${h.rerank_score.toFixed(2)}: covers ${Math.round((h.signals?.coverage ?? 0) * 100)}% of the question)`}
                 {h.rank_before_claude && ` · Claude moved it from #${h.rank_before_claude}`}
@@ -542,21 +542,21 @@ export function AskChat({ compact = false, draft = "" }: { compact?: boolean; dr
       <div className={compact ? "min-h-0 flex-1 space-y-3 overflow-y-auto p-3" : "space-y-4"}>
         {turns.length === 0 && (
           <div className={compact ? "py-2" : "py-6"}>
-            <div className="mb-2 text-sm text-slate-500">{compact ? "Ask anything about how this app works. Try:" : "Try one of these:"}</div>
+            <div className="mb-2 text-sm text-muted-foreground">{compact ? "Ask anything about how this app works. Try:" : "Try one of these:"}</div>
             <div className="flex flex-wrap gap-2">
               {(compact ? SUGGESTED.slice(0, 4) : SUGGESTED).map((s) => (
                 <button key={s} onClick={() => send(s)}
-                  className={`rounded-full bg-slate-100 px-3 py-1.5 text-left text-slate-700 hover:bg-slate-200 ${compact ? "text-xs" : "text-sm"}`}>{s}</button>
+                  className={`rounded-full bg-muted px-3 py-1.5 text-left text-foreground hover:bg-secondary-hover ${compact ? "text-xs" : "text-sm"}`}>{s}</button>
               ))}
             </div>
           </div>
         )}
         {turns.map((t, i) => t.role === "user" ? (
           <div key={i} ref={i >= turns.length - 2 ? lastQuestion : undefined} className="flex scroll-mt-20 justify-end">
-            <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-slate-900 px-3.5 py-2 text-sm text-white">{t.content}</div>
+            <div className="max-w-[85%] rounded-xl rounded-br-sm bg-foreground px-3.5 py-2 text-sm text-background">{t.content}</div>
           </div>
         ) : (
-          <div key={i} className={`rounded-2xl rounded-bl-sm bg-white ring-1 ring-slate-200 ${compact ? "p-3" : "p-4"}`}>
+          <div key={i} className={`rounded-xl rounded-bl-sm bg-card ring-1 ring-border ${compact ? "p-3" : "p-4"}`}>
             {t.meta && (
               <div className="mb-2 flex flex-wrap items-center gap-2 text-[11px]">
                 <Hint focusable term={t.meta.backend === "local" && t.meta.sql ? "Text-to-SQL" : BACKEND_LABEL[t.meta.backend].text}>
@@ -564,12 +564,12 @@ export function AskChat({ compact = false, draft = "" }: { compact?: boolean; dr
                     {t.meta.backend === "local" && t.meta.sql ? "API text-to-SQL" : BACKEND_LABEL[t.meta.backend].text}
                   </span>
                 </Hint>
-                {!compact && t.meta.model && <span className="text-slate-500">{t.meta.model}</span>}
-                {t.meta.tools_used.length > 0 && <span className="text-slate-500">tools: {[...new Set(t.meta.tools_used)].join(", ")}</span>}
+                {!compact && t.meta.model && <span className="text-muted-foreground">{t.meta.model}</span>}
+                {t.meta.tools_used.length > 0 && <span className="text-muted-foreground">tools: {[...new Set(t.meta.tools_used)].join(", ")}</span>}
                 {t.meta.cache && <CacheBadge c={t.meta.cache} />}
-                <span className="text-slate-500">{t.meta.latency_ms < 100 ? `${t.meta.latency_ms} ms` : `${(t.meta.latency_ms / 1000).toFixed(1)} s`}</span>
+                <span className="text-muted-foreground">{t.meta.latency_ms < 100 ? `${t.meta.latency_ms} ms` : `${(t.meta.latency_ms / 1000).toFixed(1)} s`}</span>
                 {t.meta.cost && (
-                  <span className="rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-900 ring-1 ring-amber-200"
+                  <span className="rounded-full bg-warning-soft px-2 py-0.5 font-semibold text-warning ring-1 ring-warning/30"
                     title={`Estimated at list prices as of ${t.meta.cost.as_of} (Databricks at $${t.meta.cost.dbu_usd}/DBU); not a bill. ${t.meta.cost.input_tokens.toLocaleString()} input + ${t.meta.cost.output_tokens.toLocaleString()} output tokens over ${t.meta.cost.calls} LLM call(s).`}>
                     ≈ {fmtUsd(t.meta.cost.usd)} est.
                   </span>
@@ -584,7 +584,7 @@ export function AskChat({ compact = false, draft = "" }: { compact?: boolean; dr
             <Answer text={t.content} meta={t.meta} />
             {t.meta?.check_id && <AnswerQuality id={t.meta.check_id} reusedFrom={t.meta.cache?.status === "hit" ? t.meta.cache.matched_question : undefined} />}
             {t.meta?.trace_id && (
-              <button onClick={() => openTrace(t.meta!.trace_id!)} className="mt-2 text-xs font-semibold text-sky-800 hover:underline">Full trace: what went in and out of every step</button>
+              <button onClick={() => openTrace(t.meta!.trace_id!)} className="mt-2 text-xs font-semibold text-info hover:underline">Full trace: what went in and out of every step</button>
             )}
             {t.meta?.fallback_reason && (
               <LearnNote title="Fallback" className="mt-2">{t.meta.fallback_reason}. Answered by the API&apos;s hybrid RAG over the same corpus.</LearnNote>
@@ -592,43 +592,43 @@ export function AskChat({ compact = false, draft = "" }: { compact?: boolean; dr
           </div>
         ))}
         {live && (
-          <div className={`rounded-2xl rounded-bl-sm bg-white ring-1 ring-slate-200 ${compact ? "p-3" : "p-4"}`}>
+          <div className={`rounded-xl rounded-bl-sm bg-card ring-1 ring-border ${compact ? "p-3" : "p-4"}`}>
             <Steps steps={live.steps} live compact={compact} />
             {live.text
-              ? <div className="relative"><Answer text={live.text} live /><span className="ml-0.5 inline-block h-4 w-1.5 animate-pulse bg-slate-400 align-text-bottom" /></div>
-              : <div className="text-sm text-slate-500">Waiting for the first words… <span className="tabular-nums">{fmtElapsed(elapsed)}</span>{elapsed >= 20 && ". This is taking longer than usual. If Claude does not reply, you get the best passages instead."}</div>}
+              ? <div className="relative"><Answer text={live.text} live /><span className="ml-0.5 inline-block h-4 w-1.5 animate-pulse bg-input align-text-bottom" /></div>
+              : <div className="text-sm text-muted-foreground">Waiting for the first words… <span className="tabular-nums">{fmtElapsed(elapsed)}</span>{elapsed >= 20 && ". This is taking longer than usual. If Claude does not reply, you get the best passages instead."}</div>}
           </div>
         )}
         {err ? <ErrorBox error={err} onRetry={unanswered ? () => send(unanswered, "use", true) : undefined} />
           : unanswered && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-warning-soft px-4 py-3 text-sm text-warning ring-1 ring-warning/30">
               This question was interrupted before the answer came.
-              <button onClick={() => send(unanswered, "use", true)} className="rounded-lg bg-white px-3 py-1.5 font-medium text-slate-800 ring-1 ring-slate-300 hover:bg-slate-50">Ask again</button>
+              <button onClick={() => send(unanswered, "use", true)} className="rounded-lg bg-card px-3 py-1.5 font-medium text-foreground ring-1 ring-border hover:bg-muted">Ask again</button>
             </div>
           )}
       </div>
-      <form className={`flex gap-2 ${compact ? "border-t border-slate-200 p-3" : "mt-4"}`} onSubmit={(e) => { e.preventDefault(); send(q); }}>
+      <form className={`flex gap-2 ${compact ? "border-t border-border p-3" : "mt-4"}`} onSubmit={(e) => { e.preventDefault(); send(q); }}>
         <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={2000} aria-label="Question"
           placeholder={compact ? "Ask about Lone Star Grid…" : "e.g. How does patrol feedback change a segment's score?"}
-          className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none" />
+          className="min-w-0 flex-1 rounded-lg border border-border px-3 py-2 text-sm focus:border-input focus:outline-none" />
         <Button type="submit" loading={busy} disabled={!q.trim()}>Ask</Button>
         {turns.length > 0 && <Button variant="ghost" onClick={clearAsk}>Clear</Button>}
       </form>
       {!compact && (
-        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-slate-600" role="group" aria-label="Where to search">
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground" role="group" aria-label="Where to search">
           Search in
           {([["all", "Everything"], ["guides", "Guides only"], ["code", "Code only"]] as const).map(([v, label]) => (
             <button key={v} type="button" aria-pressed={where === v} onClick={() => setWhere(v)}
-              className={`rounded-full px-2.5 py-0.5 ring-1 ${where === v ? "bg-slate-900 text-white ring-slate-900" : "bg-white text-slate-700 ring-slate-300 hover:bg-slate-50"}`}>{label}</button>
+              className={`rounded-full px-2.5 py-0.5 ring-1 ${where === v ? "bg-foreground text-background ring-foreground" : "bg-card text-foreground ring-border hover:bg-muted"}`}>{label}</button>
           ))}
           <label className="flex min-h-6 items-center gap-1.5 @lg:ml-3">
-            <input type="checkbox" role="switch" checked={order === "claude"} onChange={(e) => setOrder(e.target.checked ? "claude" : "signals")} className="accent-sky-600" />
+            <input type="checkbox" role="switch" checked={order === "claude"} onChange={(e) => setOrder(e.target.checked ? "claude" : "signals")} className="accent-info" />
             Let Claude reorder the passages
           </label>
           <InfoTip text="Off: a scorecard in code picks the 6 passages. On: a small Claude model reads the best 30 and picks them. In our tests the right passages came up higher on average, not on every question, for about 1 second and a tenth of a cent more. Questions about numbers don't use it." />
         </div>
       )}
-      <p className={`text-[11px] text-slate-500 ${compact ? "px-3 pb-2" : "mt-2"}`}>Questions and answers are saved for quality checks and shown on the RAG Quality page. Don&apos;t enter personal details.</p>
+      <p className={`text-[11px] text-muted-foreground ${compact ? "px-3 pb-2" : "mt-2"}`}>Questions and answers are saved for quality checks and shown on the RAG Quality page. Don&apos;t enter personal details.</p>
     </div>
   );
 }

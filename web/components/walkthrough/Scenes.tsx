@@ -14,8 +14,8 @@ export const W = 960;
 export const H = 440;
 
 const C = {
-  bg: "#0b1220", panel: "#111a2e", line: "#1e293b", text: "#e2e8f0", dim: "#94a3b8", faint: "#475569",
-  sky: "#38bdf8", emerald: "#34d399", amber: "#fbbf24", orange: "#fb923c", rose: "#fb7185", violet: "#a78bfa", indigo: "#818cf8", teal: "#2dd4bf",
+  bg: "var(--background)", panel: "var(--card)", line: "var(--border)", text: "var(--foreground)", dim: "var(--muted-foreground)", faint: "var(--input)",
+  sky: "var(--info)", emerald: "var(--success)", amber: "var(--warning)", orange: "var(--orange)", rose: "var(--destructive)", violet: "var(--violet)", indigo: "var(--primary)", teal: "var(--success)",
 };
 
 const cl = (x: number) => Math.max(0, Math.min(1, x));
@@ -220,11 +220,11 @@ function SceneFeeds({ p, live }: { p: number; live: ArchLive | null }) {
         );
       })}
       <g opacity={seg(p, 0.1, 0.25)}>
-        <ellipse cx={bx + 110} cy={by} rx={110} ry={22} fill="#3a2a10" stroke={C.amber} />
-        <rect x={bx} y={by} width={220} height={190} fill="#2a1f0c" />
+        <ellipse cx={bx + 110} cy={by} rx={110} ry={22} fill="var(--warning-soft)" stroke={C.amber} />
+        <rect x={bx} y={by} width={220} height={190} fill="var(--warning-soft)" />
         <line x1={bx} y1={by} x2={bx} y2={by + 190} stroke={C.amber} />
         <line x1={bx + 220} y1={by} x2={bx + 220} y2={by + 190} stroke={C.amber} />
-        <ellipse cx={bx + 110} cy={by + 190} rx={110} ry={22} fill="#2a1f0c" stroke={C.amber} />
+        <ellipse cx={bx + 110} cy={by + 190} rx={110} ry={22} fill="var(--warning-soft)" stroke={C.amber} />
         <T x={bx + 110} y={by + 6} size={16} weight={750} anchor="middle" fill={C.amber}>BRONZE</T>
         <T x={bx + 110} y={by + 60} size={11} anchor="middle" fill={C.dim}>raw · append-only</T>
         <T x={bx + 110} y={by + 76} size={11} anchor="middle" fill={C.dim}>+ ingested_at, source_system</T>
@@ -519,7 +519,7 @@ function ScenePlan({ p, plain }: { p: number; plain: boolean }) {
       <g opacity={seg(p, 0.6, 0.65)} transform={`translate(${lerp(640, target.x, jump)},${lerp(390, target.y, jump)})`}>
         <rect x={-3} y={-3} width={46} height={32} rx={6} fill="none" stroke={C.violet} strokeWidth={2.5} />
         <rect x={0} y={0} width={40} height={26} rx={4} fill={C.violet} />
-        <T x={20} y={17} size={12} anchor="middle" fill="#fff" weight={800}>H</T>
+        <T x={20} y={17} size={12} anchor="middle" fill="var(--foreground)" weight={800}>H</T>
       </g>
       <g opacity={seg(p, 0.6, 0.66) * (1 - jump * 0.0)}>
         <T x={40} y={420} size={11} fill={C.violet} weight={700}>Hospital line, 11% risk (Storm Charlie) → ranks #36 · the old #96 drops to unpatrolled</T>
@@ -632,7 +632,7 @@ function SceneBriefing({ p }: { p: number }) {
       </g>
       {(paused || approved) && (
         <g>
-          <rect x={560} y={372} width={380} height={52} rx={10} fill={approved ? "#0f2a1f" : "#2a210c"} stroke={approved ? C.emerald : C.amber} />
+          <rect x={560} y={372} width={380} height={52} rx={10} fill={approved ? "var(--success)" : "var(--warning)"} stroke={approved ? C.emerald : C.amber} />
           <T x={576} y={394} size={12.5} weight={700} fill={approved ? C.emerald : C.amber}>
             {approved ? "✓ Approved · resumed with Command(resume=…)" : "⏸ Paused at interrupt(): waiting for a human"}
           </T>
@@ -687,7 +687,7 @@ function SceneSteward({ p }: { p: number }) {
         ))}
       </g>
       <g opacity={seg(p, 0.82, 0.88)}>
-        <rect x={470} y={300} width={470} height={60} rx={10} fill="#0f2a1f" stroke={C.emerald} />
+        <rect x={470} y={300} width={470} height={60} rx={10} fill="var(--success-soft)" stroke={C.emerald} />
         <T x={486} y={324} size={12.5} weight={700} fill={C.emerald}>✓ Approved → rows written to silver_quarantine</T>
         <T x={486} y={344} size={10.5} fill={C.dim}>Rejected or edited? Nothing is written. Either way, it&apos;s audited.</T>
       </g>
@@ -759,7 +759,7 @@ function SceneMonitor({ p, live }: { p: number; live: ArchLive | null }) {
         );
       })}
       <g opacity={seg(p, 0.38, 0.45)}>
-        <rect x={40} y={372} width={280} height={36} rx={8} fill="#2a1414" stroke={C.rose} />
+        <rect x={40} y={372} width={280} height={36} rx={8} fill="var(--destructive-soft)" stroke={C.rose} />
         <T x={56} y={395} size={12.5} weight={700} fill={C.rose}>Look into retraining (score PSI &gt; 0.2)</T>
       </g>
       <g opacity={seg(p, 0.42, 0.52)}>
@@ -774,7 +774,7 @@ function SceneMonitor({ p, live }: { p: number; live: ArchLive | null }) {
       </g>
       <g opacity={failO}>
         <T x={470} y={204} size={12} weight={700} fill={C.dim}>FAILURE DRILLS</T>
-        <rect x={470} y={214} width={470} height={60} rx={10} fill="#2a210c" stroke={C.amber} />
+        <rect x={470} y={214} width={470} height={60} rx={10} fill="var(--warning-soft)" stroke={C.amber} />
         <T x={486} y={238} size={12} weight={700} fill={C.amber}>DEGRADED MODE · weather feed unavailable</T>
         <T x={486} y={258} size={10.5} fill={C.dim}>scores switch to segment_risk_no_weather, tagged degraded_no_weather=true</T>
         <rect x={470} y={284} width={470} height={60} rx={10} fill={C.panel} stroke={C.dim} />

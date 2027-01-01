@@ -16,15 +16,15 @@ export function PasscodeDialog() {
   const finish = (v: string | null) => { waiting?.done(v); setWaiting(null); box.current?.close(); };
   return (
     <dialog ref={box} onCancel={(e) => { e.preventDefault(); finish(null); }} aria-label="Presenter passcode"
-      className="m-auto w-[min(22rem,calc(100vw-2rem))] rounded-xl bg-white p-5 text-sm text-slate-700 shadow-xl backdrop:bg-slate-900/40">
+      className="m-auto w-[min(22rem,calc(100vw-2rem))] rounded-xl bg-card p-5 text-sm text-foreground shadow-lg backdrop:bg-foreground/40">
       <form onSubmit={(e) => { e.preventDefault(); if (value.trim()) finish(value.trim()); }}>
-        <div className="font-semibold text-slate-900">Presenter passcode</div>
-        <p className="mt-1 text-slate-600">{waiting?.message}</p>
+        <div className="font-semibold text-foreground">Presenter passcode</div>
+        <p className="mt-1 text-muted-foreground">{waiting?.message}</p>
         <input type="password" autoFocus autoComplete="off" aria-label="Passcode" value={value} onChange={(e) => setValue(e.target.value)}
-          className="mt-3 w-full rounded-lg border border-slate-300 px-3 py-2" />
+          className="mt-3 w-full rounded-lg border border-border px-3 py-2" />
         <div className="mt-3 flex justify-end gap-2">
-          <button type="button" onClick={() => finish(null)} className="rounded-lg px-3 py-1.5 text-slate-600 hover:bg-slate-100">Cancel</button>
-          <button type="submit" disabled={!value.trim()} className="rounded-lg bg-slate-900 px-3 py-1.5 font-medium text-white disabled:opacity-40">Continue</button>
+          <button type="button" onClick={() => finish(null)} className="rounded-lg px-3 py-1.5 text-muted-foreground hover:bg-muted">Cancel</button>
+          <button type="submit" disabled={!value.trim()} className="rounded-lg bg-foreground px-3 py-1.5 font-medium text-background disabled:opacity-40">Continue</button>
         </div>
       </form>
     </dialog>

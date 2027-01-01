@@ -10,7 +10,7 @@ import { BUILD_CHECKS, couldStillFail, evaluation, row, type Overview, type Ran,
 import { Code, Facts, Mono, Pick, cell } from "../parts";
 import { B, Head, Kept, Live, Loaded, P, Stack, Table, Yes, pct } from "./shared";
 
-const A = ({ href, children }: { href: string; children: React.ReactNode }) => <Link href={href} className="text-sky-800 underline">{children}</Link>;
+const A = ({ href, children }: { href: string; children: React.ReactNode }) => <Link href={href} className="text-info underline">{children}</Link>;
 
 const Rows = ({ r }: { r: Ran }) => <Table numbers={r.columns.length - 1} head={r.columns} rows={r.rows.slice(0, 8).map((x, i) => ({ id: String(i), cells: x.map((v) => (typeof v === "number" ? fmtNum(v, Number.isInteger(v) ? 0 : 1) : cell(v))) }))} />;
 const sorted = (r: Ran): Ran => ({ ...r, rows: [...r.rows].sort((a, b) => String(a[0]).localeCompare(String(b[0]))) });
@@ -21,7 +21,7 @@ function SqlOne({ d }: { d: SqlScore }) {
   return (
     <Stack>
       {d.tries.length > 1 && <Pick label="Query to score" value={id} onChange={setId} options={[{ id: "generated", label: "The one Claude wrote" }, { id: "wrong", label: "A wrong one, written for this page" }]} />}
-      <p className="text-base text-slate-900" aria-live="polite"><Yes ok={t.same} yes="Same result: right" no="Different result: wrong" /></p>
+      <p className="text-base text-foreground" aria-live="polite"><Yes ok={t.same} yes="Same result: right" no="Different result: wrong" /></p>
       <div className="grid gap-5 @2xl:grid-cols-2">
         <div className="min-w-0"><Head right={<Live />}>Reference query</Head><Code>{d.reference.sql}</Code><div className="mt-3"><Rows r={sorted(d.reference)} /></div></div>
         <div className="min-w-0"><Head right={<Live />}>{t.id === "wrong" ? "The wrong query" : "Claude’s query"}</Head><Code>{t.sql}</Code><div className="mt-3"><Rows r={sorted(t)} /></div></div>
@@ -56,7 +56,7 @@ export function Agents({ o }: { o: Overview }) {
           { id: "u", cells: ["Did it understand the goal?", r.understood === null ? "Nothing to understand: it should refuse" : "Its limits are compared with a list written beforehand", r.understood === null ? "–" : <Yes key="y" ok={r.understood} />] },
           { id: "e", cells: ["Did it end the right way?", `Expected: ${ENDS[r.should_end]}. Got: ${ENDS[r.ends]}`, <Yes key="y" ok={r.ended_as_expected} />] },
           { id: "b", cells: ["Is its plan better than the app’s ranked list?", c ? `Limits kept: ${c.planner_checks_passed} of ${c.checks_total}, against ${c.checks_passed}. Customers: ${c.customers_difference >= 0 ? "+" : "−"}${fmtNum(Math.abs(c.customers_difference))}` : "No plan to compare", c ? <Yes key="y" ok={c.winner === "planner"} /> : "–"] }]} /></div>
-        <p className="mt-3 text-sm text-slate-700">Steps it chose: {r.path.length ? r.path.map((x, i) => <span key={i}>{i > 0 && " → "}<Mono>{x}</Mono></span>) : "none"}</p>
+        <p className="mt-3 text-sm text-foreground">Steps it chose: {r.path.length ? r.path.map((x, i) => <span key={i}>{i > 0 && " → "}<Mono>{x}</Mono></span>) : "none"}</p>
       </div>
       {c && c.planner_checks_passed > c.checks_passed && c.customers_difference < 0 && <P>The simple list covers more customers here because it broke {c.checks_total - c.checks_passed === 1 ? "one of the limits" : `${c.checks_total - c.checks_passed} of the limits`} in the goal. The planner kept {c.planner_checks_passed === c.checks_total ? "all of them" : "more of them"} and gave up some customers for that. A plan that breaks a limit cannot be used, so it counts as worse.</P>}
       <P>The steps are not scored. Different paths can reach a good plan, so the end is tested and the path is only recorded. Each goal ran once, and an agent can do something else the next time. {s.ended_as_expected} of {s.goals} is a spot check, not a success rate.</P>
@@ -76,7 +76,7 @@ export function NewAnswers() {
           <Head right={<Live />}>New answers on this server</Head>
           {d.counts.scored ? <Table numbers={2} head={["Score", "Count", "Result"]} rows={d.kpis.map((k) => ({ id: k.key, cells: [KPI[k.key].label, `${k.num} of ${k.den}`, <B key="v">{k.value === null ? "–" : pct(k.value)}</B>] }))} />
             : <P>No answer has been checked since the server last started. <A href="/ask">Ask a question</A> and it will be checked within seconds.</P>}
-          <p className="mt-2 max-w-[70ch] text-sm text-slate-700">Every new answer is judged after it is shown, so nobody waits. The newest {d.keep} are kept, and a restart of this server clears them. <A href="/rag-quality#live">See them one by one</A></p>
+          <p className="mt-2 max-w-[70ch] text-sm text-foreground">Every new answer is judged after it is shown, so nobody waits. The newest {d.keep} are kept, and a restart of this server clears them. <A href="/rag-quality#live">See them one by one</A></p>
         </div>)}
       </Loaded>
       <P>The two tests need each other. A fixed test tells you whether a change made things better, because the questions stay the same. New answers tell you what people really ask. A question that goes wrong there should become a test question. Today a person has to do that by hand.</P>
@@ -98,7 +98,7 @@ export function Gate({ o }: { o: Overview }) {
         <P>{below.length} scores are below their target right now, and the build is green. A target only colours the page.</P>
         <div className="mt-3"><Table numbers={2} head={["Score below target", "Now", "Target"]} rows={below.map((r) => ({ id: r.key, cells: [KPI[r.key].label, show(r, r.value), show(r, r.target)] }))} /></div>
       </div>
-      <ul className="max-w-[70ch] list-disc space-y-2 pl-5 text-sm leading-relaxed text-slate-800">
+      <ul className="max-w-[70ch] list-disc space-y-2 pl-5 text-sm leading-relaxed text-foreground">
         <li>The build never calls Claude. A worse prompt or a new Claude model passes until someone records the answers again.</li>
         <li>When the answers are recorded again, nothing compares them with the last run. A drop from 90% to 80% would show on the page and stop nothing.</li>
         <li>On December 26, 2026 GitHub was not set to block a merge when a check fails. A person has to look.</li>

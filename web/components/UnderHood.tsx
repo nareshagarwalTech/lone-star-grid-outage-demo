@@ -13,27 +13,27 @@ import { HoodTable } from "./hood/Table";
 import { TraceView } from "./trace/TraceView";
 
 const RUN_PAGES = ["/ask", "/agents", "/planner"];
-const H = ({ children }: { children: React.ReactNode }) => <h3 className="mb-1.5 text-sm font-semibold text-slate-900">{children}</h3>;
+const H = ({ children }: { children: React.ReactNode }) => <h3 className="mb-1.5 text-sm font-semibold text-foreground">{children}</h3>;
 
 function Tab({ t }: { t: HoodTab }) {
   const Live = t.live && LIVE[t.live];
   const layer = LAYERS.find((l) => l.id === HOOD_LAYER[t.id]);
   const step = LAYER_STEPS.find((s) => s.layer === layer?.id && s.id === HOOD_STEP[t.id]);
   return (
-    <div className="space-y-5 text-sm leading-relaxed text-slate-700">
-      <p className="text-[15px] text-slate-900">{t.lead}</p>
+    <div className="space-y-5 text-sm leading-relaxed text-foreground">
+      <p className="text-[15px] text-foreground">{t.lead}</p>
       {Live && <Live />}
       {t.flow && <section><H>What happens, in order</H><ol className="list-decimal space-y-1 pl-5">{t.flow.map((x) => <li key={x}>{x}</li>)}</ol></section>}
       {t.table && <HoodText {...t.table} />}
-      {t.facts && <section><H>Facts</H><dl className="space-y-1.5">{t.facts.map(([k, v]) => <div key={k} className="grid gap-x-3 @lg:grid-cols-[11rem_minmax(0,1fr)]"><dt className="font-medium text-slate-900">{k}</dt><dd>{v}</dd></div>)}</dl></section>}
+      {t.facts && <section><H>Facts</H><dl className="space-y-1.5">{t.facts.map(([k, v]) => <div key={k} className="grid gap-x-3 @lg:grid-cols-[11rem_minmax(0,1fr)]"><dt className="font-medium text-foreground">{k}</dt><dd>{v}</dd></div>)}</dl></section>}
       {t.choices && (
         <section><H>Choices and trade-offs</H>
           <ul className="space-y-3">{t.choices.map((c) => (
-            <li key={c.what} className="border-l-2 border-sky-300 pl-3"><b className="text-slate-900">{c.what}.</b> {c.why}
-              {c.production && <span className="mt-0.5 block text-slate-600"><b className="text-slate-800">In production:</b> {c.production}</span>}</li>))}</ul></section>)}
-      {layer && <p className="rounded-lg bg-sky-50 p-3 ring-1 ring-sky-200">{step?.title ?? layer.what} <Link href={`/inside?layer=${layer.id}${HOOD_STEP[t.id] ? `&step=${HOOD_STEP[t.id]}` : ""}`} onClick={closeHood} className="whitespace-nowrap font-semibold text-sky-800 hover:underline">See the raw data →</Link></p>}
-      {t.link && <Link href={t.link.href} onClick={closeHood} className="inline-block font-semibold text-sky-800 hover:underline">{t.link.label} →</Link>}
-      {t.code.length > 0 && <p className="border-t border-slate-200 pt-3 text-xs text-slate-500">Code: <span className="break-words font-mono">{t.code.join(", ")}</span></p>}
+            <li key={c.what} className="border-l-2 border-info/30 pl-3"><b className="text-foreground">{c.what}.</b> {c.why}
+              {c.production && <span className="mt-0.5 block text-muted-foreground"><b className="text-foreground">In production:</b> {c.production}</span>}</li>))}</ul></section>)}
+      {layer && <p className="rounded-lg bg-info-soft p-3 ring-1 ring-info/30">{step?.title ?? layer.what} <Link href={`/inside?layer=${layer.id}${HOOD_STEP[t.id] ? `&step=${HOOD_STEP[t.id]}` : ""}`} onClick={closeHood} className="whitespace-nowrap font-semibold text-info hover:underline">See the raw data →</Link></p>}
+      {t.link && <Link href={t.link.href} onClick={closeHood} className="inline-block font-semibold text-info hover:underline">{t.link.label} →</Link>}
+      {t.code.length > 0 && <p className="border-t border-border pt-3 text-xs text-muted-foreground">Code: <span className="break-words font-mono">{t.code.join(", ")}</span></p>}
     </div>
   );
 }
@@ -89,22 +89,22 @@ export function UnderHood() {
   }, [current, path, open]);
 
   return (
-    <div ref={box} role="dialog" aria-label="Under the hood" className={`fixed inset-y-0 right-0 z-[950] flex w-[760px] max-w-full flex-col border-l border-slate-200 bg-white text-slate-900 shadow-2xl transition-[translate,visibility] duration-200 ${open ? "translate-x-0" : "invisible translate-x-full"}`}>
-      <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-3 max-sm:px-4">
-        <div className="min-w-0"><h2 className="text-lg font-semibold">Under the hood</h2><p className="text-[11px] leading-snug text-amber-900">{BANNER}</p></div>
-        <button ref={closeButton} onClick={closeHood} aria-label="Close" className="rounded-md px-3 py-1.5 text-slate-600 hover:bg-slate-100">✕</button>
+    <div ref={box} role="dialog" aria-label="Under the hood" className={`fixed inset-y-0 right-0 z-[950] flex w-[760px] max-w-full flex-col border-l border-border bg-card text-foreground shadow-lg transition-[translate,visibility] duration-200 ${open ? "translate-x-0" : "invisible translate-x-full"}`}>
+      <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3 max-sm:px-4">
+        <div className="min-w-0"><h2 className="text-lg font-semibold">Under the hood</h2><p className="text-[11px] leading-snug text-warning">{BANNER}</p></div>
+        <button ref={closeButton} onClick={closeHood} aria-label="Close" className="rounded-md px-3 py-1.5 text-muted-foreground hover:bg-muted">✕</button>
       </div>
       {open && (
         <>
           {names.length > 1 && (
-            <div role="tablist" aria-label="Topics" className="scroll-x flex shrink-0 flex-wrap gap-1.5 border-b border-slate-200 px-5 py-2.5 max-sm:flex-nowrap max-sm:px-4">
+            <div role="tablist" aria-label="Topics" className="scroll-x flex shrink-0 flex-wrap gap-1.5 border-b border-border px-5 py-2.5 max-sm:flex-nowrap max-sm:px-4">
               {names.map((n) => (
                 <button key={n.id} role="tab" aria-selected={n.id === current} onClick={() => openHood(n.id)}
-                  className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium ${n.id === current ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>{n.label}</button>))}
+                  className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium ${n.id === current ? "bg-foreground text-background" : "bg-muted text-foreground hover:bg-secondary-hover"}`}>{n.label}</button>))}
             </div>)}
           <div ref={panel} role="tabpanel" aria-label={names.find((n) => n.id === current)?.label} className="@container min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] max-sm:px-4">
             {tab ? <Tab key={path + tab.id} t={tab} /> : trace ? <TraceView key={trace.id} id={trace.id} step={trace.step} />
-              : <p className="text-sm text-slate-600">Nothing has run on this page yet. Start one, and every step shows here with what went in, what came out, the time and the cost.</p>}
+              : <p className="text-sm text-muted-foreground">Nothing has run on this page yet. Start one, and every step shows here with what went in, what came out, the time and the cost.</p>}
           </div>
         </>)}
     </div>

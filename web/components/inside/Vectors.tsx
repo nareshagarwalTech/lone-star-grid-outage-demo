@@ -14,11 +14,11 @@ import { AskForm, Bars, Code, Facts, Mono, Origin, Pick, Sub, VectorBars, useLoa
 import { Walk, type WalkStep } from "./Walk";
 
 const LIVE = <Origin>Live from the server</Origin>;
-const th = "py-1 pr-4 font-medium", td = "py-2 pr-4 align-top", head = "text-xs text-slate-600", line = "border-t border-slate-200";
+const th = "py-1 pr-4 font-medium", td = "py-2 pr-4 align-top", head = "text-xs text-muted-foreground", line = "border-t border-border";
 const right = "text-right tabular-nums";
 const pct = (x: number) => `${(x * 100).toFixed(x === 1 ? 0 : 1)}%`;
-const P = ({ children }: { children: React.ReactNode }) => <p className="max-w-[70ch] text-sm leading-relaxed text-slate-700">{children}</p>;
-const Table = ({ children, wide }: { children: React.ReactNode; wide?: boolean }) => <div className="scroll-x"><table className={`w-full text-left text-sm text-slate-700 ${wide ? "min-w-[40rem]" : ""}`}>{children}</table></div>;
+const P = ({ children }: { children: React.ReactNode }) => <p className="max-w-[70ch] text-sm leading-relaxed text-foreground">{children}</p>;
+const Table = ({ children, wide }: { children: React.ReactNode; wide?: boolean }) => <div className="scroll-x"><table className={`w-full text-left text-sm text-foreground ${wide ? "min-w-[40rem]" : ""}`}>{children}</table></div>;
 const Marks = ({ children }: { children: React.ReactNode }) => <div className="mb-4 flex flex-wrap gap-2">{children}</div>;
 
 /** Loads a value for one step and shows it, or says why it can't. */
@@ -33,7 +33,7 @@ const keyOf = (q: Asked) => `${q.text}|${q.vector ? "own" : "saved"}`;
 
 /** The question that is followed, on every step that uses it. */
 const Followed = ({ q }: { q: Asked }) => (
-  <p className="mb-4 text-sm text-slate-700">Question: <b className="text-slate-900">{q.text}</b> <Link href="/inside?layer=vectors&step=miss" scroll={false} className="whitespace-nowrap text-sky-800 underline">Change it</Link></p>
+  <p className="mb-4 text-sm text-foreground">Question: <b className="text-foreground">{q.text}</b> <Link href="/inside?layer=vectors&step=miss" scroll={false} className="whitespace-nowrap text-info underline">Change it</Link></p>
 );
 
 // ------------------------------------------------------------------ 1. the missed question
@@ -43,13 +43,13 @@ function Hits({ title, places, by }: { title: string; places: Place[]; by: "coun
   return (
     <div className="min-w-0">
       <Sub>{title}</Sub>
-      {!places.length ? <p className="text-sm text-slate-700">None of these words are in the index, so there is nothing to compare.</p> : (
+      {!places.length ? <p className="text-sm text-foreground">None of these words are in the index, so there is nothing to compare.</p> : (
         <ol>{places.map((p, i) => (
           <li key={p.id} className={`grid grid-cols-[1.5rem_1fr] py-2 text-sm ${i ? line : ""}`}>
-            <span className="font-semibold tabular-nums text-slate-900">{i + 1}</span>
+            <span className="font-semibold tabular-nums text-foreground">{i + 1}</span>
             <details className="min-w-0">
-              <summary className="cursor-pointer text-slate-900 [overflow-wrap:anywhere]">{p.id}<span className="block text-xs text-slate-600">Place {fmtNum(p[other])} by {other === "neural" ? "the neural model" : "word counts"}</span></summary>
-              <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-slate-700 [overflow-wrap:anywhere]">{p.text}{p.cut && "…"}</p>
+              <summary className="cursor-pointer text-foreground [overflow-wrap:anywhere]">{p.id}<span className="block text-xs text-muted-foreground">Place {fmtNum(p[other])} by {other === "neural" ? "the neural model" : "word counts"}</span></summary>
+              <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-foreground [overflow-wrap:anywhere]">{p.text}{p.cut && "…"}</p>
             </details>
           </li>))}</ol>)}
     </div>
@@ -62,14 +62,14 @@ function Miss({ about, q, onAsk, busy, failed }: { about: About; q: Asked; onAsk
     <div className="space-y-6">
       <div>
         <AskForm value={text} onChange={setText} onAsk={onAsk} busy={busy} action="Compare" examples={[{ label: "One that word counts miss", question: about.missed }, { label: "One that both find", question: about.example }]} />
-        <label className="mt-2 block text-sm text-slate-700">Or a test question
-          <select value={about.questions.includes(q.text) ? q.text : ""} disabled={busy} onChange={(e) => { setText(e.target.value); onAsk(e.target.value); }} className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-2 py-2 text-sm text-slate-900">
+        <label className="mt-2 block text-sm text-foreground">Or a test question
+          <select value={about.questions.includes(q.text) ? q.text : ""} disabled={busy} onChange={(e) => { setText(e.target.value); onAsk(e.target.value); }} className="mt-1 block w-full rounded-md border border-border bg-card px-2 py-2 text-sm text-foreground">
             {!about.questions.includes(q.text) && <option value="">Your own question</option>}
             {about.questions.map((x) => <option key={x}>{x}</option>)}
           </select>
         </label>
-        {busy ? <p role="status" className="mt-2 flex items-center gap-2 text-sm text-slate-700"><Spinner className="h-3.5 w-3.5" />Running the neural model in this browser. The first question downloads it (about {DOWNLOAD_MB} MB).</p>
-          : <p className="mt-1 text-xs text-slate-600">The examples use saved vectors. For your own question the neural model runs in this browser, after one download of about {DOWNLOAD_MB} MB.</p>}
+        {busy ? <p role="status" className="mt-2 flex items-center gap-2 text-sm text-foreground"><Spinner className="h-3.5 w-3.5" />Running the neural model in this browser. The first question downloads it (about {DOWNLOAD_MB} MB).</p>
+          : <p className="mt-1 text-xs text-muted-foreground">The examples use saved vectors. For your own question the neural model runs in this browser, after one download of about {DOWNLOAD_MB} MB.</p>}
         {failed && <div className="mt-2"><ErrorBox error={failed} /></div>}
       </div>
       <Loaded load={() => vectorsApi.search(q)} k={keyOf(q)} label="Searching both ways…">{(d) => (
@@ -79,13 +79,13 @@ function Miss({ about, q, onAsk, busy, failed }: { about: About; q: Asked; onAsk
             <div>
               <Sub>Two chunks answer this question. Where each search puts them, out of {fmtNum(d.chunks)}:</Sub>
               <ul className="grid gap-4 @wide:grid-cols-2">{d.answers.map((a) => (
-                <li key={a.id} className="rounded-lg p-4 ring-1 ring-slate-200">
-                  <p className="text-sm text-slate-900">“{a.text.replace(/^[\s\S]*?(?=One connection|Serialize all)/, "").replace(/`/g, "").slice(0, 78).replace(/\s\S*$/, "")}…”</p>
-                  <p className="mt-1 text-xs text-slate-600"><Mono>{a.id}</Mono></p>
+                <li key={a.id} className="rounded-lg p-4 ring-1 ring-border">
+                  <p className="text-sm text-foreground">“{a.text.replace(/^[\s\S]*?(?=One connection|Serialize all)/, "").replace(/`/g, "").slice(0, 78).replace(/\s\S*$/, "")}…”</p>
+                  <p className="mt-1 text-xs text-muted-foreground"><Mono>{a.id}</Mono></p>
                   <dl className="mt-3 grid grid-cols-3 gap-3">{([["Exact words", a.words], ["Word counts", a.counts], ["Neural model", a.neural]] as const).map(([k, n]) => (
-                    <div key={k}><dt className="text-xs text-slate-600">{k}</dt><dd className={`text-xl font-semibold tabular-nums ${n <= 6 ? "text-emerald-800" : "text-slate-900"}`}>{fmtNum(n)}</dd></div>))}</dl>
+                    <div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd className={`text-xl font-semibold tabular-nums ${n <= 6 ? "text-success" : "text-foreground"}`}>{fmtNum(n)}</dd></div>))}</dl>
                 </li>))}</ul>
-              <div className="mt-3"><P>The neural model puts one answer first, although it says “take turns” and not “at the same time”. It puts the other answer lower than word counts do. <Link href="/inside?layer=vectors&step=limits" scroll={false} className="text-sky-800 underline">Step 5 shows why</Link>.</P></div>
+              <div className="mt-3"><P>The neural model puts one answer first, although it says “take turns” and not “at the same time”. It puts the other answer lower than word counts do. <Link href="/inside?layer=vectors&step=limits" scroll={false} className="text-info underline">Step 5 shows why</Link>.</P></div>
             </div>)}
           <div className="grid gap-6 @wide:grid-cols-2">
             <Hits title="Closest by word counts" places={d.by_counts} by="counts" />
@@ -108,7 +108,7 @@ function Make({ about, q }: { about: About; q: Asked }) {
           <Followed q={q} />
           <div>
             <Sub>1. Cut into {tokens.length} tokens</Sub>
-            <div className="mb-2 flex flex-wrap gap-1.5">{tokens.map((t, i) => <span key={i} className={`rounded px-2 py-1 font-mono text-xs ring-1 ${t.startsWith("[") ? "bg-slate-100 text-slate-600 ring-slate-200" : "bg-white text-slate-900 ring-slate-300"}`}>{t}</span>)}</div>
+            <div className="mb-2 flex flex-wrap gap-1.5">{tokens.map((t, i) => <span key={i} className={`rounded px-2 py-1 font-mono text-xs ring-1 ${t.startsWith("[") ? "bg-muted text-muted-foreground ring-border" : "bg-card text-foreground ring-border"}`}>{t}</span>)}</div>
             <P>[CLS] and [SEP] mark the start and the end. A word the model does not know is cut into known pieces, and ## marks a piece that continues a word.</P>
           </div>
           <div>
@@ -116,7 +116,7 @@ function Make({ about, q }: { about: About; q: Asked }) {
             <P>The same word gets different numbers in different sentences. This is how close the word “{word}” is to itself:</P>
             <div className="mt-2"><Table>
               <thead className={head}><tr><th className={th}>Compared with “{sentences[0]}”</th><th className="py-1 text-right font-medium">Closeness</th></tr></thead>
-              <tbody>{sentences.slice(1).map((s, i) => <tr key={s} className={line}><td className={td}>{s}</td><td className={`py-2 align-top ${right} text-slate-900`}>{cosine[0][i + 1].toFixed(2)}</td></tr>)}</tbody>
+              <tbody>{sentences.slice(1).map((s, i) => <tr key={s} className={line}><td className={td}>{s}</td><td className={`py-2 align-top ${right} text-foreground`}>{cosine[0][i + 1].toFixed(2)}</td></tr>)}</tbody>
             </Table></div>
             <div className="mt-2"><P>A word count can’t do this. There, “{word}” is always the same word.</P></div>
           </div>
@@ -178,7 +178,7 @@ function Proof({ about }: { about: About }) {
           <thead className={head}><tr><th className={th}>Search</th><th className={`${th} text-right`}>Word counts</th><th className={`${th} text-right`}>Neural</th><th className="py-1 text-right font-medium">Difference</th></tr></thead>
           <tbody>{STAGES.map((s) => {
             const a = total(about, s.id, "counts", which).found, b = total(about, s.id, "neural", which).found;
-            return <tr key={s.id} className={line}><th className={`${td} font-medium text-slate-900`}>{s.label}</th><td className={`${td} ${right}`}>{a}</td><td className={`${td} ${right}`}>{b}</td><td className={`py-2 align-top ${right} font-semibold text-slate-900`}>{b > a ? `+${b - a}` : b - a}</td></tr>;
+            return <tr key={s.id} className={line}><th className={`${td} font-medium text-foreground`}>{s.label}</th><td className={`${td} ${right}`}>{a}</td><td className={`${td} ${right}`}>{b}</td><td className={`py-2 align-top ${right} font-semibold text-foreground`}>{b > a ? `+${b - a}` : b - a}</td></tr>;
           })}</tbody>
         </Table>
       </div>
@@ -193,7 +193,7 @@ function Proof({ about }: { about: About }) {
 function Limits({ about }: { about: About }) {
   const { averaged, look_alikes } = about;
   const same = look_alikes.pairs.filter((p) => p.same).sort((a, b) => a.cosine - b.cosine), not = look_alikes.pairs.filter((p) => !p.same).sort((a, b) => b.cosine - a.cosine);
-  const pair = (p: (typeof same)[number]) => <tr key={p.a + p.b} className={line}><td className={td}>{p.a}<span className="block">{p.b}</span></td><td className={td}>{p.same ? "Same" : "Different"}</td><td className={`py-2 align-top ${right} font-semibold text-slate-900`}>{p.cosine.toFixed(3)}</td></tr>;
+  const pair = (p: (typeof same)[number]) => <tr key={p.a + p.b} className={line}><td className={td}>{p.a}<span className="block">{p.b}</span></td><td className={td}>{p.same ? "Same" : "Different"}</td><td className={`py-2 align-top ${right} font-semibold text-foreground`}>{p.cosine.toFixed(3)}</td></tr>;
   return (
     <div className="space-y-8">
       <div>
@@ -202,8 +202,8 @@ function Limits({ about }: { about: About }) {
         <div className="mt-3"><Table>
           <thead className={head}><tr><th className={th}>Text</th><th className={`${th} text-right`}>Closeness</th><th className="py-1 text-right font-medium">Place</th></tr></thead>
           <tbody>
-            <tr className={line}><th className={`${td} font-semibold text-slate-900`}>The whole chunk</th><td className={`${td} ${right}`}>{averaged.cosine.toFixed(3)}</td><td className={`py-2 align-top ${right} font-semibold text-slate-900`}>{fmtNum(averaged.place)}</td></tr>
-            {averaged.pieces.map((p) => <tr key={p.text} className={line}><td className={`${td} [overflow-wrap:anywhere]`}>{p.text.replace(/[*`]/g, "").slice(0, 95)}…</td><td className={`${td} ${right}`}>{p.cosine.toFixed(3)}</td><td className={`py-2 align-top ${right} text-slate-900`}>{fmtNum(p.place)}</td></tr>)}
+            <tr className={line}><th className={`${td} font-semibold text-foreground`}>The whole chunk</th><td className={`${td} ${right}`}>{averaged.cosine.toFixed(3)}</td><td className={`py-2 align-top ${right} font-semibold text-foreground`}>{fmtNum(averaged.place)}</td></tr>
+            {averaged.pieces.map((p) => <tr key={p.text} className={line}><td className={`${td} [overflow-wrap:anywhere]`}>{p.text.replace(/[*`]/g, "").slice(0, 95)}…</td><td className={`${td} ${right}`}>{p.cosine.toFixed(3)}</td><td className={`py-2 align-top ${right} text-foreground`}>{fmtNum(p.place)}</td></tr>)}
           </tbody>
         </Table></div>
         <div className="mt-3"><P>On its own the lock rule moves from place {fmtNum(averaged.place)} to {fmtNum(averaged.pieces[0].place)}. That is better and still not in the first six, so smaller chunks help but do not solve it.</P></div>
@@ -219,7 +219,7 @@ function Limits({ about }: { about: About }) {
           <thead className={head}><tr><th className={th}>Two questions</th><th className={th}>Answer</th><th className="py-1 text-right font-medium">Closeness</th></tr></thead>
           <tbody>{[...not.slice(0, 3), ...same.slice(0, 2)].map(pair)}</tbody>
         </Table></div>
-        <div className="mt-3"><P>This is why the <Link href="/inside?layer=caches" className="text-sky-800 underline">answer cache</Link> checks the details of a question and does not trust closeness alone.</P></div>
+        <div className="mt-3"><P>This is why the <Link href="/inside?layer=caches" className="text-info underline">answer cache</Link> checks the details of a question and does not trust closeness alone.</P></div>
       </div>
     </div>
   );
@@ -257,11 +257,11 @@ function Store({ about, q }: { about: About; q: Asked }) {
             </div>
             <Code>{d.sql}</Code>
             <div className="mt-2"><P><Mono>closeness</Mono> is the multiply-and-add of step 3. This server adds it to SQLite. In Postgres the pgvector extension does.</P></div>
-            <div className="mt-3">{d.rows.length ? <Bars rows={d.rows.map((r) => ({ id: r.chunk_id, label: r.chunk_id, value: r.closeness }))} /> : <p className="text-sm font-semibold text-rose-800">No rows. The six closest chunks are all of another kind.</p>}</div>
-            <p className="mt-3 text-sm text-slate-700">{d.rows.length} of 6 results in {d.ms} ms.{kind && when === "after" ? " The filter ran on six chunks that were already chosen, so results are lost." : kind ? " The filter ran first, so all six places are filled." : ""}</p>
+            <div className="mt-3">{d.rows.length ? <Bars rows={d.rows.map((r) => ({ id: r.chunk_id, label: r.chunk_id, value: r.closeness }))} /> : <p className="text-sm font-semibold text-destructive">No rows. The six closest chunks are all of another kind.</p>}</div>
+            <p className="mt-3 text-sm text-foreground">{d.rows.length} of 6 results in {d.ms} ms.{kind && when === "after" ? " The filter ran on six chunks that were already chosen, so results are lost." : kind ? " The filter ran first, so all six places are filled." : ""}</p>
           </div>
           <details>
-            <summary className="cursor-pointer text-sm text-sky-800 underline">How the database runs it</summary>
+            <summary className="cursor-pointer text-sm text-info underline">How the database runs it</summary>
             <div className="mt-2"><P>“SCAN” means that every row is read, and the second line is the sorting. There is no vector index on this table, so the search is exact.</P></div>
             <div className="mt-2"><Code>{d.plan.join("\n")}</Code></div>
           </details>
@@ -282,7 +282,7 @@ function Index({ about, q, onAsk }: { about: About; q: Asked; onAsk: (text: stri
       <div className="mb-5 flex flex-wrap items-end gap-4">
         <Pick label="Search" value={exact ? "exact" : "graph"} onChange={(v) => setExact(v === "exact")} options={[{ id: "graph", label: "Approximate, through the graph" }, { id: "exact", label: "Exact, every chunk" }]} />
         {!exact && <Pick label="Candidates kept while searching" value={String(width)} onChange={(v) => setWidth(Number(v))} options={WIDTHS.map((w) => ({ id: String(w), label: String(w) }))} />}
-        {q.text !== hard && !exact && <button onClick={() => { onAsk(hard); setWidth(6); }} className="py-2 text-sm text-sky-800 underline">Show a question where it misses some</button>}
+        {q.text !== hard && !exact && <button onClick={() => { onAsk(hard); setWidth(6); }} className="py-2 text-sm text-info underline">Show a question where it misses some</button>}
       </div>
       <Loaded load={async () => { const [w, m] = await Promise.all([vectorsApi.walk(q, width), vectorsApi.map()]); return { w, m }; }} k={`${keyOf(q)}|${width}`} label="Searching the graph…">{({ w, m }) => {
         const got = w.exact.filter((e) => e.found).length;
@@ -293,11 +293,11 @@ function Index({ about, q, onAsk }: { about: About; q: Asked; onAsk: (text: stri
             <VectorMap map={m} walk={w} exact={exact} />
             <div>
               <Sub>The true closest six</Sub>
-              <ol>{w.exact.map((e, i) => <li key={e.id} className={`flex items-baseline justify-between gap-3 py-1.5 text-sm ${i ? line : ""}`}><span className="min-w-0 text-slate-900 [overflow-wrap:anywhere]">{i + 1}. {e.id}</span><span className={`shrink-0 font-semibold ${exact || e.found ? "text-emerald-800" : "text-rose-800"}`}>{exact || e.found ? "✓ Found" : "✗ Missed"}</span></li>)}</ol>
+              <ol>{w.exact.map((e, i) => <li key={e.id} className={`flex items-baseline justify-between gap-3 py-1.5 text-sm ${i ? line : ""}`}><span className="min-w-0 text-foreground [overflow-wrap:anywhere]">{i + 1}. {e.id}</span><span className={`shrink-0 font-semibold ${exact || e.found ? "text-success" : "text-destructive"}`}>{exact || e.found ? "✓ Found" : "✗ Missed"}</span></li>)}</ol>
             </div>
             {!exact && (
               <details>
-                <summary className="cursor-pointer text-sm text-sky-800 underline">Every chunk opened, in order</summary>
+                <summary className="cursor-pointer text-sm text-info underline">Every chunk opened, in order</summary>
                 <div className="mt-2"><P>The graph has {m.levels.length} levels, with {[...m.levels].reverse().map((n) => fmtNum(n)).join(", ")} chunks from top to bottom. The search starts at the top, moves to a closer neighbour until there is none, and goes down a level.</P></div>
                 <div className="mt-2 max-h-80 overflow-y-auto"><Table>
                   <thead className={head}><tr><th className={th}>Level</th><th className={th}>Chunk</th><th className="py-1 text-right font-medium">Closeness</th></tr></thead>
@@ -332,7 +332,7 @@ function Scale({ about }: { about: About }) {
           <thead className={head}><tr><th className={`${th} text-right`}>Vectors</th><th className={`${th} text-right`}>Exact</th><th className={`${th} text-right`}>Approximate</th><th className={`${th} text-right`}>Times faster</th><th className={`${th} text-right`}>True closest found</th><th className="py-1 text-right font-medium">Time to build</th></tr></thead>
           <tbody>{scale.rows.map((r) => {
             const w = r.widths.find((x) => x.width === width) ?? r.widths[0];
-            return <tr key={r.n} className={`${line} tabular-nums`}><th className={`${td} text-right font-semibold text-slate-900`}>{fmtNum(r.n)}</th><td className={`${td} text-right`}>{ms(r.exact_ms)} ms</td><td className={`${td} text-right`}>{ms(w.ms)} ms</td><td className={`${td} text-right font-semibold text-slate-900`}>{r.exact_ms / w.ms < 10 ? (r.exact_ms / w.ms).toFixed(1) : fmtNum(Math.round(r.exact_ms / w.ms))}</td><td className={`${td} text-right`}>{pct(w.found)}</td><td className="py-2 text-right">{r.build_s < 1 ? "Under 1 s" : `${Math.round(r.build_s)} s`}</td></tr>;
+            return <tr key={r.n} className={`${line} tabular-nums`}><th className={`${td} text-right font-semibold text-foreground`}>{fmtNum(r.n)}</th><td className={`${td} text-right`}>{ms(r.exact_ms)} ms</td><td className={`${td} text-right`}>{ms(w.ms)} ms</td><td className={`${td} text-right font-semibold text-foreground`}>{r.exact_ms / w.ms < 10 ? (r.exact_ms / w.ms).toFixed(1) : fmtNum(Math.round(r.exact_ms / w.ms))}</td><td className={`${td} text-right`}>{pct(w.found)}</td><td className="py-2 text-right">{r.build_s < 1 ? "Under 1 s" : `${Math.round(r.build_s)} s`}</td></tr>;
           })}</tbody>
         </Table></div>
         <div className="mt-3"><P>Exact search takes about ten times longer for ten times the vectors. The graph barely slows down. The vectors are {scale.source}, made with the same model. Each time is the middle one of {scale.asked} questions on one processor core, for the closest {scale.closest}.</P></div>
@@ -342,7 +342,7 @@ function Scale({ about }: { about: About }) {
         <Sub>Smaller numbers</Sub>
         <Table>
           <thead className={head}><tr><th className={th}>Kept in memory</th><th className={`${th} text-right`}>Per vector</th><th className="py-1 text-right font-medium">True closest six kept</th></tr></thead>
-          <tbody>{compressed.map((c) => <tr key={c.way} className={line}><td className={td}>{WAY[c.way]}</td><td className={`${td} ${right} whitespace-nowrap`}>{fmtNum(c.bytes_per_vector)} bytes</td><td className={`py-2 align-top ${right} font-semibold text-slate-900`}>{pct(c.kept)}</td></tr>)}</tbody>
+          <tbody>{compressed.map((c) => <tr key={c.way} className={line}><td className={td}>{WAY[c.way]}</td><td className={`${td} ${right} whitespace-nowrap`}>{fmtNum(c.bytes_per_vector)} bytes</td><td className={`py-2 align-top ${right} font-semibold text-foreground`}>{pct(c.kept)}</td></tr>)}</tbody>
         </Table>
         <div className="mt-3"><P>Measured on this app’s {fmtNum(about.chunks)} chunks and {about.questions.length} questions. The last way needs the full numbers too, but only on disk.</P></div>
       </div>
@@ -353,7 +353,7 @@ function Scale({ about }: { about: About }) {
           <Pick label="Vectors" value={String(count)} onChange={(v) => setCount(Number(v))} options={SIZES.map((n) => ({ id: String(n), label: fmtNum(n) }))} />
           <Pick label="Numbers per vector" value={String(size)} onChange={(v) => setSize(Number(v))} options={[{ id: "384", label: "384 (this model)" }, { id: "1024", label: "1,024 (the Databricks version)" }]} />
         </div>
-        <p className="mt-3 text-sm tabular-nums text-slate-700">{fmtNum(count)} × {fmtNum(size)} × 4 bytes = <b className="text-slate-900">{bytes(4)}</b>. With 1 byte per number: <b className="text-slate-900">{bytes(1)}</b>. The links of the graph come on top.</p>
+        <p className="mt-3 text-sm tabular-nums text-foreground">{fmtNum(count)} × {fmtNum(size)} × 4 bytes = <b className="text-foreground">{bytes(4)}</b>. With 1 byte per number: <b className="text-foreground">{bytes(1)}</b>. The links of the graph come on top.</p>
       </div>
     </div>
   );
@@ -369,15 +369,15 @@ function Here({ about }: { about: About }) {
         <Marks><Origin>From the code. This site is not connected to Databricks</Origin></Marks>
         <Table wide>
           <thead className={head}><tr><th className={th}>Choice</th><th className={th}>This site</th><th className={th}>Databricks version</th><th className="py-1 font-medium">Name in its code</th></tr></thead>
-          <tbody>{CHOICES.map((c) => <tr key={c.what} className={line}><th className={`${td} font-semibold text-slate-900`}>{c.what}</th><td className={td}>{c.here}</td><td className={td}>{c.there}</td><td className="py-2 align-top"><Mono>{c.code}</Mono></td></tr>)}</tbody>
+          <tbody>{CHOICES.map((c) => <tr key={c.what} className={line}><th className={`${td} font-semibold text-foreground`}>{c.what}</th><td className={td}>{c.here}</td><td className={td}>{c.there}</td><td className="py-2 align-top"><Mono>{c.code}</Mono></td></tr>)}</tbody>
         </Table>
       </div>
       <div>
         <Sub>What would change this site’s choice</Sub>
-        <ul className="max-w-[70ch] list-disc space-y-2 pl-5 text-sm leading-relaxed text-slate-700">
-          <li><b className="text-slate-900">A neural model</b>, when it finds clearly more. In the full search it finds {full[1].found} of {full[1].facts} facts, against {full[0].found} now, and the server has almost no memory left for the model.</li>
-          <li><b className="text-slate-900">An approximate index</b>, when comparing everything takes too long. At {fmtNum(about.chunks)} chunks it takes about {about.scale.rows[0].exact_ms.toFixed(1)} ms.</li>
-          <li><b className="text-slate-900">A vector database</b>, when files change during the day, when several servers search the same chunks, or when each user may see only some of them.</li>
+        <ul className="max-w-[70ch] list-disc space-y-2 pl-5 text-sm leading-relaxed text-foreground">
+          <li><b className="text-foreground">A neural model</b>, when it finds clearly more. In the full search it finds {full[1].found} of {full[1].facts} facts, against {full[0].found} now, and the server has almost no memory left for the model.</li>
+          <li><b className="text-foreground">An approximate index</b>, when comparing everything takes too long. At {fmtNum(about.chunks)} chunks it takes about {about.scale.rows[0].exact_ms.toFixed(1)} ms.</li>
+          <li><b className="text-foreground">A vector database</b>, when files change during the day, when several servers search the same chunks, or when each user may see only some of them.</li>
         </ul>
       </div>
       <P>Changing the model means making every vector again, because numbers from two models can’t be compared.</P>

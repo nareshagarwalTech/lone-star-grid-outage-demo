@@ -15,7 +15,7 @@ function Stored({ d }: { d: OutageRecord }) {
     const h = d.held[0];
     return (
       <>
-        <p className="mb-3 text-sm text-slate-700">It stops here. The whole raw row is kept in the quarantine table with the reason, so nothing is lost and someone can fix it at the source.</p>
+        <p className="mb-3 text-sm text-foreground">It stops here. The whole raw row is kept in the quarantine table with the reason, so nothing is lost and someone can fix it at the source.</p>
         <Records rows={[{ reason_code: h.reason_code, raw_payload: h.raw_payload }]} />
       </>
     );
@@ -24,10 +24,10 @@ function Stored({ d }: { d: OutageRecord }) {
   const changes: [string, unknown, unknown][] = [["Cause", raw.cause_raw, s.cause_code], ["Length in minutes", "not in the feed", s.duration_min], ["Reported late", "not in the feed", s.is_late ? "yes" : "no"]];
   return (
     <>
-      {d.held.length > 0 && <p className="mb-3 text-sm text-slate-700">The first copy goes on. The other {d.held.length === 1 ? "copy is" : `${d.held.length} copies are`} kept in the quarantine table.</p>}
-      <div className="scroll-x"><table className="w-full text-left text-sm text-slate-700">
-        <thead className="text-xs text-slate-600"><tr><th className="py-1 pr-4 font-medium">What the cleaning adds</th><th className="py-1 pr-4 font-medium">Raw</th><th className="py-1 font-medium">Cleaned</th></tr></thead>
-        <tbody>{changes.map(([k, a, b]) => <tr key={k} className="border-t border-slate-200"><th className="py-2 pr-4 font-semibold text-slate-900">{k}</th><td className="py-2 pr-4">{cell(a)}</td><td className="py-2 font-semibold text-slate-900">{cell(b)}</td></tr>)}</tbody>
+      {d.held.length > 0 && <p className="mb-3 text-sm text-foreground">The first copy goes on. The other {d.held.length === 1 ? "copy is" : `${d.held.length} copies are`} kept in the quarantine table.</p>}
+      <div className="scroll-x"><table className="w-full text-left text-sm text-foreground">
+        <thead className="text-xs text-muted-foreground"><tr><th className="py-1 pr-4 font-medium">What the cleaning adds</th><th className="py-1 pr-4 font-medium">Raw</th><th className="py-1 font-medium">Cleaned</th></tr></thead>
+        <tbody>{changes.map(([k, a, b]) => <tr key={k} className="border-t border-border"><th className="py-2 pr-4 font-semibold text-foreground">{k}</th><td className="py-2 pr-4">{cell(a)}</td><td className="py-2 font-semibold text-foreground">{cell(b)}</td></tr>)}</tbody>
       </table></div>
       <div className="mt-4"><Records rows={[s]} /></div>
     </>
@@ -36,15 +36,15 @@ function Stored({ d }: { d: OutageRecord }) {
 
 function Used({ d }: { d: OutageRecord }) {
   const u = d.used;
-  if (!u) return <p className="text-sm text-slate-700">Nowhere. A row that fails a check never reaches the facts, the training table or a score.</p>;
+  if (!u) return <p className="text-sm text-foreground">Nowhere. A row that fails a check never reaches the facts, the training table or a score.</p>;
   return (
     <div className="space-y-4">
-      <p className="text-sm text-slate-700">{u.in_last_year
-        ? <>It is one of the <b className="text-slate-900">{u.outages_12m} outages in the last 12 months</b> that <Mono>{u.segment_id}</Mono> is scored with today.</>
+      <p className="text-sm text-foreground">{u.in_last_year
+        ? <>It is one of the <b className="text-foreground">{u.outages_12m} outages in the last 12 months</b> that <Mono>{u.segment_id}</Mono> is scored with today.</>
         : <>It is {fmtNum(u.days_ago)} days old, so it no longer counts in today’s 12-month total for <Mono>{u.segment_id}</Mono>.</>}</p>
       <div>
         <Sub>Training rows it is the answer to</Sub>
-        <p className="mb-3 text-sm text-slate-700">Each training row asks: is there an outage on this day or the next two? This outage makes the answer yes (label 1).</p>
+        <p className="mb-3 text-sm text-foreground">Each training row asks: is there an outage on this day or the next two? This outage makes the answer yes (label 1).</p>
         <Records rows={u.training_rows} none="None. The training table does not have a row for this line on those days." />
       </div>
     </div>
@@ -57,7 +57,7 @@ function Follow({ examples }: { examples: DataTables["examples"] }) {
   return (
     <>
       <div className="flex flex-wrap gap-2">{examples.map((x) => (
-        <button key={x.kind} onClick={() => setId(x.id)} aria-pressed={x.id === id} className={`rounded-lg px-3 py-2 text-sm ring-1 ${x.id === id ? "bg-slate-900 text-white ring-slate-900" : "bg-white text-slate-800 ring-slate-300 hover:bg-slate-50"}`}>{EXAMPLE_LABEL[x.kind]}</button>))}</div>
+        <button key={x.kind} onClick={() => setId(x.id)} aria-pressed={x.id === id} className={`rounded-lg px-3 py-2 text-sm ring-1 ${x.id === id ? "bg-foreground text-background ring-foreground" : "bg-card text-foreground ring-border hover:bg-muted"}`}>{EXAMPLE_LABEL[x.kind]}</button>))}</div>
       <div className="mt-5">
         {err ? <ErrorBox error={err} onRetry={retry} /> : !d ? <Skeleton className="h-72" label="Following the record…" /> : (
           <Refreshing active={loading} label="Following the record…">
@@ -92,12 +92,12 @@ function Behind() {
     <>
       <Pick label="Power line" value={segment} onChange={setSegment} options={[...new Set(["SEG-0702", ...d.segments])].map((s) => ({ id: s, label: s }))} />
       <Refreshing active={loading} label="Working out the facts…" className="mt-4">
-        <div className="scroll-x"><table className="w-full text-left text-sm tabular-nums text-slate-700">
-          <thead className="text-xs text-slate-600"><tr><th className="py-1 pr-4 font-medium">Fact</th><th className="py-1 pr-4 text-right font-medium">Stored</th><th className="py-1 pr-4 text-right font-medium">Worked out now</th><th className="py-1 font-medium">How</th></tr></thead>
+        <div className="scroll-x"><table className="w-full text-left text-sm tabular-nums text-foreground">
+          <thead className="text-xs text-muted-foreground"><tr><th className="py-1 pr-4 font-medium">Fact</th><th className="py-1 pr-4 text-right font-medium">Stored</th><th className="py-1 pr-4 text-right font-medium">Worked out now</th><th className="py-1 font-medium">How</th></tr></thead>
           <tbody>{d.facts.map((f) => (
-            <tr key={f.id} className={`border-t border-slate-200 ${f.id === fact ? "bg-sky-50" : ""}`}>
-              <th className="py-2 pr-4 font-normal"><button onClick={() => setFact(f.id)} aria-pressed={f.id === fact} className="py-0.5 text-left text-sky-800 underline">{f.label}</button></th>
-              <td className="py-2 pr-4 text-right font-semibold text-slate-900">{f.stored}</td><td className="py-2 pr-4 text-right">{f.again ?? "none"}</td><td className="min-w-48 py-2">{worked(f)}</td>
+            <tr key={f.id} className={`border-t border-border ${f.id === fact ? "bg-info-soft" : ""}`}>
+              <th className="py-2 pr-4 font-normal"><button onClick={() => setFact(f.id)} aria-pressed={f.id === fact} className="py-0.5 text-left text-info underline">{f.label}</button></th>
+              <td className="py-2 pr-4 text-right font-semibold text-foreground">{f.stored}</td><td className="py-2 pr-4 text-right">{f.again ?? "none"}</td><td className="min-w-48 py-2">{worked(f)}</td>
             </tr>))}</tbody>
         </table></div>
       </Refreshing>
@@ -106,7 +106,7 @@ function Behind() {
         {rows.err ? <ErrorBox error={rows.err} onRetry={rows.retry} /> : !rows.data ? <Skeleton className="h-24" /> : (
           <Refreshing active={rows.loading}>
             <Records rows={rows.data.rows} none="No rows in this window." />
-            {picked.rows > rows.data.rows.length && <p className="mt-2 text-sm text-slate-700">The newest {rows.data.rows.length} of {picked.rows} rows.</p>}
+            {picked.rows > rows.data.rows.length && <p className="mt-2 text-sm text-foreground">The newest {rows.data.rows.length} of {picked.rows} rows.</p>}
             <div className="mt-3"><Code>{`${rows.data.sql}\n\n? = ${rows.data.values.join("\n? = ")}`}</Code></div>
           </Refreshing>)}
       </div>
@@ -120,11 +120,11 @@ function Tables({ d }: { d: DataTables }) {
     <>
       <Facts items={[...Object.entries(TIER).map(([t, x]): [string, string] => [`${x.label} rows`, fmtNum(d.tables.filter((r) => r.tier === t).reduce((n, r) => n + r.rows, 0))]), ["Database file", d.file_bytes ? fmtBytes(d.file_bytes) : "In memory"]]} />
       <div className="mt-5 grid gap-6 @wide:grid-cols-3">{Object.entries(TIER).map(([t, x]) => (
-        <div key={t} className="min-w-0"><Sub>{x.label}</Sub><p className="mb-2 text-sm text-slate-700">{x.what}</p>
-          <ul>{d.tables.filter((r) => r.tier === t).map((r) => <li key={r.table} className="flex justify-between gap-3 border-t border-slate-200 py-1.5 text-sm"><Mono>{r.table}</Mono><span className="tabular-nums text-slate-900">{fmtNum(r.rows)}</span></li>)}</ul>
+        <div key={t} className="min-w-0"><Sub>{x.label}</Sub><p className="mb-2 text-sm text-foreground">{x.what}</p>
+          <ul>{d.tables.filter((r) => r.tier === t).map((r) => <li key={r.table} className="flex justify-between gap-3 border-t border-border py-1.5 text-sm"><Mono>{r.table}</Mono><span className="tabular-nums text-foreground">{fmtNum(r.rows)}</span></li>)}</ul>
         </div>))}</div>
       <div className="mt-6"><Sub>Rows set aside by the checks</Sub>
-        <ul>{d.held.map((h) => <li key={h.source_table + h.reason_code} className="flex justify-between gap-3 border-t border-slate-200 py-1.5 text-sm text-slate-700"><span>{REASON[h.reason_code] ?? h.reason_code} <span className="text-slate-600">in <Mono>{h.source_table}</Mono></span></span><span className="tabular-nums text-slate-900">{fmtNum(h.rows)}</span></li>)}</ul>
+        <ul>{d.held.map((h) => <li key={h.source_table + h.reason_code} className="flex justify-between gap-3 border-t border-border py-1.5 text-sm text-foreground"><span>{REASON[h.reason_code] ?? h.reason_code} <span className="text-muted-foreground">in <Mono>{h.source_table}</Mono></span></span><span className="tabular-nums text-foreground">{fmtNum(h.rows)}</span></li>)}</ul>
       </div>
     </>
   );

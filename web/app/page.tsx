@@ -27,7 +27,7 @@ export default function Home() {
     <div>
       <PageHeader title="Live Grid Map"
         subtitle="Every segment is scored by the trained LightGBM champion + isotonic calibrator. Click a segment for its calibrated probability and TreeSHAP explanation."
-        right={data && <span className="text-xs text-slate-500">Showing <b>{modeLabel(data.mode)}</b> scores</span>} />
+        right={data && <span className="text-xs text-muted-foreground">Showing <b>{modeLabel(data.mode)}</b> scores</span>} />
       {err && <ErrorBox error={err} onRetry={bump} />}
       <div className="mb-4 grid grid-cols-2 gap-3 [&>:last-child]:col-span-2 @3xl:grid-cols-5 @3xl:[&>:last-child]:col-span-1">
         {s ? (
@@ -41,7 +41,7 @@ export default function Home() {
         ) : Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-20" spinner={false} />)}
       </div>
       {mode === "normal" && s && s.flagged < 20 && (
-        <p className="mb-4 text-sm text-slate-600">On a calm day almost every line is green. <Link href="/storm" className="font-medium text-sky-800 underline">Trigger a storm</Link> to see the map change.</p>
+        <p className="mb-4 text-sm text-muted-foreground">On a calm day almost every line is green. <Link href="/storm" className="font-medium text-info underline">Trigger a storm</Link> to see the map change.</p>
       )}
       <div className="grid grid-cols-1 gap-4 @wide:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <MapPanel scores={data?.scores ?? []} selected={sel} onSelect={setSel} />

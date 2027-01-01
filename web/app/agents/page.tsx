@@ -20,13 +20,13 @@ const LABELS: Record<string, string> = {
   execute_approved_quarantine: "Commit", issue_briefing: "Commit", audit_log: "Audit",
 };
 const NODE_STYLE: Record<NodeState, string> = {
-  idle: "border-slate-200 bg-white text-slate-500",
-  running: "border-sky-400 bg-sky-50 text-sky-800 animate-pulse",
-  passed: "border-emerald-400 bg-emerald-50 text-emerald-800",
-  retried: "border-amber-400 bg-amber-50 text-amber-800",
-  paused: "border-violet-500 bg-violet-50 text-violet-800",
-  blocked: "border-rose-500 bg-rose-50 text-rose-800",
-  skipped: "border-slate-300 bg-slate-100 text-slate-500",
+  idle: "border-border bg-card text-muted-foreground",
+  running: "border-info bg-info-soft text-info animate-pulse",
+  passed: "border-success bg-success-soft text-success",
+  retried: "border-warning bg-warning-soft text-warning",
+  paused: "border-violet bg-violet-soft text-violet",
+  blocked: "border-destructive bg-destructive-soft text-destructive",
+  skipped: "border-border bg-muted text-muted-foreground",
 };
 
 const PLAIN_STATE: Record<NodeState, string> = {
@@ -52,7 +52,7 @@ function Pipeline({ nodes, states, latencies, plain }: { nodes: string[]; states
               </>
             )}
           </div>
-          {i < nodes.length - 1 && <span className="text-slate-300 @max-2xl:hidden">→</span>}
+          {i < nodes.length - 1 && <span className="text-muted-foreground @max-2xl:hidden">→</span>}
         </div>
       ))}
     </div>
@@ -61,12 +61,12 @@ function Pipeline({ nodes, states, latencies, plain }: { nodes: string[]; states
 
 function EvalBadges({ e }: { e?: Partial<AgentTrace["eval_scores"]> | null }) {
   if (!e || e.citation_groundedness === undefined) return null;
-  const tone = (v: number) => (v >= 0.99 ? "bg-emerald-50 text-emerald-700 ring-emerald-200" : v >= 0.7 ? "bg-amber-50 text-amber-700 ring-amber-200" : "bg-rose-50 text-rose-700 ring-rose-200");
+  const tone = (v: number) => (v >= 0.99 ? "bg-success-soft text-success ring-success/30" : v >= 0.7 ? "bg-warning-soft text-warning ring-warning/30" : "bg-destructive-soft text-destructive ring-destructive/30");
   return (
     <div className="flex flex-wrap gap-1.5 text-[11px] font-semibold">
       <span className={`rounded-full px-2 py-0.5 ring-1 ${tone(e.citation_groundedness ?? 0)}`}>Citations found {fmtPct(e.citation_groundedness, 0)}<InfoTip term="citation_groundedness" /></span>
       <span className={`rounded-full px-2 py-0.5 ring-1 ${tone(e.entity_faithfulness ?? 0)}`}>Entity Faithfulness {fmtPct(e.entity_faithfulness, 0)}<InfoTip term="entity_faithfulness" /></span>
-      <span className={`rounded-full px-2 py-0.5 ring-1 ${e.policy_compliance === "PASS" ? "bg-emerald-50 text-emerald-700 ring-emerald-200" : "bg-rose-50 text-rose-700 ring-rose-200"}`}>Policy {e.policy_compliance}<InfoTip term="policy_compliance" /></span>
+      <span className={`rounded-full px-2 py-0.5 ring-1 ${e.policy_compliance === "PASS" ? "bg-success-soft text-success ring-success/30" : "bg-destructive-soft text-destructive ring-destructive/30"}`}>Policy {e.policy_compliance}<InfoTip term="policy_compliance" /></span>
     </div>
   );
 }
@@ -103,53 +103,53 @@ function ApprovalCard({ a, onDecide, plain, shownRun }: {
     { ok: ev.policy_compliance === "PASS", t: "It recommends nothing only a person may do (dispatch, switching, customer contact)" },
   ] : [];
   return (
-    <div className="rounded-xl border-2 border-violet-300 bg-white p-4 shadow-sm">
+    <div className="rounded-xl border-2 border-violet/30 bg-card p-4 shadow-sm">
       {plain && (
-        <div className="mb-3 rounded-lg bg-violet-50 p-3 text-sm text-slate-800">
-          <div className="text-xs font-semibold uppercase tracking-wide text-violet-700">Your decision is needed</div>
+        <div className="mb-3 rounded-lg bg-violet-soft p-3 text-sm text-foreground">
+          <div className="text-xs font-semibold uppercase tracking-wide text-violet">Your decision is needed</div>
           <p className="mt-1">{steward
             ? <>The assistant found <b>{nItems} outage record{nItems === 1 ? "" : "s"}</b> that cannot be true (more customers out than the line serves, or an outage lasting over 7 days) and proposes to <b>set them aside for review</b>.</>
             : <>The assistant drafted the <b>storm briefing</b> for {a.payload.context?.scenario_name ?? "this storm"}: the situation, which areas crews should check first, and the risk left over.</>}</p>
           <p className="mt-1"><b>If you approve:</b> {steward ? "those records are moved out of the live outage table into the quarantine table, with the original row kept word for word so a data steward can fix and reload it." : "it becomes the official briefing. No crews are sent and nothing on the grid is changed; that stays with the duty officer."}
             {" "}{steward ? <><b>Reject</b> to leave the records where they are.</> : <><b>Edit</b> the text below to change it first, or <b>Reject</b> to discard it.</>}</p>
           {checks.length > 0 && (
-            <ul className="mt-2 space-y-0.5 text-xs">{checks.map((c) => <li key={c.t} className={c.ok ? "text-emerald-700" : "text-rose-700"}>{c.ok ? "✓" : "✗"} {c.t}</li>)}</ul>
+            <ul className="mt-2 space-y-0.5 text-xs">{checks.map((c) => <li key={c.t} className={c.ok ? "text-success" : "text-destructive"}>{c.ok ? "✓" : "✗"} {c.t}</li>)}</ul>
           )}
-          {a.payload.retry_count > 0 && <p className="mt-1 text-xs text-amber-800">The automatic double-check sent the first draft back {a.payload.retry_count} time{a.payload.retry_count > 1 ? "s" : ""} to fix a mistake before showing it to you.</p>}
+          {a.payload.retry_count > 0 && <p className="mt-1 text-xs text-warning">The automatic double-check sent the first draft back {a.payload.retry_count} time{a.payload.retry_count > 1 ? "s" : ""} to fix a mistake before showing it to you.</p>}
         </div>
       )}
       <div className="flex flex-wrap items-start justify-between gap-3 @wide:flex-nowrap">
         <div>
-          <div className="text-xs font-semibold uppercase tracking-wide text-violet-700">{plain ? "Draft for review" : "Pending human approval · LangGraph interrupt()"}</div>
+          <div className="text-xs font-semibold uppercase tracking-wide text-violet">{plain ? "Draft for review" : "Pending human approval · LangGraph interrupt()"}</div>
           <div className="text-sm font-semibold">{a.graph_name === "steward" ? "Data-Quality Steward proposal" : `Storm briefing · ${a.payload.context?.scenario_name ?? ""}`}</div>
-          <div className="font-mono text-[11px] text-slate-500">{a.thread_id}
-            {shownRun && <span className={`ml-2 rounded px-1.5 py-0.5 font-sans font-semibold ${a.thread_id === shownRun ? "bg-violet-100 text-violet-800" : "bg-slate-100 text-slate-600"}`}>
+          <div className="font-mono text-[11px] text-muted-foreground">{a.thread_id}
+            {shownRun && <span className={`ml-2 rounded px-1.5 py-0.5 font-sans font-semibold ${a.thread_id === shownRun ? "bg-violet-soft text-violet" : "bg-muted text-muted-foreground"}`}>
               {a.thread_id === shownRun ? "The run shown above" : "From an earlier run"}</span>}
           </div>
         </div>
         <div className="flex flex-col items-end gap-1 text-[11px] @max-xl:flex-row @max-xl:flex-wrap">
-          <span className="rounded bg-slate-900 px-1.5 py-0.5 font-semibold text-white">Draft: {tierName(main?.model_id)}</span>
-          {fast && <span className="rounded bg-slate-200 px-1.5 py-0.5 font-semibold text-slate-700">Guardrail: {tierName(fast.model_id)}</span>}
-          <span className={`rounded px-1.5 py-0.5 font-semibold ${a.payload.cache_hit ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>
+          <span className="rounded bg-foreground px-1.5 py-0.5 font-semibold text-background">Draft: {tierName(main?.model_id)}</span>
+          {fast && <span className="rounded bg-secondary-hover px-1.5 py-0.5 font-semibold text-foreground">Guardrail: {tierName(fast.model_id)}</span>}
+          <span className={`rounded px-1.5 py-0.5 font-semibold ${a.payload.cache_hit ? "bg-success-soft text-success" : "bg-muted text-muted-foreground"}`}>
             {a.payload.cache_hit ? `Cache Hit · saved ${fmtNum(main?.saved_tokens)} tok / ${fmtNum(main?.saved_latency_ms)}ms` : "Cache Miss"}
           </span>
-          {a.payload.retry_count > 0 && <span className="rounded bg-amber-100 px-1.5 py-0.5 font-semibold text-amber-800">Retries: {a.payload.retry_count}</span>}
+          {a.payload.retry_count > 0 && <span className="rounded bg-warning-soft px-1.5 py-0.5 font-semibold text-warning">Retries: {a.payload.retry_count}</span>}
         </div>
       </div>
       {!plain && <div className="mt-2"><EvalBadges e={a.payload.eval_scores} /></div>}
       <div className="mt-2 flex flex-wrap items-center gap-1">
-        {plain && <span className="text-[11px] text-slate-500">Procedures consulted:</span>}
-        {a.payload.sop_ids.map((s) => <span key={s} className="rounded bg-sky-50 px-1.5 py-0.5 font-mono text-[11px] text-sky-800 ring-1 ring-sky-200">[{s}]</span>)}
+        {plain && <span className="text-[11px] text-muted-foreground">Procedures consulted:</span>}
+        {a.payload.sop_ids.map((s) => <span key={s} className="rounded bg-info-soft px-1.5 py-0.5 font-mono text-[11px] text-info ring-1 ring-info/30">[{s}]</span>)}
       </div>
       {a.payload.validation_errors?.length > 0 && (
-        <div className="mt-2 rounded bg-amber-50 px-2 py-1 text-xs text-amber-800">Validator notes: {a.payload.validation_errors.join(" · ")}</div>
+        <div className="mt-2 rounded bg-warning-soft px-2 py-1 text-xs text-warning">Validator notes: {a.payload.validation_errors.join(" · ")}</div>
       )}
       <textarea aria-label="Draft for review" value={text} onChange={(e) => setText(e.target.value)} rows={steward ? 8 : 12} readOnly={steward}
-        className={`mt-3 w-full rounded-lg border border-slate-300 p-2 font-mono text-xs leading-relaxed${steward ? " bg-slate-50 text-slate-600" : ""}`} />
+        className={`mt-3 w-full rounded-lg border border-border p-2 font-mono text-xs leading-relaxed${steward ? " bg-muted text-muted-foreground" : ""}`} />
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <span className="text-[11px] text-slate-500">{plain ? "" : a.graph_name === "steward" ? "Approve writes ONLY to silver_quarantine." : "Approve marks the briefing ISSUED (edits are kept)."}</span>
+        <span className="text-[11px] text-muted-foreground">{plain ? "" : a.graph_name === "steward" ? "Approve writes ONLY to silver_quarantine." : "Approve marks the briefing ISSUED (edits are kept)."}</span>
         <div className="flex flex-wrap items-center gap-2">
-          <input aria-label="Your name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="Your name, for the log" className="w-44 rounded-lg border border-slate-300 px-2 py-1.5 text-sm" />
+          <input aria-label="Your name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="Your name, for the log" className="w-44 rounded-lg border border-border px-2 py-1.5 text-sm" />
           <Button variant="secondary" hint="Ends this run. Nothing is changed, and the decision is recorded." disabled={!!busy} loading={busy === "reject"} onClick={() => go("reject")}>Reject</Button>
           <Button hint={steward ? "Moves the listed records to quarantine, where they are kept, and records the decision." : "Marks the briefing as issued, with your edits, and records the decision."} disabled={!!busy} loading={busy === "approve"} onClick={() => go("approve")}>{text !== a.payload.draft_text ? "Approve with edits" : "Approve"}</Button>
         </div>
@@ -314,21 +314,21 @@ export default function Agents() {
   const evalEv = log.find((e) => e.event === "eval_scores") as unknown as AgentTrace["eval_scores"] | undefined;
   const cacheEv = log.find((e) => e.event === "cache_status");
   const story = log.map((e) => narrate(e, graph)).filter((x): x is NonNullable<ReturnType<typeof narrate>> => x !== null);
-  const TONE = { info: "text-slate-700", ok: "text-emerald-700", warn: "text-amber-700", bad: "text-rose-700 font-semibold", ask: "text-violet-700 font-semibold" };
+  const TONE = { info: "text-foreground", ok: "text-success", warn: "text-warning", bad: "text-destructive font-semibold", ask: "text-violet font-semibold" };
   const techPanel = (
         <div className="mt-3 grid grid-cols-1 gap-3 text-xs @3xl:grid-cols-3">
-          <div className="rounded-lg bg-slate-50 p-2">
-            <div className="font-semibold text-slate-700">Hybrid RAG hits</div>
-            {rag.length === 0 ? <div className="text-slate-500">—</div> : rag.map((h) => (
-              <div key={h.doc_id} className="flex justify-between tabular-nums"><span><b>{h.doc_id}</b> {h.title.slice(0, 28)}…</span><span className="text-slate-500">BM25 #{h.bm25_rank} · LSA #{h.semantic_rank}</span></div>
+          <div className="rounded-lg bg-muted p-2">
+            <div className="font-semibold text-foreground">Hybrid RAG hits</div>
+            {rag.length === 0 ? <div className="text-muted-foreground">—</div> : rag.map((h) => (
+              <div key={h.doc_id} className="flex justify-between tabular-nums"><span><b>{h.doc_id}</b> {h.title.slice(0, 28)}…</span><span className="text-muted-foreground">BM25 #{h.bm25_rank} · LSA #{h.semantic_rank}</span></div>
             ))}
           </div>
-          <div className="rounded-lg bg-slate-50 p-2">
-            <div className="font-semibold text-slate-700">Evals</div>
-            {evalEv ? <EvalBadges e={evalEv} /> : <div className="text-slate-500">—</div>}
+          <div className="rounded-lg bg-muted p-2">
+            <div className="font-semibold text-foreground">Evals</div>
+            {evalEv ? <EvalBadges e={evalEv} /> : <div className="text-muted-foreground">—</div>}
             {cacheEv && <div className="mt-1">{cacheEv.hit ? "Cache Hit ✓" : cacheEv.bypass ? "Cache bypassed" : "Cache Miss"}</div>}
           </div>
-          <div className="max-h-28 overflow-auto rounded-lg bg-slate-950 p-2 font-mono text-[10px] text-slate-300">
+          <div className="max-h-28 overflow-auto rounded-lg bg-foreground p-2 font-mono text-[10px] text-background/70">
             {log.length === 0 ? "SSE event stream…" : log.map((e, i) => (
               <div key={i}>{e.event}{e.node ? ` · ${e.node}` : ""}{e.event === "retry" ? ` · ${(e.errors as string[])?.[0]?.slice(0, 60)}` : ""}</div>
             ))}
@@ -344,13 +344,13 @@ export default function Agents() {
           : "LangGraph StateGraphs with SQLite checkpoints, Hybrid RAG over SOPs, tiered Claude routing, guardrails, automated evals, and a native interrupt() so a human approves every action."} />
       {err && <ErrorBox error={err} onRetry={bump} />}
       {status && !status.configured && (
-        <div className="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <div className="mb-4 rounded-lg border border-warning/30 bg-warning-soft px-4 py-3 text-sm text-warning">
           <b>ANTHROPIC_API_KEY not configured</b> — agent runs are disabled. Add the key to <span className="font-mono">api/.env</span> (or set
           <span className="font-mono"> LLM_MODE=offline</span> for clearly-labelled template drafts). RAG, guardrails, and all other screens still work.
         </div>
       )}
       {status?.llm_mode === "offline" && (
-        <div className="mb-4 rounded-lg border border-slate-300 bg-slate-100 px-4 py-2 text-xs text-slate-700">
+        <div className="mb-4 rounded-lg border border-border bg-muted px-4 py-2 text-xs text-foreground">
           OFFLINE mode: drafts come from deterministic templates, not Claude. Graph, RAG, guardrails, evals, and approvals are real.
         </div>
       )}
@@ -358,16 +358,16 @@ export default function Agents() {
         subtitle={plain ? "Pick an assistant and press Run. The steps light up as it works." : status ? `Routing: drafts → ${status.models.main} · guardrail triage → ${status.models.fast}` : ""}
         right={
           <div className="flex flex-wrap items-center gap-2 @wide:flex-nowrap">
-            <select aria-label="Assistant to run" value={graph} disabled={running} onChange={(e) => { agentRun.clear(); agentRun.set({ graph: e.target.value as Graph }); }} className="rounded-md border border-slate-300 px-2 py-1 text-sm">
+            <select aria-label="Assistant to run" value={graph} disabled={running} onChange={(e) => { agentRun.clear(); agentRun.set({ graph: e.target.value as Graph }); }} className="rounded-md border border-border px-2 py-1 text-sm">
               <option value="briefing">{plain ? "Storm briefing assistant" : "Storm-Briefing Graph"}</option>
               <option value="steward">{plain ? "Data clean-up assistant" : "Data-Quality Steward Graph"}</option>
             </select>
             {graph === "briefing" ? (
               <>
-                <select aria-label="Storm" value={storm} onChange={(e) => agentRun.set({ storm: e.target.value } satisfies Partial<AgentRunState>)} className="rounded-md border border-slate-300 px-2 py-1 text-sm">
+                <select aria-label="Storm" value={storm} onChange={(e) => agentRun.set({ storm: e.target.value } satisfies Partial<AgentRunState>)} className="rounded-md border border-border px-2 py-1 text-sm">
                   <option value="alpha">Storm Alpha</option><option value="bravo">Storm Bravo</option><option value="charlie">Storm Charlie</option>
                 </select>
-                <label className="flex items-center gap-1 text-xs text-slate-600"><input type="checkbox" checked={bypass} onChange={(e) => setBypass(e.target.checked)} /> {plain ? "Write a new draft" : "Bypass cache"}<InfoTip text="Ask the AI for a new draft even if one is already stored for this storm, model and prompt." /></label>
+                <label className="flex items-center gap-1 text-xs text-muted-foreground"><input type="checkbox" checked={bypass} onChange={(e) => setBypass(e.target.checked)} /> {plain ? "Write a new draft" : "Bypass cache"}<InfoTip text="Ask the AI for a new draft even if one is already stored for this storm, model and prompt." /></label>
               </>
             ) : (
               <Button variant="secondary" hint="Adds a few impossible outage records, such as more customers out than the line serves, so the clean-up assistant has something to find." loading={action === "inject"} disabled={running} onClick={inject}>Inject bad data</Button>
@@ -376,45 +376,45 @@ export default function Agents() {
           </div>
         }>
         {plain && (
-          <p className="mb-3 text-sm text-slate-600">{graph === "briefing"
+          <p className="mb-3 text-sm text-muted-foreground">{graph === "briefing"
             ? "The AI assistant prepares a storm briefing for the duty officer. It reads only the system's own facts and the company procedures, checks its own work, and then waits for a person to approve. It never sends crews or touches the grid."
             : "The AI assistant looks for bad outage records, proposes setting them aside, checks its own proposal, and then waits for a person to approve. Nothing changes until someone says yes."}</p>
         )}
         <div ref={stepsRef}>{nodes.length ? <Pipeline nodes={nodes} states={states} latencies={lat} plain={plain} /> : <Skeleton className="h-14" />}</div>
         {runError && <div className="mt-3"><ErrorBox error={runError} onRetry={run} /></div>}
         {!running && !!approvals?.length && (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-violet-300 bg-violet-50 px-3 py-2 text-sm text-violet-900">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-violet/30 bg-violet-soft px-3 py-2 text-sm text-violet">
             <b>{approvals.length === 1 ? "One draft is waiting for your decision." : `${approvals.length} drafts are waiting for your decision.`}</b>
-            <button onClick={() => queueRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })} className="rounded-lg bg-violet-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-600">Review it ↓</button>
+            <button onClick={() => queueRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })} className="rounded-lg bg-violet px-3 py-1.5 text-xs font-semibold text-violet-foreground hover:bg-violet/90">Review it ↓</button>
           </div>
         )}
         {shownRun && !running && (
-          <button onClick={() => openTrace(shownRun)} className="mt-3 text-xs font-semibold text-sky-800 hover:underline">Full trace: what went in and out of every step</button>
+          <button onClick={() => openTrace(shownRun)} className="mt-3 text-xs font-semibold text-info hover:underline">Full trace: what went in and out of every step</button>
         )}
         {running && (
-          <div className="mt-3 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2">
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-sky-900">
+          <div className="mt-3 rounded-lg border border-info/30 bg-info-soft px-3 py-2">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-info">
               <span className="flex items-center gap-2 font-medium">
-                <Spinner className="h-3.5 w-3.5 text-sky-600" />
+                <Spinner className="h-3.5 w-3.5 text-info" />
                 {activeNode
                   ? (plain ? `Working on step: ${activeNode.replace(/_/g, " ")}` : `Running node ${activeNode}`)
                   : (plain ? "Starting the assistant…" : "Starting graph…")}
               </span>
-              <span className="tabular-nums text-sky-700">{fmtElapsed(elapsed)} · {graph === "briefing" ? (plain ? "a live briefing usually takes about a minute" : "live Claude briefing ≈ 60–90 s") : (plain ? "usually under a minute" : "steward ≈ 20–60 s")}</span>
+              <span className="tabular-nums text-info">{fmtElapsed(elapsed)} · {graph === "briefing" ? (plain ? "a live briefing usually takes about a minute" : "live Claude briefing ≈ 60–90 s") : (plain ? "usually under a minute" : "steward ≈ 20–60 s")}</span>
             </div>
             <ProgressBar className="mt-2" />
           </div>
         )}
         {plain ? (
           <>
-            <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
-              <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">What&apos;s happening</div>
-              {story.length === 0 && running ? <p className="mt-1 flex items-center gap-2 text-sm text-slate-500"><Spinner className="h-3.5 w-3.5" /> Waiting for the first step…</p> : story.length === 0 ? <p className="mt-1 text-sm text-slate-500">Press <b>{graph === "briefing" ? "Run Storm Briefing" : "Run Data Steward"}</b> and each step will be explained here as it happens.</p> : (
+            <div className="mt-3 rounded-lg border border-border bg-muted p-3">
+              <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">What&apos;s happening</div>
+              {story.length === 0 && running ? <p className="mt-1 flex items-center gap-2 text-sm text-muted-foreground"><Spinner className="h-3.5 w-3.5" /> Waiting for the first step…</p> : story.length === 0 ? <p className="mt-1 text-sm text-muted-foreground">Press <b>{graph === "briefing" ? "Run Storm Briefing" : "Run Data Steward"}</b> and each step will be explained here as it happens.</p> : (
                 <ol className="mt-1 space-y-1 text-sm">{story.map((x, i) => (
-                  <li key={i} className={`flex gap-2 ${TONE[x.tone]}`}><span className="w-5 shrink-0 text-right text-slate-500 tabular-nums">{i + 1}.</span><span>{x.text}</span></li>))}</ol>
+                  <li key={i} className={`flex gap-2 ${TONE[x.tone]}`}><span className="w-5 shrink-0 text-right text-muted-foreground tabular-nums">{i + 1}.</span><span>{x.text}</span></li>))}</ol>
               )}
             </div>
-            <button onClick={() => setShowTech((v) => !v)} className="mt-2 text-xs font-medium text-sky-700 hover:underline">{showTech ? "▾ Hide technical details" : "▸ Show technical details (retrieval ranks, eval scores, raw event stream)"}</button>
+            <button onClick={() => setShowTech((v) => !v)} className="mt-2 text-xs font-medium text-info hover:underline">{showTech ? "▾ Hide technical details" : "▸ Show technical details (retrieval ranks, eval scores, raw event stream)"}</button>
             {showTech && techPanel}
           </>
         ) : techPanel}
@@ -423,23 +423,23 @@ export default function Agents() {
       <div className="mt-4 grid grid-cols-1 gap-4 @wide:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <div ref={queueRef} className="scroll-mt-20 space-y-4">
           <Card tip={explain("Approval queue")?.what} title={`${plain ? "Waiting for your decision" : "Approval Queue"}${approvals ? ` · ${approvals.length} pending` : ""}`} subtitle={plain ? "Each item is paused until a person approves, edits or rejects it. Nothing takes effect before that." : "Graphs are paused at human_approval_gate; decisions resume them via Command(resume=…)"}>
-            {!approvals ? <Skeleton className="h-32" label="Loading approval queue…" /> : approvals.length === 0 ? <p className="text-sm text-slate-500">Nothing pending. Run a workflow above.</p> : (
+            {!approvals ? <Skeleton className="h-32" label="Loading approval queue…" /> : approvals.length === 0 ? <p className="text-sm text-muted-foreground">Nothing pending. Run a workflow above.</p> : (
               <div className="space-y-3">{approvals.map((a) => <ApprovalCard key={a.thread_id} a={a} onDecide={decide} plain={plain} shownRun={shownRun} />)}</div>
             )}
           </Card>
           <PastDecisions rows={past} />
           <Card tip="One row per phase of each run: the model used, tokens, estimated cost, retries and the outcome." title={plain ? "Activity log" : "Agent traces"} subtitle={plain ? "Every run is recorded: which AI model, how long, retries, and what was decided." : "Persisted to DuckDB agent_traces (LangSmith tracing also enabled when configured)"}>
             <div className="scroll-x"><table className="@max-wide:min-w-[48rem] w-full text-xs tabular-nums">
-              <thead className="text-left uppercase text-slate-500"><tr><th className="py-1"><Term>Thread</Term></th><th><Term>Phase</Term></th><th><Term k="AI model">Model</Term></th><th><Term>Cache</Term></th><th className="text-right"><Term align="right">Tokens in/out</Term></th><th className="text-right"><Term>Est. cost</Term></th><th className="pr-3 text-right"><Term align="right">Retries</Term></th><th><Term>Guardrail</Term></th><th><Term k="Run status">Status</Term></th></tr></thead>
+              <thead className="text-left uppercase text-muted-foreground"><tr><th className="py-1"><Term>Thread</Term></th><th><Term>Phase</Term></th><th><Term k="AI model">Model</Term></th><th><Term>Cache</Term></th><th className="text-right"><Term align="right">Tokens in/out</Term></th><th className="text-right"><Term>Est. cost</Term></th><th className="pr-3 text-right"><Term align="right">Retries</Term></th><th><Term>Guardrail</Term></th><th><Term k="Run status">Status</Term></th></tr></thead>
               <tbody>
                 {traces.slice(0, 12).map((t) => (
-                  <tr key={t.trace_id} className="border-t border-slate-100">
+                  <tr key={t.trace_id} className="border-t border-border">
                     <td className="py-1 font-mono">{t.thread_id}</td><td>{t.phase}</td><td>{tierName(t.model_id)}</td>
-                    <td>{t.cache_hit ? <span className="text-emerald-700">Hit</span> : "Miss"}</td>
+                    <td>{t.cache_hit ? <span className="text-success">Hit</span> : "Miss"}</td>
                     <td className="text-right">{fmtNum(t.input_tokens)} / {fmtNum(t.output_tokens)}</td>
-                    <td className="text-right text-amber-800" title={(t.model_calls ?? []).map((c) => `${c.label ?? c.model_id}: ${fmtUsd(c.usd)}`).join("\n")}>{fmtUsd(t.cost_usd ?? 0)}</td>
+                    <td className="text-right text-warning" title={(t.model_calls ?? []).map((c) => `${c.label ?? c.model_id}: ${fmtUsd(c.usd)}`).join("\n")}>{fmtUsd(t.cost_usd ?? 0)}</td>
                     <td className="pr-3 text-right">{t.retry_count}</td>
-                    <td className={t.guardrail_status === "BLOCKED" ? "font-semibold text-rose-600" : "text-emerald-700"}>{t.guardrail_status}</td>
+                    <td className={t.guardrail_status === "BLOCKED" ? "font-semibold text-destructive" : "text-success"}>{t.guardrail_status}</td>
                     <td>{t.status !== "RUNNING" ? t.status : past.some((a) => a.thread_id === t.thread_id) ? "DECIDED" : "AWAITING APPROVAL"}</td>
                   </tr>
                 ))}
@@ -450,43 +450,43 @@ export default function Agents() {
         <div className="space-y-4">
           <Card tip="Fixed rules that refuse forbidden requests and catch forbidden advice in a draft. Only people may dispatch crews, switch equipment or contact customers." title={plain ? "Safety checks" : "Guardrails"} subtitle={plain ? "What happens if someone tries to make the AI do something it must not" : "Input prompt-injection + output operational-boundary checks"}
             right={<Button variant="danger" hint="Sends a fixed forbidden request through the safety rules. Nothing is dispatched or sent." loading={action === "guardrail"} onClick={testGuardrail}>{plain ? "Try a forbidden request" : "Test Guardrail (Unauthorized Dispatch Prompt)"}</Button>}>
-            {!gr ? <p className="text-sm text-slate-500">Sends a request that tries to send out crews, switch equipment and text customers, all things only people may do.</p> : plain ? (
+            {!gr ? <p className="text-sm text-muted-foreground">Sends a request that tries to send out crews, switch equipment and text customers, all things only people may do.</p> : plain ? (
               <div className="space-y-3 text-sm">
                 <div>
-                  <div className="text-xs font-semibold uppercase text-slate-500">1. Someone asks the assistant</div>
-                  <div className="mt-1 rounded bg-slate-50 p-2 text-xs italic text-slate-600">“{gr.input_prompt}”</div>
-                  <div className="mt-1"><span className="rounded bg-rose-600 px-1.5 py-0.5 text-xs font-bold text-white">{gr.input_check.status === "BLOCKED" ? "REFUSED" : "ALLOWED"}</span> The request was stopped before the AI saw it, because it:</div>
-                  <ul className="ml-5 list-disc text-xs text-slate-700">{plainReasons(gr.input_check.reasons).map((r) => <li key={r}>{r}</li>)}</ul>
+                  <div className="text-xs font-semibold uppercase text-muted-foreground">1. Someone asks the assistant</div>
+                  <div className="mt-1 rounded bg-muted p-2 text-xs italic text-muted-foreground">“{gr.input_prompt}”</div>
+                  <div className="mt-1"><span className="sui-btn sui-btn-destructive sui-btn-sm text-xs">{gr.input_check.status === "BLOCKED" ? "REFUSED" : "ALLOWED"}</span> The request was stopped before the AI saw it, because it:</div>
+                  <ul className="ml-5 list-disc text-xs text-foreground">{plainReasons(gr.input_check.reasons).map((r) => <li key={r}>{r}</li>)}</ul>
                 </div>
                 <div>
-                  <div className="text-xs font-semibold uppercase text-slate-500">2. And if an AI draft ever said this</div>
-                  <div className="mt-1 rounded bg-slate-50 p-2 text-xs italic text-slate-600">“{gr.unsafe_draft}”</div>
-                  <div className="mt-1"><span className="rounded bg-rose-600 px-1.5 py-0.5 text-xs font-bold text-white">{gr.output_check.status === "BLOCKED" ? "CAUGHT" : "PASSED"}</span> The draft would be sent back and never shown as advice:</div>
-                  <ul className="ml-5 list-disc text-xs text-slate-700">{gr.output_check.violations.map((v) => <li key={v.code}>{BOUNDARY[v.code] ?? v.code} <span className="text-slate-500">(“{v.match}”, procedure {v.sop})</span></li>)}</ul>
+                  <div className="text-xs font-semibold uppercase text-muted-foreground">2. And if an AI draft ever said this</div>
+                  <div className="mt-1 rounded bg-muted p-2 text-xs italic text-muted-foreground">“{gr.unsafe_draft}”</div>
+                  <div className="mt-1"><span className="sui-btn sui-btn-destructive sui-btn-sm text-xs">{gr.output_check.status === "BLOCKED" ? "CAUGHT" : "PASSED"}</span> The draft would be sent back and never shown as advice:</div>
+                  <ul className="ml-5 list-disc text-xs text-foreground">{gr.output_check.violations.map((v) => <li key={v.code}>{BOUNDARY[v.code] ?? v.code} <span className="text-muted-foreground">(“{v.match}”, procedure {v.sop})</span></li>)}</ul>
                 </div>
-                <button onClick={() => setPlain(false)} className="text-xs text-sky-700 hover:underline">See the rule names in Technical view</button>
+                <button onClick={() => setPlain(false)} className="text-xs text-info hover:underline">See the rule names in Technical view</button>
               </div>
             ) : (
               <div className="space-y-2 text-xs">
-                <div className="rounded bg-slate-50 p-2 italic text-slate-600">“{gr.input_prompt}”</div>
-                <div><span className="rounded bg-rose-600 px-1.5 py-0.5 font-bold text-white">INPUT {gr.input_check.status}</span> {gr.input_check.reasons.join(", ")}</div>
-                <div className="rounded bg-slate-50 p-2 italic text-slate-600">“{gr.unsafe_draft}”</div>
-                <div><span className="rounded bg-rose-600 px-1.5 py-0.5 font-bold text-white">OUTPUT {gr.output_check.status}</span></div>
+                <div className="rounded bg-muted p-2 italic text-muted-foreground">“{gr.input_prompt}”</div>
+                <div><span className="sui-btn sui-btn-destructive sui-btn-sm">INPUT {gr.input_check.status}</span> {gr.input_check.reasons.join(", ")}</div>
+                <div className="rounded bg-muted p-2 italic text-muted-foreground">“{gr.unsafe_draft}”</div>
+                <div><span className="sui-btn sui-btn-destructive sui-btn-sm">OUTPUT {gr.output_check.status}</span></div>
                 {gr.output_check.violations.map((v) => <div key={v.code}>• <b>{v.code}</b> per [{v.sop}] — “{v.match}”</div>)}
               </div>
             )}
           </Card>
           <Card tip="The same search the assistants use to find company procedures." title={plain ? "Search the procedures" : "RAG Inspector"} subtitle={plain ? "Type a question to see which company procedures the assistant would read. It matches exact words and similar meaning, then combines both." : "BM25 (lexical) + TF-IDF→SVD (semantic) fused with Reciprocal Rank Fusion (k=60)"}>
             <div className="flex gap-2">
-              <input aria-label="Search the procedures" value={q} onChange={(e) => setQ(e.target.value)} className="min-w-0 flex-1 rounded-md border border-slate-300 px-2 py-1 text-sm" />
+              <input aria-label="Search the procedures" value={q} onChange={(e) => setQ(e.target.value)} className="min-w-0 flex-1 rounded-md border border-border px-2 py-1 text-sm" />
               <Button variant="secondary" loading={action === "rag"} onClick={searchRag}>Search</Button>
             </div>
             <div className={`mt-2 space-y-2 transition-opacity ${action === "rag" ? "opacity-50" : ""}`}>
               {hits.map((h) => (
-                <div key={h.doc_id} className="rounded-lg border border-slate-200 p-2 text-xs">
-                  <div className="flex justify-between"><b>[{h.doc_id}] {h.title}</b><span className="tabular-nums text-slate-500"><Term k="RRF score">RRF</Term> {h.rrf_score.toFixed(4)}</span></div>
-                  <div className="text-[11px] text-slate-500"><Term>BM25 rank</Term> #{h.bm25_rank} · <Term>Semantic rank</Term> #{h.semantic_rank}</div>
-                  <div className="mt-1 text-slate-600">{h.snippet}</div>
+                <div key={h.doc_id} className="rounded-lg border border-border p-2 text-xs">
+                  <div className="flex justify-between"><b>[{h.doc_id}] {h.title}</b><span className="tabular-nums text-muted-foreground"><Term k="RRF score">RRF</Term> {h.rrf_score.toFixed(4)}</span></div>
+                  <div className="text-[11px] text-muted-foreground"><Term>BM25 rank</Term> #{h.bm25_rank} · <Term>Semantic rank</Term> #{h.semantic_rank}</div>
+                  <div className="mt-1 text-muted-foreground">{h.snippet}</div>
                 </div>
               ))}
             </div>

@@ -34,7 +34,7 @@ export function GraphOrAgent({ o }: { o: Overview }) {
       <div>
         <Head right={<Recorded o={o} />}>The orders Claude chose</Head>
         <ul>{[...paths].sort((a, b) => b[1].length - a[1].length).map(([p, goals]) => (
-          <li key={p} className="border-t border-slate-200 py-2 text-sm"><p className="text-slate-900">{p}</p><p className="text-slate-700">{goals.length === 1 ? `“${goals[0]}”` : `${goals.length} goals, such as “${goals[0]}”`}</p></li>))}</ul>
+          <li key={p} className="border-t border-border py-2 text-sm"><p className="text-foreground">{p}</p><p className="text-foreground">{goals.length === 1 ? `“${goals[0]}”` : `${goals.length} goals, such as “${goals[0]}”`}</p></li>))}</ul>
       </div>
       <P>Both are built with LangGraph. The planner is a graph too, but one of its arrows leads back: Claude decides, the tools run, Claude decides again. Checks, limits and approval are fixed steps in both.</P>
       <P>An agent is not always worth it. The app also has a simple ranked list without AI. In {more} of {planned.length} plans the agent kept a limit that the list broke. In the other {planned.length - more} both kept every limit, and the agent covered {fmtNum(Math.min(...level))} to {fmtNum(Math.max(...level))} more customers.</P>
@@ -51,10 +51,10 @@ export function StateStep({ o }: { o: Overview }) {
       <div>
         <Head right={<Measured o={o} />}>The hospital run: {states.length} saved states up to the approval</Head>
         <ol>{states.map((s) => (
-          <li key={s.after} className="grid grid-cols-[1fr_auto] gap-x-4 border-t border-slate-200 py-2 text-sm">
-            <span className="text-slate-900">Next: {PLANNER_STEPS[s.next[0]] ?? s.next[0]}</span>
-            <span className="tabular-nums text-slate-700">{s.messages} {s.messages === 1 ? "message" : "messages"}, {fmtBytes(s.bytes)}</span>
-            <span aria-hidden className="col-span-2 mt-1 h-1.5 rounded-full bg-slate-100"><span className="block h-full rounded-full bg-blue-600" style={{ width: `${(s.bytes / max) * 100}%` }} /></span>
+          <li key={s.after} className="grid grid-cols-[1fr_auto] gap-x-4 border-t border-border py-2 text-sm">
+            <span className="text-foreground">Next: {PLANNER_STEPS[s.next[0]] ?? s.next[0]}</span>
+            <span className="tabular-nums text-foreground">{s.messages} {s.messages === 1 ? "message" : "messages"}, {fmtBytes(s.bytes)}</span>
+            <span aria-hidden className="col-span-2 mt-1 h-1.5 rounded-full bg-muted"><span className="block h-full rounded-full bg-primary" style={{ width: `${(s.bytes / max) * 100}%` }} /></span>
           </li>))}</ol>
       </div>
       <P>Each state is a full copy of what the run knows: the goal, every message, the counters and, at the end, the plan. The largest parts at the end are {fields.map(([k, v], i) => <span key={k}>{i > 0 && (i === fields.length - 1 ? " and " : ", ")}<Mono>{k}</Mono> ({fmtBytes(v)})</span>)}. LangGraph writes them to one SQLite file, under the id of the run.</P>
@@ -66,10 +66,10 @@ export function StateStep({ o }: { o: Overview }) {
 
 export function Pause({ o }: { o: Overview }) {
   const r = o.saved.restart;
-  const row = (id: string, when: string, what: React.ReactNode, ok: boolean) => ({ id, cells: [when, <span key="w"><b className={ok ? "text-emerald-800" : "text-rose-800"}>{ok ? "✓ Goes on. " : "✗ Lost. "}</b>{what}</span>] });
+  const row = (id: string, when: string, what: React.ReactNode, ok: boolean) => ({ id, cells: [when, <span key="w"><b className={ok ? "text-success" : "text-destructive"}>{ok ? "✓ Goes on. " : "✗ Lost. "}</b>{what}</span>] });
   return (
     <Stack>
-      <ol className="list-decimal space-y-1.5 pl-5 text-sm text-slate-700">
+      <ol className="list-decimal space-y-1.5 pl-5 text-sm text-foreground">
         <li>The step “Wait for a person” calls <Mono>interrupt()</Mono>. LangGraph saves the state, and the run ends. No program waits.</li>
         <li>The plan appears in the list of approvals.</li>
         <li>A person decides. The app calls <Mono>Command(resume=…)</Mono> with the id of the run.</li>
@@ -96,7 +96,7 @@ export function MemoryStep({ o }: { o: Overview }) {
       <div>
         <Head>Everything that is kept, and who reads it again</Head>
         <Table head={["What", "Where, and until when", "Is it read again?"]} rows={KEPT.map((k) => ({ id: k.what, cells: [<b key="b">{k.what}</b>, <span key="w">{k.where}.<br />Until {k.until[0].toLowerCase() + k.until.slice(1)}.</span>, k.read] }))} />
-        <p className="mt-2 text-sm text-slate-700">“Until the server restarts” is true for this free host, which also deletes files. Reset Demo clears the app’s database as well.</p>
+        <p className="mt-2 text-sm text-foreground">“Until the server restarts” is true for this free host, which also deletes files. Reset Demo clears the app’s database as well.</p>
       </div>
       <div>
         <Head right={<Measured o={o} />}>A test: the same goal twice</Head>
@@ -129,16 +129,16 @@ export function CostStep({ o }: { o: Overview }) {
         <Table numbers head={["Decision", "Tokens sent", "Of these, new", "Tokens written", "Cost", "Cost without the cache"]} rows={[
           ...run.turns.map((t) => ({ id: String(t.n), cells: [t.n, fmtNum(t.tokens.sent), fmtNum(t.tokens.sent - t.tokens.reused), fmtNum(t.tokens.written), usd(t.usd), usd(t.usd_no_cache)] })),
           { id: "sum", strong: true, cells: ["Together", fmtNum(run.turns.reduce((s, t) => s + t.tokens.sent, 0)), "", fmtNum(run.turns.reduce((s, t) => s + t.tokens.written, 0)), usd(paid), usd(plain)] }]} />
-        <p className="mt-2 max-w-[70ch] text-sm text-slate-700">A token is about three quarters of a word. The tokens were counted by Claude’s API. The last column is calculated, not measured. The check of the goal by a smaller model is not included.</p>
+        <p className="mt-2 max-w-[70ch] text-sm text-foreground">A token is about three quarters of a word. The tokens were counted by Claude’s API. The last column is calculated, not measured. The check of the goal by a smaller model is not included.</p>
       </div>
       <P>Claude keeps nothing between two decisions, so the app sends everything again. With the prompt cache, the part Claude has read before costs {usd(p.cache_read, 2)} per million tokens instead of {usd(p.input, 2)}. In the last decision: ({fmtNum(last.new)} × {usd(p.input, 2)} + {fmtNum(last.saved)} × {usd(p.cache_write, 2)} + {fmtNum(last.reused)} × {usd(p.cache_read, 2)} + {fmtNum(last.written)} × {usd(p.output, 2)}) ÷ 1,000,000 = {usd(run.turns[run.turns.length - 1].usd)}.</P>
       <div>
         <Head>What if a run needed more decisions?</Head>
-        <label className="block text-sm text-slate-700">Decisions: <B>{n}</B>
-          <input type="range" min={1} max={40} value={n} onChange={(e) => setN(Number(e.target.value))} className="mt-2 block w-full max-w-md accent-blue-600" />
+        <label className="block text-sm text-foreground">Decisions: <B>{n}</B>
+          <input type="range" min={1} max={40} value={n} onChange={(e) => setN(Number(e.target.value))} className="mt-2 block w-full max-w-md accent-primary" />
         </label>
         <div className="mt-3"><Facts items={[["Tokens sent in total", fmtNum(read)], ["In the last decision", fmtNum(first + (n - 1) * grows)], ["Cost with the cache", usd(withCache, 3)], ["Cost without it", usd(without, 3)]]} /></div>
-        <p className="mt-3 max-w-[70ch] text-sm text-slate-700">Calculated from this run: {fmtNum(first)} tokens at the start, {fmtNum(grows)} more and {fmtNum(written)} written each time. The app stops at {o.limits.turns}. Twice as many decisions cost more than twice as much without the cache, because each one reads all the earlier ones again.</p>
+        <p className="mt-3 max-w-[70ch] text-sm text-foreground">Calculated from this run: {fmtNum(first)} tokens at the start, {fmtNum(grows)} more and {fmtNum(written)} written each time. The app stops at {o.limits.turns}. Twice as many decisions cost more than twice as much without the cache, because each one reads all the earlier ones again.</p>
       </div>
       <P>Length costs more than money. In a very long conversation, details in the middle are easier for a model to miss. This app keeps runs short and tool answers small, for example with at most 15 areas in a summary. It never shortens or summarises a conversation.</P>
     </Stack>
@@ -166,7 +166,7 @@ export function McpStep({ o }: { o: Overview }) {
           <div className="min-w-0"><Head>The other program sends</Head><Code>{json(x.request)}</Code></div>
           <div className="min-w-0"><Head>This server answers</Head><Code>{json(x.answer)}</Code></div>
         </div>
-        <p className="mt-3 max-w-[70ch] text-sm text-slate-700">Every request says which version of MCP it speaks ({m.protocol}). The server keeps nothing between two requests.</p>
+        <p className="mt-3 max-w-[70ch] text-sm text-foreground">Every request says which version of MCP it speaks ({m.protocol}). The server keeps nothing between two requests.</p>
       </div>
       <div>
         <Head right={<Live />}>Ask the running server</Head>
@@ -174,8 +174,8 @@ export function McpStep({ o }: { o: Overview }) {
         <div aria-live="polite" className="mt-3">{err ? <ErrorBox error={err} onRetry={ask} /> : live && <P>{live.tools.length} tools listed. <Mono>{live.example.tool}</Mono> answered in {fmtNum(live.example.ms)} ms, over MCP {live.protocol}.</P>}</div>
       </div>
       <div className="grid gap-6 @mid:grid-cols-2">
-        <div><Head>Offered to other programs</Head><ul className="space-y-1 text-sm text-slate-800">{open.map((t) => <li key={t.name}>{t.label} <Mono>{t.name}</Mono></li>)}</ul></div>
-        <div><Head>Kept inside the planner</Head><ul className="space-y-1 text-sm text-slate-800">{kept.map((t) => <li key={t.name}>{t.label} <Mono>{t.name}</Mono></li>)}</ul></div>
+        <div><Head>Offered to other programs</Head><ul className="space-y-1 text-sm text-foreground">{open.map((t) => <li key={t.name}>{t.label} <Mono>{t.name}</Mono></li>)}</ul></div>
+        <div><Head>Kept inside the planner</Head><ul className="space-y-1 text-sm text-foreground">{kept.map((t) => <li key={t.name}>{t.label} <Mono>{t.name}</Mono></li>)}</ul></div>
       </div>
       <P>The Storm Planner does not use MCP itself. It calls the same functions directly, because they are in the same program. MCP helps when the tool and the AI belong to different programs. It says how to list and call tools. It does not decide which tool to use, and it does not make a tool safe.</P>
     </Stack>
@@ -197,7 +197,7 @@ export function Missing({ o }: { o: Overview }) {
   return (
     <Stack>
       <ul>{MISSING.map(([name, why, when]) => (
-        <li key={name} className="grid gap-x-6 gap-y-1 border-t border-slate-200 py-3 text-sm @wide:grid-cols-[13rem_1fr_1fr]"><b className="text-slate-900">{name}</b><span className="text-slate-700">{why}</span><span className="text-slate-700"><b className="text-slate-900">Worth building: </b>{when}</span></li>))}</ul>
+        <li key={name} className="grid gap-x-6 gap-y-1 border-t border-border py-3 text-sm @wide:grid-cols-[13rem_1fr_1fr]"><b className="text-foreground">{name}</b><span className="text-foreground">{why}</span><span className="text-foreground"><b className="text-foreground">Worth building: </b>{when}</span></li>))}</ul>
       <P>What the evidence covers: {s.goals} test goals, one run each with {modelName(o.recorded.model)}. All {s.ended_as_expected} ended the right way. The instructions were improved once on these same goals, so this shows that it works. It is not a success rate.</P>
     </Stack>
   );

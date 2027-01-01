@@ -10,12 +10,13 @@ import { useApp } from "./AppState";
 import { groupLabel } from "@/lib/nav";
 import { HoodButton } from "./HoodButton";
 
-export const BAND_COLORS: Record<Band, { pill: string; hex: string }> = {
-  Low: { pill: "bg-emerald-50 text-emerald-700 ring-emerald-200", hex: "#10b981" },
-  Medium: { pill: "bg-amber-50 text-amber-700 ring-amber-200", hex: "#f59e0b" },
-  High: { pill: "bg-orange-50 text-orange-700 ring-orange-300", hex: "#f97316" },
-  Critical: { pill: "bg-rose-50 text-rose-700 ring-rose-300", hex: "#e11d48" },
-  UNSCORED: { pill: "bg-slate-100 text-slate-600 ring-slate-300", hex: "#94a3b8" },
+// `hex` is the risk scale drawn on the map canvas, which cannot read CSS variables. It is data, not an interface colour.
+export const BAND_COLORS: Record<Band, { pill: string; hex: string }> = { // standard-ui-ignore
+  Low: { pill: "bg-success-soft text-success ring-success/30", hex: "#10b981" }, // standard-ui-ignore
+  Medium: { pill: "bg-warning-soft text-warning ring-warning/30", hex: "#f59e0b" }, // standard-ui-ignore
+  High: { pill: "bg-orange-soft text-orange ring-orange/30", hex: "#f97316" }, // standard-ui-ignore
+  Critical: { pill: "bg-destructive-soft text-destructive ring-destructive/30", hex: "#e11d48" }, // standard-ui-ignore
+  UNSCORED: { pill: "bg-muted text-muted-foreground ring-border", hex: "#94a3b8" }, // standard-ui-ignore
 };
 
 type PopPos = { x: number; y: number; up: boolean };
@@ -57,7 +58,7 @@ function Popover({ id, pos, width, anchor, onClose, children }: {
   }, [onClose, anchor]);
   return createPortal(
     <span id={id} role="tooltip" style={{ left: pos.x, top: pos.y, width, transform: pos.up ? "translateY(-100%)" : undefined }}
-      className="pointer-events-none fixed z-[1100] whitespace-normal rounded-lg bg-slate-900 px-3 py-2 text-left text-xs font-normal normal-case leading-snug tracking-normal text-slate-100 shadow-xl">
+      className="pointer-events-none fixed z-[1100] whitespace-normal rounded-lg bg-foreground px-3 py-2 text-left text-xs font-normal normal-case leading-snug tracking-normal text-background shadow-lg">
       {children}
     </span>, document.body);
 }
@@ -89,13 +90,13 @@ export function InfoTip({ term, tip, text }: { term?: string; tip?: Tip; text?: 
         if (touched.current) { if (pos) close(); else show(); }
         touched.current = false;
       }}
-      className="relative ml-1 inline-flex pointer-coarse:before:absolute pointer-coarse:before:-inset-2.5 pointer-coarse:before:content-[''] h-3.5 w-3.5 shrink-0 cursor-help items-center justify-center rounded-full bg-slate-200 align-middle text-[9px] font-bold normal-case leading-none tracking-normal text-slate-600 hover:bg-sky-600 hover:text-white focus:bg-sky-600 focus:text-white focus:outline-none">
+      className="relative ml-1 inline-flex pointer-coarse:before:absolute pointer-coarse:before:-inset-2.5 pointer-coarse:before:content-[''] h-3.5 w-3.5 shrink-0 cursor-help items-center justify-center rounded-full bg-secondary-hover align-middle text-[9px] font-bold normal-case leading-none tracking-normal text-muted-foreground hover:bg-info hover:text-info-foreground focus:bg-info focus:text-info-foreground focus:outline-none">
       i
       {pos && (
         <Popover id={id} pos={pos} width={fitWidth(W)} anchor={ref} onClose={close}>
           {t.what}
-          {learning && t.why && <span className="mt-1 block text-sky-300">Why it matters: {t.why}</span>}
-          {detail && <span className="mt-1.5 block border-t border-slate-700 pt-1.5 text-violet-300">Learning: {detail}</span>}
+          {learning && t.why && <span className="mt-1 block text-info">Why it matters: {t.why}</span>}
+          {detail && <span className="mt-1.5 block border-t border-foreground pt-1.5 text-violet">Learning: {detail}</span>}
         </Popover>
       )}
     </span>
@@ -191,7 +192,7 @@ export function RiskPill({ band }: { band: Band }) {
 
 function ShapCaption() {
   const { plain } = useApp();
-  return <div className="pt-1 text-[11px] text-slate-500">{plain ? "Red bars push the risk up, blue bars push it down. Longer bar = bigger effect." : "TreeSHAP log-odds contributions · rose pushes risk up, blue pushes risk down"}</div>;
+  return <div className="pt-1 text-[11px] text-muted-foreground">{plain ? "Red bars push the risk up, blue bars push it down. Longer bar = bigger effect." : "TreeSHAP log-odds contributions · rose pushes risk up, blue pushes risk down"}</div>;
 }
 
 /** Label text followed by a glossary tooltip when one exists. */
@@ -204,12 +205,12 @@ export function Card({ title, subtitle, right, children, className = "", tip }: 
   title?: React.ReactNode; subtitle?: React.ReactNode; right?: React.ReactNode; children: React.ReactNode; className?: string; tip?: string;
 }) {
   return (
-    <section className={`rounded-xl border border-slate-200 bg-white shadow-sm ${className}`}>
+    <section className={`rounded-lg border border-border bg-card text-card-foreground shadow-sm ${className}`}>
       {(title || right) && (
-        <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 border-b border-slate-100 px-4 py-3 @wide:flex-nowrap">
+        <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 border-b border-border px-4 py-3 @wide:flex-nowrap">
           <div className="min-w-0 flex-1 basis-56 @wide:min-w-auto @wide:flex-initial @wide:basis-auto">
-            {title && <h2 className="text-sm font-semibold text-slate-900">{title}<InfoTip term={typeof title === "string" ? title : undefined} text={tip} align="left" /></h2>}
-            {subtitle && <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>}
+            {title && <h2 className="text-sm font-semibold text-foreground">{title}<InfoTip term={typeof title === "string" ? title : undefined} text={tip} align="left" /></h2>}
+            {subtitle && <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>}
           </div>
           {right}
         </header>
@@ -223,13 +224,13 @@ export function Kpi({ label, value, hint, tone = "slate", tip }: {
   label: string; value: React.ReactNode; hint?: React.ReactNode; tone?: "slate" | "rose" | "amber" | "emerald" | "sky"; tip?: string;
 }) {
   const tones: Record<string, string> = {
-    slate: "text-slate-900", rose: "text-rose-600", amber: "text-amber-600", emerald: "text-emerald-600", sky: "text-sky-600",
+    slate: "text-foreground", rose: "text-destructive", amber: "text-warning", emerald: "text-success", sky: "text-info",
   };
   return (
-    <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
-      <div className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}<InfoTip term={label} text={tip} align="left" /></div>
+    <div className="rounded-xl border border-border bg-card px-4 py-3 shadow-sm">
+      <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}<InfoTip term={label} text={tip} align="left" /></div>
       <div className={`mt-1 text-2xl font-semibold tabular-nums ${tones[tone]}`}>{value}</div>
-      {hint && <div className="mt-0.5 text-xs text-slate-500">{hint}</div>}
+      {hint && <div className="mt-0.5 text-xs text-muted-foreground">{hint}</div>}
     </div>
   );
 }
@@ -267,13 +268,13 @@ export function Skeleton({ className = "h-24", label, spinner = true }: { classN
     return () => clearTimeout(t);
   }, [label]);
   return (
-    <div aria-busy="true" className={`relative overflow-hidden rounded-lg bg-slate-200/60 ${className}`}>
-      <div className="absolute inset-0 animate-pulse bg-slate-200/60" />
+    <div aria-busy="true" className={`relative overflow-hidden rounded-lg bg-secondary-hover/60 ${className}`}>
+      <div className="absolute inset-0 animate-pulse bg-secondary-hover/60" />
       {spinner && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-4 text-center text-slate-500">
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-4 text-center text-muted-foreground">
           <Spinner className={label ? "h-6 w-6" : "h-4 w-4"} label={label} />
-          {label && <div className="text-sm font-medium text-slate-600">{label}</div>}
-          {label && slow && <div className="max-w-sm text-xs text-slate-500">Still working. The demo server sleeps when idle and can take up to a minute to wake.</div>}
+          {label && <div className="text-sm font-medium text-muted-foreground">{label}</div>}
+          {label && slow && <div className="max-w-sm text-xs text-muted-foreground">Still working. The demo server sleeps when idle and can take up to a minute to wake.</div>}
         </div>
       )}
     </div>
@@ -291,7 +292,7 @@ export function Refreshing({ active, label = "Updating…", children, className 
       <div className={`transition-opacity duration-200 ${active ? (blockInput ? "pointer-events-none opacity-60" : "opacity-90") : ""}`}>{children}</div>
       {active && (
         <div className="pointer-events-none absolute inset-x-0 top-3 z-10 flex justify-center">
-          <span className="flex items-center gap-2 rounded-full bg-slate-900/90 px-3 py-1.5 text-xs font-medium text-white shadow-lg">
+          <span className="flex items-center gap-2 rounded-full bg-foreground/90 px-3 py-1.5 text-xs font-medium text-background shadow-lg">
             <Spinner className="h-3.5 w-3.5" /> {label}
           </span>
         </div>
@@ -303,10 +304,10 @@ export function Refreshing({ active, label = "Updating…", children, className 
 /** Thin indeterminate progress bar (top of a card or the page). */
 export function ProgressBar({ value, className = "" }: { value?: number; className?: string }) {
   return (
-    <div className={`relative h-1.5 w-full overflow-hidden rounded-full bg-slate-200 ${className}`}>
+    <div className={`relative h-1.5 w-full overflow-hidden rounded-full bg-secondary-hover ${className}`}>
       {value === undefined
-        ? <div className="lsg-indeterminate absolute inset-y-0 w-1/3 rounded-full bg-sky-500" />
-        : <div className="h-full rounded-full bg-sky-500 transition-[width] duration-500" style={{ width: `${Math.max(2, Math.min(100, value))}%` }} />}
+        ? <div className="lsg-indeterminate absolute inset-y-0 w-1/3 rounded-full bg-info" />
+        : <div className="h-full rounded-full bg-info transition-[width] duration-500" style={{ width: `${Math.max(2, Math.min(100, value))}%` }} />}
     </div>
   );
 }
@@ -318,14 +319,15 @@ export function Button({ children, onClick, variant = "primary", disabled, loadi
   hint?: string;
 }) {
   const v: Record<string, string> = {
-    primary: "bg-slate-900 text-white hover:bg-slate-800",
-    secondary: "bg-white text-slate-800 ring-1 ring-slate-300 hover:bg-slate-50",
-    danger: "bg-rose-600 text-white hover:bg-rose-500",
-    ghost: "text-slate-600 hover:bg-slate-100",
+    // The Standard UI button looks: one primary for each view, secondary (outlined) beside it.
+    primary: "sui-btn-primary",
+    secondary: "sui-btn-outline",
+    danger: "sui-btn-destructive",
+    ghost: "sui-btn-ghost",
   };
   const button = (
     <button type={type} onClick={onClick} disabled={disabled || loading} aria-busy={loading}
-      className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition disabled:cursor-not-allowed ${loading ? "disabled:opacity-80" : "disabled:opacity-50"} ${v[variant]} ${className}`}>
+      className={`sui-btn gap-1.5 ${loading ? "disabled:opacity-80" : ""} ${v[variant]} ${className}`}>
       {loading && <Spinner className="h-3.5 w-3.5" />}
       {children}
     </button>
@@ -355,9 +357,9 @@ export function PageHeader({ about, title, subtitle, right }: {
   return (
     <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2 @wide:flex-nowrap">
       <div className="min-w-0 flex-1 basis-72 @wide:min-w-auto @wide:flex-initial @wide:basis-auto">
-        <div className="text-xs font-semibold uppercase tracking-wider text-sky-700">{[group, about].filter(Boolean).join(" · ")}</div>
-        <h1 className="text-xl font-semibold text-slate-900">{title}</h1>
-        {subtitle && <p className="mt-0.5 max-w-3xl text-sm text-slate-500">{subtitle}</p>}
+        <div className="text-xs font-semibold uppercase tracking-wider text-info">{[group, about].filter(Boolean).join(" · ")}</div>
+        <h1 className="text-xl font-semibold text-foreground">{title}</h1>
+        {subtitle && <p className="mt-0.5 max-w-3xl text-sm text-muted-foreground">{subtitle}</p>}
       </div>
       <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">{right}<HoodButton /></div>
     </div>
@@ -369,9 +371,9 @@ export function ErrorBox({ error, onRetry }: { error: string; onRetry?: () => vo
   const text = error.replace(/^(\w*Error: )+/, "");
   const offline = /failed to fetch|load failed|networkerror|unreachable|^50[234]/i.test(text);
   return (
-    <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+    <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive-soft px-4 py-3 text-sm text-destructive">
       <span className="min-w-0 [overflow-wrap:anywhere]">{offline ? "The demo server did not answer. It may be waking up, which can take a minute." : text}</span>
-      {onRetry && <button onClick={onRetry} className="rounded-lg bg-white px-3 py-1.5 font-medium text-slate-800 ring-1 ring-slate-300 hover:bg-slate-50">Try again</button>}
+      {onRetry && <button onClick={onRetry} className="rounded-lg bg-card px-3 py-1.5 font-medium text-foreground ring-1 ring-border hover:bg-muted">Try again</button>}
     </div>
   );
 }
@@ -385,10 +387,10 @@ export function ShapBars({ items, max }: { items: { label: string; text: string;
         const up = i.contribution >= 0;
         return (
           <div key={i.label} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 text-xs">
-            <div className="truncate text-right text-slate-700 max-lg:whitespace-normal" title={i.text}>{i.text}</div>
+            <div className="truncate text-right text-foreground max-lg:whitespace-normal" title={i.text}>{i.text}</div>
             <div className="flex items-center gap-1.5">
-              <div className="h-3.5 shrink-0 rounded-sm" style={{ width: `calc((100% - 3rem) * ${Math.max(w, 2) / 100})`, background: up ? "#e11d48" : "#0ea5e9" }} />
-              <span className={`tabular-nums ${up ? "text-rose-600" : "text-sky-600"}`}>
+              <div className="h-3.5 shrink-0 rounded-sm" style={{ width: `calc((100% - 3rem) * ${Math.max(w, 2) / 100})`, background: up ? "var(--destructive)" : "var(--info)" }} />
+              <span className={`tabular-nums ${up ? "text-destructive" : "text-info"}`}>
                 {up ? "+" : "−"}{Math.abs(i.contribution).toFixed(2)}
               </span>
             </div>
@@ -411,8 +413,8 @@ export function LearnNote({ title = "Learning note", children, className = "" }:
   const { learning } = useApp();
   if (!learning) return null;
   return (
-    <div className={`rounded-xl border border-violet-200 bg-violet-50/70 p-3 text-xs leading-relaxed text-slate-700 ${className}`}>
-      <div className="mb-0.5 text-[11px] font-bold uppercase tracking-wide text-violet-700">{title}</div>
+    <div className={`rounded-xl border border-violet/30 bg-violet-soft/70 p-3 text-xs leading-relaxed text-foreground ${className}`}>
+      <div className="mb-0.5 text-[11px] font-bold uppercase tracking-wide text-violet">{title}</div>
       {children}
     </div>
   );

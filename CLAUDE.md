@@ -20,3 +20,15 @@ Read `BUILD_SPEC.md` completely before writing code. Execute milestones **M1 thr
 - Backend tests: `cd api && pytest -q`
 - Frontend build check: `cd web && npm run build`
 - Report concise pass/fail evidence after every milestone before advancing. Stop after M6 for P0 review before starting M7.
+
+## Interface: Standard UI
+
+Every screen follows the Standard UI design system. Use the `standard-ui` skill for any interface work.
+
+- Colours, radii, shadows and type sizes come from tokens: `bg-card`, `text-muted-foreground`, `border-border`,
+  `var(--primary)`. Never a raw colour or a Tailwind palette class such as `bg-blue-600`.
+- `web/standard-ui/` is a copy of https://github.com/nareshagarwalTech/standard-ui. Do not edit it: change the design
+  there and run its `scripts/sync.mjs`.
+- The page is light. The sidebar, the architecture stage, the walkthrough player and the Ask header are dark surfaces: their root element carries `class="dark"`, and everything inside uses the same token names.
+- The risk scale on the map (`BAND_COLORS[...].hex`) is data drawn on a canvas, so it stays as hex values.
+- `npm --prefix web run lint` lists anything that is not a token. Keep it at 0 errors.

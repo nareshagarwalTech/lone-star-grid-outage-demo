@@ -38,7 +38,7 @@ const FILTER: Ways = [
 /** The totals of every way over the test questions. */
 function Totals({ rows, ways, first }: { rows: Row[]; ways: Ways; first: string }) {
   const shown = ways.filter((w) => rows[0].ways[w.id]);
-  return <Table numbers={2} head={[first, "Facts sent", "MRR"]} rows={shown.map((w, i) => { const t = total(rows, w.id); return { id: w.id, strong: i === 0, cells: [<span key="w"><B>{w.label}</B><span className="block text-slate-700">{w.what}</span></span>, <B key="f">{t.found} of {t.facts}</B>, t.mrr.toFixed(2)] }; })} />;
+  return <Table numbers={2} head={[first, "Facts sent", "MRR"]} rows={shown.map((w, i) => { const t = total(rows, w.id); return { id: w.id, strong: i === 0, cells: [<span key="w"><B>{w.label}</B><span className="block text-foreground">{w.what}</span></span>, <B key="f">{t.found} of {t.facts}</B>, t.mrr.toFixed(2)] }; })} />;
 }
 
 /** The way whose passages are open at first. */
@@ -72,7 +72,7 @@ export function FollowUps({ a }: { a: About }) {
       <Pick label="Follow-up question" value={id} onChange={setId} options={a.follow_ups.map((f) => ({ id: f.id, label: f.q }))} />
       <Loaded key={id} load={() => rankingApi.ways("follow", id)} id={id}>{(d) => (
         <Stack>
-          <div className="space-y-2 text-sm text-slate-900"><p className="w-fit max-w-full rounded-lg bg-slate-100 px-3 py-2">{d.before}</p><p className="w-fit max-w-full rounded-lg bg-sky-100 px-3 py-2">{d.question}</p></div>
+          <div className="space-y-2 text-sm text-foreground"><p className="w-fit max-w-full rounded-lg bg-muted px-3 py-2">{d.before}</p><p className="w-fit max-w-full rounded-lg bg-info-soft px-3 py-2">{d.question}</p></div>
           <One key={d.id} task="follow" d={d} ways={FOLLOW} />
         </Stack>)}</Loaded>
       <div><Head right={model(a, "follow")}>All {a.follow_ups.length} follow-ups</Head><Totals rows={a.ways.follow} ways={FOLLOW} first="What is searched for" /></div>
@@ -103,10 +103,10 @@ export function Expand({ a }: { a: About }) {
       <Loaded key={id} load={() => rankingApi.ways("expand", id)} id={id}>{(d) => <One key={d.id} task="expand" d={d} ways={EXPAND} />}</Loaded>
       <div>
         <Head right={model(a, "passage")}>All {rows.length} questions</Head>
-        <Table numbers={3} head={["What is searched for", `Facts, ${tuned.length} tuned on`, `Facts, ${held.length} held back`, "MRR, all"]} rows={shown.map((w, i) => ({ id: w.id, strong: i === 0, cells: [<span key="w"><B>{w.label}</B><span className="block text-slate-700">{w.what}</span></span>, `${total(tuned, w.id).found} of ${total(tuned, w.id).facts}`, `${total(held, w.id).found} of ${total(held, w.id).facts}`, total(rows, w.id).mrr.toFixed(2)] }))} />
+        <Table numbers={3} head={["What is searched for", `Facts, ${tuned.length} tuned on`, `Facts, ${held.length} held back`, "MRR, all"]} rows={shown.map((w, i) => ({ id: w.id, strong: i === 0, cells: [<span key="w"><B>{w.label}</B><span className="block text-foreground">{w.what}</span></span>, `${total(tuned, w.id).found} of ${total(tuned, w.id).facts}`, `${total(held, w.id).found} of ${total(held, w.id).facts}`, total(rows, w.id).mrr.toFixed(2)] }))} />
       </div>
       <P>Other phrasings made this search worse. Each one votes, so three vague versions outvote the exact words of the person.{d2 && ` The invented answer puts the first useful passage higher on ${d2.better.length} questions and lower on ${d2.worse.length}.`}</P>
-      <Note><b className="text-slate-900">The invented answer is often wrong, and that is allowed.</b> For the risk bands Claude made up thresholds that this app does not use. The text is only searched with, because it has the kind of words a real answer has. It must never reach the person or the prompt that writes the answer.</Note>
+      <Note><b className="text-foreground">The invented answer is often wrong, and that is allowed.</b> For the risk bands Claude made up thresholds that this app does not use. The text is only searched with, because it has the kind of words a real answer has. It must never reach the person or the prompt that writes the answer.</Note>
     </Stack>
   );
 }
@@ -120,7 +120,7 @@ export function Filters({ a }: { a: About }) {
       <Loaded key={id} load={() => rankingApi.ways("filter", id)} id={id}>{(d) => <One key={d.id} task="filter" d={d} ways={FILTER} />}</Loaded>
       <div>
         <Head right={<Saved date={a.made} />}>All {rows.length} questions</Head>
-        <Table numbers={3} head={["Where it looks", `Facts, ${tuned.length} tuned on`, `Facts, ${held.length} held back`, "MRR, all"]} rows={FILTER.map((w, i) => ({ id: w.id, strong: i === 0, cells: [<span key="w"><B>{w.label}</B><span className="block text-slate-700">{w.what}</span></span>, `${total(tuned, w.id).found} of ${total(tuned, w.id).facts}`, `${total(held, w.id).found} of ${total(held, w.id).facts}`, total(rows, w.id).mrr.toFixed(2)] }))} />
+        <Table numbers={3} head={["Where it looks", `Facts, ${tuned.length} tuned on`, `Facts, ${held.length} held back`, "MRR, all"]} rows={FILTER.map((w, i) => ({ id: w.id, strong: i === 0, cells: [<span key="w"><B>{w.label}</B><span className="block text-foreground">{w.what}</span></span>, `${total(tuned, w.id).found} of ${total(tuned, w.id).facts}`, `${total(held, w.id).found} of ${total(held, w.id).facts}`, total(rows, w.id).mrr.toFixed(2)] }))} />
       </div>
       <P>Guides only looks as good as everything on the questions that were written first, and worse on the later ones, whose answers are more often in the code. The filter is right when the person chooses it, and risky when the app guesses.</P>
       <P>A filter runs before the places are given out, so all six are filled. <To href="vectors&step=store">Embeddings</To> shows what happens when it runs after.</P>
@@ -138,7 +138,7 @@ export function Choice({ a }: { a: About }) {
       <Table head={["Step", "What the test showed", "What it adds", "In Ask"]} rows={[
         { id: "now", strong: true, cells: [<B key="n">Reranking with five signals</B>, mrr(now), "A few milliseconds", "Used now"] },
         { id: "f", cells: [<B key="n">Rewriting follow-ups</B>, `${f("follow", "claude")} facts, against ${f("follow", "alone")} without`, "Nothing extra, part of a call it already makes", "Used now"] },
-        ...(small ? [{ id: "s", cells: [<B key="n">Claude, small model, as reranker</B>, mrr(small), `${each("rank_fast")} per question`, <Link key="ask" href="/ask" className="text-sky-800 underline">Behind a switch, off at first</Link>] }] : []),
+        ...(small ? [{ id: "s", cells: [<B key="n">Claude, small model, as reranker</B>, mrr(small), `${each("rank_fast")} per question`, <Link key="ask" href="/ask" className="text-info underline">Behind a switch, off at first</Link>] }] : []),
         ...(large ? [{ id: "l", cells: [<B key="n">Claude, large model, as reranker</B>, mrr(large), `${each("rank_main")} per question`, "No. Many times the price for about as many facts"] }] : []),
         { id: "c", cells: [<B key="n">Cross-encoder</B>, mrr(cross), "A model server", "Not yet. Little gain on these documents"] },
         { id: "t", cells: [<B key="n">Splitting questions</B>, `${f("split", "claude_12")} facts, against ${f("split", "whole")}`, "A call, and twice the text for the answer", "Only for questions with several parts"] },
@@ -147,7 +147,7 @@ export function Choice({ a }: { a: About }) {
       <P>To try the small Claude model, open Ask and switch on “Let Claude reorder the passages”. If Claude is slow or fails, Ask keeps the order it had. The last column rests on {o.length} questions, {a.follow_ups.length} follow-ups and {a.two_part.length} two-part questions, all written by Claude. Real questions should confirm it first.</P>
       <div>
         <Head right={<Origin>From the documentation, not run here</Origin>}>On Databricks</Head>
-        <P>AI Search, the new name of Vector Search, has a built-in reranker. It is switched on for each query and typically adds less than a second. The notebook of this project searches in its hybrid mode and does not use the reranker, so it is not part of any score above. <Link href="/architecture?tab=lakehouse" className="text-sky-800 underline">See the Databricks version</Link>.</P>
+        <P>AI Search, the new name of Vector Search, has a built-in reranker. It is switched on for each query and typically adds less than a second. The notebook of this project searches in its hybrid mode and does not use the reranker, so it is not part of any score above. <Link href="/architecture?tab=lakehouse" className="text-info underline">See the Databricks version</Link>.</P>
       </div>
     </Stack>
   );

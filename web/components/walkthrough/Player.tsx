@@ -99,17 +99,17 @@ export default function Player({ live }: { live: ArchLive | null }) {
 
   return (
     <div className="space-y-3">
-      <div ref={boxRef} className={`overflow-hidden bg-slate-950 shadow-xl ring-1 ring-slate-800 ${filled ? "fixed inset-0 z-[70] m-0! flex flex-col overflow-y-auto" : "rounded-2xl"} [&:fullscreen]:flex [&:fullscreen]:flex-col [&:fullscreen]:justify-center [&:fullscreen]:rounded-none`}>
-        {filled && <div className="shrink-0 px-4 pt-2 text-[11px] leading-snug text-amber-300">{BANNER}</div>}
+      <div ref={boxRef} className={`dark overflow-hidden bg-background shadow-lg ring-1 ring-border ${filled ? "fixed inset-0 z-[70] m-0! flex flex-col overflow-y-auto" : "rounded-xl"} [&:fullscreen]:flex [&:fullscreen]:flex-col [&:fullscreen]:justify-center [&:fullscreen]:rounded-none`}>
+        {filled && <div className="shrink-0 px-4 pt-2 text-[11px] leading-snug text-warning">{BANNER}</div>}
         {/* title bar */}
         <div className="flex items-center justify-between gap-4 px-5 pt-4 @max-xl:px-4 @max-xl:pt-3">
           <div style={{ opacity: capO }}>
-            <div className="text-[11px] font-bold uppercase tracking-widest text-sky-400">
+            <div className="text-[11px] font-bold uppercase tracking-widest text-info">
               {String(idx + 1).padStart(2, "0")} / {SCENES.length} · {scene.chapter}
             </div>
-            <h2 className="text-xl font-semibold text-white">{scene.title}</h2>
+            <h2 className="text-xl font-semibold text-foreground">{scene.title}</h2>
           </div>
-          <div className="hidden text-right text-[11px] leading-tight text-slate-400 md:block">
+          <div className="hidden text-right text-[11px] leading-tight text-muted-foreground md:block">
             Lone Star Grid — Demo Utility<br />Synthetic demo data · fictional utility
           </div>
         </div>
@@ -119,14 +119,14 @@ export default function Player({ live }: { live: ArchLive | null }) {
             <SceneVisual id={scene.id} p={p} plain={plain} live={live} />
           </svg>
           {ended && (
-            <button onClick={toggle} className="absolute inset-0 grid place-items-center bg-slate-950/60 text-white">
-              <span className="rounded-full bg-white/10 px-6 py-3 text-lg font-semibold ring-1 ring-white/30 hover:bg-white/20">↺ Replay the walkthrough</span>
+            <button onClick={toggle} className="absolute inset-0 grid place-items-center bg-background/60 text-foreground">
+              <span className="rounded-full bg-foreground/10 px-6 py-3 text-lg font-semibold ring-1 ring-foreground/30 hover:bg-foreground/20">↺ Replay the walkthrough</span>
             </button>
           )}
         </div>
         {/* caption */}
         <div className="min-h-[64px] px-5 pb-2 pt-1" style={{ opacity: capO }}>
-          <p className="max-w-5xl text-sm leading-relaxed text-slate-200">{plain ? scene.plain : scene.tech}</p>
+          <p className="max-w-5xl text-sm leading-relaxed text-foreground">{plain ? scene.plain : scene.tech}</p>
         </div>
         {/* progress */}
         <div className="px-5">
@@ -134,27 +134,27 @@ export default function Player({ live }: { live: ArchLive | null }) {
             {SCENES.map((s, i) => (
               <button key={s.id} data-inline title={`${i + 1}. ${s.title}`} style={{ flexGrow: s.dur }}
                 onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); go(i, ((e.clientX - r.left) / r.width) * s.dur * 1000); }}
-                className="relative h-full min-w-0 overflow-hidden rounded-sm bg-slate-700/70 hover:bg-slate-600">
-                <span className="absolute inset-y-0 left-0 bg-sky-400" style={{ width: `${i < idx ? 100 : i === idx ? p * 100 : 0}%` }} />
+                className="relative h-full min-w-0 overflow-hidden rounded-sm bg-secondary-hover/70 hover:bg-secondary-hover">
+                <span className="absolute inset-y-0 left-0 bg-info" style={{ width: `${i < idx ? 100 : i === idx ? p * 100 : 0}%` }} />
               </button>
             ))}
           </div>
         </div>
         {/* controls */}
-        <div className="flex flex-wrap items-center gap-2 px-5 py-3 text-sm text-slate-300">
-          <button onClick={() => go(ms > 1500 ? idx : idx - 1)} className="rounded-md px-2 py-1 hover:bg-slate-800" title="Previous scene (←)">⏮</button>
-          <button onClick={toggle} className="w-24 rounded-md bg-white px-3 py-1 font-semibold text-slate-900 hover:bg-slate-200" title="Play / pause (Space)">
+        <div className="flex flex-wrap items-center gap-2 px-5 py-3 text-sm text-foreground/80">
+          <button onClick={() => go(ms > 1500 ? idx : idx - 1)} className="rounded-md px-2 py-1 hover:bg-muted" title="Previous scene (←)">⏮</button>
+          <button onClick={toggle} className="w-24 rounded-md bg-foreground px-3 py-1 font-semibold text-background hover:bg-foreground/90" title="Play / pause (Space)">
             {ended ? "↺ Replay" : playing ? "❚❚ Pause" : "▶ Play"}
           </button>
-          <button onClick={() => go(idx + 1)} className="rounded-md px-2 py-1 hover:bg-slate-800" title="Next scene (→)">⏭</button>
-          <span className="ml-1 tabular-nums text-slate-400">{fmtT(elapsed)} / {fmtT(TOTAL_SECONDS)}</span>
+          <button onClick={() => go(idx + 1)} className="rounded-md px-2 py-1 hover:bg-muted" title="Next scene (→)">⏭</button>
+          <span className="ml-1 tabular-nums text-muted-foreground">{fmtT(elapsed)} / {fmtT(TOTAL_SECONDS)}</span>
           <div className="ml-auto flex flex-wrap items-center gap-1">
             {SPEEDS.map((s) => (
               <button key={s} onClick={() => setSpeed(s)}
-                className={`rounded px-1.5 py-0.5 text-xs font-semibold ${speed === s ? "bg-slate-700 text-white" : "text-slate-400 hover:text-slate-200"}`}>{s}×</button>
+                className={`rounded px-1.5 py-0.5 text-xs font-semibold ${speed === s ? "bg-secondary-hover text-foreground" : "text-muted-foreground hover:text-foreground"}`}>{s}×</button>
             ))}
-            {scene.href && <Link href={scene.href} className="ml-2 rounded-md px-2 py-1 pointer-coarse:py-3 text-xs font-semibold text-sky-400 hover:bg-slate-800 @max-md:ml-0">Open <span className="@max-md:hidden">this </span>screen →</Link>}
-            <button onClick={fullscreen} className="ml-1 rounded-md px-2 py-1 hover:bg-slate-800" title="Fullscreen (F)">⛶</button>
+            {scene.href && <Link href={scene.href} className="ml-2 rounded-md px-2 py-1 pointer-coarse:py-3 text-xs font-semibold text-info hover:bg-muted @max-md:ml-0">Open <span className="@max-md:hidden">this </span>screen →</Link>}
+            <button onClick={fullscreen} className="ml-1 rounded-md px-2 py-1 hover:bg-muted" title="Fullscreen (F)">⛶</button>
           </div>
         </div>
       </div>
@@ -165,12 +165,12 @@ export default function Player({ live }: { live: ArchLive | null }) {
           const list = SCENES.map((s, i) => ({ s, i })).filter(({ s }) => s.chapter === ch);
           const active = scene.chapter === ch;
           return (
-            <div key={ch} className={`rounded-xl border bg-white p-2 ${active ? "border-sky-400 ring-2 ring-sky-100" : "border-slate-200"}`}>
-              <div className={`mb-1 text-[10px] font-bold uppercase tracking-wide ${active ? "text-sky-700" : "text-slate-500"}`}>{ch}</div>
+            <div key={ch} className={`rounded-xl border bg-foreground p-2 ${active ? "border-info ring-2 ring-info" : "border-foreground"}`}>
+              <div className={`mb-1 text-[10px] font-bold uppercase tracking-wide ${active ? "text-info" : "text-muted-foreground"}`}>{ch}</div>
               {list.map(({ s, i }) => (
                 <button key={s.id} onClick={() => { go(i); setPlaying(true); }}
-                  className={`block w-full rounded px-1.5 py-1 text-left text-[11px] leading-snug ${i === idx ? "bg-sky-50 font-semibold text-sky-900" : i < idx ? "text-slate-500 hover:bg-slate-50" : "text-slate-700 hover:bg-slate-50"}`}>
-                  <span className="mr-1 tabular-nums text-slate-500">{i + 1}</span>{s.title}
+                  className={`block w-full rounded px-1.5 py-1 text-left text-[11px] leading-snug ${i === idx ? "bg-info font-semibold text-info-foreground" : i < idx ? "text-background/70 hover:bg-foreground" : "text-background hover:bg-foreground"}`}>
+                  <span className="mr-1 tabular-nums text-muted-foreground">{i + 1}</span>{s.title}
                 </button>
               ))}
             </div>

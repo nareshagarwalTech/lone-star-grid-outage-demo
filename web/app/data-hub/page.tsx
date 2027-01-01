@@ -11,9 +11,9 @@ import { pageLabel } from "@/lib/nav";
 import type { HubTables } from "@/lib/types";
 
 const TIER_STYLE: Record<string, string> = {
-  bronze: "border-amber-300 bg-amber-50/60",
-  silver: "border-slate-300 bg-slate-50",
-  gold: "border-yellow-400 bg-yellow-50/70",
+  bronze: "border-warning/30 bg-warning-soft/60",
+  silver: "border-border bg-muted",
+  gold: "border-warning bg-warning-soft/70",
 };
 const TIER_DESC: Record<string, string> = {
   bronze: "Append-only raw payloads + ingested_at, source_system. No cleaning.",
@@ -76,19 +76,19 @@ export default function DataHub() {
       {!t ? <Skeleton className="h-64" label="Loading Bronze / Silver / Gold tables…" /> : (
         <Refreshing active={rebuilding} label="Rebuilding Bronze → Silver → Gold…">
         <div className="space-y-4">
-          <p className="text-sm text-slate-600">Click a table to see its rows. All of them are kept in one DuckDB database file on the server.</p>
+          <p className="text-sm text-muted-foreground">Click a table to see its rows. All of them are kept in one DuckDB database file on the server.</p>
           <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-3">
             {(["bronze", "silver", "gold"] as const).map((tier) => (
               <div key={tier} className={`rounded-xl border-2 p-4 ${TIER_STYLE[tier]}`}>
                 <div className="flex items-baseline justify-between">
                   <h2 className="text-sm font-bold uppercase tracking-wider"><Term k={tier[0].toUpperCase() + tier.slice(1)}>{tier}</Term></h2>
-                  <span className="text-xs text-slate-500">{tier === "bronze" ? "→" : tier === "silver" ? "→" : ""}</span>
+                  <span className="text-xs text-muted-foreground">{tier === "bronze" ? "→" : tier === "silver" ? "→" : ""}</span>
                 </div>
-                <p className="mb-2 mt-1 text-xs text-slate-600">{(plain ? TIER_PLAIN : TIER_DESC)[tier]}</p>
+                <p className="mb-2 mt-1 text-xs text-muted-foreground">{(plain ? TIER_PLAIN : TIER_DESC)[tier]}</p>
                 {t.tables.filter((x) => x.tier === tier).map((x) => (
                   <button key={x.table} onClick={() => choose(tier, x.table)} aria-pressed={pick.table === x.table}
-                    className={`flex w-full justify-between gap-2 rounded px-2 py-1 pointer-coarse:py-2 text-left text-xs hover:bg-white ${pick.table === x.table ? "bg-white font-semibold ring-1 ring-sky-500" : ""}`}>
-                    <span className="min-w-0 break-words">{TABLE[x.table] ? <>{TABLE[x.table].name} <span className="block font-mono text-[11px] font-normal text-slate-500">{x.table}</span></> : <span className="font-mono">{x.table}</span>}</span>
+                    className={`flex w-full justify-between gap-2 rounded px-2 py-1 pointer-coarse:py-2 text-left text-xs hover:bg-card ${pick.table === x.table ? "bg-card font-semibold ring-1 ring-info" : ""}`}>
+                    <span className="min-w-0 break-words">{TABLE[x.table] ? <>{TABLE[x.table].name} <span className="block font-mono text-[11px] font-normal text-muted-foreground">{x.table}</span></> : <span className="font-mono">{x.table}</span>}</span>
                     <span className="tabular-nums">{fmtNum(x.rows)}</span>
                   </button>
                 ))}
@@ -96,17 +96,17 @@ export default function DataHub() {
             ))}
           </div>
           <div ref={sampleBox} className="scroll-mt-20 max-lg:scroll-mt-28">
-          <Card title={<span><Term>Sample rows</Term> · {TABLE[pick.table]?.name ?? "Table"} <span className="font-mono font-normal text-slate-500">{pick.tier}.{pick.table}</span></span>}
-            subtitle={<>{TABLE[pick.table]?.holds}{TABLE[pick.table]?.seen && <> Used on <Link href={TABLE[pick.table].seen!} className="font-medium text-sky-800 underline">{pageLabel(TABLE[pick.table].seen!)}</Link>.</>} First 25 rows.</>}>
-            {!sample ? <Skeleton className="h-40" label="Loading sample rows…" /> : sample.rows.length === 0 ? <div className="text-sm text-slate-500">No rows.</div> : (
+          <Card title={<span><Term>Sample rows</Term> · {TABLE[pick.table]?.name ?? "Table"} <span className="font-mono font-normal text-muted-foreground">{pick.tier}.{pick.table}</span></span>}
+            subtitle={<>{TABLE[pick.table]?.holds}{TABLE[pick.table]?.seen && <> Used on <Link href={TABLE[pick.table].seen!} className="font-medium text-info underline">{pageLabel(TABLE[pick.table].seen!)}</Link>.</>} First 25 rows.</>}>
+            {!sample ? <Skeleton className="h-40" label="Loading sample rows…" /> : sample.rows.length === 0 ? <div className="text-sm text-muted-foreground">No rows.</div> : (
               <div tabIndex={0} role="region" aria-label="Sample rows" className="scroll-x max-h-64 overflow-y-auto">
                 <table className="w-full text-xs">
-                  <thead className="sticky top-0 bg-slate-50 text-left">
+                  <thead className="sticky top-0 bg-muted text-left">
                     <tr>{sample.columns.map((c) => <th key={c} className="whitespace-nowrap px-2 py-1 font-mono">{c}</th>)}</tr>
                   </thead>
                   <tbody>
                     {sample.rows.map((r, i) => (
-                      <tr key={i} className="border-t border-slate-100">
+                      <tr key={i} className="border-t border-border">
                         {sample.columns.map((c) => (
                           <td key={c} className="max-w-[220px] truncate whitespace-nowrap px-2 py-1 tabular-nums" title={String(r[c] ?? "")}>
                             {typeof r[c] === "number" ? Number(r[c]).toLocaleString("en-US", { maximumFractionDigits: 3 }) : String(r[c] ?? "")}
@@ -123,7 +123,7 @@ export default function DataHub() {
           <div className="grid grid-cols-1 gap-4 @wide:grid-cols-2">
             <Card title={plain ? "Mistakes planted and caught" : "Seeded defects vs. Silver quarantine"} tip={explain("Seeded defects vs. Silver quarantine")?.what} subtitle={`${fmtNum(totalQ)} rows set aside with a reason · each rule checked against what was planted`}>
               <div className="scroll-x"><table className="@max-wide:min-w-[34rem] w-full text-sm">
-                <thead className="text-left text-xs uppercase text-slate-500">
+                <thead className="text-left text-xs uppercase text-muted-foreground">
                   <tr><th className="py-1"><Term>Defect injected in Bronze</Term></th><th className="pr-2 text-right"><Term>Injected</Term></th><th className="pr-2 text-right"><Term>Caught</Term></th><th className="pl-3"><Term>Rule / reason code</Term></th></tr>
                 </thead>
                 <tbody className="tabular-nums">
@@ -140,11 +140,11 @@ export default function DataHub() {
                     ["Late-arriving records", m.oms_late_arrivals, t.late_arrivals, "kept · is_late = true"],
                     ["Unknown cause codes", m.oms_unknown_cause, t.unknown_cause, "kept · conformed"],
                   ].map(([a, inj, got, code]) => (
-                    <tr key={String(a)} className="border-t border-slate-100">
+                    <tr key={String(a)} className="border-t border-border">
                       <td className="py-1.5">{a}</td>
                       <td className="text-right">{fmtNum(inj as number)}</td>
-                      <td className={`text-right font-semibold ${(got as number) >= (inj as number) ? "text-emerald-600" : "text-rose-600"}`}>{fmtNum(got as number)} {(got as number) >= (inj as number) ? "✓" : "missed"}</td>
-                      <td className="pl-3 font-mono text-[11px] text-slate-500">{code}</td>
+                      <td className={`text-right font-semibold ${(got as number) >= (inj as number) ? "text-success" : "text-destructive"}`}>{fmtNum(got as number)} {(got as number) >= (inj as number) ? "✓" : "missed"}</td>
+                      <td className="pl-3 font-mono text-[11px] text-muted-foreground">{code}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -152,23 +152,23 @@ export default function DataHub() {
             </Card>
             <Card title={plain ? "What each cleaning rule did" : "Silver rule metrics"} tip={explain("Silver rule metrics")?.what} subtitle={plain ? "Rows that passed, and rows set aside" : "Pass / quarantine counts per rule"}>
               <div className="scroll-x"><table className="@max-wide:min-w-[34rem] w-full text-sm">
-                <thead className="text-left text-xs uppercase text-slate-500">
+                <thead className="text-left text-xs uppercase text-muted-foreground">
                   <tr><th className="py-1"><Term>Rule</Term></th><th><Term>Source</Term></th><th className="text-right"><Term>Passed</Term></th><th className="text-right"><Term align="right">Quarantined</Term></th></tr>
                 </thead>
                 <tbody className="tabular-nums">
                   {t.rule_metrics.map((r) => (
-                    <tr key={r.rule} className="border-t border-slate-100">
+                    <tr key={r.rule} className="border-t border-border">
                       <td className="py-1.5 font-mono text-xs">{r.rule}</td>
-                      <td className="text-xs text-slate-500">{r.source_table}</td>
+                      <td className="text-xs text-muted-foreground">{r.source_table}</td>
                       <td className="text-right">{fmtNum(r.passed)}</td>
-                      <td className={`text-right ${r.quarantined ? "font-semibold text-rose-600" : "text-slate-500"}`}>{fmtNum(r.quarantined)}</td>
+                      <td className={`text-right ${r.quarantined ? "font-semibold text-destructive" : "text-muted-foreground"}`}>{fmtNum(r.quarantined)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table></div>
               <div className="mt-3 flex flex-wrap gap-2 text-xs">
                 {t.cause_mix.map((c) => (
-                  <span key={c.cause_code} className="rounded-full bg-slate-100 px-2 py-0.5">{c.cause_code} <b className="tabular-nums">{fmtNum(c.n)}</b></span>
+                  <span key={c.cause_code} className="rounded-full bg-muted px-2 py-0.5">{c.cause_code} <b className="tabular-nums">{fmtNum(c.n)}</b></span>
                 ))}
               </div>
             </Card>

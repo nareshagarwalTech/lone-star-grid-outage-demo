@@ -18,12 +18,12 @@ function Decisions({ run, upTo = Infinity }: { run: Run; upTo?: number }) {
     <ol>{run.turns.filter((t) => t.n <= upTo).flatMap((t) => t.calls.map((c) => {
       const [mark, word, tone] = outcome(c);
       return (
-        <li key={c.id} className="grid grid-cols-[1.5rem_1fr] gap-x-2 border-t border-slate-200 py-3 text-sm">
-          <span className="font-semibold tabular-nums text-slate-900">{t.n}.</span>
+        <li key={c.id} className="grid grid-cols-[1.5rem_1fr] gap-x-2 border-t border-border py-3 text-sm">
+          <span className="font-semibold tabular-nums text-foreground">{t.n}.</span>
           <div className="min-w-0 space-y-1 [overflow-wrap:anywhere]">
-            <p className="text-slate-900"><b>{c.label}</b> <Mono>{c.tool}</Mono></p>
-            <p className="text-slate-700">Claude’s reason: “{c.why}”</p>
-            <p className="text-slate-900"><span className={`font-semibold ${tone}`}>{mark} {word}.</span> {c.said}</p>
+            <p className="text-foreground"><b>{c.label}</b> <Mono>{c.tool}</Mono></p>
+            <p className="text-foreground">Claude’s reason: “{c.why}”</p>
+            <p className="text-foreground"><span className={`font-semibold ${tone}`}>{mark} {word}.</span> {c.said}</p>
           </div>
         </li>);
     }))}</ol>
@@ -37,7 +37,7 @@ export function Short({ o, steps }: { o: Overview; steps: WalkStep[] }) {
       <div>
         <Head right={<Recorded o={o} />}>One real run. The goal was “{run.goal}”.</Head>
         <Decisions run={run} />
-        <p className="border-t border-slate-200 pt-3 text-sm text-slate-700">{run.turns.length} decisions, <B>{usd(run.usd, 3)}</B> and <B>{fmtNum(run.seconds, 0)} seconds</B>. Then the run stopped and waited for a person. No tool can send a crew.</p>
+        <p className="border-t border-border pt-3 text-sm text-foreground">{run.turns.length} decisions, <B>{usd(run.usd, 3)}</B> and <B>{fmtNum(run.seconds, 0)} seconds</B>. Then the run stopped and waited for a person. No tool can send a crew.</p>
       </div>
       <div>
         <Head>The rest of this path</Head>
@@ -59,10 +59,10 @@ export function ToolStep({ o }: { o: Overview }) {
         <div className="mb-3"><Pick label="Tool" value={name} onChange={setName} options={o.tools.map((x) => ({ id: x.name, label: `${x.label} (${x.name})` }))} /></div>
         <Code>{json(t.definition)}</Code>
       </div>
-      <dl className="space-y-2 text-sm text-slate-700">
-        <div><dt className="inline font-semibold text-slate-900">description </dt><dd className="inline">is how Claude knows when to use the tool. Changing these words changes what the agent does.</dd></div>
-        <div><dt className="inline font-semibold text-slate-900">input_schema </dt><dd className="inline">says which fields exist, their types and the allowed values. It is made from the same Python class that later checks the call, so the two cannot differ.</dd></div>
-        <div><dt className="inline font-semibold text-slate-900">why </dt><dd className="inline">is not used by any tool. The app adds it so that Claude writes a reason a person can read.</dd></div>
+      <dl className="space-y-2 text-sm text-foreground">
+        <div><dt className="inline font-semibold text-foreground">description </dt><dd className="inline">is how Claude knows when to use the tool. Changing these words changes what the agent does.</dd></div>
+        <div><dt className="inline font-semibold text-foreground">input_schema </dt><dd className="inline">says which fields exist, their types and the allowed values. It is made from the same Python class that later checks the call, so the two cannot differ.</dd></div>
+        <div><dt className="inline font-semibold text-foreground">why </dt><dd className="inline">is not used by any tool. The app adds it so that Claude writes a reason a person can read.</dd></div>
       </dl>
       <P>Claude never sees the code behind a tool. It gets all {o.tools.length} descriptions again on every decision. They are <B>{Math.round((o.sizes.tools / all) * 100)}%</B> of the first message by length ({fmtNum(o.sizes.tools)} of {fmtNum(all)} characters).</P>
     </Stack>
@@ -81,8 +81,8 @@ export function CallStep({ o }: { o: Overview }) {
     <Stack>
       <Pick label="Decision" value={n} onChange={setN} options={run.turns.map((t) => ({ id: String(t.n), label: `${t.n}. ${t.calls[0].label}` }))} />
       <div className="grid gap-6 @wide:grid-cols-2">
-        <div className="min-w-0"><Head>Claude writes this</Head><Code>{json(asks)}</Code><p className="mt-2 text-sm text-slate-700">Then it stops. The reply is marked <Mono>stop_reason: tool_use</Mono>, and nothing has happened yet.</p></div>
-        <div className="min-w-0"><Head>The app sends this back</Head><Code>{json({ ...answer, content: [{ ...result, content: "(see below)" }] })}</Code><p className="mt-2 text-sm text-slate-700">The same id joins the answer to the request. It goes in with the role “user”, because Claude knows only two speakers.</p></div>
+        <div className="min-w-0"><Head>Claude writes this</Head><Code>{json(asks)}</Code><p className="mt-2 text-sm text-foreground">Then it stops. The reply is marked <Mono>stop_reason: tool_use</Mono>, and nothing has happened yet.</p></div>
+        <div className="min-w-0"><Head>The app sends this back</Head><Code>{json({ ...answer, content: [{ ...result, content: "(see below)" }] })}</Code><p className="mt-2 text-sm text-foreground">The same id joins the answer to the request. It goes in with the role “user”, because Claude knows only two speakers.</p></div>
       </div>
       <div><Head right={<Measured o={o} />}>The answer of the tool</Head><Code>{json(JSON.parse(result.content!))}</Code></div>
       <P>The requests are the ones Claude made in the recorded run. The answers come from running the real tools again: <B>{o.saved.replay.same} of {o.saved.replay.calls}</B> were identical to the recorded ones. Claude’s private thinking was not recorded, so it is missing here.</P>
@@ -105,14 +105,14 @@ export function Loop({ o }: { o: Overview }) {
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="secondary" disabled={n === 1} onClick={() => setN(n - 1)}>Back</Button>
           <Button disabled={done} onClick={() => setN(n + 1)}>Next decision</Button>
-          <span className="text-sm tabular-nums text-slate-700">Decision {n} of {run.turns.length}. Claude has read {fmtNum(run.turns[n - 1].tokens.sent)} tokens to make it.</span>
+          <span className="text-sm tabular-nums text-foreground">Decision {n} of {run.turns.length}. Claude has read {fmtNum(run.turns[n - 1].tokens.sent)} tokens to make it.</span>
         </div>
         <div className="mt-3" aria-live="polite"><Decisions run={run} upTo={n} /></div>
-        {done && <p className="border-t border-slate-200 pt-3 text-sm text-slate-900">{run.ended === "plan" ? "The loop ends here, because the plan was accepted. A person decides next." : "The loop ends here, because Claude showed that the goal cannot be met."}</p>}
+        {done && <p className="border-t border-border pt-3 text-sm text-foreground">{run.ended === "plan" ? "The loop ends here, because the plan was accepted. A person decides next." : "The loop ends here, because Claude showed that the goal cannot be met."}</p>}
       </div>
       <div>
         <Head>The loop in the code</Head>
-        <ol className="list-decimal space-y-1 pl-5 text-sm text-slate-700">
+        <ol className="list-decimal space-y-1 pl-5 text-sm text-foreground">
           <li>Check the limits. Stop if one is reached.</li>
           <li>Send Claude the instructions, the tools and the whole conversation.</li>
           <li>Run the tools it asks for, and add the results to the conversation.</li>
@@ -145,13 +145,13 @@ function TryCall() {
       <Head right={<Live />}>Write a call yourself</Head>
       <form onSubmit={(e) => { e.preventDefault(); if (text.trim() && !busy) void check(); }} className="space-y-3">
         <Pick label="Tool" value={tool} onChange={(v) => { setTool(v); setText(TRY[v]); setSaid(null); }} options={Object.keys(TRY).map((x) => ({ id: x, label: x }))} />
-        <textarea value={text} onChange={(e) => { setText(e.target.value); setSaid(null); }} maxLength={1500} rows={5} spellCheck={false} aria-label="Input of the call" className="block w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm text-slate-900" />
+        <textarea value={text} onChange={(e) => { setText(e.target.value); setSaid(null); }} maxLength={1500} rows={5} spellCheck={false} aria-label="Input of the call" className="block w-full rounded-lg border border-border px-3 py-2 font-mono text-sm text-foreground" />
         <Button type="submit" loading={busy} disabled={!text.trim()}>Check the call</Button>
       </form>
       <div aria-live="polite" className="mt-3">
-        {err ? <ErrorBox error={err} /> : said && <p className="text-sm text-slate-900 [overflow-wrap:anywhere]"><b className={said.accepted ? "text-emerald-800" : "text-rose-800"}>{said.accepted ? "✓ Accepted." : "✗ Refused."}</b> {said.accepted ? "With the missing fields filled in: " : "Claude would read: "}{said.answer}</p>}
+        {err ? <ErrorBox error={err} /> : said && <p className="text-sm text-foreground [overflow-wrap:anywhere]"><b className={said.accepted ? "text-success" : "text-destructive"}>{said.accepted ? "✓ Accepted." : "✗ Refused."}</b> {said.accepted ? "With the missing fields filled in: " : "Claude would read: "}{said.answer}</p>}
       </div>
-      <p className="mt-2 text-xs text-slate-600">Only the form of the call is checked. The tool does not run, and nothing you type is saved.</p>
+      <p className="mt-2 text-xs text-muted-foreground">Only the form of the call is checked. The tool does not run, and nothing you type is saved.</p>
     </div>
   );
 }
@@ -176,9 +176,9 @@ export function Wrong({ o }: { o: Overview }) {
         <Pick label="Mistake" value={id} onChange={setId} options={o.saved.refusals.map((x) => ({ id: x.id, label: x.label }))} />
         <div className="mt-3 grid gap-4 @wide:grid-cols-2">
           <div className="min-w-0"><Code>{`${r.tool}\n${json(r.input)}`}</Code></div>
-          <p className="text-sm leading-relaxed text-slate-900"><b className="text-rose-800">✗ Refused.</b> {r.answer}</p>
+          <p className="text-sm leading-relaxed text-foreground"><b className="text-destructive">✗ Refused.</b> {r.answer}</p>
         </div>
-        <p className="mt-3 max-w-[70ch] text-sm text-slate-700">These calls were written by hand. In the {o.recorded.summary.paid_runs} recorded runs with tools, Claude’s calls were refused {refused === 1 ? "once" : `${refused} times`} in {o.saved.replay.calls}.</p>
+        <p className="mt-3 max-w-[70ch] text-sm text-foreground">These calls were written by hand. In the {o.recorded.summary.paid_runs} recorded runs with tools, Claude’s calls were refused {refused === 1 ? "once" : `${refused} times`} in {o.saved.replay.calls}.</p>
       </div>
       <TryCall />
     </Stack>
@@ -192,14 +192,14 @@ export function Limits({ o }: { o: Overview }) {
       <div>
         <Head right={<Live />}>The limits of one run</Head>
         <Facts items={[["Decisions", l.turns], ["Tool calls", l.tool_calls], ["Time", `${l.seconds / 60} minutes`], ["Cost", usd(l.usd, 2)], ["Cost of all runs in a day", usd(l.daily_usd, 2)], ["Runs at the same time", 1]]} />
-        <p className="mt-3 max-w-[70ch] text-sm text-slate-700">Code checks them before every decision. Claude is told about the {l.turns} decisions, but it cannot change any limit. The {usd(l.daily_usd, 2)} a day is only for this agent. It is part of the $5 a day that all calls to Claude share, and both limits apply.</p>
+        <p className="mt-3 max-w-[70ch] text-sm text-foreground">Code checks them before every decision. Claude is told about the {l.turns} decisions, but it cannot change any limit. The {usd(l.daily_usd, 2)} a day is only for this agent. It is part of the $5 a day that all calls to Claude share, and both limits apply.</p>
       </div>
       <div>
         <Head right={<Measured o={o} />}>A test: a model that never finishes</Head>
         <P>Claude was replaced by a stand-in that asks for the forecast every time. The app’s own loop did this:</P>
-        <ol className="mt-3 text-sm text-slate-800">
-          <li className="grid gap-x-3 border-t border-slate-200 py-2 [overflow-wrap:anywhere] @md:grid-cols-[8.5rem_minmax(0,1fr)]"><b className="tabular-nums">After {s.warned_after} decisions</b><span>The app adds a note to the tool results: “{s.warning}”</span></li>
-          <li className="grid gap-x-3 border-t border-slate-200 py-2 [overflow-wrap:anywhere] @md:grid-cols-[8.5rem_minmax(0,1fr)]"><b className="tabular-nums">After {s.turns} decisions</b><span>The run ends: “{s.ended}”</span></li>
+        <ol className="mt-3 text-sm text-foreground">
+          <li className="grid gap-x-3 border-t border-border py-2 [overflow-wrap:anywhere] @md:grid-cols-[8.5rem_minmax(0,1fr)]"><b className="tabular-nums">After {s.warned_after} decisions</b><span>The app adds a note to the tool results: “{s.warning}”</span></li>
+          <li className="grid gap-x-3 border-t border-border py-2 [overflow-wrap:anywhere] @md:grid-cols-[8.5rem_minmax(0,1fr)]"><b className="tabular-nums">After {s.turns} decisions</b><span>The run ends: “{s.ended}”</span></li>
         </ol>
       </div>
       <P>If a plan had already passed every check, that plan goes to the person instead, marked as stopped early. A limit ends the work, but it does not throw away a good result.</P>

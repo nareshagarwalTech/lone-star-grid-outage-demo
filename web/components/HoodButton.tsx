@@ -11,7 +11,7 @@ export function HoodButton() {
   if (!hoodTabs(path).length) return null;
   return (
     <button onClick={() => openHood()} aria-expanded={open} aria-haspopup="dialog"
-      className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-white px-3 py-1.5 text-sm font-medium text-slate-800 ring-1 ring-slate-300 hover:bg-slate-50 pointer-coarse:py-2">
+      className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-card px-3 py-1.5 text-sm font-medium text-foreground ring-1 ring-border hover:bg-muted pointer-coarse:py-2">
       <span aria-hidden>⚙</span> Under the hood
     </button>
   );

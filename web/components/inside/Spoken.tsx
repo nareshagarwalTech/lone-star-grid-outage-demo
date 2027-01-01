@@ -10,14 +10,14 @@ export function Spoken({ step }: { step: Practice }) {
   if (!step.say && !step.asked?.length) return null;
   return (
     <LearnOnly>
-      <section className="rounded-xl border border-violet-200 bg-violet-50/70 p-4 text-sm leading-relaxed text-slate-800">
-        {step.say && <><h3 className="font-semibold text-violet-800">How to say it</h3><div className="mt-1">{step.say}</div></>}
+      <section className="rounded-xl border border-violet/30 bg-violet-soft/70 p-4 text-sm leading-relaxed text-foreground">
+        {step.say && <><h3 className="font-semibold text-violet">How to say it</h3><div className="mt-1">{step.say}</div></>}
         {!!step.asked?.length && (
           <div className={step.say ? "mt-4" : ""}>
-            <h3 className="font-semibold text-violet-800">If they ask</h3>
+            <h3 className="font-semibold text-violet">If they ask</h3>
             {step.asked.map((x) => (
-              <details key={x.q} className="border-t border-violet-200 py-2 first-of-type:mt-1">
-                <summary className="cursor-pointer font-medium text-slate-900">{x.q}</summary>
+              <details key={x.q} className="border-t border-violet/30 py-2 first-of-type:mt-1">
+                <summary className="cursor-pointer font-medium text-foreground">{x.q}</summary>
                 <div className="mt-1 pl-4">{x.a}</div>
               </details>))}
           </div>)}

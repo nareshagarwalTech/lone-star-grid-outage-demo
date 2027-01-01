@@ -135,23 +135,23 @@ export default function Storm() {
           {SCEN.map((s) => (
             <button key={s.id} onClick={() => setStorm(s.id)}
               aria-pressed={storm === s.id}
-              className={`flex flex-col rounded-xl border-2 p-4 text-left transition ${storm === s.id ? "border-rose-500 bg-rose-50" : "border-slate-200 bg-white hover:border-slate-300"}`}>
+              className={`flex flex-col rounded-xl border-2 p-4 text-left transition ${storm === s.id ? "border-destructive bg-destructive-soft" : "border-border bg-card hover:border-border"}`}>
               <div className="text-sm font-semibold">{s.name}</div>
-              <div className="mb-3 mt-1 text-xs text-slate-600">{s.desc}</div>
+              <div className="mb-3 mt-1 text-xs text-muted-foreground">{s.desc}</div>
               <StormNumbers forecasts={forecasts} id={s.id} />
             </button>
           ))}
         </div>
         <Card title="Crew capacity">
           <div className="grid grid-cols-2 gap-2 text-sm">
-            <label className="text-xs text-slate-500"><Term>Crews</Term>
-              <input type="number" min={1} max={60} value={crews} onChange={(e) => setCrews(e.target.value)} onBlur={() => setCrews(clamp(crews, 60))} className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1 tabular-nums" />
+            <label className="text-xs text-muted-foreground"><Term>Crews</Term>
+              <input type="number" min={1} max={60} value={crews} onChange={(e) => setCrews(e.target.value)} onBlur={() => setCrews(clamp(crews, 60))} className="mt-1 w-full rounded-md border border-border px-2 py-1 tabular-nums" />
             </label>
-            <label className="text-xs text-slate-500"><Term>Segments / crew</Term>
-              <input type="number" min={1} max={30} value={spc} onChange={(e) => setSpc(e.target.value)} onBlur={() => setSpc(clamp(spc, 30))} className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1 tabular-nums" />
+            <label className="text-xs text-muted-foreground"><Term>Segments / crew</Term>
+              <input type="number" min={1} max={30} value={spc} onChange={(e) => setSpc(e.target.value)} onBlur={() => setSpc(clamp(spc, 30))} className="mt-1 w-full rounded-md border border-border px-2 py-1 tabular-nums" />
             </label>
           </div>
-          <div className="mt-2 text-xs text-slate-500">Capacity: <b className="tabular-nums">{clamp(crews, 60) * clamp(spc, 30)}</b> segments</div>
+          <div className="mt-2 text-xs text-muted-foreground">Capacity: <b className="tabular-nums">{clamp(crews, 60) * clamp(spc, 30)}</b> segments</div>
           <Button className="mt-3 w-full" variant="danger" hint="Scores all 1,200 segments with this storm's forecast and builds the patrol plan. The whole app then shows this storm." loading={scoring} onClick={run}>{scoring ? "Scoring forecast…" : <>Trigger {SCEN.find((x) => x.id === storm)?.name}</>}</Button>
         </Card>
       </div>
@@ -162,8 +162,8 @@ export default function Storm() {
           <ol className="grid grid-cols-1 gap-4 text-sm @3xl:grid-cols-3">
             {WHAT_HAPPENS.map((w, i) => (
               <li key={w.title} className="flex gap-3">
-                <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-slate-900 text-xs font-semibold text-white">{i + 1}</span>
-                <span><b className="text-slate-900">{w.title}</b><br /><span className="text-slate-600">{w.text}</span></span>
+                <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-foreground text-xs font-semibold text-background">{i + 1}</span>
+                <span><b className="text-foreground">{w.title}</b><br /><span className="text-muted-foreground">{w.text}</span></span>
               </li>
             ))}
           </ol>
@@ -173,8 +173,8 @@ export default function Storm() {
       {res && plan && (
         <Refreshing active={scoring} label="Re-scoring storm…">
           <div className="mt-5 flex flex-wrap items-baseline gap-x-3 text-sm">
-            <h2 className="font-semibold text-slate-900">Results for {res.scenario_name}</h2>
-            {storm !== res.storm_id && <span className="text-amber-800">You picked {SCEN.find((x) => x.id === storm)?.name}. Trigger it to see its results.</span>}
+            <h2 className="font-semibold text-foreground">Results for {res.scenario_name}</h2>
+            {storm !== res.storm_id && <span className="text-warning">You picked {SCEN.find((x) => x.id === storm)?.name}. Trigger it to see its results.</span>}
           </div>
           <div className="mt-4 grid grid-cols-2 gap-3 [&>:last-child]:col-span-2 @3xl:grid-cols-5 @3xl:[&>:last-child]:col-span-1">
             <Kpi label="Flagged High / Critical" value={fmtNum(res.flagged)} tone="rose" hint={`vs ${fmtNum(normal?.flagged)} on a normal day`} />
@@ -190,23 +190,23 @@ export default function Storm() {
                 <div className="h-44">
                   <ResponsiveContainer>
                     <BarChart data={bandData}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                      <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                       <XAxis dataKey="band" tick={{ fontSize: 11 }} />
                       <YAxis tick={{ fontSize: 11 }} />
                       <Tooltip />
                       <Legend wrapperStyle={{ fontSize: 11 }} />
-                      <Bar dataKey="Normal day" fill="#94a3b8" />
-                      <Bar dataKey={res.scenario_name.split(" —")[0]} fill="#e11d48" />
+                      <Bar dataKey="Normal day" fill="var(--input)" />
+                      <Bar dataKey={res.scenario_name.split(" —")[0]} fill="var(--destructive)" />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
               </Card>
               <Card title="Forecast feed by zone (72h)" subtitle="The only weather inputs the model sees">
                 <table className="w-full text-xs tabular-nums">
-                  <thead className="text-left uppercase text-slate-500"><tr><th><Term>Zone</Term></th><th className="text-right"><Term align="right">Max gust</Term></th><th className="text-right"><Term align="right">Rain</Term></th><th className="text-right"><Term align="right">Lightning</Term></th></tr></thead>
+                  <thead className="text-left uppercase text-muted-foreground"><tr><th><Term>Zone</Term></th><th className="text-right"><Term align="right">Max gust</Term></th><th className="text-right"><Term align="right">Rain</Term></th><th className="text-right"><Term align="right">Lightning</Term></th></tr></thead>
                   <tbody>
                     {res.forecast_by_zone.map((z) => (
-                      <tr key={z.zone} className="border-t border-slate-100">
+                      <tr key={z.zone} className="border-t border-border">
                         <td className="py-1">{z.zone}</td>
                         <td className="text-right">{z.forecast_max_wind_gust.toFixed(0)} mph</td>
                         <td className="text-right">{z.forecast_rainfall_mm.toFixed(0)} mm</td>
@@ -224,11 +224,11 @@ export default function Storm() {
             subtitle={plan.critical?.enabled
               ? "Ranked by priority = calibrated prob × customers × criticality weight, grouped by zone/feeder into crews"
               : "Ranked by expected customer impact = calibrated prob × customers, grouped by zone/feeder into crews"}
-            right={<a href={api.patrolCsvUrl(plan.crews, plan.segments_per_crew, crit)} className="rounded-lg px-3 py-1.5 text-sm font-medium ring-1 ring-slate-300 hover:bg-slate-50">Export CSV</a>}>
+            right={<a href={api.patrolCsvUrl(plan.crews, plan.segments_per_crew, crit)} className="rounded-lg px-3 py-1.5 text-sm font-medium ring-1 ring-border hover:bg-muted">Export CSV</a>}>
             <div className="mb-3 flex flex-wrap gap-2">
               {plan.crew_summary.map((c) => (
-                <div key={c.crew_id} className="rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs ring-1 ring-slate-200">
-                  <b>{c.crew_id}</b>{c.reserved && <span className="text-violet-700"> (critical sites)</span>} · {c.segments} segs · {c.feeders.join(", ")} · <span className="tabular-nums">{fmtNum(c.expected_customers)}</span> exp. cust.
+                <div key={c.crew_id} className="rounded-lg bg-muted px-2.5 py-1.5 text-xs ring-1 ring-border">
+                  <b>{c.crew_id}</b>{c.reserved && <span className="text-violet"> (critical sites)</span>} · {c.segments} segs · {c.feeders.join(", ")} · <span className="tabular-nums">{fmtNum(c.expected_customers)}</span> exp. cust.
                 </div>
               ))}
             </div>

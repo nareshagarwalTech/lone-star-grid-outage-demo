@@ -23,7 +23,7 @@ export function CacheBadge({ c }: { c: AnswerCacheInfo }) {
       : c.match === "exact" ? "The same question was answered before, so its stored answer was reused. No AI model was called."
         : "A question with the same meaning was answered before, so its stored answer was reused. No AI model was called."}>
       <span className={`rounded-full px-2 py-0.5 font-semibold ring-1 ${hit
-        ? "bg-emerald-50 text-emerald-800 ring-emerald-200" : "bg-slate-50 text-slate-600 ring-slate-300"}`}>
+        ? "bg-success-soft text-success ring-success/30" : "bg-muted text-muted-foreground ring-border"}`}>
         {!hit ? "Cache miss" : c.match === "exact" ? "Cache hit: same question" : "Cache hit: same meaning"}
       </span>
     </Hint>
@@ -36,13 +36,13 @@ export function CacheLine({ c, onFresh }: { c: AnswerCacheInfo; onFresh?: () => 
   if (c.status === "off") return null;
   if (c.status === "hit") {
     return (
-      <div className="mb-2 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs text-emerald-900 ring-1 ring-emerald-200">
+      <div className="mb-2 rounded-lg bg-success-soft px-2.5 py-1.5 text-xs text-success ring-1 ring-success/30">
         {c.match === "similar" && (
           <div className="mb-0.5">Matched to: <b>{c.matched_question}</b> ({Math.round((c.similarity ?? 0) * 100)}% similar)</div>
         )}
         Reused the answer from {ago(c.age_s)} ago, saving {secs(c.saved_ms)} and {fmtUsd(c.saved_usd)}. {c.detail}
         {onFresh && (
-          <button type="button" onClick={onFresh} className="ml-1.5 font-semibold underline hover:text-emerald-700">
+          <button type="button" onClick={onFresh} className="ml-1.5 font-semibold underline hover:text-success">
             Get a fresh answer
           </button>
         )}
@@ -54,7 +54,7 @@ export function CacheLine({ c, onFresh }: { c: AnswerCacheInfo; onFresh?: () => 
       : "Saved for this point of this conversation only, because it leans on earlier messages.";
   const near = c.near_miss && asked.get(c.near_miss.key); // only this tab's own questions can be named
   return (
-    <div className="mb-2 text-xs text-slate-500">
+    <div className="mb-2 text-xs text-muted-foreground">
       {c.detail} {next}
       {near && (
         <div className="mt-0.5">
@@ -89,36 +89,36 @@ export function AnswerCacheCard() {
             <Kpi label="Cost saved" tip="What the reused answers cost in AI model calls when they were first written. Estimated from list prices." value={fmtUsd(s.saved_usd)} hint="estimated, list prices" />
           </div>
           {s.entries.length === 0 ? (
-            <p className="mt-4 text-sm text-slate-500">Nothing is stored. Ask a question twice to see a miss, then a hit.</p>
+            <p className="mt-4 text-sm text-muted-foreground">Nothing is stored. Ask a question twice to see a miss, then a hit.</p>
           ) : (
             <div className="scroll-x mt-4 max-h-80 overflow-y-auto">
               <table className="@max-wide:min-w-[40rem] w-full text-xs tabular-nums">
-                <thead className="sticky top-0 bg-white">
-                  <tr className="border-b border-slate-200 text-left text-slate-500">
+                <thead className="sticky top-0 bg-card">
+                  <tr className="border-b border-border text-left text-muted-foreground">
                     {[["Key", "Cache key"], ["Question"], ["Dropped when"], ["Age"], ["Hits", "Cache hits"], ["Saved"]].map(([h, k]) => <th key={h} className="px-2 py-1.5 font-medium">{h === "Question" ? h : <Term k={k}>{h}</Term>}</th>)}
                   </tr>
                 </thead>
                 <tbody>
                   {s.entries.map((e) => (
-                    <tr key={e.key} className="border-b border-slate-100 align-top">
-                      <td className="px-2 py-1.5"><code className="rounded bg-slate-100 px-1 text-[11px]">{e.key.slice(0, 8)}</code></td>
-                      <td className="px-2 py-1.5 text-slate-800">
-                        {asked.get(e.key) ?? <span className="text-slate-500">Asked outside this tab</span>}
-                        {e.scope === "conversation" && <span className="ml-1 text-slate-500">(this conversation only)</span>}
+                    <tr key={e.key} className="border-b border-border align-top">
+                      <td className="px-2 py-1.5"><code className="rounded bg-muted px-1 text-[11px]">{e.key.slice(0, 8)}</code></td>
+                      <td className="px-2 py-1.5 text-foreground">
+                        {asked.get(e.key) ?? <span className="text-muted-foreground">Asked outside this tab</span>}
+                        {e.scope === "conversation" && <span className="ml-1 text-muted-foreground">(this conversation only)</span>}
                       </td>
-                      <td className="px-2 py-1.5 text-slate-600">
+                      <td className="px-2 py-1.5 text-muted-foreground">
                         {e.tables.length ? <>{e.tables.map((t, i) => <span key={t}>{i > 0 && " or "}<code className="text-[11px]">{t}</code></span>)} changes</> : "documents, prompt or model change"}
                       </td>
-                      <td className="whitespace-nowrap px-2 py-1.5 text-slate-600">{ago(e.age_s)}</td>
-                      <td className="px-2 py-1.5 text-slate-600">{e.hits}</td>
-                      <td className="whitespace-nowrap px-2 py-1.5 text-slate-600">{e.hits ? `${secs(e.saved_ms)}, ${fmtUsd(e.saved_usd)}` : "—"}</td>
+                      <td className="whitespace-nowrap px-2 py-1.5 text-muted-foreground">{ago(e.age_s)}</td>
+                      <td className="px-2 py-1.5 text-muted-foreground">{e.hits}</td>
+                      <td className="whitespace-nowrap px-2 py-1.5 text-muted-foreground">{e.hits ? `${secs(e.saved_ms)}, ${fmtUsd(e.saved_usd)}` : "—"}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           )}
-          <p className="mt-3 text-xs text-slate-500">
+          <p className="mt-3 text-xs text-muted-foreground">
             Counting for {ago(s.since_s)}. Every answer also expires after {s.ttl_hours} hours, and the oldest unused ones go
             once {s.max_entries} are stored. The cache lives in the API&apos;s memory, so it empties when the server restarts or sleeps.
           </p>

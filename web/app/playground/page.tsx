@@ -38,7 +38,7 @@ const PRESETS: { name: string; plainWhy: string; apply: (b: Record<string, numbe
 const fmtIn = (i: PgInput, v: number) => (i.name === "canopy_density" ? `${Math.round(v * 100)}%` : `${Number(v.toFixed(i.step < 1 ? 1 : 0))} ${i.unit}`);
 const delta = (a: number, b: number, d = 1, pct = false) => {
   const x = b - a; if (Math.abs(x) < 1e-9) return null;
-  return <span className={x > 0 ? "text-rose-600" : "text-emerald-700"}>{x > 0 ? "▲" : "▼"} {pct ? `${(Math.abs(x) * 100).toFixed(d)} pts` : Math.abs(x).toFixed(d)}</span>;
+  return <span className={x > 0 ? "text-destructive" : "text-success"}>{x > 0 ? "▲" : "▼"} {pct ? `${(Math.abs(x) * 100).toFixed(d)} pts` : Math.abs(x).toFixed(d)}</span>;
 };
 
 function narrate(s: PgStage, r: PgResult, plain: boolean): string {
@@ -121,29 +121,29 @@ export default function Playground() {
       <PageHeader title="Model Playground"
         subtitle={plain ? "Pick a power line, move the sliders, and watch the real prediction model work step by step: checks, facts, score, the reasons and where it lands on the crew list. Nothing is saved."
           : "Override one segment's inputs and trace the live pipeline: quality gates → PIT features → LightGBM logit → isotonic calibration → band → TreeSHAP → capacity-bounded patrol rank. Read-only."}
-        right={res && <span className="text-xs text-slate-500">Model <b className="font-mono">{res.model_version}</b> · {res.segment.mode}</span>} />
+        right={res && <span className="text-xs text-muted-foreground">Model <b className="font-mono">{res.model_version}</b> · {res.segment.mode}</span>} />
       <WeatherOff />
       {err && <ErrorBox error={err} onRetry={() => { if (!segs.length) loadSegs(); void runNow(seg || null, ov); }} />}
 
-      <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
-        <span className="text-xs font-semibold uppercase text-slate-500">Power line<InfoTip text="Listed by chance × customers, the way crews are sent. The Live Grid Map lists by chance alone, so its order differs." /></span>
-        {segs.length === 0 && <span className="flex items-center gap-1.5 text-xs text-slate-500"><Spinner className="h-3 w-3" /> Loading power lines…</span>}
+      <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-3 shadow-sm">
+        <span className="text-xs font-semibold uppercase text-muted-foreground">Power line<InfoTip text="Listed by chance × customers, the way crews are sent. The Live Grid Map lists by chance alone, so its order differs." /></span>
+        {segs.length === 0 && <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Spinner className="h-3 w-3" /> Loading power lines…</span>}
         <select aria-label="Power line" value={seg ?? ""} onChange={(e) => { setSeg(e.target.value); setOv({}); setPreset(null); void runNow(e.target.value, {}); }}
-          className="rounded-md border border-slate-300 px-2 py-1 text-sm">
+          className="rounded-md border border-border px-2 py-1 text-sm">
           {segs.map((s, i) => <option key={s.segment_id} value={s.segment_id}>#{i + 1} {s.segment_id} · {s.feeder_id} · {s.zone} · {fmtPct(s.calibrated_prob, 0)}</option>)}
         </select>
-        <span className="mx-1 h-5 w-px bg-slate-200 @max-wide:hidden" />
+        <span className="mx-1 h-5 w-px bg-secondary-hover @max-wide:hidden" />
         {PRESETS.map((p) => (
           <button key={p.name} title={p.plainWhy} disabled={!res} onClick={() => change(p.apply(base), p.name)}
-            className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 transition disabled:opacity-50 ${preset === p.name ? "bg-sky-600 text-white ring-sky-600" : "bg-slate-50 text-slate-700 ring-slate-200 hover:bg-sky-50"}`}>{p.name}</button>
+            className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 transition disabled:opacity-50 ${preset === p.name ? "bg-info text-info-foreground ring-info" : "bg-muted text-foreground ring-border hover:bg-info-soft"}`}>{p.name}</button>
         ))}
         <span className="ml-auto flex flex-wrap items-center gap-2 @max-xl:ml-0">
-          <label className="flex items-center gap-1 text-xs text-slate-600"><input type="checkbox" checked={live} onChange={(e) => setLive(e.target.checked)} /> Live<InfoTip text="On: the model runs again each time you move a slider. Off: it waits until you press Run model." /></label>
+          <label className="flex items-center gap-1 text-xs text-muted-foreground"><input type="checkbox" checked={live} onChange={(e) => setLive(e.target.checked)} /> Live<InfoTip text="On: the model runs again each time you move a slider. Off: it waits until you press Run model." /></label>
           <Button variant="secondary" hint="Puts every slider back to this line's real values." onClick={() => { setOv({}); setPreset(null); void runNow(seg, {}); }}>↺ Reset sliders</Button>
           <Button hint="Scores this line with your settings. Nothing is saved." onClick={() => runNow(seg, ov)} loading={busy}>{busy ? "Running model…" : "▶ Run model"}</Button>
         </span>
       </div>
-      {preset && <p className="-mt-2 mb-3 text-xs text-sky-800">{PRESETS.find((p) => p.name === preset)?.plainWhy}</p>}
+      {preset && <p className="-mt-2 mb-3 text-xs text-info">{PRESETS.find((p) => p.name === preset)?.plainWhy}</p>}
 
       {!res ? !err && <Skeleton className="h-96" label="Running the model on a power line…" /> : (
         <Refreshing active={busy} blockInput={false} label={plain ? "Running the model…" : "Scoring: features → LightGBM → isotonic → TreeSHAP…"}>
@@ -153,7 +153,7 @@ export default function Playground() {
             <div className="space-y-4">
               {groups.map((g) => (
                 <div key={g}>
-                  <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">{g}</div>
+                  <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{g}</div>
                   <div className="space-y-3">
                     {res.inputs.filter((i) => i.group === g).map((i) => {
                       const v = ov[i.name] ?? i.base;
@@ -161,13 +161,13 @@ export default function Playground() {
                       return (
                         <div key={i.name}>
                           <div className="flex items-baseline justify-between text-xs">
-                            <span className="font-medium text-slate-700">{plain ? i.plain : <span className="font-mono">{i.name}</span>}<InfoTip text={i.help} /></span>
-                            <span className={`tabular-nums ${changed ? "font-semibold text-sky-700" : "text-slate-500"}`}>{fmtIn(i, v)}{changed && <span className="ml-1 text-slate-500">(was {fmtIn(i, i.base)})</span>}</span>
+                            <span className="font-medium text-foreground">{plain ? i.plain : <span className="font-mono">{i.name}</span>}<InfoTip text={i.help} /></span>
+                            <span className={`tabular-nums ${changed ? "font-semibold text-info" : "text-muted-foreground"}`}>{fmtIn(i, v)}{changed && <span className="ml-1 text-muted-foreground">(was {fmtIn(i, i.base)})</span>}</span>
                           </div>
                           <div className="relative">
                             <input type="range" min={i.min} max={i.max} step={i.step} value={v} aria-label={i.plain}
-                              onChange={(e) => change({ ...ov, [i.name]: Number(e.target.value) })} className="w-full accent-sky-600" />
-                            <span className="pointer-events-none absolute top-0 h-2 w-0.5 bg-slate-400" style={{ left: `${((i.base - i.min) / (i.max - i.min)) * 100}%` }} />
+                              onChange={(e) => change({ ...ov, [i.name]: Number(e.target.value) })} className="w-full accent-info" />
+                            <span className="pointer-events-none absolute top-0 h-2 w-0.5 bg-input" style={{ left: `${((i.base - i.min) / (i.max - i.min)) * 100}%` }} />
                           </div>
                         </div>
                       );
@@ -180,17 +180,17 @@ export default function Playground() {
 
           <div className="space-y-4">
             <Outcome res={res} st={st} plain={plain} />
-            <div className="flex justify-between text-[11px] text-slate-500"><span>{plain ? "How the model got there, step by step" : "Pipeline trace"}</span><span>total {res.total_ms} ms · nothing saved</span></div>
+            <div className="flex justify-between text-[11px] text-muted-foreground"><span>{plain ? "How the model got there, step by step" : "Pipeline trace"}</span><span>total {res.total_ms} ms · nothing saved</span></div>
             {/* pipeline strip */}
-            <div className="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-950 p-2 @md:grid-cols-4 @wide:flex @wide:items-stretch">
+            <div className="grid grid-cols-2 gap-1 rounded-xl border border-border bg-foreground p-2 @md:grid-cols-4 @wide:flex @wide:items-stretch">
               {res.stages.map((s, i) => (
                 <div key={s.key} className="flex min-w-0 flex-1 items-center gap-1">
-                  <div className={`min-w-0 flex-1 rounded-lg px-1.5 py-1.5 text-center transition-all duration-300 ${i < lit ? "bg-sky-700 text-white shadow-[0_0_14px_rgba(14,165,233,0.7)]" : "bg-slate-800 text-slate-400"}`}>
+                  <div className={`min-w-0 flex-1 rounded-lg px-1.5 py-1.5 text-center transition-all duration-300 ${i < lit ? "bg-info text-info-foreground shadow-[0_0_14px_rgba(14,165,233,0.7)]" : "bg-foreground text-background/70"}`}>
                     <div className="text-[10px]">{STAGE_META[s.key].icon}</div>
                     <div className="text-[11px] font-semibold leading-tight">{plain ? STAGE_META[s.key].plain : STAGE_META[s.key].tech}</div>
                     <div className="text-[10px] tabular-nums">{s.ms} ms</div>
                   </div>
-                  {i < res.stages.length - 1 && <span className={`text-xs ${i < lit - 1 ? "text-sky-400" : "text-slate-600"} @max-wide:hidden`}>▶</span>}
+                  {i < res.stages.length - 1 && <span className={`text-xs ${i < lit - 1 ? "text-info" : "text-muted-foreground"} @max-wide:hidden`}>▶</span>}
                 </div>
               ))}
               
@@ -212,28 +212,28 @@ function Outcome({ res, st, plain }: { res: PgResult; st: Record<PgStage["key"],
   const p = st.calibration.prob!, b = st.band.band!, ec = st.band.expected_customers!, pr = st.patrol;
   return (
     <div className="grid grid-cols-2 gap-3 @wide:grid-cols-4">
-      <div className="col-span-2 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="text-xs font-medium uppercase tracking-wide text-slate-500"><Term k="Chance of an outage in 72h">{plain ? "Chance of an outage in 72h" : "Calibrated P(outage, 72h)"}</Term> · {res.segment.segment_id}</div>
+      <div className="col-span-2 rounded-xl border border-border bg-card p-4 shadow-sm">
+        <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground"><Term k="Chance of an outage in 72h">{plain ? "Chance of an outage in 72h" : "Calibrated P(outage, 72h)"}</Term> · {res.segment.segment_id}</div>
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="text-4xl font-bold tabular-nums transition-all" style={{ color: BAND_COLORS[b.value].hex }}>{fmtPct(p.value, 1)}</span>
           <RiskPill band={b.value} />
-          <span className="text-sm text-slate-500">was {fmtPct(p.base, 1)} {delta(p.base, p.value, 1, true)}</span>
+          <span className="text-sm text-muted-foreground">was {fmtPct(p.base, 1)} {delta(p.base, p.value, 1, true)}</span>
         </div>
-        <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+        <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-muted">
           <div className="relative h-full rounded-full transition-all duration-700" style={{ width: `${Math.max(1, p.value * 100)}%`, background: BAND_COLORS[b.value].hex }} />
         </div>
-        <div className="relative h-3"><span className="absolute -top-3 h-4 w-0.5 bg-slate-700" style={{ left: `${p.base * 100}%` }} title="before" /></div>
+        <div className="relative h-3"><span className="absolute -top-3 h-4 w-0.5 bg-foreground" style={{ left: `${p.base * 100}%` }} title="before" /></div>
       </div>
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="text-xs font-medium uppercase tracking-wide text-slate-500"><Term k="Customers expected out">{plain ? "Customers expected out" : "E[customers]"}</Term></div>
-        <div className="mt-1 text-2xl font-semibold tabular-nums">{fmtNum(ec.value, 0)}<span className="text-sm font-normal text-slate-500"> / {res.segment.customers}</span></div>
+      <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+        <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground"><Term k="Customers expected out">{plain ? "Customers expected out" : "E[customers]"}</Term></div>
+        <div className="mt-1 text-2xl font-semibold tabular-nums">{fmtNum(ec.value, 0)}<span className="text-sm font-normal text-muted-foreground"> / {res.segment.customers}</span></div>
         <div className="text-xs">{delta(ec.base, ec.value, 0)}</div>
       </div>
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="text-xs font-medium uppercase tracking-wide text-slate-500"><Term k="Crew priority">{plain ? "Crew priority" : "Patrol rank"}</Term></div>
+      <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+        <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground"><Term k="Crew priority">{plain ? "Crew priority" : "Patrol rank"}</Term></div>
         <div className="mt-1 text-2xl font-semibold tabular-nums">{pr.value!.rank ? `#${pr.value!.rank}` : "—"}</div>
-        <div className={`text-xs ${pr.value!.in_plan ? "text-emerald-700" : "text-slate-500"}`}>{pr.value!.in_plan ? "on today's patrol list" : pr.value!.rank ? "beyond crew capacity" : "not flagged"}
-          {pr.base!.rank !== pr.value!.rank && <span className="ml-1 text-slate-500">(was {pr.base!.rank ? `#${pr.base!.rank}` : "—"})</span>}</div>
+        <div className={`text-xs ${pr.value!.in_plan ? "text-success" : "text-muted-foreground"}`}>{pr.value!.in_plan ? "on today's patrol list" : pr.value!.rank ? "beyond crew capacity" : "not flagged"}
+          {pr.base!.rank !== pr.value!.rank && <span className="ml-1 text-muted-foreground">(was {pr.base!.rank ? `#${pr.base!.rank}` : "—"})</span>}</div>
       </div>
     </div>
   );
@@ -242,12 +242,12 @@ function Outcome({ res, st, plain }: { res: PgResult; st: Record<PgStage["key"],
 function StageCard({ s, res, plain, on, className }: { s: PgStage; res: PgResult; plain: boolean; on: boolean; className: string }) {
   const m = STAGE_META[s.key];
   return (
-    <section className={`rounded-xl border bg-white p-3 shadow-sm transition-all duration-500 ${on ? "border-sky-300 opacity-100" : "translate-y-1 border-slate-200 opacity-40"} ${className}`}>
+    <section className={`rounded-xl border bg-card p-3 shadow-sm transition-all duration-500 ${on ? "border-info/30 opacity-100" : "translate-y-1 border-border opacity-40"} ${className}`}>
       <div className="flex items-center justify-between">
         <div className="text-sm font-semibold">{m.icon} {plain ? m.plain : m.tech}</div>
-        <span className="font-mono text-[10px] text-slate-500">{s.ms} ms</span>
+        <span className="font-mono text-[10px] text-muted-foreground">{s.ms} ms</span>
       </div>
-      <p className="mt-1 text-xs text-slate-600">{narrate(s, res, plain)}</p>
+      <p className="mt-1 text-xs text-muted-foreground">{narrate(s, res, plain)}</p>
       <div className="mt-2"><StageBody s={s} res={res} plain={plain} /></div>
     </section>
   );
@@ -259,30 +259,30 @@ function StageBody({ s, res, plain }: { s: PgStage; res: PgResult; plain: boolea
       const ch = res.inputs.filter((i) => s.changed?.includes(i.name));
       return ch.length ? (
         <ul className="space-y-0.5 text-xs">{ch.map((i) => <li key={i.name} className="flex justify-between"><span>{plain ? i.plain : <span className="font-mono">{i.name}</span>}</span><span className="tabular-nums">{fmtIn(i, i.base)} → <b>{fmtIn(i, i.value)}</b></span></li>)}</ul>
-      ) : <p className="text-xs text-slate-500">No changes yet. Move a slider or pick a scenario.</p>;
+      ) : <p className="text-xs text-muted-foreground">No changes yet. Move a slider or pick a scenario.</p>;
     }
     case "quality":
       return <ul className="space-y-0.5 text-xs">{s.checks!.slice(-3).concat(s.checks!.filter((c) => !c.ok && !s.checks!.slice(-3).includes(c))).map((c) => (
-        <li key={c.check} className={c.ok ? "text-emerald-700" : "text-rose-700"}>{c.ok ? "✓" : "✗"} {c.check} <span className="text-slate-500">· {c.detail}</span></li>))}
-        <li className="text-emerald-700">✓ {s.checks!.length - 3} range checks on your inputs</li></ul>;
+        <li key={c.check} className={c.ok ? "text-success" : "text-destructive"}>{c.ok ? "✓" : "✗"} {c.check} <span className="text-muted-foreground">· {c.detail}</span></li>))}
+        <li className="text-success">✓ {s.checks!.length - 3} range checks on your inputs</li></ul>;
     case "features": {
       const ch = s.features!.filter((f) => Math.abs(f.value - f.base) > 1e-9);
       const show = ch.length ? ch : s.features!.slice(0, 6);
       return (
         <div>
           <div className="grid grid-cols-1 gap-x-4 @lg:grid-cols-2 @wide:grid-cols-3 gap-y-0.5 text-xs">{show.map((f) => (
-            <div key={f.name} className={`flex justify-between gap-2 rounded px-1 ${ch.includes(f) ? "bg-sky-50" : ""}`}>
-              <span className="truncate text-slate-600 @max-wide:whitespace-normal">{plain ? f.label : <span className="font-mono">{f.name}</span>}</span>
+            <div key={f.name} className={`flex justify-between gap-2 rounded px-1 ${ch.includes(f) ? "bg-info-soft" : ""}`}>
+              <span className="truncate text-muted-foreground @max-wide:whitespace-normal">{plain ? f.label : <span className="font-mono">{f.name}</span>}</span>
               <span className="tabular-nums">{ch.includes(f) ? <>{f.base.toFixed(2)} → <b>{f.value.toFixed(2)}</b></> : f.value.toFixed(2)}</span></div>))}</div>
-          <div className="mt-1 text-[11px] text-slate-500">{ch.length ? `${ch.length} of 26 facts changed` : "Showing 6 of 26 facts; none changed"}{s.derived && ` · trim overdue = years since trim − ${s.derived.trim_cycle_years}-yr cycle`}</div>
+          <div className="mt-1 text-[11px] text-muted-foreground">{ch.length ? `${ch.length} of 26 facts changed` : "Showing 6 of 26 facts; none changed"}{s.derived && ` · trim overdue = years since trim − ${s.derived.trim_cycle_years}-yr cycle`}</div>
         </div>
       );
     }
     case "model":
       return (
         <div className="grid grid-cols-2 gap-2 text-center text-xs">
-          <div className="rounded bg-slate-50 p-2"><div className="text-slate-500">{plain ? "Raw score (log-odds)" : "logit"}</div><div className="text-lg font-semibold tabular-nums">{s.logit!.value.toFixed(2)}</div><div>{delta(s.logit!.base, s.logit!.value, 2)}</div></div>
-          <div className="rounded bg-slate-50 p-2"><div className="text-slate-500">{plain ? "Raw probability" : "σ(logit)"}</div><div className="text-lg font-semibold tabular-nums">{fmtPct(s.raw_prob!.value, 1)}</div><div>{delta(s.raw_prob!.base, s.raw_prob!.value, 1, true)}</div></div>
+          <div className="rounded bg-muted p-2"><div className="text-muted-foreground">{plain ? "Raw score (log-odds)" : "logit"}</div><div className="text-lg font-semibold tabular-nums">{s.logit!.value.toFixed(2)}</div><div>{delta(s.logit!.base, s.logit!.value, 2)}</div></div>
+          <div className="rounded bg-muted p-2"><div className="text-muted-foreground">{plain ? "Raw probability" : "σ(logit)"}</div><div className="text-lg font-semibold tabular-nums">{fmtPct(s.raw_prob!.value, 1)}</div><div>{delta(s.raw_prob!.base, s.raw_prob!.value, 1, true)}</div></div>
         </div>
       );
     case "calibration": {
@@ -291,13 +291,13 @@ function StageBody({ s, res, plain }: { s: PgStage; res: PgResult; plain: boolea
         <div className="h-32">
           <ResponsiveContainer>
             <LineChart data={s.curve} margin={{ top: 4, right: 8, bottom: 0, left: -20 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
               <XAxis dataKey="raw" type="number" domain={[0, 1]} tick={{ fontSize: 11 }} tickFormatter={(v) => `${Math.round(v * 100)}%`} />
               <YAxis type="number" domain={[0, 1]} tick={{ fontSize: 11 }} tickFormatter={(v) => `${Math.round(v * 100)}%`} />
-              <Line dataKey="cal_base" stroke="#cbd5e1" strokeDasharray="4 3" dot={false} isAnimationActive={false} />
-              <Line dataKey="cal" stroke="#94a3b8" dot={false} isAnimationActive={false} />
-              <ReferenceDot x={raw.base} y={s.prob!.base} r={4} fill="#cbd5e1" stroke="#64748b" />
-              <ReferenceDot x={raw.value} y={s.prob!.value} r={6} fill="#0ea5e9" stroke="#0369a1" />
+              <Line dataKey="cal_base" stroke="var(--border)" strokeDasharray="4 3" dot={false} isAnimationActive={false} />
+              <Line dataKey="cal" stroke="var(--input)" dot={false} isAnimationActive={false} />
+              <ReferenceDot x={raw.base} y={s.prob!.base} r={4} fill="var(--border)" stroke="var(--input)" />
+              <ReferenceDot x={raw.value} y={s.prob!.value} r={6} fill="var(--info)" stroke="var(--info)" />
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -306,8 +306,8 @@ function StageBody({ s, res, plain }: { s: PgStage; res: PgResult; plain: boolea
     case "band":
       return (
         <div className="flex items-center gap-3 text-xs">
-          <RiskPill band={s.band!.base} /> <span className="text-slate-500">→</span> <RiskPill band={s.band!.value} />
-          <span className="text-slate-600">{plain ? "Flagged for attention:" : "flagged ≥25%:"} <b>{s.flagged!.value ? "yes" : "no"}</b></span>
+          <RiskPill band={s.band!.base} /> <span className="text-muted-foreground">→</span> <RiskPill band={s.band!.value} />
+          <span className="text-muted-foreground">{plain ? "Flagged for attention:" : "flagged ≥25%:"} <b>{s.flagged!.value ? "yes" : "no"}</b></span>
         </div>
       );
     case "shap": {
@@ -319,17 +319,17 @@ function StageBody({ s, res, plain }: { s: PgStage; res: PgResult; plain: boolea
             const up = r.value >= 0, w = (Math.abs(r.value) / mx) * 50, wb = (Math.abs(r.base) / mx) * 50;
             return (
               <div key={r.feature} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_70px] @wide:grid-cols-[220px_minmax(0,1fr)_70px] items-center gap-2 text-xs">
-                <span className="truncate text-right text-slate-600 @max-wide:whitespace-normal" title={r.text}>{plain ? r.text : <span className="font-mono">{r.feature}</span>}</span>
-                <div className="relative h-4 rounded bg-slate-50">
-                  <span className="absolute left-1/2 top-0 h-full w-px bg-slate-300" />
-                  <span className="absolute top-0.5 h-3 rounded-sm border border-dashed border-slate-400" style={{ width: `${wb}%`, left: r.base >= 0 ? "50%" : `${50 - wb}%` }} />
-                  <span className="absolute top-0.5 h-3 rounded-sm transition-all duration-700" style={{ width: `${w}%`, left: up ? "50%" : `${50 - w}%`, background: up ? "#e11d48" : "#0ea5e9" }} />
+                <span className="truncate text-right text-muted-foreground @max-wide:whitespace-normal" title={r.text}>{plain ? r.text : <span className="font-mono">{r.feature}</span>}</span>
+                <div className="relative h-4 rounded bg-muted">
+                  <span className="absolute left-1/2 top-0 h-full w-px bg-border" />
+                  <span className="absolute top-0.5 h-3 rounded-sm border border-dashed border-input" style={{ width: `${wb}%`, left: r.base >= 0 ? "50%" : `${50 - wb}%` }} />
+                  <span className="absolute top-0.5 h-3 rounded-sm transition-all duration-700" style={{ width: `${w}%`, left: up ? "50%" : `${50 - w}%`, background: up ? "var(--destructive)" : "var(--info)" }} />
                 </div>
-                <span className={`tabular-nums ${up ? "text-rose-600" : "text-sky-700"}`}>{up ? "+" : "−"}{Math.abs(r.value).toFixed(2)}{Math.abs(r.value - r.base) > 0.005 && <span className="ml-1 text-[10px] text-slate-500">({r.base >= 0 ? "+" : "−"}{Math.abs(r.base).toFixed(2)})</span>}</span>
+                <span className={`tabular-nums ${up ? "text-destructive" : "text-info"}`}>{up ? "+" : "−"}{Math.abs(r.value).toFixed(2)}{Math.abs(r.value - r.base) > 0.005 && <span className="ml-1 text-[10px] text-muted-foreground">({r.base >= 0 ? "+" : "−"}{Math.abs(r.base).toFixed(2)})</span>}</span>
               </div>
             );
           })}
-          <div className="text-[11px] text-slate-500">{plain ? "Dashed outline = before your change. Solid bar = now." : `Dashed = baseline φ. base value ${s.base_value!.toFixed(2)} + Σφ (incl. ${s.other!.value.toFixed(2)} from other features) = logit.`}</div>
+          <div className="text-[11px] text-muted-foreground">{plain ? "Dashed outline = before your change. Solid bar = now." : `Dashed = baseline φ. base value ${s.base_value!.toFixed(2)} + Σφ (incl. ${s.other!.value.toFixed(2)} from other features) = logit.`}</div>
         </div>
       );
     }
@@ -337,10 +337,10 @@ function StageBody({ s, res, plain }: { s: PgStage; res: PgResult; plain: boolea
       const b = s.base!, v = s.value!;
       return (
         <div className="text-xs">
-          <div className="flex items-center gap-2"><span className="text-slate-500">{plain ? "Position on crew list" : "rank"}</span>
-            <b className="text-base tabular-nums">{b.rank ? `#${b.rank}` : "—"}</b><span className="text-slate-500">→</span><b className="text-base tabular-nums">{v.rank ? `#${v.rank}` : "—"}</b>
-            <span className={`ml-auto rounded px-1.5 py-0.5 font-semibold ${v.in_plan ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>{v.in_plan ? (plain ? "crew assigned" : "in plan") : (plain ? "no crew" : "not in plan")}</span></div>
-          <div className="mt-1 text-slate-500">{plain ? "Customers at risk across all flagged lines" : "Σ E[customers] over flagged"}: <b className="text-slate-800">{fmtNum(v.fleet_customers, 0)}</b> {delta(b.fleet_customers, v.fleet_customers, 0)}</div>
+          <div className="flex items-center gap-2"><span className="text-muted-foreground">{plain ? "Position on crew list" : "rank"}</span>
+            <b className="text-base tabular-nums">{b.rank ? `#${b.rank}` : "—"}</b><span className="text-muted-foreground">→</span><b className="text-base tabular-nums">{v.rank ? `#${v.rank}` : "—"}</b>
+            <span className={`ml-auto rounded px-1.5 py-0.5 font-semibold ${v.in_plan ? "bg-success-soft text-success" : "bg-muted text-muted-foreground"}`}>{v.in_plan ? (plain ? "crew assigned" : "in plan") : (plain ? "no crew" : "not in plan")}</span></div>
+          <div className="mt-1 text-muted-foreground">{plain ? "Customers at risk across all flagged lines" : "Σ E[customers] over flagged"}: <b className="text-foreground">{fmtNum(v.fleet_customers, 0)}</b> {delta(b.fleet_customers, v.fleet_customers, 0)}</div>
         </div>
       );
     }

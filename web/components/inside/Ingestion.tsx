@@ -18,8 +18,8 @@ function Cuts({ list, file, picked, onFile, onChunk }: {
   const kinds = [...new Set(list.files.map((f) => f.kind))];
   return (
     <>
-      <label className="block text-sm text-slate-700">File
-        <select value={file.path} onChange={(e) => onFile(e.target.value)} className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-2 py-2 text-sm text-slate-900 @xl:w-auto">
+      <label className="block text-sm text-foreground">File
+        <select value={file.path} onChange={(e) => onFile(e.target.value)} className="mt-1 block w-full rounded-md border border-border bg-card px-2 py-2 text-sm text-foreground @xl:w-auto">
           {kinds.map((k) => (
             <optgroup key={k} label={k}>{list.files.filter((f) => f.kind === k).map((f) => <option key={f.path} value={f.path}>{f.path} ({f.chunks})</option>)}</optgroup>))}
         </select>
@@ -34,23 +34,23 @@ function Cuts({ list, file, picked, onFile, onChunk }: {
           ] as [string, string][] : []),
         ]} />
       </div>
-      {r && <p className="mt-3 text-sm text-slate-700">{r.same
+      {r && <p className="mt-3 text-sm text-foreground">{r.same
         ? `The server cut this file again just now in ${r.ms} ms and got the same ${r.chunks === 1 ? "chunk" : `${fmtNum(r.chunks)} chunks`}.`
         : "This file has changed since the index was built, so the stored chunks below are older than the file."}</p>}
-      <ol className="mt-4 max-h-[36rem] overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-3">
+      <ol className="mt-4 max-h-[36rem] overflow-y-auto rounded-lg border border-border bg-muted p-3">
         {file.chunks.map((c, i) => (
           <Fragment key={c.chunk_id}>
             <li>
               <button onClick={() => onChunk(c.chunk_id)} aria-pressed={picked === c.chunk_id}
-                className={`block w-full rounded-lg bg-white p-3 text-left ring-1 ${picked === c.chunk_id ? "ring-2 ring-sky-700" : "ring-slate-200 hover:ring-slate-400"}`}>
-                <span className="flex flex-wrap items-baseline justify-between gap-x-3 text-xs text-slate-600">
-                  <b className="min-w-0 text-sm text-slate-900 [overflow-wrap:anywhere]">Chunk {i + 1}: {c.section}</b><span className="tabular-nums">{fmtNum(c.chars)} characters</span>
+                className={`block w-full rounded-lg bg-card p-3 text-left ring-1 ${picked === c.chunk_id ? "ring-2 ring-info" : "ring-border hover:ring-input"}`}>
+                <span className="flex flex-wrap items-baseline justify-between gap-x-3 text-xs text-muted-foreground">
+                  <b className="min-w-0 text-sm text-foreground [overflow-wrap:anywhere]">Chunk {i + 1}: {c.section}</b><span className="tabular-nums">{fmtNum(c.chars)} characters</span>
                 </span>
-                <span className={`mt-2 block overflow-hidden whitespace-pre-wrap font-mono text-xs leading-relaxed text-slate-700 [overflow-wrap:anywhere] ${picked === c.chunk_id ? "" : "max-h-24"}`}>{c.text}</span>
+                <span className={`mt-2 block overflow-hidden whitespace-pre-wrap font-mono text-xs leading-relaxed text-foreground [overflow-wrap:anywhere] ${picked === c.chunk_id ? "" : "max-h-24"}`}>{c.text}</span>
               </button>
             </li>
-            <li className="flex items-center gap-3 py-2 text-xs text-slate-600" aria-label={CUT_REASON[c.cut_after]}>
-              <span className="h-px w-6 bg-slate-400" />{CUT_REASON[c.cut_after]}<span className="h-px flex-1 bg-slate-300" />
+            <li className="flex items-center gap-3 py-2 text-xs text-muted-foreground" aria-label={CUT_REASON[c.cut_after]}>
+              <span className="h-px w-6 bg-input" />{CUT_REASON[c.cut_after]}<span className="h-px flex-1 bg-border" />
             </li>
           </Fragment>))}
       </ol>
@@ -59,7 +59,7 @@ function Cuts({ list, file, picked, onFile, onChunk }: {
 }
 
 function ClosestChunks({ items, onChunk }: { items: ChunkDetail["closest"]; onChunk: (id: string) => void }) {
-  return <Bars rows={items.map((c) => ({ id: c.chunk_id, value: c.cosine, onPick: () => onChunk(c.chunk_id), label: <>{c.chunk_id}<span className="text-slate-600"> {c.section}</span></> }))} />;
+  return <Bars rows={items.map((c) => ({ id: c.chunk_id, value: c.cosine, onPick: () => onChunk(c.chunk_id), label: <>{c.chunk_id}<span className="text-muted-foreground"> {c.section}</span></> }))} />;
 }
 
 const WordBars = ({ d }: { d: ChunkDetail["words"] }) => <Bars rows={d.strongest.slice(0, 8).map((w) => ({ id: w.term, label: w.term, value: w.weight }))} />;
@@ -78,17 +78,17 @@ function Chunk({ d, onChunk }: { d: ChunkDetail; onChunk: (id: string) => void }
     <div className="space-y-6">
       <div>
         <Sub>The row as it is stored</Sub>
-        <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-slate-900 p-3 font-mono text-xs leading-relaxed text-slate-100 [overflow-wrap:anywhere]">{JSON.stringify(d.stored, null, 2)}</pre>
+        <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-foreground p-3 font-mono text-xs leading-relaxed text-background [overflow-wrap:anywhere]">{JSON.stringify(d.stored, null, 2)}</pre>
       </div>
       <div className="grid gap-6 @mid:grid-cols-2">
         <div>
           <Sub>First, the words get weights</Sub>
-          <p className="mb-3 text-sm text-slate-700">{fmtNum(d.words.nonzero)} of the {fmtNum(d.words.vocabulary)} known words and word pairs appear in this chunk. A word that is rare in other chunks weighs more.</p>
+          <p className="mb-3 text-sm text-foreground">{fmtNum(d.words.nonzero)} of the {fmtNum(d.words.vocabulary)} known words and word pairs appear in this chunk. A word that is rare in other chunks weighs more.</p>
           <WordBars d={d.words} />
         </div>
         <div>
           <Sub>Closest chunks in the index</Sub>
-          <p className="mb-3 text-sm text-slate-700">1 would mean the same direction, 0 nothing in common. Choose one to open it.</p>
+          <p className="mb-3 text-sm text-foreground">1 would mean the same direction, 0 nothing in common. Choose one to open it.</p>
           <ClosestChunks items={d.closest} onChunk={onChunk} />
         </div>
       </div>
@@ -123,12 +123,12 @@ function TryIt({ onChunk }: { onChunk: (id: string) => void }) {
   return (
     <>
       <form onSubmit={go} className="flex flex-wrap gap-2">
-        <input value={text} onChange={(e) => setText(e.target.value)} maxLength={300} aria-label="Your sentence" className="min-w-0 flex-1 basis-60 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        <input value={text} onChange={(e) => setText(e.target.value)} maxLength={300} aria-label="Your sentence" className="min-w-0 flex-1 basis-60 rounded-lg border border-border px-3 py-2 text-sm" />
         <Button type="submit" loading={busy} disabled={!text.trim()}>Turn into numbers</Button>
       </form>
-      <p className="mt-2 text-xs text-slate-600">Your sentence is not saved.</p>
+      <p className="mt-2 text-xs text-muted-foreground">Your sentence is not saved.</p>
       {err && <div className="mt-4"><ErrorBox error={err} /></div>}
-      {d && !d.vector && <p className="mt-4 text-sm text-slate-700">None of these words are in the index, so there is no vector and nothing to compare.</p>}
+      {d && !d.vector && <p className="mt-4 text-sm text-foreground">None of these words are in the index, so there is no vector and nothing to compare.</p>}
       {d?.vector && (
         <div className="mt-4 space-y-6">
           <VectorBars vector={d.vector} label="Vector of your sentence" />
@@ -136,7 +136,7 @@ function TryIt({ onChunk }: { onChunk: (id: string) => void }) {
             <div><Sub>Words it recognised</Sub><WordBars d={d.words} /></div>
             <div><Sub>Closest chunks</Sub><ClosestChunks items={d.closest} onChunk={onChunk} /></div>
           </div>
-          <p className="text-sm text-slate-700">Worked out in {d.ms} ms. This compares the numbers only. They come from word counts, so texts that use the same words are close. Ask also searches for the exact words, and then reranks the best results.</p>
+          <p className="text-sm text-foreground">Worked out in {d.ms} ms. This compares the numbers only. They come from word counts, so texts that use the same words are close. Ask also searches for the exact words, and then reranks the best results.</p>
           <Positions d={d.positions} />
         </div>
       )}
@@ -154,20 +154,20 @@ function Stored() {
     <div className="space-y-6">
       <div>
         <Sub>Files on the server</Sub>
-        <div className="scroll-x"><table className="w-full min-w-[32rem] text-left text-sm text-slate-700">
-          <thead className="text-xs text-slate-600"><tr><th className="py-1 pr-4 font-medium">File</th><th className="py-1 pr-4 font-medium">Holds</th><th className="py-1 pr-4 text-right font-medium">Size</th><th className="py-1 font-medium">Written</th></tr></thead>
-          <tbody>{d.disk.map((f) => <tr key={f.name} className="border-t border-slate-200"><td className={cell}><Mono>{f.name}</Mono></td><td className={cell}>{f.holds}</td><td className={`${cell} whitespace-nowrap text-right tabular-nums`}>{fmtBytes(f.bytes)}</td><td className="whitespace-nowrap py-2 align-top">{when(f.written)}</td></tr>)}</tbody>
+        <div className="scroll-x"><table className="w-full min-w-[32rem] text-left text-sm text-foreground">
+          <thead className="text-xs text-muted-foreground"><tr><th className="py-1 pr-4 font-medium">File</th><th className="py-1 pr-4 font-medium">Holds</th><th className="py-1 pr-4 text-right font-medium">Size</th><th className="py-1 font-medium">Written</th></tr></thead>
+          <tbody>{d.disk.map((f) => <tr key={f.name} className="border-t border-border"><td className={cell}><Mono>{f.name}</Mono></td><td className={cell}>{f.holds}</td><td className={`${cell} whitespace-nowrap text-right tabular-nums`}>{fmtBytes(f.bytes)}</td><td className="whitespace-nowrap py-2 align-top">{when(f.written)}</td></tr>)}</tbody>
         </table></div>
-        {d.disk.length === 1 && <p className="mt-2 text-sm text-slate-700">No saved index was found, so the vectors were worked out when the server started.</p>}
+        {d.disk.length === 1 && <p className="mt-2 text-sm text-foreground">No saved index was found, so the vectors were worked out when the server started.</p>}
       </div>
       <div>
         <Sub>Kept in memory while the server runs</Sub>
-        <div className="scroll-x"><table className="w-full min-w-[26rem] text-left text-sm text-slate-700">
-          <thead className="text-xs text-slate-600"><tr><th className="py-1 pr-4 font-medium">Table</th><th className="py-1 pr-4 text-right font-medium">Rows × columns</th><th className="py-1 text-right font-medium">Size</th></tr></thead>
-          <tbody>{d.memory.map((m) => <tr key={m.name} className="border-t border-slate-200"><td className={cell}>{m.name}</td><td className={`${cell} whitespace-nowrap text-right tabular-nums`}>{m.shape.map((n) => fmtNum(n)).join(" × ")}</td><td className="whitespace-nowrap py-2 text-right align-top tabular-nums">{fmtBytes(m.bytes)}</td></tr>)}</tbody>
+        <div className="scroll-x"><table className="w-full min-w-[26rem] text-left text-sm text-foreground">
+          <thead className="text-xs text-muted-foreground"><tr><th className="py-1 pr-4 font-medium">Table</th><th className="py-1 pr-4 text-right font-medium">Rows × columns</th><th className="py-1 text-right font-medium">Size</th></tr></thead>
+          <tbody>{d.memory.map((m) => <tr key={m.name} className="border-t border-border"><td className={cell}>{m.name}</td><td className={`${cell} whitespace-nowrap text-right tabular-nums`}>{m.shape.map((n) => fmtNum(n)).join(" × ")}</td><td className="whitespace-nowrap py-2 text-right align-top tabular-nums">{fmtBytes(m.bytes)}</td></tr>)}</tbody>
         </table></div>
       </div>
-      <p className="max-w-3xl text-sm text-slate-700">Ask does not use a vector database. A search compares the question with all {fmtNum(d.memory[0].shape[0])} rows, which is quick at this size. <Link href="/inside?layer=vectors&step=store" className="text-sky-800 underline">The Embeddings layer</Link> shows a real one with the same chunks, for comparison. Index version <Mono>{d.version ?? "unknown"}</Mono>.</p>
+      <p className="max-w-3xl text-sm text-foreground">Ask does not use a vector database. A search compares the question with all {fmtNum(d.memory[0].shape[0])} rows, which is quick at this size. <Link href="/inside?layer=vectors&step=store" className="text-info underline">The Embeddings layer</Link> shows a real one with the same chunks, for comparison. Index version <Mono>{d.version ?? "unknown"}</Mono>.</p>
       <LearnNote title="What the reduction loses">
         Going from {fmtNum(d.vocabulary)} words to {d.memory[0].shape[1]} numbers keeps {Math.round(d.kept_variance * 100)}% of the variation between chunks. That is why search also counts exact words (BM25 over {fmtNum(d.keyword_lists)} word lists) and joins both rankings.
       </LearnNote>
@@ -178,9 +178,9 @@ function Stored() {
 function Databricks() {
   const cell = "py-2 pr-4 align-top";
   return (
-    <div className="scroll-x"><table className="w-full min-w-[44rem] text-left text-sm text-slate-700">
-      <thead className="text-xs text-slate-600"><tr><th className="py-1 pr-4 font-medium">Step</th><th className="py-1 pr-4 font-medium">This site</th><th className="py-1 pr-4 font-medium">Databricks version</th><th className="py-1 font-medium">Name in its code</th></tr></thead>
-      <tbody>{DATABRICKS_STEPS.map((s) => <tr key={s.step} className="border-t border-slate-200"><th className={`${cell} font-semibold text-slate-900`}>{s.step}</th><td className={cell}>{s.here}</td><td className={cell}>{s.there}</td><td className="py-2 align-top"><Mono>{s.code}</Mono></td></tr>)}</tbody>
+    <div className="scroll-x"><table className="w-full min-w-[44rem] text-left text-sm text-foreground">
+      <thead className="text-xs text-muted-foreground"><tr><th className="py-1 pr-4 font-medium">Step</th><th className="py-1 pr-4 font-medium">This site</th><th className="py-1 pr-4 font-medium">Databricks version</th><th className="py-1 font-medium">Name in its code</th></tr></thead>
+      <tbody>{DATABRICKS_STEPS.map((s) => <tr key={s.step} className="border-t border-border"><th className={`${cell} font-semibold text-foreground`}>{s.step}</th><td className={cell}>{s.here}</td><td className={cell}>{s.there}</td><td className="py-2 align-top"><Mono>{s.code}</Mono></td></tr>)}</tbody>
     </table></div>
   );
 }

@@ -4,12 +4,12 @@ import Link from "next/link";
 import { STEP, secs, type Overview, type StepTime } from "@/lib/insideCost";
 import { Origin, Pick } from "../parts";
 
-export const link = "text-sky-800 underline";
-export const P = ({ children }: { children: React.ReactNode }) => <p className="max-w-[70ch] text-sm leading-relaxed text-slate-700">{children}</p>;
-export const B = ({ children }: { children: React.ReactNode }) => <b className="tabular-nums text-slate-900">{children}</b>;
+export const link = "text-info underline";
+export const P = ({ children }: { children: React.ReactNode }) => <p className="max-w-[70ch] text-sm leading-relaxed text-foreground">{children}</p>;
+export const B = ({ children }: { children: React.ReactNode }) => <b className="tabular-nums text-foreground">{children}</b>;
 export const Stack = ({ children }: { children: React.ReactNode }) => <div className="space-y-6">{children}</div>;
 export const Head = ({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) => (
-  <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold text-slate-900">{children}</h3>{right}</div>
+  <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold text-foreground">{children}</h3>{right}</div>
 );
 export const Live = () => <Origin>Live from the server</Origin>;
 export const Recorded = ({ o }: { o: Overview }) => <Origin>{`Recorded on the live server, ${o.recorded.recorded}`}</Origin>;
@@ -22,9 +22,9 @@ export const Out = ({ href, children }: { href: string; children: React.ReactNod
 export function Table({ head, rows, numbers = false }: { head: string[]; rows: { id: string; cells: React.ReactNode[]; strong?: boolean }[]; numbers?: boolean }) {
   const side = (i: number) => (numbers && i ? "text-right" : "text-left");
   return (
-    <div className="scroll-x rounded-lg ring-1 ring-slate-200"><table className="w-full text-sm tabular-nums text-slate-800">
-      <thead className="bg-slate-100 text-xs text-slate-700"><tr>{head.map((h, i) => <th key={h} scope="col" className={`px-3 py-2 font-semibold ${side(i)}`}>{h}</th>)}</tr></thead>
-      <tbody>{rows.map((r) => <tr key={r.id} className={`border-t border-slate-200 align-top ${r.strong ? "bg-sky-50 font-semibold text-slate-900" : ""}`}>{r.cells.map((c, i) => <td key={i} className={`px-3 py-2 ${side(i)}`}>{c}</td>)}</tr>)}</tbody>
+    <div className="scroll-x rounded-lg ring-1 ring-border"><table className="w-full text-sm tabular-nums text-foreground">
+      <thead className="bg-muted text-xs text-foreground"><tr>{head.map((h, i) => <th key={h} scope="col" className={`px-3 py-2 font-semibold ${side(i)}`}>{h}</th>)}</tr></thead>
+      <tbody>{rows.map((r) => <tr key={r.id} className={`border-t border-border align-top ${r.strong ? "bg-info-soft font-semibold text-foreground" : ""}`}>{r.cells.map((c, i) => <td key={i} className={`px-3 py-2 ${side(i)}`}>{c}</td>)}</tr>)}</tbody>
     </table></div>
   );
 }
@@ -36,15 +36,15 @@ export function Timeline({ steps }: { steps: StepTime[] }) {
   return (
     <ol className="space-y-2">{steps.map((s, i) => (
       <li key={s.id} className="text-sm">
-        <div className="flex items-baseline justify-between gap-3"><span className="min-w-0 text-slate-800">{STEP[s.id] ?? s.id}</span><span className="shrink-0 tabular-nums text-slate-900">{secs(s.ms)}</span></div>
-        <div aria-hidden className="mt-0.5 h-1.5 rounded-full bg-slate-100"><div className="h-full min-w-0.5 rounded-full bg-blue-600" style={{ marginLeft: `${Math.min(99, (starts[i] / total) * 100)}%`, width: `${(s.ms / total) * 100}%` }} /></div>
+        <div className="flex items-baseline justify-between gap-3"><span className="min-w-0 text-foreground">{STEP[s.id] ?? s.id}</span><span className="shrink-0 tabular-nums text-foreground">{secs(s.ms)}</span></div>
+        <div aria-hidden className="mt-0.5 h-1.5 rounded-full bg-muted"><div className="h-full min-w-0.5 rounded-full bg-primary" style={{ marginLeft: `${Math.min(99, (starts[i] / total) * 100)}%`, width: `${(s.ms / total) * 100}%` }} /></div>
       </li>))}</ol>
   );
 }
 
 export function Slider({ label, value, shown, min, max, step = 1, onChange }: { label: string; value: number; shown?: string; min: number; max: number; step?: number; onChange: (v: number) => void }) {
   return (
-    <label className="block min-w-0 text-sm text-slate-700">{label}: <B>{shown ?? value.toLocaleString("en-US")}</B>
+    <label className="block min-w-0 text-sm text-foreground">{label}: <B>{shown ?? value.toLocaleString("en-US")}</B>
       <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="mt-2 block w-full" />
     </label>
   );

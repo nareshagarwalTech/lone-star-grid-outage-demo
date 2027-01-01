@@ -27,25 +27,25 @@ export interface Concept {
 export type CategoryId = "engine" | "delta" | "ingest" | "transform" | "orchestrate" | "model" | "govern" | "ml" | "genai" | "bi" | "apps" | "devops";
 
 export const CATEGORIES: { id: CategoryId; title: string; tone: string }[] = [
-  { id: "engine", title: "Spark engine & compute", tone: "#e11d48" },
-  { id: "delta", title: "Delta Lake & storage", tone: "#b45309" },
-  { id: "ingest", title: "Ingestion", tone: "#0369a1" },
-  { id: "transform", title: "Pipelines & transformation", tone: "#475569" },
-  { id: "orchestrate", title: "Orchestration (Lakeflow Jobs)", tone: "#0e7490" },
-  { id: "model", title: "Data modeling & semantics", tone: "#a16207" },
-  { id: "govern", title: "Unity Catalog governance", tone: "#7c3aed" },
-  { id: "ml", title: "ML & MLOps", tone: "#047857" },
-  { id: "genai", title: "Mosaic AI (GenAI)", tone: "#c026d3" },
-  { id: "bi", title: "Analytics & BI", tone: "#2563eb" },
-  { id: "apps", title: "Apps & operational data", tone: "#db2777" },
-  { id: "devops", title: "DevOps, compute & cost", tone: "#15803d" },
+  { id: "engine", title: "Spark engine & compute", tone: "var(--destructive)" },
+  { id: "delta", title: "Delta Lake & storage", tone: "var(--warning)" },
+  { id: "ingest", title: "Ingestion", tone: "var(--info)" },
+  { id: "transform", title: "Pipelines & transformation", tone: "var(--muted-foreground)" },
+  { id: "orchestrate", title: "Orchestration (Lakeflow Jobs)", tone: "var(--info)" },
+  { id: "model", title: "Data modeling & semantics", tone: "var(--warning)" },
+  { id: "govern", title: "Unity Catalog governance", tone: "var(--violet)" },
+  { id: "ml", title: "ML & MLOps", tone: "var(--success)" },
+  { id: "genai", title: "Mosaic AI (GenAI)", tone: "var(--highlight)" },
+  { id: "bi", title: "Analytics & BI", tone: "var(--primary)" },
+  { id: "apps", title: "Apps & operational data", tone: "var(--highlight)" },
+  { id: "devops", title: "DevOps, compute & cost", tone: "var(--success)" },
 ];
 
 export const STATUS_META: Record<ConceptStatus, { label: string; pill: string; dot: string }> = {
-  built: { label: "Built & run", pill: "bg-emerald-50 text-emerald-800 ring-emerald-200", dot: "#10b981" },
-  ondemand: { label: "Built · on demand", pill: "bg-sky-50 text-sky-800 ring-sky-200", dot: "#0ea5e9" },
-  planned: { label: "Being added", pill: "bg-amber-50 text-amber-800 ring-amber-200", dot: "#f59e0b" },
-  explained: { label: "Explained", pill: "bg-slate-100 text-slate-600 ring-slate-300", dot: "#94a3b8" },
+  built: { label: "Built & run", pill: "bg-success-soft text-success ring-success/30", dot: "var(--success)" },
+  ondemand: { label: "Built · on demand", pill: "bg-info-soft text-info ring-info/30", dot: "var(--info)" },
+  planned: { label: "Being added", pill: "bg-warning-soft text-warning ring-warning/30", dot: "var(--warning)" },
+  explained: { label: "Explained", pill: "bg-muted text-muted-foreground ring-border", dot: "var(--muted-foreground)" },
 };
 
 const NB = "databricks/notebooks/";

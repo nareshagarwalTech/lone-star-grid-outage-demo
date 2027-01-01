@@ -18,14 +18,14 @@ function Trace({ d }: { d: Lineage }) {
         <li><Head right={<Live />}>{`Bronze: the ${d.raw.length} rows they came from`}</Head>
           <P>{d.raw.length} raw rows, minus {d.held.length} set aside, leaves {d.clean.length}.</P>
           {!!d.held.length && <div className="mt-2"><Table head={["Set aside", "Reason"]} text={[1]} rows={d.held.map((h, i) => ({ id: `${h.raw_key}${i}`, cells: [h.raw_key, REASON[h.reason_code] ?? h.reason_code] }))} /></div>}
-          <details className="mt-2 text-sm"><summary className="cursor-pointer py-1 text-sky-800 underline">Show the raw rows</summary><Records rows={d.raw} /></details></li>
+          <details className="mt-2 text-sm"><summary className="cursor-pointer py-1 text-info underline">Show the raw rows</summary><Records rows={d.raw} /></details></li>
       </ol>
       {t && <div><Head right={<Live />}>{`The other way: if ${t.outage_id} were wrong`}</Head>
         <Table head={["What it reaches", "Rows"]} rows={[
           { id: "l", cells: [`Lines on feeder ${t.feeder_id} whose current facts use it`, t.lines] }, { id: "f", cells: ["Training rows of this line that count it as a fact", t.facts] },
           { id: "n", cells: ["Training rows on the whole feeder", t.neighbours] }, { id: "a", cells: ["Training rows whose answer is “yes” around it", t.answers] }]} />
         <div className="mt-2"><P>The model learned from those rows, so a correction means training again.</P></div></div>}
-      <details className="text-sm"><summary className="cursor-pointer py-1 text-sky-800 underline">Silver tables behind the facts in Gold ({d.fact_tables.length})</summary><ul className="mt-1 columns-1 gap-6 @xl:columns-2">{d.fact_tables.map((x) => <li key={x}><Mono>{x}</Mono></li>)}</ul></details>
+      <details className="text-sm"><summary className="cursor-pointer py-1 text-info underline">Silver tables behind the facts in Gold ({d.fact_tables.length})</summary><ul className="mt-1 columns-1 gap-6 @xl:columns-2">{d.fact_tables.map((x) => <li key={x}><Mono>{x}</Mono></li>)}</ul></details>
     </Stack>
   );
 }
@@ -40,23 +40,23 @@ export const LineageStep = () => (
 );
 
 const Tick = ({ on, set, children }: { on: boolean; set: (v: boolean) => void; children: React.ReactNode }) => (
-  <label className="flex items-center gap-2 py-1 text-sm text-slate-800"><input type="checkbox" checked={on} onChange={(e) => set(e.target.checked)} className="h-4 w-4" />{children}</label>
+  <label className="flex items-center gap-2 py-1 text-sm text-foreground"><input type="checkbox" checked={on} onChange={(e) => set(e.target.checked)} className="h-4 w-4" />{children}</label>
 );
 const HEADS: [string, string][] = [["account_id", "Account"], ["zone", "Zone"], ["customer_name", "Name"], ["phone", "Phone"], ["service_address", "Address"], ["critical_site_type", "Critical need"]];
 export function Access({ o }: { o: Overview }) {
   const [pii, setPii] = useState(false), [zones, setZones] = useState(false);
   return (
     <Stack>
-      <fieldset><legend className="text-sm font-semibold text-slate-900">See the table as someone who</legend>
+      <fieldset><legend className="text-sm font-semibold text-foreground">See the table as someone who</legend>
         <Tick on={pii} set={setPii}>may read personal details</Tick><Tick on={zones} set={setZones}>works for all zones</Tick></fieldset>
       <Loaded id={`${pii}${zones}`} load={() => platform.seen(pii, zones)}>{(d) => (
         <div><Head right={<Live />}>{`${d.rows.length} of ${d.all} sample accounts`}</Head>
           <div aria-live="polite"><Table head={HEADS.map((h) => h[1])} text={[1, 2, 3, 4, 5]} rows={d.rows.map((r) => ({ id: String(r.account_id), cells: HEADS.map(([k]) => (r[k] ? cell(r[k]) : "None")) }))} /></div>
           <div className="mt-2"><P>The accounts are made up. The two rules are the ones in the Databricks notebook.</P></div>
-          <details className="mt-2 text-sm"><summary className="cursor-pointer py-1 text-sky-800 underline">The two rules</summary><div className="space-y-2"><Code>{`-- mask on name and phone (v is the value)\n${d.mask}`}</Code><Code>{`-- row filter\n${d.row_filter}`}</Code></div></details>
+          <details className="mt-2 text-sm"><summary className="cursor-pointer py-1 text-info underline">The two rules</summary><div className="space-y-2"><Code>{`-- mask on name and phone (v is the value)\n${d.mask}`}</Code><Code>{`-- row filter\n${d.row_filter}`}</Code></div></details>
         </div>)}</Loaded>
       <div><Head>Three gaps in these rules</Head>
-        <ul className="max-w-[70ch] list-disc space-y-1 pl-5 text-sm text-slate-700">
+        <ul className="max-w-[70ch] list-disc space-y-1 pl-5 text-sm text-foreground">
           <li>The address is labelled as personal, but not hidden.</li>
           <li>The critical need can reveal a medical condition, and everyone sees it.</li>
           <li>The mask keeps the last four characters. For a phone number, those are the ones that tell people apart.</li></ul></div>
@@ -88,7 +88,7 @@ export function Places() {
     <Stack>
       <Table head={["", "Development", "Demo"]} text={[1, 2]} rows={[
         { id: "n", cells: ["Job names", "Marked with “[dev name]”", "Plain"] }, { id: "s", cells: ["Schedules", "Paused", "As written"] }, { id: "f", cells: ["Code folder", "Its own", "Its own"] },
-        { id: "c", cells: ["Data", <b key="a" className="text-rose-800">✗ Shared</b>, <b key="b" className="text-rose-800">✗ Shared</b>] }]} />
+        { id: "c", cells: ["Data", <b key="a" className="text-destructive">✗ Shared</b>, <b key="b" className="text-destructive">✗ Shared</b>] }]} />
       <P>Both targets use the same catalog. The first task of the main job deletes and rebuilds Bronze and Gold, so a test run in development would replace the tables that the demo reads.</P>
       <div><Head>The fix, not made yet: each target gets its own catalog</Head><Code>{"targets:\n  dev:\n    variables:\n      catalog: lsg_dev\n  demo:\n    variables:\n      catalog: lsg_demo"}</Code></div>
       <P>On GitHub, tests run for every change to the Databricks code. The deploy step runs only when a workspace address and token are stored, and is skipped without them.</P>

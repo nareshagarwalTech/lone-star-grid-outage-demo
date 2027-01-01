@@ -9,7 +9,7 @@
     "prebuild": "node scripts/copy-ort.mjs",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint && node standard-ui/check.mjs app components lib"
   },
   "dependencies": {
     "leaflet": "1.9.4",

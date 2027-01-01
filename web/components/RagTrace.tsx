@@ -8,7 +8,7 @@ import { api, fmtPct } from "@/lib/api";
 import { DEFINITIONS } from "@/lib/ragMath";
 import type { RagLiveAnswer, RagQuestion, RagTrace, RagTraceChunk } from "@/lib/types";
 
-const FACT_TONE = ["bg-sky-200", "bg-amber-200", "bg-emerald-200", "bg-rose-200", "bg-violet-200", "bg-lime-200", "bg-orange-200"];
+const FACT_TONE = ["bg-info-soft", "bg-warning-soft", "bg-success-soft", "bg-destructive-soft", "bg-violet-soft", "bg-lime-soft", "bg-orange-soft"];
 const tone = (f: number) => FACT_TONE[f % FACT_TONE.length];
 const n2 = (v: number) => v.toFixed(2);
 const count = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
@@ -16,11 +16,11 @@ const count = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
 export function Fold({ title, children, className = "" }: { title: string; children: React.ReactNode; className?: string }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className={`rounded-lg border border-violet-200 bg-violet-50/60 text-xs leading-relaxed text-slate-700 ${className}`}>
-      <button onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center gap-2 px-3 py-2 text-left font-semibold text-violet-800 hover:bg-violet-100/60">
-        <span className="text-violet-400">{open ? "▾" : "▸"}</span>{title}
+    <div className={`rounded-lg border border-violet/30 bg-violet-soft/60 text-xs leading-relaxed text-foreground ${className}`}>
+      <button onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center gap-2 px-3 py-2 text-left font-semibold text-violet hover:bg-violet-soft/60">
+        <span className="text-violet">{open ? "▾" : "▸"}</span>{title}
       </button>
-      {open && <div className="border-t border-violet-200 p-3">{children}</div>}
+      {open && <div className="border-t border-violet/30 p-3">{children}</div>}
     </div>
   );
 }
@@ -29,9 +29,9 @@ export function Definitions() {
   return (
     <Fold title="What the words mean: useful chunk, fact, claim, backed" className="mb-3">
       <div className="scroll-x"><table className="w-full @max-mid:min-w-[34rem]">
-        <thead className="text-left text-slate-500"><tr><th className="w-36 py-1 pr-3 font-medium">Word</th><th className="py-1 pr-3 font-medium">What it means here</th><th className="py-1 font-medium">Where it can mislead</th></tr></thead>
+        <thead className="text-left text-muted-foreground"><tr><th className="w-36 py-1 pr-3 font-medium">Word</th><th className="py-1 pr-3 font-medium">What it means here</th><th className="py-1 font-medium">Where it can mislead</th></tr></thead>
         <tbody>{DEFINITIONS.map((x) => (
-          <tr key={x.term} className="border-t border-violet-100 align-top"><td className="py-1.5 pr-3 font-semibold text-slate-900">{x.term}</td><td className="py-1.5 pr-3">{x.what}</td><td className="py-1.5">{x.careful}</td></tr>))}</tbody>
+          <tr key={x.term} className="border-t border-violet/30 align-top"><td className="py-1.5 pr-3 font-semibold text-foreground">{x.term}</td><td className="py-1.5 pr-3">{x.what}</td><td className="py-1.5">{x.careful}</td></tr>))}</tbody>
       </table></div>
     </Fold>
   );
@@ -45,17 +45,17 @@ function Marked({ c }: { c: RagTraceChunk }) {
   marks.forEach((m, i) => {
     const start = Math.max(m.start, at);
     if (m.end <= start) return;
-    out.push(c.text.slice(at, start), <mark key={i} title={`Fact ${m.fact + 1}`} className={`rounded px-0.5 text-slate-900 ${tone(m.fact)}`}>{c.text.slice(start, m.end)}</mark>);
+    out.push(c.text.slice(at, start), <mark key={i} title={`Fact ${m.fact + 1}`} className={`rounded px-0.5 text-foreground ${tone(m.fact)}`}>{c.text.slice(start, m.end)}</mark>);
     at = m.end;
   });
   out.push(c.text.slice(at));
-  return <div className="max-h-56 overflow-y-auto whitespace-pre-wrap break-words rounded bg-white p-2 font-mono text-[11px] leading-snug ring-1 ring-slate-200">{out}</div>;
+  return <div className="max-h-56 overflow-y-auto whitespace-pre-wrap break-words rounded bg-card p-2 font-mono text-[11px] leading-snug ring-1 ring-border">{out}</div>;
 }
 
 function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
   return (
     <section>
-      <h4 className="mb-1 font-semibold text-slate-900">Step {n}. {title}</h4>
+      <h4 className="mb-1 font-semibold text-foreground">Step {n}. {title}</h4>
       {children}
     </section>
   );
@@ -63,11 +63,11 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
 
 function Sum({ label, math, result }: { label: string; math: string; result: string }) {
   return (
-    <tr className="border-t border-slate-100 align-top"><td className="w-36 py-1.5 pr-3 font-semibold text-slate-900">{label}</td><td className="py-1.5 pr-3 tabular-nums">{math}</td><td className="w-16 py-1.5 text-right font-semibold tabular-nums text-slate-900">{result}</td></tr>
+    <tr className="border-t border-border align-top"><td className="w-36 py-1.5 pr-3 font-semibold text-foreground">{label}</td><td className="py-1.5 pr-3 tabular-nums">{math}</td><td className="w-16 py-1.5 text-right font-semibold tabular-nums text-foreground">{result}</td></tr>
   );
 }
 
-const Panel = ({ children }: { children: React.ReactNode }) => <div className="scroll-x rounded-md bg-white px-3 py-1 ring-1 ring-slate-200">{children}</div>;
+const Panel = ({ children }: { children: React.ReactNode }) => <div className="scroll-x rounded-md bg-card px-3 py-1 ring-1 ring-border">{children}</div>;
 
 export function QuestionTrace({ q }: { q: RagQuestion }) {
   const [t, setT] = useState<RagTrace | null>(null);
@@ -92,13 +92,13 @@ export function QuestionTrace({ q }: { q: RagQuestion }) {
         <p className="mb-1">A full answer to &ldquo;{t.q}&rdquo; needs {t.facts.length} {t.facts.length === 1 ? "fact" : "facts"}. Each fact has text patterns that prove a chunk holds it. All of a fact&apos;s patterns must match. Inside a pattern, | means &ldquo;or&rdquo;.</p>
         <Panel>
           <table className="w-full @max-mid:min-w-[34rem]">
-            <thead className="text-left text-slate-500"><tr><th className="py-1 pr-3 font-medium">Fact</th><th className="py-1 pr-3 font-medium">Patterns that prove it</th><th className="py-1 pr-3 font-medium">Where it is in the library</th><th className="py-1 pr-3 font-medium">Found</th><th className="py-1 font-medium">Stated</th></tr></thead>
+            <thead className="text-left text-muted-foreground"><tr><th className="py-1 pr-3 font-medium">Fact</th><th className="py-1 pr-3 font-medium">Patterns that prove it</th><th className="py-1 pr-3 font-medium">Where it is in the library</th><th className="py-1 pr-3 font-medium">Found</th><th className="py-1 font-medium">Stated</th></tr></thead>
             <tbody>{t.facts.map((f, i) => (
-              <tr key={f.fact} className="border-t border-slate-100 align-top">
-                <td className="py-1.5 pr-3"><span className={`mr-1 rounded px-1 font-semibold text-slate-900 ${tone(i)}`}>{i + 1}</span>{f.fact}</td>
-                <td className="max-w-xs py-1.5 pr-3">{f.patterns.map((p) => <code key={p} className="mb-0.5 mr-1 inline-block break-all rounded bg-slate-100 px-1 text-[11px]">{p}</code>)}</td>
+              <tr key={f.fact} className="border-t border-border align-top">
+                <td className="py-1.5 pr-3"><span className={`mr-1 rounded px-1 font-semibold text-foreground ${tone(i)}`}>{i + 1}</span>{f.fact}</td>
+                <td className="max-w-xs py-1.5 pr-3">{f.patterns.map((p) => <code key={p} className="mb-0.5 mr-1 inline-block break-all rounded bg-muted px-1 text-[11px]">{p}</code>)}</td>
                 <td className="py-1.5 pr-3">{f.holders} of {t.library.toLocaleString()} chunks hold it. {f.best_position === null ? "" : f.found ? `Search ranked the best one number ${f.best_position}.` : `Search ranked the best one number ${f.best_position}, outside the top ${t.k}, so the model never saw it.`}</td>
-                {[f.found, f.stated].map((v, j) => <td key={j} className={`py-1.5 pr-3 font-semibold ${v ? "text-emerald-700" : "text-rose-700"}`}>{v ? "Yes" : "No"}</td>)}
+                {[f.found, f.stated].map((v, j) => <td key={j} className={`py-1.5 pr-3 font-semibold ${v ? "text-success" : "text-destructive"}`}>{v ? "Yes" : "No"}</td>)}
               </tr>))}</tbody>
           </table>
         </Panel>
@@ -108,16 +108,16 @@ export function QuestionTrace({ q }: { q: RagQuestion }) {
         <p className="mb-1">Two searches each rank all {t.library.toLocaleString()} chunks: one by keyword, one by meaning. The final score is 1 ÷ ({t.rrf_k} + keyword rank) + 1 ÷ ({t.rrf_k} + meaning rank). The best 30 are then scored again by how much of the question each one covers, and the highest {t.k} go to the model. A chunk is <b>useful</b> when it holds at least one of the facts above. Click a chunk to read it, with the matching words highlighted.</p>
         <Panel>
           <table className="w-full tabular-nums @max-mid:min-w-[34rem]">
-            <thead className="text-left text-slate-500"><tr><th className="py-1 pr-3 font-medium">Position</th><th className="py-1 pr-3 font-medium">Chunk</th><th className="py-1 pr-3 font-medium">Why it is here</th><th className="py-1 pr-3 font-medium">Useful?</th></tr></thead>
+            <thead className="text-left text-muted-foreground"><tr><th className="py-1 pr-3 font-medium">Position</th><th className="py-1 pr-3 font-medium">Chunk</th><th className="py-1 pr-3 font-medium">Why it is here</th><th className="py-1 pr-3 font-medium">Useful?</th></tr></thead>
             <tbody>{t.chunks.map((c) => (
-              <tr key={c.rank} className="border-t border-slate-100 align-top">
+              <tr key={c.rank} className="border-t border-border align-top">
                 <td className="py-1.5 pr-3">{c.rank}</td>
                 <td className="py-1.5 pr-3">
-                  <button onClick={() => setShown(shown === c.rank ? null : c.rank)} aria-expanded={shown === c.rank} className="break-all text-left font-mono text-[11px] text-sky-800 underline">{c.source} · {c.section}</button>
-                  {shown === c.rank && <div className="mt-1"><Marked c={c} />{c.cut && <p className="mt-0.5 text-slate-500">The model reads only the first {t.read_chars.toLocaleString()} characters. This chunk is longer.</p>}</div>}
+                  <button onClick={() => setShown(shown === c.rank ? null : c.rank)} aria-expanded={shown === c.rank} className="break-all text-left font-mono text-[11px] text-info underline">{c.source} · {c.section}</button>
+                  {shown === c.rank && <div className="mt-1"><Marked c={c} />{c.cut && <p className="mt-0.5 text-muted-foreground">The model reads only the first {t.read_chars.toLocaleString()} characters. This chunk is longer.</p>}</div>}
                 </td>
-                <td className="whitespace-nowrap py-1.5 pr-3">1÷({t.rrf_k}+{c.keyword_rank}) + 1÷({t.rrf_k}+{c.meaning_rank}) = {c.rrf.toFixed(4)}<div className="whitespace-normal text-slate-500">Place {c.fused_rank} before the second look. Covers {fmtPct(c.signals.coverage, 0)} of the question, re-rank score {c.rerank_score.toFixed(2)}.</div></td>
-                <td className="py-1.5 pr-3">{c.gain ? <span className="font-semibold text-emerald-700">Yes: fact {c.facts.map((f) => f + 1).join(", ")}</span> : <span className="text-slate-500">No: holds none of the {t.facts.length} facts</span>}</td>
+                <td className="whitespace-nowrap py-1.5 pr-3">1÷({t.rrf_k}+{c.keyword_rank}) + 1÷({t.rrf_k}+{c.meaning_rank}) = {c.rrf.toFixed(4)}<div className="whitespace-normal text-muted-foreground">Place {c.fused_rank} before the second look. Covers {fmtPct(c.signals.coverage, 0)} of the question, re-rank score {c.rerank_score.toFixed(2)}.</div></td>
+                <td className="py-1.5 pr-3">{c.gain ? <span className="font-semibold text-success">Yes: fact {c.facts.map((f) => f + 1).join(", ")}</span> : <span className="text-muted-foreground">No: holds none of the {t.facts.length} facts</span>}</td>
               </tr>))}</tbody>
           </table>
         </Panel>
@@ -136,14 +136,14 @@ export function QuestionTrace({ q }: { q: RagQuestion }) {
         <p className="mb-1 mt-2"><b>nDCG in detail.</b> A chunk is worth the number of facts it holds, divided by log₂(position + 1), so the same chunk is worth less further down. The best order takes the {t.k} chunks with the most facts from the whole library.</p>
         <div className="grid grid-cols-1 gap-2 @mid:grid-cols-2">
           <Panel>
-            <div className="py-1 font-semibold text-slate-900">Our order</div>
-            {t.chunks.map((c) => <div key={c.rank} className={`tabular-nums ${c.gain ? "" : "text-slate-500"}`}>{c.rank}. {c.gain} {c.gain === 1 ? "fact" : "facts"} ÷ log₂({c.rank + 1}) = {c.gain} ÷ {n2(c.discount)} = {n2(c.value)}</div>)}
-            <div className="py-1 font-semibold tabular-nums text-slate-900">{adds(t.chunks)} = {n2(t.dcg)}</div>
+            <div className="py-1 font-semibold text-foreground">Our order</div>
+            {t.chunks.map((c) => <div key={c.rank} className={`tabular-nums ${c.gain ? "" : "text-muted-foreground"}`}>{c.rank}. {c.gain} {c.gain === 1 ? "fact" : "facts"} ÷ log₂({c.rank + 1}) = {c.gain} ÷ {n2(c.discount)} = {n2(c.value)}</div>)}
+            <div className="py-1 font-semibold tabular-nums text-foreground">{adds(t.chunks)} = {n2(t.dcg)}</div>
           </Panel>
           <Panel>
-            <div className="py-1 font-semibold text-slate-900">Best possible order</div>
-            {t.ideal.map((c, i) => <div key={i} className="tabular-nums">{i + 1}. {count(c.gain, "fact")} ÷ {n2(Math.log2(i + 2))} = {n2(c.value)} <span className="break-all text-slate-500">{c.source}, which search ranked {c.position}</span></div>)}
-            <div className="py-1 font-semibold tabular-nums text-slate-900">{adds(t.ideal)} = {n2(t.ideal_dcg)}</div>
+            <div className="py-1 font-semibold text-foreground">Best possible order</div>
+            {t.ideal.map((c, i) => <div key={i} className="tabular-nums">{i + 1}. {count(c.gain, "fact")} ÷ {n2(Math.log2(i + 2))} = {n2(c.value)} <span className="break-all text-muted-foreground">{c.source}, which search ranked {c.position}</span></div>)}
+            <div className="py-1 font-semibold tabular-nums text-foreground">{adds(t.ideal)} = {n2(t.ideal_dcg)}</div>
           </Panel>
         </div>
       </Step>
@@ -151,8 +151,8 @@ export function QuestionTrace({ q }: { q: RagQuestion }) {
       <Step n={4} title={`Check the answer, claim by claim`}>
         <p className="mb-1">The answer makes {t.claims.length} claims. Each was compared with the text the model was given.</p>
         <ol className="max-h-72 space-y-1 overflow-y-auto">{t.claims.map((c, i) => (
-          <li key={i} className={`flex gap-2 rounded-md px-2 py-1 ring-1 ${c.backed ? "bg-white ring-slate-200" : "bg-rose-50 text-rose-900 ring-rose-200"}`}>
-            <span className="w-5 shrink-0 text-right tabular-nums text-slate-500">{i + 1}</span><span className="min-w-0 flex-1 break-words">{c.claim}{c.why && <span className="block"><b>Why not:</b> {c.why}</span>}</span><span className={`shrink-0 font-semibold ${c.backed ? "text-emerald-700" : ""}`}>{c.backed ? "Backed" : "Not backed"}</span>
+          <li key={i} className={`flex gap-2 rounded-md px-2 py-1 ring-1 ${c.backed ? "bg-card ring-border" : "bg-destructive-soft text-destructive ring-destructive/30"}`}>
+            <span className="w-5 shrink-0 text-right tabular-nums text-muted-foreground">{i + 1}</span><span className="min-w-0 flex-1 break-words">{c.claim}{c.why && <span className="block"><b>Why not:</b> {c.why}</span>}</span><span className={`shrink-0 font-semibold ${c.backed ? "text-success" : ""}`}>{c.backed ? "Backed" : "Not backed"}</span>
           </li>))}</ol>
       </Step>
 
@@ -198,9 +198,9 @@ export function LiveMath({ a }: { a: RagLiveAnswer }) {
         </tbody></table>
       </Panel>
       <div>
-        <div className="mb-1 font-semibold text-slate-900">The text the judge compared it with</div>
+        <div className="mb-1 font-semibold text-foreground">The text the judge compared it with</div>
         {evidence === undefined ? <Skeleton className="h-16" label="Loading…" /> : evidence
-          ? <div className="max-h-72 overflow-y-auto [overflow-wrap:anywhere] whitespace-pre-wrap break-words rounded bg-white p-2 font-mono text-[11px] leading-snug ring-1 ring-slate-200">{evidence}</div>
+          ? <div className="max-h-72 overflow-y-auto [overflow-wrap:anywhere] whitespace-pre-wrap break-words rounded bg-card p-2 font-mono text-[11px] leading-snug ring-1 ring-border">{evidence}</div>
           : <p>Not stored for this answer.</p>}
       </div>
     </div>

@@ -29,15 +29,15 @@ const TALL = { width: 350, height: 590, at: {
 } as Record<string, [number, number]> };
 
 const chip = "min-h-9 rounded-full px-3.5 py-1.5 text-left text-[13px] font-medium transition";
-const quietChip = `${chip} bg-slate-800 text-slate-100 ring-1 ring-slate-600 hover:bg-slate-700`;
-const roundButton = "inline-flex h-10 min-w-10 items-center justify-center rounded-full bg-slate-800 px-3 text-sm font-semibold text-slate-100 ring-1 ring-slate-600 hover:bg-slate-700 disabled:opacity-40";
+const quietChip = `${chip} bg-muted text-foreground ring-1 ring-input hover:bg-secondary-hover`;
+const roundButton = "inline-flex h-10 min-w-10 items-center justify-center rounded-full bg-muted px-3 text-sm font-semibold text-foreground ring-1 ring-input hover:bg-secondary-hover disabled:opacity-40";
 
 function InOut({ step }: { step: Flow["steps"][number] }) {
   if (!step.in && !step.out) return null;
   return (
     <dl className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[13px]">
-      {step.in && <div className="min-w-0"><dt className="inline text-slate-400">In: </dt><dd className="inline text-slate-100 [overflow-wrap:anywhere]">{step.in}</dd></div>}
-      {step.out && <div className="min-w-0"><dt className="inline text-slate-400">Out: </dt><dd className="inline text-emerald-300 [overflow-wrap:anywhere]">{step.out}</dd></div>}
+      {step.in && <div className="min-w-0"><dt className="inline text-muted-foreground">In: </dt><dd className="inline text-foreground [overflow-wrap:anywhere]">{step.in}</dd></div>}
+      {step.out && <div className="min-w-0"><dt className="inline text-muted-foreground">Out: </dt><dd className="inline text-success [overflow-wrap:anywhere]">{step.out}</dd></div>}
     </dl>
   );
 }
@@ -48,7 +48,7 @@ function Controls({ step, count, playing, onStep, onPlay, onClose }: {
   return (
     <div className="flex items-center gap-2">
       <button className={roundButton} onClick={() => onStep(step - 1)} disabled={step === 0} aria-label="Previous step">←</button>
-      <button className={`${roundButton} min-w-20 bg-white! text-slate-900! hover:bg-slate-200!`} onClick={onPlay}>{playing ? "Pause" : step >= count - 1 ? "Replay" : "Play"}</button>
+      <button className={`${roundButton} min-w-20 bg-foreground! text-background! hover:bg-foreground/90!`} onClick={onPlay}>{playing ? "Pause" : step >= count - 1 ? "Replay" : "Play"}</button>
       <button className={roundButton} onClick={() => onStep(step + 1)} disabled={step >= count - 1} aria-label="Next step">→</button>
       <button className={roundButton} onClick={onClose}>All flows</button>
     </div>
@@ -63,28 +63,28 @@ function Detail({ node, live, onClose, onOpen }: { node: ArchNode; live: ArchLiv
       <div className="flex items-start gap-3">
         <GlyphIcon kind={node.kind} />
         <div className="min-w-0 flex-1">
-          <h3 className="font-semibold text-white">{node.label}</h3>
-          <div className="text-xs text-slate-300">{WHERE_LABEL[node.where]}</div>
+          <h3 className="font-semibold text-foreground">{node.label}</h3>
+          <div className="text-xs text-foreground/80">{WHERE_LABEL[node.where]}</div>
         </div>
-        <button onClick={onClose} aria-label="Close details" className="-mr-1 -mt-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg text-slate-300 hover:bg-slate-700">×</button>
+        <button onClick={onClose} aria-label="Close details" className="-mr-1 -mt-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg text-foreground/80 hover:bg-secondary-hover">×</button>
       </div>
-      <p className="text-slate-100">{node.what}</p>
-      {node.how && <p className="text-slate-300">{node.how}</p>}
-      {live && node.live && <p className="font-medium text-emerald-300">Right now: {node.live(live)}</p>}
+      <p className="text-foreground">{node.what}</p>
+      {node.how && <p className="text-foreground/80">{node.how}</p>}
+      {live && node.live && <p className="font-medium text-success">Right now: {node.live(live)}</p>}
       {node.facts && (
         <dl className="space-y-1 text-[13px]">
-          {node.facts.map(([k, v]) => <div key={k} className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-2"><dt className="text-slate-400">{k}</dt><dd className="text-slate-100">{v}</dd></div>)}
+          {node.facts.map(([k, v]) => <div key={k} className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-2"><dt className="text-muted-foreground">{k}</dt><dd className="text-foreground">{v}</dd></div>)}
         </dl>
       )}
       {node.code && (
-        <div className="text-xs text-slate-400">In the code
-          <ul className="mt-0.5 font-mono text-[11.5px] text-slate-300">{node.code.map((c) => <li key={c} className="[overflow-wrap:anywhere]">{c.replace(":", " · ")}</li>)}</ul>
+        <div className="text-xs text-muted-foreground">In the code
+          <ul className="mt-0.5 font-mono text-[11.5px] text-foreground/80">{node.code.map((c) => <li key={c} className="[overflow-wrap:anywhere]">{c.replace(":", " · ")}</li>)}</ul>
         </div>
       )}
       <div className="flex flex-wrap gap-2">
-        {node.opens && <button onClick={() => onOpen(node)} className={`${chip} bg-white text-slate-900 hover:bg-slate-200`}>{node.opens === "lakehouse" ? "Open the Databricks design" : `Zoom into ${SHORT_NAME[node.opens]}`}</button>}
+        {node.opens && <button onClick={() => onOpen(node)} className={`${chip} bg-foreground text-background hover:bg-foreground/90`}>{node.opens === "lakehouse" ? "Open the Databricks design" : `Zoom into ${SHORT_NAME[node.opens]}`}</button>}
         {node.href && <Link href={node.href} className={quietChip}>{node.hrefLabel ?? "Open this in the app"}</Link>}
-        {learning && node.learnHref && <Link href={node.learnHref} className={`${chip} bg-violet-900 text-violet-100 ring-1 ring-violet-500 hover:bg-violet-800`}>{node.learnLabel}</Link>}
+        {learning && node.learnHref && <Link href={node.learnHref} className={`${chip} bg-violet-soft text-violet ring-1 ring-violet hover:bg-violet-soft/90`}>{node.learnLabel}</Link>}
       </div>
     </div>
   );
@@ -100,13 +100,13 @@ function FlowPicker({ view, onFlow, hint }: { view: ArchView; onFlow: (f: Flow) 
   return (
     <div className="flex flex-wrap gap-x-8 gap-y-3">
       <div>
-        <div className="mb-1.5 text-xs text-slate-300">Play a flow{hint && `, ${hint}`}</div>
-        {row(normal, "", "text-emerald-300")}
+        <div className="mb-1.5 text-xs text-foreground/80">Play a flow{hint && `, ${hint}`}</div>
+        {row(normal, "", "text-success")}
       </div>
       {broken.length > 0 && (
         <div>
-          <div className="mb-1.5 text-xs text-slate-300">When something goes wrong</div>
-          {row(broken, "ring-rose-400/60!", "text-rose-300")}
+          <div className="mb-1.5 text-xs text-foreground/80">When something goes wrong</div>
+          {row(broken, "ring-destructive/60!", "text-destructive")}
         </div>
       )}
     </div>
@@ -125,20 +125,20 @@ function Path({ view, flow, step, still, onStep, onNode }: { view: ArchView; flo
     <ol ref={list} className="mx-auto max-w-xl">
       {flow.steps.map((s, i) => {
         const node = view.nodes.find((n) => n.id === s.at)!;
-        const on = i === step, color = s.tone === "fail" ? "#f87171" : colorOf(node.kind);
+        const on = i === step, color = s.tone === "fail" ? "var(--destructive)" : colorOf(node.kind);
         return (
           <li key={i} className="relative flex gap-3 pb-4">
             {i < flow.steps.length - 1 && (
-              <span aria-hidden="true" className="absolute bottom-0 left-7 top-14 w-0.5 overflow-hidden" style={{ background: i < step ? colorOf(node.kind) : "#475569" }}>
-                {on && !still && <span className="lsg-drop absolute -left-px h-3 w-1 rounded-full bg-white" />}
+              <span aria-hidden="true" className="absolute bottom-0 left-7 top-14 w-0.5 overflow-hidden" style={{ background: i < step ? colorOf(node.kind) : "var(--muted-foreground)" }}>
+                {on && !still && <span className="lsg-drop absolute -left-px h-3 w-1 rounded-full bg-foreground" />}
               </span>
             )}
             <button onClick={() => onNode(node)} aria-label={`Details of ${node.label}`} className="h-14 w-14 shrink-0 rounded-full"><GlyphIcon kind={node.kind} on={on} className="h-14 w-14" /></button>
             <button onClick={() => onStep(i)} aria-current={on ? "step" : undefined}
-              className={`min-w-0 flex-1 rounded-2xl px-3 py-2 text-left transition ${on ? "bg-slate-800" : i > step ? "opacity-70" : ""}`} style={on ? { boxShadow: `inset 0 0 0 1.5px ${color}` } : undefined}>
+              className={`min-w-0 flex-1 rounded-xl px-3 py-2 text-left transition ${on ? "bg-muted" : i > step ? "opacity-70" : ""}`} style={on ? { boxShadow: `inset 0 0 0 1.5px ${color}` } : undefined}>
               <span className="block text-xs" style={{ color }}>{node.label}{s.tone === "wait" ? ", waiting for a person" : ""}</span>
-              <span className="block text-sm font-semibold text-white">{s.title}</span>
-              <span className="block text-[13px] text-slate-300">{s.text}</span>
+              <span className="block text-sm font-semibold text-foreground">{s.title}</span>
+              <span className="block text-[13px] text-foreground/80">{s.text}</span>
               {on && <InOut step={s} />}
             </button>
           </li>
@@ -152,9 +152,9 @@ function PartsList({ view, lens, onNode }: { view: ArchView; lens: Family | null
   return (
     <div className="grid grid-cols-2 gap-1.5 @xl:grid-cols-3">
       {view.nodes.map((n) => (
-        <button key={n.id} onClick={() => onNode(n)} className={`flex min-h-14 items-center gap-2 rounded-xl px-1.5 py-1 text-left hover:bg-slate-800 ${lens && FAMILY_OF[n.kind] !== lens ? "opacity-30" : ""}`}>
+        <button key={n.id} onClick={() => onNode(n)} className={`flex min-h-14 items-center gap-2 rounded-xl px-1.5 py-1 text-left hover:bg-muted ${lens && FAMILY_OF[n.kind] !== lens ? "opacity-30" : ""}`}>
           <GlyphIcon kind={n.kind} className="h-11 w-11" />
-          <span className="min-w-0 text-[13px] font-medium leading-tight text-slate-100">{n.label}{n.sub && <span className="block text-xs font-normal text-slate-400">{n.sub}</span>}</span>
+          <span className="min-w-0 text-[13px] font-medium leading-tight text-foreground">{n.label}{n.sub && <span className="block text-xs font-normal text-muted-foreground">{n.sub}</span>}</span>
         </button>
       ))}
     </div>
@@ -254,11 +254,11 @@ export default function AiArchitecture({ live, onDatabricks }: { live: ArchLive 
 
   const legend = (
     <div>
-      <div className="mb-1.5 text-xs text-slate-300">Show me only</div>
+      <div className="mb-1.5 text-xs text-foreground/80">Show me only</div>
       <div className="flex flex-wrap gap-1.5">
         {(Object.keys(FAMILY) as Family[]).map((f) => (
           <button key={f} aria-pressed={lens === f} title={FAMILY[f].hint} onClick={() => { setSelected(null); setLens(lens === f ? null : f); }}
-            className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-[13px] ${lens === f ? "bg-white font-semibold text-slate-900" : "text-slate-200 hover:bg-slate-800"}`}>
+            className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-[13px] ${lens === f ? "bg-foreground font-semibold text-background" : "text-foreground hover:bg-muted"}`}>
             <span className="h-2.5 w-2.5 rounded-full" style={{ background: FAMILY[f].color }} />{FAMILY[f].label}
           </button>
         ))}
@@ -267,34 +267,34 @@ export default function AiArchitecture({ live, onDatabricks }: { live: ArchLive 
   );
   const flowLinks = flow && (flow.href || viewId === "overview") && (
     <div className="flex flex-wrap gap-2">
-      {flow.href && <Link href={flow.href} className="text-[13px] font-medium text-sky-300 underline-offset-2 hover:underline">{flow.hrefLabel}</Link>}
-      {viewId === "overview" && OVERVIEW_OPENS[flow.id] && <button onClick={() => show(OVERVIEW_OPENS[flow.id])} className="text-[13px] font-medium text-sky-300 underline-offset-2 hover:underline">Zoom in to see every step</button>}
+      {flow.href && <Link href={flow.href} className="text-[13px] font-medium text-info underline-offset-2 hover:underline">{flow.hrefLabel}</Link>}
+      {viewId === "overview" && OVERVIEW_OPENS[flow.id] && <button onClick={() => show(OVERVIEW_OPENS[flow.id])} className="text-[13px] font-medium text-info underline-offset-2 hover:underline">Zoom in to see every step</button>}
     </div>
   );
 
   return (
     <div>
-      <div ref={stage} onKeyDown={onKey} className={`scroll-mt-16 bg-[#070c1a] text-slate-100 ${full ? "flex h-full flex-col overflow-auto" : "rounded-2xl"}`}>
-        {full && <p className="bg-amber-50 px-4 py-1 text-center text-xs font-medium text-amber-900">{BANNER}</p>}
-        <nav aria-label="Parts of the architecture" className="flex items-center gap-1 border-b border-slate-800 px-3 py-2">
+      <div ref={stage} onKeyDown={onKey} className={`dark scroll-mt-16 bg-background text-foreground ${full ? "flex h-full flex-col overflow-auto" : "rounded-xl"}`}>
+        {full && <p className="bg-warning px-4 py-1 text-center text-xs font-medium text-warning-foreground">{BANNER}</p>}
+        <nav aria-label="Parts of the architecture" className="flex items-center gap-1 border-b border-border px-3 py-2">
           <div className="flex min-w-0 flex-1 flex-wrap gap-1">
             {VIEW_ORDER.map((v) => (
               <button key={v} onClick={() => show(v)} aria-current={v === viewId ? "page" : undefined}
-                className={`min-h-9 shrink-0 rounded-full px-3 text-[13px] font-medium ${v === viewId ? "bg-white text-slate-900" : "text-slate-300 hover:bg-slate-800 hover:text-white"}`}>{SHORT_NAME[v]}</button>
+                className={`min-h-9 shrink-0 rounded-full px-3 text-[13px] font-medium ${v === viewId ? "bg-foreground text-background" : "text-foreground/80 hover:bg-muted hover:text-foreground"}`}>{SHORT_NAME[v]}</button>
             ))}
           </div>
-          {canFull && wide && <button onClick={() => { if (full) void document.exitFullscreen(); else void stage.current?.requestFullscreen(); }} className="min-h-9 shrink-0 rounded-full px-3 text-[13px] font-medium text-slate-300 ring-1 ring-slate-700 hover:bg-slate-800">{full ? "Exit full screen" : "Full screen"}</button>}
+          {canFull && wide && <button onClick={() => { if (full) void document.exitFullscreen(); else void stage.current?.requestFullscreen(); }} className="min-h-9 shrink-0 rounded-full px-3 text-[13px] font-medium text-foreground/80 ring-1 ring-border hover:bg-muted">{full ? "Exit full screen" : "Full screen"}</button>}
         </nav>
 
         {wide === null ? <div className="aspect-[1100/560]" /> : wide ? (
           <>
-            <div className="flex flex-col justify-center border-b border-slate-800 px-5 py-3">
+            <div className="flex flex-col justify-center border-b border-border px-5 py-3">
               {flow && now ? (
                 <div className="flex min-h-24 items-start gap-6">
                   <div className="min-w-0 flex-1" aria-live={playing ? "off" : "polite"}>
-                    <div className="text-xs text-slate-400">{flow.name}, step {step + 1} of {flow.steps.length}</div>
-                    <div className="mt-0.5 text-lg font-semibold text-white">{now.title}</div>
-                    <p className="text-sm text-slate-200">{now.text}</p>
+                    <div className="text-xs text-muted-foreground">{flow.name}, step {step + 1} of {flow.steps.length}</div>
+                    <div className="mt-0.5 text-lg font-semibold text-foreground">{now.title}</div>
+                    <p className="text-sm text-foreground">{now.text}</p>
                     <InOut step={now} />
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-3">
@@ -314,28 +314,28 @@ export default function AiArchitecture({ live, onDatabricks }: { live: ArchLive 
                 </div>
               </div>
               {node && (
-                <aside aria-label={`Details of ${node.label}`} className={`lsg-pop absolute inset-y-3 w-80 overflow-y-auto rounded-2xl bg-slate-900/95 p-4 shadow-2xl ring-1 ring-slate-600 ${node.x > WIDTH / 2 ? "left-3" : "right-3"}`}>
+                <aside aria-label={`Details of ${node.label}`} className={`lsg-pop absolute inset-y-3 w-80 overflow-y-auto rounded-xl bg-card/95 p-4 shadow-lg ring-1 ring-input ${node.x > WIDTH / 2 ? "left-3" : "right-3"}`}>
                   <Detail node={node} live={live} onClose={() => setSelected(null)} onOpen={open} />
                 </aside>
               )}
             </div>
-            <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 border-t border-slate-800 px-5 py-4">
-              <p className="max-w-md text-sm text-slate-200">{view.summary}</p>
+            <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 border-t border-border px-5 py-4">
+              <p className="max-w-md text-sm text-foreground">{view.summary}</p>
               {legend}
             </div>
           </>
         ) : (
           <div className="space-y-5 px-3 py-4 @xl:px-5">
             <div>
-              <h2 className="text-lg font-semibold text-white">{view.title}</h2>
-              <p className="mt-1 text-sm text-slate-300">{view.summary}</p>
+              <h2 className="text-lg font-semibold text-foreground">{view.title}</h2>
+              <p className="mt-1 text-sm text-foreground/80">{view.summary}</p>
             </div>
             {flow ? (
               <>
-                <div className="text-sm font-medium text-slate-200">{flow.name}{flow.example && <span className="block text-[13px] font-normal text-slate-400">Example: {flow.example}</span>}</div>
+                <div className="text-sm font-medium text-foreground">{flow.name}{flow.example && <span className="block text-[13px] font-normal text-muted-foreground">Example: {flow.example}</span>}</div>
                 <Path key={`${viewId}-${flow.id}`} view={view} flow={flow} step={step} still={still} onStep={goTo} onNode={(n) => { setPlaying(false); setSelected(n.id); }} />
                 {flowLinks}
-                <div className="sticky bottom-3 z-10 mx-auto flex w-fit max-w-full items-center gap-2 rounded-full bg-slate-950/95 p-1.5 shadow-xl ring-1 ring-slate-700">
+                <div className="sticky bottom-3 z-10 mx-auto flex w-fit max-w-full items-center gap-2 rounded-full bg-background/95 p-1.5 shadow-lg ring-1 ring-border">
                   <Controls step={step} count={flow.steps.length} playing={playing} onStep={goTo} onPlay={playPause} onClose={closeFlow} />
                 </div>
               </>
@@ -343,7 +343,7 @@ export default function AiArchitecture({ live, onDatabricks }: { live: ArchLive 
               <>
                 {viewId === "overview" && (
                   <div className="lsg-arrive">
-                    <p className="mb-1 text-center text-[13px] text-slate-300">Tap any part to zoom in</p>
+                    <p className="mb-1 text-center text-[13px] text-foreground/80">Tap any part to zoom in</p>
                     <Canvas view={view} steps={null} step={0} lens={lens} selected={null} still={still} onPick={pick} tall={TALL} className="mx-auto block h-auto w-full max-w-md" />
                   </div>
                 )}
@@ -354,8 +354,8 @@ export default function AiArchitecture({ live, onDatabricks }: { live: ArchLive 
             )}
             {/* Portalled: in some browsers "fixed" inside the page container follows the container, not the screen. */}
             {node && createPortal(
-              <div className="fixed inset-0 z-[1050] flex items-end bg-slate-950/60" onClick={() => setSelected(null)}>
-                <div ref={focusOnOpen} tabIndex={-1} role="dialog" aria-modal="true" aria-label={`Details of ${node.label}`} onClick={(ev) => ev.stopPropagation()} className="lsg-pop mx-auto max-h-[80dvh] outline-none w-full max-w-xl overflow-y-auto rounded-t-3xl bg-slate-900 p-4 pb-8 text-slate-100 ring-1 ring-slate-600">
+              <div className="fixed inset-0 z-[1050] flex items-end bg-overlay" onClick={() => setSelected(null)}>
+                <div ref={focusOnOpen} tabIndex={-1} role="dialog" aria-modal="true" aria-label={`Details of ${node.label}`} onClick={(ev) => ev.stopPropagation()} className="lsg-pop mx-auto max-h-[80dvh] outline-none w-full max-w-xl overflow-y-auto rounded-t-xl bg-card p-4 pb-8 text-foreground ring-1 ring-input">
                   <Detail node={node} live={live} onClose={() => setSelected(null)} onOpen={open} />
                 </div>
               </div>, document.body)}
